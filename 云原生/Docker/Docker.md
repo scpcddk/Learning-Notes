@@ -353,8 +353,13 @@ docker ps
 docker run -d --name web nginx
 ```
 
-`--name web` 将新容器命名为 `web`。`-d` 让它在后台运行。 [`docker run` 命令参考](https://docs.docker.com/reference/cli/docker/container/run/)
-  - 命令中的 `-d` 表示 detached mode（分离模式），即容器启动后，Docker CLI 不需要一直保持连接。
+| 命令组成 | 作用 |
+| :--- | :--- |
+| `-d`（`--detach`） | 在后台运行容器。启动后，CLI 无须保持连接。 |
+| `--name web` | 将新容器命名为 `web`。 |
+| `nginx` | 指定 Nginx 镜像。省略标签时使用 `nginx:latest`。 |
+
+[`docker run` 命令参考](https://docs.docker.com/reference/cli/docker/container/run/)
 
 1. **PowerShell 启动客户端**。PowerShell 调用 `docker.exe`，把镜像名和运行选项传给它。
 2. **CLI 请求创建容器**。CLI 解析参数，通过 Docker API 将创建请求发给守护进程。
@@ -404,18 +409,33 @@ docker run -d --name web nginx
 
 #### 2.3.2 一次 `docker pull` 如何完成
 
-```bash
-docker pull nginx:latest
+##### 2.3.2.1 拉取镜像并检查本地列表
+
+以下用 Alpine 官方镜像演示。先拉取，再按完整引用查询当前 Engine 的镜像列表。 [Alpine 官方镜像](https://hub.docker.com/_/alpine)
+
+```powershell
+docker pull alpine:latest
+docker image ls alpine:latest
 ```
 
-`nginx:latest` 是镜像引用的简写，按 Docker 的默认命名规则展开为 `docker.io/library/nginx:latest`。CLI 通过 Docker Engine API 发出拉取请求，守护进程从 Registry 获取标签指向的镜像内容，下载缺少的层并复用已有的层。 [镜像引用规则](https://docs.docker.com/reference/cli/docker/image/tag/) · [`docker pull` 命令参考](https://docs.docker.com/reference/cli/docker/image/pull/)
+| 输出 | 怎么读 |
+| :--- | :--- |
+| `Pull complete` | 对应的镜像层已拉取完成。整次拉取的结果要看最后的状态。 |
+| `Digest: sha256:…` | 仓库中本次获取的清单或镜像索引的内容摘要，可用于固定拉取的内容。对照本地 `Id` 时，见 [§4.5.1 查看镜像元数据](#451-查看镜像元数据)。 |
+| `Status: Downloaded newer image` | 本次成功下载了镜像。提示 `Image is up to date` 时，本地镜像已与远端该标签指向的内容一致。 |
+
+结束后用列表确认 `alpine:latest` 已在当前 Engine 上可用。旧版列表将 `alpine` 和 `latest` 分列显示。磁盘用量和 `U` 标记的读法见 [§4.1.1 查看与识别本地镜像](#411-查看与识别本地镜像)。 [`docker pull` 输出示例](https://docs.docker.com/reference/cli/docker/image/pull/#examples) · [`docker image ls` 按名称和标签查询](https://docs.docker.com/reference/cli/docker/image/ls/#list-images-by-name-and-tag)
+
+##### 2.3.2.2 Engine 如何获取和保存镜像
+
+`alpine:latest` 是镜像引用的简写，按 Docker 的默认命名规则展开为 `docker.io/library/alpine:latest`。CLI 通过 Docker Engine API 发出拉取请求，守护进程从 Registry 获取标签指向的镜像内容，下载缺少的层并复用已有的层。 [镜像引用规则](https://docs.docker.com/reference/cli/docker/image/tag/) · [`docker pull` 命令参考](https://docs.docker.com/reference/cli/docker/image/pull/)
 
 `docker pull` 省略标签时默认使用 `latest`，例如 `docker pull hello-world` 等同于 `docker pull hello-world:latest`。仓库维护者决定 `latest` 指向哪个版本，发布时间更晚的版本也可能使用其他标签。远端标签改变时，本地引用仍指向原来的镜像，可以重新拉取来更新。 [`docker pull` 命令参考](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-from-docker-hub) · [镜像仓库与版本管理](镜像仓库与版本管理.md)
 
 ```mermaid
 %%{init: {"htmlLabels":true,"theme":"base","themeVariables":{"fontSize":"16px","lineColor":"#475569","edgeLabelBackground":"#ffffff","darkMode":false,"background":"#ffffff","primaryTextColor":"#172033"},"flowchart":{"curve":"linear","diagramPadding":12,"nodeSpacing":32,"rankSpacing":28,"padding":16,"wrappingWidth":660},"themeCSS":"background-color: #ffffff;"}}%%
 flowchart TB
-    CLI("<div style='width:620px;text-align:center;line-height:1.6'><b style='font-size:18px'>Docker CLI</b><br/>docker pull nginx:latest</div>")
+    CLI("<div style='width:620px;text-align:center;line-height:1.6'><b style='font-size:18px'>Docker CLI</b><br/>docker pull alpine:latest</div>")
     DAEMON("<div style='width:620px;text-align:center;line-height:1.6'><b style='font-size:18px'>dockerd</b><br/>处理镜像拉取请求</div>")
     REGISTRY("<div style='width:278px;text-align:center;line-height:1.6'><b style='font-size:18px'>Registry</b><br/>提供镜像内容</div>")
     STORAGE("<div style='width:278px;text-align:center;line-height:1.6'><b style='font-size:18px'>目标 Engine 的镜像存储</b><br/>保存镜像内容，复用已有层</div>")
@@ -438,12 +458,12 @@ flowchart TB
 
 | 命令 | 作用 |
 | :--- | :--- |
-| `docker pull nginx:latest` | 拉取镜像，使它在目标 Engine 上可用 |
+| `docker pull alpine:latest` | 从仓库获取镜像，使它在目标 Engine 上可用 |
 | `docker image ls` | 查看目标 Engine 已保存的镜像，见 [§4.1.1 查看与识别本地镜像](#411-查看与识别本地镜像) |
 | `docker run --name web nginx:latest` | 用镜像创建并启动名为 `web` 的容器 |
 | `docker ps` | 查看目标 Engine 上正在运行的容器 |
 
-单独执行 `docker pull` 只完成镜像拉取。需要创建并启动容器时，使用 `docker run`。它默认使用目标 Engine 中已有的镜像，缺少时再尝试拉取。 [镜像列表](https://docs.docker.com/reference/cli/docker/image/ls/) · [容器列表](https://docs.docker.com/reference/cli/docker/container/ls/) · [§2.2.2 创建与拉取流程](#222-命令执行过程)
+单独拉取时，Docker 只更新目标 Engine 的镜像存储。需要创建并启动容器时，使用 `docker run`。它默认使用目标 Engine 中已有的镜像，缺少时再尝试拉取。 [§2.2.2 创建与拉取流程](#222-命令执行过程)
 
 ---
 
@@ -631,6 +651,12 @@ flowchart TB
 wsl --install -d Ubuntu-24.04
 ```
 
+| 命令组成 | 作用 |
+| :--- | :--- |
+| `--install` | 安装 WSL 或添加指定的 Linux 发行版。 |
+| `-d Ubuntu-24.04` | 用 `-d`（`--distribution`）选择 Ubuntu 24.04。 |
+| `--list --online` | 列出可安装的发行版及命令所需的名称。 |
+
 Docker Desktop 使用 WSL 2 后端运行 Linux 容器时，可以为指定的 Ubuntu 发行版启用集成。 [Docker Desktop 的 WSL 集成](https://docs.docker.com/desktop/features/wsl/#enable-docker-in-a-wsl-2-distribution)
 
 1. 在 Docker Desktop 中打开 **Settings → Resources → WSL Integration**。
@@ -646,7 +672,7 @@ Docker Desktop 使用 WSL 2 后端运行 Linux 容器时，可以为指定的 Ub
 wsl -l -v
 ```
 
-示例输出如下。
+`-l`（`--list`）列出已安装的发行版，`-v`（`--verbose`）一并显示运行状态和 WSL 版本。示例输出如下。
 
 ```text
   NAME              STATE      VERSION
@@ -786,7 +812,7 @@ Linux 容器通常使用[命名空间（Namespace）](#33-linux-namespace-与资
 
 ### 3.3 Linux Namespace 与资源视图隔离
 
-**Namespace（命名空间）是一类资源视图隔离机制，PID Namespace 只是其中一种。** 先区分三种常见类型：
+Linux 内核通过 **Namespace（命名空间）** 隔离进程看到的资源视图。容器共享底层内核，同时可以拥有独立的进程、网络和挂载视图。 [Linux Namespace 手册](https://man7.org/linux/man-pages/man7/namespaces.7.html)
 
 | Namespace 类型 | 隔离的对象 | 典型表现 |
 | :--- | :--- | :--- |
@@ -794,34 +820,30 @@ Linux 容器通常使用[命名空间（Namespace）](#33-linux-namespace-与资
 | [Network Namespace](#334-network-namespace-与端口隔离) | 网络接口、IP 地址、路由表和端口等网络环境。 | 独立网络视图中的容器都可以监听内部 TCP 80。 |
 | [Mount Namespace](#335-mount-namespace-与挂载视图隔离) | 文件系统挂载视图。 | 两个容器可以看到不同的挂载结构。 |
 
-这些机制都由 Linux 内核提供，隔离视图不会为容器创建新内核。 [Linux Namespace 手册](https://man7.org/linux/man-pages/man7/namespaces.7.html)
-
 <a id="为什么两个容器都能有-pid-1"></a>
 
 <a id="331-为什么两个容器都能有-pid-1"></a>
 
 #### 3.3.1 PID 与 PID Namespace 的区别
 
-**PID（Process ID）是进程编号，PID Namespace 是编号所属的空间。** 同一个 PID Namespace 中，不同存活进程的 PID 必须唯一。
+**PID（Process ID）是进程编号。** PID Namespace 由 Linux 内核管理，决定 PID 的编号范围和进程的可见范围。同一个命名空间中，不同存活进程的 PID 必须唯一。
 
-这里的“空间”是 Linux 内核管理的编号与可见范围，**不是文件系统中的目录**。
-
-可以把宿主机的初始 PID Namespace 类比为学校，容器的 PID Namespace 类比为班级：
+可以用学校和班级来理解这两个编号范围。把宿主机的初始 PID Namespace 看作全校，把各容器的 PID Namespace 看作不同班级。
 
 | 学生 | 班级 | 全校编号 | 班内编号 |
 | :--- | :--- | :--- | :--- |
 | 张三 | 一班 | `3500` | `1` |
 | 王五 | 二班 | `4600` | `1` |
 
-学生对应进程，全校编号对应宿主机视角的 PID，班内编号对应容器视角的 PID。**班级对应 PID Namespace；宿主机 PID 本身仍是编号。**
-
-两名学生的班内编号都为 1，但班级不同，所以不会冲突。同理，不同 PID Namespace 中的进程可以拥有相同的 PID。
+学生对应进程，全校编号对应宿主机视角的 PID，班内编号对应容器视角的 PID。不同班级都可以有编号 `1`，不同 PID Namespace 也可以各自使用 PID `1`。
 
 <a id="同一进程的不同-pid-视图"></a>
 
 #### 3.3.2 同一进程的不同 PID 视图
 
-**宿主机中的进程同样处于 PID Namespace 中。** PID Namespace 可以形成父子层级，宿主机初始 PID Namespace 是这棵树的根。
+##### 3.3.2.1 父子命名空间中的进程编号
+
+PID Namespace 可以形成父子层级，宿主机的初始 PID Namespace 位于根部，宿主机进程也处于 PID Namespace 中。
 
 假设容器 A、B 的 PID Namespace 是初始命名空间的两个直接子级，MySQL、Nginx 分别作为各自容器内的 PID 1 运行。图中箭头表示命名空间的父子关系。
 
@@ -842,11 +864,12 @@ flowchart TB
     class NGINX_NS nginx;
 ```
 
-**容器中的应用是真实的 Linux 进程**，各层 PID 均由同一个 Linux 内核管理。`3500` 是 MySQL 在宿主机初始 PID Namespace 中的编号，`1` 是它在容器 A 的 PID Namespace 中的编号，二者指向**同一个 `mysqld` 进程**，不会因此多创建一个进程。
+图里的 `3500` 和 `1` 都指向**同一个 `mysqld` 进程**。`3500` 是它在宿主机初始 PID Namespace 中的编号，`1` 是它在容器 A 的 PID Namespace 中的进程编号。两个编号均由同一个 Linux 内核管理。
 
-这里的 `1` 是进程在容器所属 PID Namespace 中的编号，不是“进程内部的分类编号”，也不是容器编号。就像张三的全校编号是 3500、班内编号是 1，张三始终是同一个人。
+##### 3.3.2.2 进程可见范围
 
-初始 PID Namespace 是两个容器命名空间的祖先，可以看到二者的进程；两个子命名空间作为兄弟分支，进程通常互不可见，实际访问仍受权限限制。命名空间还可以继续嵌套，因此实际层级不一定只有图中的两层。 [Linux PID Namespace 手册](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
+- 初始 PID Namespace 可以看到两个子命名空间中的进程。命名空间可以继续嵌套，可见范围也包括更深层的后代。
+- 两个兄弟分支各自看到本命名空间及其后代的进程。对可见进程的操作仍受权限限制。 [Linux PID Namespace 手册](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
 
 <a id="适用范围"></a>
 
@@ -862,7 +885,9 @@ flowchart TB
 
 这种隔离由内核提供，无需为每个容器单独配备物理网卡。
 
-假设两个 Nginx 使用各自独立的 Network Namespace，都监听 TCP `0.0.0.0:80`，并且没有发布宿主机端口：
+##### 3.3.4.1 容器内部的监听端口
+
+下图以两个 Nginx 容器为例。它们各有独立的 Network Namespace，都在各自的网络环境内监听 TCP `0.0.0.0:80`。示例省略宿主机端口发布。
 
 ```mermaid
 %%{init: {"htmlLabels":true,"theme":"base","themeVariables":{"fontSize":"16px","lineColor":"#475569","edgeLabelBackground":"#ffffff","darkMode":false,"background":"#ffffff","primaryTextColor":"#172033"},"flowchart":{"curve":"linear","diagramPadding":16,"nodeSpacing":36,"rankSpacing":36,"padding":18,"wrappingWidth":660},"themeCSS":"background-color: #ffffff;"}}%%
@@ -885,6 +910,8 @@ flowchart TB
 
 - **回环地址属于当前网络视图**：`127.0.0.1` 指向当前命名空间自身，因此 A、B 各自的 `127.0.0.1:80` 互不冲突。`0.0.0.0` 也只表示当前命名空间内的监听范围。见 [§6.3 回环地址](#63-回环地址loopback与容器网络)。
 
+##### 3.3.4.2 容器互访与宿主机端口发布
+
 - **隔离后仍可通信**：Docker 可以通过虚拟网络接口、bridge 等机制连接不同命名空间；具体能否通信取决于网络配置。见 [§6.2 自定义网络](#62-自定义网络)及 [Docker 网络概览](https://docs.docker.com/engine/network/)。
 
 - **宿主机发布端口另算**：两个容器内部都监听 80，并不意味着它们能同时发布到宿主机同一 IP 的同一 TCP 端口。见 [§6.5 端口绑定](#65--p-绑定-ip127001-vs-0000)。
@@ -893,13 +920,11 @@ flowchart TB
 
 #### 3.3.5 Mount Namespace 与挂载视图隔离
 
-`/` 是进程看到的文件系统根目录。**挂载（mount）**是把文件系统或目录接到指定路径，例如把另一块磁盘的文件系统挂载到 `/data`。进程看到的路径结构因此不必与物理磁盘的划分一一对应。
+##### 3.3.5.1 挂载与文件系统视图
 
-**挂载不是普通的符号链接。** 符号链接（symlink）是一个保存目标路径的特殊文件；挂载则由内核在挂载结构中建立访问关系。把挂载理解为“路径映射”有助于入门，但它不等于创建一个快捷方式文件。 [Linux 符号链接手册](https://man7.org/linux/man-pages/man7/symlink.7.html)
+`/` 是进程看到的文件系统根目录。**挂载（mount）**由内核把文件系统或目录接到指定路径，例如把另一块磁盘的文件系统挂载到 `/data`。符号链接（symlink）通过一个特殊文件记录目标路径。 [Linux 符号链接手册](https://man7.org/linux/man-pages/man7/symlink.7.html)
 
-**Mount Namespace 隔离挂载视图，不负责复制全部文件或分配独立硬盘。** Docker 为容器准备根文件系统并配置挂载后，两个容器执行 `ls /` 时可以看到不同的目录；实际结果取决于镜像与挂载配置。 [Linux Mount Namespace 手册](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)
-
-**挂载视图与文件内容的分工**
+Mount Namespace 隔离进程看到的挂载结构。两个容器执行 `ls /` 时，看到哪些目录取决于镜像与挂载配置。容器可以使用同一块磁盘上的数据。 [Linux Mount Namespace 手册](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)
 
 | 机制 | 主要作用 |
 | :--- | :--- |
@@ -907,7 +932,7 @@ flowchart TB
 | 镜像层与容器可写层 | 提供容器默认的文件内容及写入位置，见 [§3.5](#35-同一个镜像如何运行多个容器)。 |
 | Volume、Bind Mount | 在指定容器路径接入卷或宿主机目录，见 [§7.1](#71-数据挂载三种方式)。 |
 
-**独立的挂载视图也可以共享数据**
+##### 3.3.5.2 通过绑定挂载共享数据
 
 假设管理员把宿主机的 `/data/shared` 同时绑定挂载到两个容器的 `/app/data`。箭头表示路径映射。
 
@@ -928,7 +953,7 @@ flowchart TB
     class DATA data;
 ```
 
-默认读写挂载且权限允许时，假设 A 将共享文件的内容从 `hello` 改成 `world`，B 重新读取通常也会看到 `world`。这不是 A 把修改另行同步给 B，而是两者访问**同一份底层文件**。应用自己缓存内容时，仍需刷新缓存。独立 Mount Namespace 不意味着底层文件一定互不共享。 [Docker Bind Mount](https://docs.docker.com/engine/storage/bind-mounts/)
+两个容器各有自己的挂载视图，通过绑定挂载访问**同一份底层文件**。在读写挂载且权限允许时，A 将内容从 `hello` 改成 `world`，B 重新读取时通常也会看到 `world`。应用缓存了旧内容时，需刷新缓存。 [Docker Bind Mount](https://docs.docker.com/engine/storage/bind-mounts/)
 
 Nginx 的目录挂载示例见 [§7.1.3](#713-宿主机目录挂载开发调试最常用)。容器运行环境由多种 Namespace、[cgroups](#34-linux-cgroups-与资源限制)和文件系统机制共同组成，各自负责不同部分。
 
@@ -1028,6 +1053,8 @@ flowchart TB
     class WEB2 right;
 ```
 
+即使两个容器执行同一命令并产生相同输出，它们也各有自己的容器 ID、可写层和运行记录。启用日志记录时，可用容器名或容器 ID 分别查看日志。如果程序读取的文件位于各自的可写层，容器内的不同写入也可能改变程序结果。 [Docker 容器日志](https://docs.docker.com/reference/cli/docker/container/logs/) · [§3.5.2 修改已有文件](#352-修改已有文件copy-up)
+
 > [!NOTE]
 > **写入发生在各自的可写层。** 假设没有配置共享挂载，`web1` 写入可写层的 `/tmp/test.txt` 只出现在 `web1` 的文件系统中。需要共享文件时，可以把同一个卷挂载到两个容器中。
 
@@ -1110,24 +1137,27 @@ Volume 和 Bind Mount 的数据不属于普通容器可写层，其保留与清�
 
 | 选项 | 作用 |
 | :--- | :--- |
-| `-t` | 分配伪终端（TTY）。 |
-| `-i` | 保持标准输入（STDIN）打开，常与 `-t` 配合交互使用。 |
-| `-d` | 后台运行。 |
+| `-t`（`--tty`） | 分配伪终端（TTY）。 |
+| `-i`（`--interactive`） | 保持标准输入（STDIN）打开，常与 `-t` 组合为 `-it`。 |
+| `-d`（`--detach`） | 后台运行。 |
 | `-p 宿主机端口:容器端口` | 发布端口。 |
 | `-p 绑定IP:宿主机端口:容器端口` | 发布端口并指定宿主机绑定地址。 |
 | `--name` | 指定容器名称。 |
 | `-v 宿主机目录:容器目录` | 挂载宿主机目录，持久化数据。 |
 | `--restart=always` | 设置自动重启策略。 |
-| `-m 512m` | 设置内存硬限制。 |
+| `-m 512m`（`--memory=512m`） | 设置 512 MiB 内存硬限制。 |
 | `--cpus="1.5"` | 设置 CPU 配额限制。 |
 | `--network` | 指定容器加入的网络。 |
 | `--network-alias` | 为容器设置在自定义网络中的别名。 |
+| `--rm` | 容器退出后自动移除容器及其关联的匿名卷。 |
+
+[`docker run` 选项](https://docs.docker.com/reference/cli/docker/container/run/#options)
 
 **注意 `-t` 在不同命令中的含义**：
 
 | 命令 | `-t` 的含义 |
 | :--- | :--- |
-| `docker build -t myapp:1.0 .` | tag：给镜像设置名称和标签。 |
+| `docker build -t myapp:1.0 .` | `-t`（`--tag`）设置镜像引用，`myapp` 是仓库名，`1.0` 是标签。末尾 `.` 指定当前目录为构建上下文。 |
 | `docker run -t 镜像名` | TTY：为容器分配伪终端。 |
 
 **端口绑定示例**：
@@ -1197,10 +1227,11 @@ docker run my-java-app
 | :--- | :--- |
 | `docker build` | 将 Dockerfile 中的 `CMD` 写入镜像配置，作为容器启动时的默认命令或参数。 |
 | `docker create` | 创建容器并确定启动配置，包括从镜像继承的默认值和本次指定的覆盖项。容器处于 `Created` 状态，等待启动。 |
-| `docker start` | 启动已有容器。Docker Engine 协调运行时，按容器创建时确定的配置启动主进程。 |
-| `docker run` | 在一次调用中创建容器，然后启动它。 |
+| `docker start` | 按保存的配置启动已有容器的主进程，沿用容器 ID。 |
+| `docker run` | 创建并启动新容器，分配新的容器 ID。 |
+| `docker restart` | 运行中的容器先停止再启动，已停止的容器直接启动。两种情况都沿用原来的容器 ID。 |
 
-[`docker create` 命令参考](https://docs.docker.com/reference/cli/docker/container/create/) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
+[`docker create` 命令参考](https://docs.docker.com/reference/cli/docker/container/create/) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/) · [`docker restart` 命令参考](https://docs.docker.com/reference/cli/docker/container/restart/) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
 #### 4.2.1 hello-world：一次性容器与退出状态
 
@@ -1225,6 +1256,74 @@ Hello from Docker!
 | `Exited (255)` | 主进程以非零退出码结束；仅凭 255 无法确定原因，仍需查看日志等证据。 |
 
 拉取阶段遇到令牌请求中断时，见 [§9.6 拉取镜像时的认证 EOF](#96-拉取镜像时的认证-eof)。
+
+#### 4.2.2 指定本次启动命令
+
+语法为 `docker run [选项] 镜像 [命令] [参数]`。 [`docker run` 命令参考](https://docs.docker.com/reference/cli/docker/container/run/)
+
+```powershell
+docker run --name alpine-lab alpine:latest echo "Hello from Alpine"
+```
+
+| 命令组成 | 作用 |
+| :--- | :--- |
+| `--name alpine-lab` | 将容器命名为 `alpine-lab`。 |
+| `alpine:latest` | 使用本地或仓库中带 `latest` 标签的 Alpine 镜像。 |
+| `echo "Hello from Alpine"` | 指定要运行的程序 `echo`，以及包含空格的单个参数 `Hello from Alpine`。 |
+
+`echo` 和它的参数 `Hello from Alpine` 覆盖了 Alpine 的默认 `CMD`（`["/bin/sh"]`）。如果镜像设有 exec 形式的 `ENTRYPOINT`，镜像名后的参数会交给入口程序。 [Alpine 官方镜像配置](https://github.com/docker-library/repo-info/blob/master/repos/alpine/remote/latest.md) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
+
+主进程 `echo` 打印 `Hello from Alpine` 后正常退出。用 `docker ps -a` 可以看到保留的容器及其 `Exited (0)` 状态。`docker ps` 只列出运行中的容器。 [Docker 容器列表](https://docs.docker.com/reference/cli/docker/container/ls/)
+
+#### 4.2.3 再次启动已有容器
+
+`docker start` 沿用已有容器的 ID 和启动配置，从头运行一个新的主进程。已退出的容器仍占用名称，同名 `docker run` 会在创建阶段报冲突。 [§2.4 名称冲突的排查](#110-docker-基本架构串联) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/)
+
+普通 `docker start alpine-lab` 成功时回显 `alpine-lab`。 [Docker CLI 启动命令实现](https://raw.githubusercontent.com/docker/cli/v29.5.2/cli/command/container/start.go)
+
+启动前，先用下面的列表命令记下 `CONTAINER ID`。启动时以 `NAMES` 列的完整容器名为准，保留原有大小写。 [Engine 容器名称查找](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/daemon/container.go)
+
+```powershell
+docker start -a alpine-lab
+docker ps -a --filter "name=alpine-lab"
+```
+
+| 选项 | 作用 |
+| :--- | :--- |
+| `docker start -a`（`--attach`） | 将容器的标准输出和标准错误接到当前终端。 |
+| `docker ps -a`（`--all`） | 在列表中包含已停止的容器，可核对 `Exited` 状态。 |
+| `--filter "name=alpine-lab"` | 按容器名筛选，支持部分匹配，以 `NAMES` 确认目标。 |
+
+[`docker start` 选项](https://docs.docker.com/reference/cli/docker/container/start/#options) · [`docker ps` 名称筛选](https://docs.docker.com/reference/cli/docker/container/ls/#name)
+
+预期再次输出 `Hello from Alpine`，随后状态变为 `Exited (0)`，容器 ID 与启动前相同。
+
+#### 4.2.4 重启正在运行的容器
+
+用一个定期输出日志的 Alpine 容器观察重启前后的状态。
+
+```powershell
+docker run -d --name alpine-ops alpine:latest sh -c 'while true; do echo heartbeat; sleep 10; done'
+docker ps --filter "name=alpine-ops"
+docker restart alpine-ops
+```
+
+| 命令组成 | 作用 |
+| :--- | :--- |
+| `-d` | 后台运行容器，Docker CLI 输出容器 ID。 |
+| `--name alpine-ops` | 给容器指定名称，后续用这个名称查询和重启。 |
+| `alpine:latest` | 指定创建容器所用的镜像。 |
+| `sh -c '…'` | 让容器内的 Shell 执行引号中的命令。 |
+| `while true` | 让作为容器主进程的 Shell 持续循环。 |
+| `echo heartbeat` | 每轮向标准输出写一行 `heartbeat`。 |
+| `sleep 10` | 每轮等待 10 秒，再进入下一轮。 |
+| `--filter "name=alpine-ops"` | 在运行中的容器列表中按名称筛选。 |
+
+[`docker run` 命令参考](https://docs.docker.com/reference/cli/docker/container/run/)
+
+重启前，确认 `NAMES` 为 `alpine-ops` 的容器状态为 `Up`，并记下容器 ID。重启后用同一条 `docker ps` 查询核对。容器 ID 和可写层沿用原来的。 [§3.5.3 停止、重启与删除后的数据](#353-停止重启与删除后的数据) · [Engine 重启流程](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/daemon/restart.go)
+
+`CREATED` 中的相对时间从容器创建时开始计算，会随着时间继续增长。`STATUS` 中的 `Up` 时长从最近一次启动开始计算，重启后重新计时。要比较重启前后的确切启动时间，可查看 `State.StartedAt`。 [§4.4.1 查看容器配置与运行状态](#441-查看容器配置与运行状态)
 
 ---
 
@@ -1287,9 +1386,33 @@ docker exec backend printenv DB_HOST
 | `docker unpause` | 恢复被暂停的容器 | `docker unpause container_name` |
 | `docker wait` | 阻塞当前终端，直到容器停止并返回退出码 | `docker wait container_name` |
 | `docker rename` | 重命名一个已有的容器 | `docker rename old_name new_name` |
-| `docker update` | 动态更新运行中容器的资源限制（CPU/内存） | `docker update --cpus=2 -m 4G container_name` |
+| `docker update` | 更新资源上限。`--cpus=2` 设置 CPU 时间配额，`-m 4G` 设置 4 GiB 内存上限。 [资源更新选项](https://docs.docker.com/reference/cli/docker/container/update/) | `docker update --cpus=2 -m 4G container_name` |
 | `docker kill` | **强制杀死**容器进程（发送 SIGKILL，比 `stop` 更粗暴） | `docker kill container_name` |
-| `docker container prune` | 删除所有**已停止**的容器（释放磁盘空间） | `docker container prune -f` |
+| `docker container prune` | 删除所有**已停止**的容器。`-f`（`--force`）跳过确认。 [容器清理选项](https://docs.docker.com/reference/cli/docker/container/prune/) | `docker container prune -f` |
+
+#### 4.4.1 查看容器配置与运行状态
+
+用 `docker container inspect alpine-ops` 查看容器的完整 JSON，镜像配置用 `docker image inspect` 查看。通用的 `docker inspect` 可以按名称或 ID 查多种对象。遇到同名对象时，用专用命令或加 `--type=container` 指定类型。 [容器检查命令](https://docs.docker.com/reference/cli/docker/container/inspect/) · [`docker inspect --type`](https://docs.docker.com/reference/cli/docker/inspect/#type) · [§4.5.1 查看镜像元数据](#451-查看镜像元数据)
+
+用 `--format` 进行只读查询，提取需要的字段。
+
+```powershell
+docker container inspect --format '{{.Created}}' alpine-ops
+docker container inspect --format '{{.State.StartedAt}}' alpine-ops
+docker container inspect --format '{{.State.Pid}}' alpine-ops
+```
+
+| 字段 | 怎么读 |
+| :--- | :--- |
+| `Id` | 容器的完整 ID。 |
+| `Created` | 容器最初创建的时间，对应 `docker ps` 中的 `CREATED`。 |
+| `State.StartedAt` | 最近一次启动的时间。容器正在运行时，`Up` 时长从这里开始计算。 |
+| `State.Running` | 表示容器运行状态的布尔值。需要区分暂停、重启中或退出时，可查看 `State.Status`。 |
+| `State.Pid` | 容器运行时，主进程在 Engine 所在 Linux 环境中的 PID。 |
+
+时间戳末尾的 `Z` 表示 UTC（`+00:00`）。延后启动或重启都可能让 `StartedAt` 晚于 `Created`。要核对一次重启，可以比较同一个容器 ID 在操作前后的 `StartedAt`。 [RFC 3339 时间戳](https://www.rfc-editor.org/rfc/rfc3339.html#section-2) · [Engine 容器状态字段](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/api/types/container/container.go)
+
+Docker Desktop 使用 WSL 2 后端时，`State.Pid` 是 WSL 2 中 Linux 环境所见的进程编号。容器使用独立的 PID Namespace 时，同一个主进程在容器内通常显示为 PID `1`。 [§2.5.4 Windows 与 WSL 2 中的运行位置](#173-windows-与-wsl-2-中的运行位置) · [§3.3.2 同一进程的不同 PID 视图](#同一进程的不同-pid-视图)
 
 ---
 
@@ -1300,13 +1423,13 @@ docker exec backend printenv DB_HOST
 | 命令 | 功能 | 示例 |
 | :--- | :--- | :--- |
 | `docker image inspect` | 读取本地镜像的详细元数据，见 [§4.5.1 查看镜像元数据](#451-查看镜像元数据) | `docker image inspect hello-world:latest` |
-| `docker save` | ==将一个或多个镜像**导出**为归档文件（`.tar`）== | `docker save -o myapp.tar nginx:alpine` |
-| **`docker load`** | ==从 `save` 导出的归档文件中**导入镜像**（离线迁移核心）== | `docker load -i myapp.tar` |
+| `docker save` | 导出镜像。`-o`（`--output`）指定输出文件 `myapp.tar`。 [镜像导出选项](https://docs.docker.com/reference/cli/docker/image/save/) | `docker save -o myapp.tar nginx:alpine` |
+| **`docker load`** | 从归档导入镜像。`-i`（`--input`）指定读取的归档文件。 [镜像导入选项](https://docs.docker.com/reference/cli/docker/image/load/) | `docker load -i myapp.tar` |
 | `docker tag` | 给已有镜像添加一个引用，见 [§4.5.2 为本地镜像打标签](#452-为本地镜像打标签) | `docker tag hello-world:latest hello-lab:v1` |
-| `docker history` | 查看镜像的**构建历史**（分层细节与大小） | `docker history ubuntu:22.04 --no-trunc` |
+| `docker history` | 查看分层和构建历史。`--no-trunc` 显示未截断的内容。 [构建历史选项](https://docs.docker.com/reference/cli/docker/image/history/) | `docker history ubuntu:22.04 --no-trunc` |
 | `docker import` | 从压缩包或 URL **导入**内容创建镜像（配合 `export`） | `docker import myapp.tar.gz myapp:imported` |
 | `docker export` | 将**容器**当前文件系统**导出**为快照（扁平化，丢失历史） | `docker export container_id > snapshot.tar` |
-| `docker commit` | 将容器的改动**提交**为新的镜像（生产环境不推荐，调试用） | `docker commit -m "fix bug" container_id newimg:v2` |
+| `docker commit` | 将容器改动保存为新镜像，常用于调试。生产镜像优先用 Dockerfile 构建。`-m`（`--message`）记录提交说明。 [容器提交选项](https://docs.docker.com/reference/cli/docker/container/commit/) | `docker commit -m "fix bug" container_id newimg:v2` |
 
 #### 4.5.1 查看镜像元数据
 
@@ -1333,6 +1456,8 @@ docker image inspect hello-world:latest
 
 [Engine 镜像检查字段](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/api/types/image/image_inspect.go) · [镜像仓库与版本管理](镜像仓库与版本管理.md) · [§2.5.3 WSL 2 内核与 Docker](#1112-docker-在-windows-与-wsl-2-中的运行方式)
 
+镜像 ID 的来源取决于存储后端。以 Engine 29.5.2 为例，经典镜像存储的 `Id` 来自镜像配置摘要。使用 containerd 镜像存储按标签检查时，`Id` 使用该标签目标的清单或索引摘要，所以它可能与拉取时的 `Digest` 一致。 [OCI 镜像 ID](https://github.com/opencontainers/image-spec/blob/v1.1.1/config.md#imageid) · [Engine 经典镜像检查](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/daemon/images/image_inspect.go) · [Engine containerd 镜像检查](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/daemon/containerd/image_inspect.go)
+
 ##### 4.5.1.2 只查目标平台
 
 用 `--format` 指定 Go 模板。下面的写法将 `.Os` 和 `.Architecture` 用 `/` 拼接，输出形如 `linux/amd64`。 [Docker 输出格式](https://docs.docker.com/engine/cli/formatting/)
@@ -1347,7 +1472,7 @@ Linux 版 `hello-world` 的 `Config.Cmd` 为 `["/hello"]`。运行 `docker run h
 
 #### 4.5.2 为本地镜像打标签
 
-`docker tag 原镜像引用 新镜像引用` 让第二个引用指向第一个引用对应的镜像。两个引用共用同一个镜像对象和文件层，原引用仍可使用。镜像 ID 由镜像配置计算，其中包含文件层摘要。打标签只更新名称引用，配置或文件层发生变化的构建结果才会得到新的 ID。 [`docker tag` 命令参考](https://docs.docker.com/reference/cli/docker/image/tag/) · [OCI 镜像 ID](https://github.com/opencontainers/image-spec/blob/v1.1.1/config.md#imageid)
+`docker tag 原镜像引用 新镜像引用` 让第二个引用指向第一个引用对应的镜像。两个引用共用同一个镜像对象和文件层，原引用仍可使用。打标签只更新名称引用，指向的镜像及其 ID 保持不变。 [`docker tag` 命令参考](https://docs.docker.com/reference/cli/docker/image/tag/)
 
 ##### 4.5.2.1 添加并查看标签
 
@@ -1381,7 +1506,7 @@ if ($sourceExitCode -eq 0 -and $LASTEXITCODE -eq 0 -and $sourceId -and $targetId
 
 #### 4.5.3 移除标签与删除镜像
 
-`docker rmi` 是 `docker image rm` 的简写，操作当前 Engine 的本地镜像存储。 [`docker image rm` 命令参考](https://docs.docker.com/reference/cli/docker/image/rm/)
+`docker rmi` 是 `docker image rm` 的简写，用于移除当前 Engine 上的本地镜像或标签。删除容器使用 `docker rm`。 [镜像删除](https://docs.docker.com/reference/cli/docker/image/rm/) · [容器删除](https://docs.docker.com/reference/cli/docker/container/rm/)
 
 ##### 4.5.3.1 判断移除范围
 
@@ -1400,7 +1525,40 @@ docker image ls hello-world:latest
 docker image ls hello-lab:v1
 ```
 
-预期删除命令显示 `Untagged: hello-lab:v1`。第一条列表查询仍显示 `hello-world:latest`，镜像 ID 与移除前相同。第二条列表查询只显示表头。 [`docker image ls` 按名称和标签查询](https://docs.docker.com/reference/cli/docker/image/ls/#list-images-by-name-and-tag)
+预期删除命令显示 `Untagged: hello-lab:v1`，表示该标签引用已移除。核对镜像是否仍在时，看后续的列表查询。`hello-world:latest` 应显示移除前的镜像 ID，`hello-lab:v1` 的查询应没有匹配项。 [移除标签的输出示例](https://docs.docker.com/reference/cli/docker/image/rm/#examples) · [`docker image ls` 按名称和标签查询](https://docs.docker.com/reference/cli/docker/image/ls/#list-images-by-name-and-tag)
+
+##### 4.5.3.3 删除本地镜像并验证
+
+选一个本地已有、确认不再需要的镜像。以下以 `ossrs/srs:5` 为例，后续还要做 SRS 实验时，应保留该镜像并换一个目标。同名标签日后可能指向不同内容，需要复用同一版本时可按摘要引用。 [按摘要拉取镜像](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier)
+
+```powershell
+docker image inspect ossrs/srs:5 --format '{{.Id}} {{json .RepoTags}}'
+docker ps -a --filter 'ancestor=ossrs/srs:5'
+```
+
+| 命令组成 | 作用 |
+| :--- | :--- |
+| `ossrs/srs:5` | 指定 `ossrs/srs` 仓库的 `5` 标签。 |
+| `--format '{{.Id}} {{json .RepoTags}}'` | 先显示完整镜像 ID，再以 JSON 数组显示指向该镜像的标签。 |
+| `-a`（`--all`） | 列表包含已停止的容器。 |
+| `--filter 'ancestor=ossrs/srs:5'` | 筛选基于该镜像或其派生镜像创建的容器。 |
+
+记录完整 ID，确认 `RepoTags` 中只剩目标标签。容器查询成功且只有表头时，表示没有匹配的容器。 [`docker image inspect` 格式选项](https://docs.docker.com/reference/cli/docker/image/inspect/#options) · [`ancestor` 筛选](https://docs.docker.com/reference/cli/docker/container/ls/#ancestor)
+
+确认上述条件后，按标签执行普通删除即可。
+
+```powershell
+docker rmi ossrs/srs:5
+```
+
+`Untagged` 表示移除了引用。`Deleted` 对应镜像对象或相关数据的删除，可将输出中的 ID 与删除前记录的 ID 对照。仍被其他镜像共用的文件层会保留，实际释放空间取决于删除的数据。若删除报冲突，先查看报错指出的依赖。 [删除命令输出示例](https://docs.docker.com/reference/cli/docker/image/rm/#examples)
+
+```powershell
+docker image ls ossrs/srs:5
+docker image inspect '替换为删除前记录的完整镜像ID'
+```
+
+按标签查询无匹配项，说明该标签已移除。再用原 ID 查询，返回 `No such image` 才能确认当前 Engine 已找不到该镜像对象。
 
 ---
 
@@ -1643,6 +1801,16 @@ docker build -t my-spring-app .
 docker run -d --stop-timeout 40 -p 8080:8080 --name spring-app -m 512m --cpus="1.5" my-spring-app
 ```
 
+| 选项 | 作用 |
+| :--- | :--- |
+| `-t my-spring-app .` | 将构建结果命名为 `my-spring-app:latest`，并以当前目录 `.` 为构建上下文。 |
+| `-d`、`--name spring-app` | 后台启动容器，名称设为 `spring-app`。 |
+| `--stop-timeout 40` | 停止容器时，发出停止信号后最多等待 40 秒，超时才强制终止。 |
+| `-p 8080:8080` | 将宿主机的 `8080` 端口发布到容器的 `8080` 端口。 |
+| `-m 512m`、`--cpus="1.5"` | 设置 512 MiB 内存上限和相当于 1.5 个逻辑 CPU 的计算时间配额。 |
+
+[`docker build` 选项](https://docs.docker.com/reference/cli/docker/buildx/build/#options) · [`docker run` 选项](https://docs.docker.com/reference/cli/docker/container/run/#options)
+
 ---
 
 <a id="35-实战模板-2python-ai-推理服务-dockerfile"></a>
@@ -1682,6 +1850,18 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --retries=3 \
 
 ENTRYPOINT ["python", "app.py"]
 ```
+
+Java 和 Python 模板中的 `HEALTHCHECK` 使用同一组参数。
+
+| 选项 | 作用 |
+| :--- | :--- |
+| `--interval=30s` | 按 30 秒的常规间隔运行探测。 |
+| `--timeout=3s` | 单次探测最多运行 3 秒，超时视为失败。 |
+| `--start-period=60s` 或 `30s` | 为应用启动留出时间。只要容器仍处于启动阶段，宽限期内的失败就不计入重试次数。 |
+| `--retries=3` | 连续失败 3 次后，容器标记为 `unhealthy`。 |
+| `curl -f`（`--fail`） | 让 HTTP 错误响应产生失败退出码，供健康检查判断。 |
+
+[Dockerfile `HEALTHCHECK` 参考](https://docs.docker.com/reference/dockerfile/#healthcheck) · [curl `--fail` 参考](https://curl.se/docs/manpage.html#-f)
 
 > 生产环境建议用 Gunicorn 替换 `python app.py`，稳定性更好
 
@@ -1879,6 +2059,8 @@ services:
 docker run --add-host=host.docker.internal:host-gateway ...
 ```
 
+`--add-host` 给容器添加主机名映射。冒号左边是容器内使用的名称，右边的 `host-gateway` 由 Engine 解析为宿主机网关地址。 [Docker 主机名映射选项](https://docs.docker.com/reference/cli/docker/container/run/#add-host)
+
 **连接地址速查**
 
 | MySQL 所在位置 | 容器内使用的地址 |
@@ -2010,7 +2192,7 @@ docker run -d -p 8081:80 --name web2 nginx
 
 | 命令 | 功能 | 示例 |
 | :--- | :--- | :--- |
-| `docker network create` | 创建自定义网络（如 bridge/overlay） | `docker network create --driver bridge my-net` |
+| `docker network create` | 创建自定义网络。`--driver` 指定驱动，例如 `bridge` 或 `overlay`。 [网络驱动选项](https://docs.docker.com/reference/cli/docker/network/create/) | `docker network create --driver bridge my-net` |
 | `docker network inspect` | 查看网络的详细配置与连接的容器 | `docker network inspect my-net` |
 | `docker network rm` | 删除一个网络 | `docker network rm my-net` |
 | `docker network prune` | 删除所有未被使用的网络 | `docker network prune` |
@@ -2086,7 +2268,13 @@ docker run -d \
   nginx
 ```
 
-宿主机的 `/home/user/site` 与容器内的 `/usr/share/nginx/html` 访问同一份数据，默认以读写方式挂载。挂载会遮住容器目标目录原有的内容，**挂载操作本身不会删除这些原文件**，也不会自动复制成两份文件。 [Docker Bind Mount 用法](https://docs.docker.com/engine/storage/bind-mounts/)
+| `-v` 参数的组成 | 作用 |
+| :--- | :--- |
+| `/home/user/site` | 宿主机上的源目录。 |
+| `/usr/share/nginx/html` | 容器内的挂载目标。 |
+| `:ro` / `:rw` | 附加在末尾的可选后缀。`ro` 只读，`rw` 读写，省略时默认读写。 |
+
+挂载只遮住目标目录的原有文件，原文件留在原处。容器通过挂载点直接访问同一份宿主机数据。 [Docker Bind Mount 用法](https://docs.docker.com/engine/storage/bind-mounts/)
 
 挂载视图隔离与数据共享的关系见 [§3.3.5](#335-mount-namespace-与挂载视图隔离)。
 
@@ -2099,7 +2287,7 @@ docker run -d \
 | `docker volume create` | 创建一个数据卷 | `docker volume create my-data` |
 | `docker volume inspect` | 查看数据卷的挂载路径与元数据 | `docker volume inspect my-data` |
 | `docker volume rm` | 删除一个数据卷 | `docker volume rm my-data` |
-| `docker volume prune` | 默认删除未使用的匿名卷；加 `-a` 才包含未使用的命名卷 | `docker volume prune -f` |
+| `docker volume prune` | 默认删除未使用的匿名卷。`-a`（`--all`）也包含未使用的命名卷，`-f`（`--force`）跳过确认。 [卷清理选项](https://docs.docker.com/reference/cli/docker/volume/prune/) | `docker volume prune -f` |
 
 ---
 
@@ -2307,12 +2495,12 @@ networks:
 
 | 命令 | 作用 |
 | ------ | ------ |
-| `docker compose up -d` | **后台启动所有服务** |
+| `docker compose up -d` | 启动服务，`-d`（`--detach`）让容器在后台运行。 |
 | `docker compose down` | **停止并删除容器、网络** |
 | `docker compose logs -f [服务名]` | **实时查看日志** |
 | `docker compose restart [服务名]` | 重启指定服务 |
 | `docker compose ps` | 查看所有服务状态 |
-| `docker compose up -d --build` | 重新构建镜像并启动 |
+| `docker compose up -d --build` | `--build` 在启动前构建服务镜像，`-d` 让容器在后台运行。 [Compose 启动选项](https://docs.docker.com/reference/cli/docker/compose/up/) |
 | `docker compose build` | 只构建镜像，不启动 |
 
 ---
@@ -2324,10 +2512,10 @@ networks:
 | 命令 | 功能 | 示例 |
 | :--- | :--- | :--- |
 | `docker compose exec` | 在 compose 运行中的服务里执行命令（与 `run` 区分） | `docker compose exec web bash` |
-| `docker compose build` | 重新构建 compose 中的服务镜像 | `docker compose build --no-cache web` |
+| `docker compose build` | 构建指定服务的镜像。`--no-cache` 在本次构建中跳过构建缓存。 [Compose 构建选项](https://docs.docker.com/reference/cli/docker/compose/build/) | `docker compose build --no-cache web` |
 | `docker compose pull` | 拉取 compose 服务依赖的最新镜像 | `docker compose pull backend` |
 | `docker compose stop` | 停止 compose 服务（不删除容器） | `docker compose stop web` |
-| `docker compose rm` | 删除 compose 已停止的服务容器 | `docker compose rm -v web` |
+| `docker compose rm` | 删除已停止的服务容器。`-v`（`--volumes`）同时移除附加的匿名卷。 [Compose 删除选项](https://docs.docker.com/reference/cli/docker/compose/rm/) | `docker compose rm -v web` |
 | `docker compose config` | 验证并查看合并后的 compose 配置（排错用） | `docker compose config` |
 
 ---
@@ -2341,10 +2529,10 @@ networks:
 | 命令 | 功能 | 示例 |
 | :--- | :--- | :--- |
 | `docker top` | 查看容器内运行的**进程列表**（类似 Linux `top`） | `docker top container_name` |
-| `docker events` | 实时打印 Docker 守护进程的**事件流**（调试利器） | `docker events --since 1h` |
+| `docker events` | 实时查看 Engine 事件。`--since 1h` 从一小时前开始读取可用的历史事件，再继续跟踪。 [事件时间筛选](https://docs.docker.com/reference/cli/docker/system/events/#limit-events-by-time---since---until) | `docker events --since 1h` |
 | `docker port` | 查看容器**端口映射**情况 | `docker port container_name` |
 | `docker system df` | 只读查看镜像、容器、本地卷和构建缓存的磁盘占用。 [`docker system df` 命令参考](https://docs.docker.com/reference/cli/docker/system/df/) | `docker system df -v` |
-| `docker system prune` | 清理停止的容器、未使用的网络、悬空镜像和未使用的构建缓存。`-a` 扩大镜像清理范围，`--volumes` 额外清理未使用的匿名卷。 [`docker system prune` 命令参考](https://docs.docker.com/reference/cli/docker/system/prune/) | `docker system prune -f` |
+| `docker system prune` | 清理停止的容器、未使用的网络、悬空镜像和未使用的构建缓存。`-a` 扩大镜像清理范围，`--volumes` 额外清理未使用的匿名卷，`-f` 跳过确认。 [`docker system prune` 命令参考](https://docs.docker.com/reference/cli/docker/system/prune/) | `docker system prune -f` |
 | `docker system events` | （同 `docker events`，系统级事件查看） | `docker system events` |
 
 <a id="261-读懂-docker-system-df"></a>
@@ -2400,6 +2588,7 @@ logging:
 
 | 场景 | 命令 |
 | ------ | ------ |
+| [查看容器日志](#931-查看容器日志) | `docker logs 容器名` |
 | 查看容器实时资源 | `docker stats 容器名` |
 | 查看容器进程 | `docker top 容器名` |
 | 查看容器详细配置 | `docker inspect 容器名` |
@@ -2407,6 +2596,28 @@ logging:
 | 复制容器内文件到宿主机 | `docker cp 容器名:/app/logs .` |
 | 进入已停止的容器 | `docker commit 容器名 debug-image && docker run --rm -it --entrypoint sh debug-image` |
 | 查看容器退出码 | `docker inspect 容器名 --format='{{.State.ExitCode}}'` |
+
+#### 9.3.1 查看容器日志
+
+`docker logs` 读取 Docker 收集的容器标准输出（stdout）和标准错误（stderr）。能读到哪些历史日志取决于日志驱动或本地日志缓存。应用只写 `/app/logs/app.log` 等文件时，可到对应路径查看，或用 `docker cp` 复制出来。 [Docker 容器日志](https://docs.docker.com/engine/logging/) · [远程日志驱动与本地缓存](https://docs.docker.com/engine/logging/dual-logging/)
+
+沿用后台运行的 `alpine-ops`。它会定期输出 `heartbeat`，可用下面的命令查看。 [§4.2.4 重启正在运行的容器](#424-重启正在运行的容器)
+
+```powershell
+docker logs --tail 5 alpine-ops
+docker logs --timestamps --tail 5 alpine-ops
+docker logs --tail 3 -f alpine-ops
+```
+
+| 选项 | 怎么读 |
+| :--- | :--- |
+| `--tail 5`（`-n 5`） | 取最近 5 行历史日志。默认值 `all` 表示读取全部可用历史。 |
+| `--timestamps`（`-t`） | 为每条日志显示时间戳，末尾的 `Z` 表示 UTC。 |
+| `-f`（`--follow`） | 输出历史日志后继续跟踪新日志。与 `--tail 3` 组合时，先显示最近 3 行再跟踪。 |
+
+查看带时间戳的输出时，连续两条 `heartbeat` 通常相隔约 10 秒，对应循环中的 `sleep 10`。
+
+跟踪时按 `Ctrl+C` 结束当前日志读取。容器里的 Shell 仍会继续循环，可用 `docker ps --filter "name=alpine-ops"` 确认状态仍为 `Up`。 [`docker logs` 选项](https://docs.docker.com/reference/cli/docker/container/logs/#options) · [Docker CLI 日志读取实现](https://raw.githubusercontent.com/docker/cli/v29.5.2/cli/command/container/logs.go)
 
 ---
 
