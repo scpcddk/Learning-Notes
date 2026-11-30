@@ -7,11 +7,11 @@ markmap:
 
 ---
 
-## 第一篇 MySQL 基础认知
+# 第一篇 MySQL 基础认知
 
-### 1. MySQL 整体架构
+## 1. MySQL 整体架构
 
-#### 1.1 Server 层与存储引擎层
+### 1.1 Server 层与存储引擎层
 
 MySQL 分为 **Server 层** 和 **存储引擎层**：
 
@@ -20,7 +20,7 @@ MySQL 分为 **Server 层** 和 **存储引擎层**：
 
 ---
 
-#### 1.2 InnoDB 架构全景
+### 1.2 InnoDB 架构全景
 
 ```
 +---------------------------+
@@ -48,7 +48,7 @@ MySQL 分为 **Server 层** 和 **存储引擎层**：
 
 ---
 
-#### 1.3 SQL 执行流程
+### 1.3 SQL 执行流程
 
 执行一条更新语句的完整流程：
 
@@ -64,16 +64,16 @@ MySQL 分为 **Server 层** 和 **存储引擎层**：
 
 ---
 
-### 2. SQL 基础
+## 2. SQL 基础
 
 [SQL 基础参考网课](https://www.bilibili.com/video/BV1AX4y147tA/?p=10&spm_id_from=333.1007.top_right_bar_window_history.content.click&vd_source=e0c0ad2a316e90d4078b1131e8182407)
 [WSL2-Ubuntu MySQL操作手册](<系统操作手册/WSL2-Ubuntu MySQL操作手册.md>)
 [Linux系统操作手册](系统操作手册/Linux系统操作手册.md)
 [Windows系统操作手册](系统操作手册/Windows系统操作手册.md)
 
-#### 2.0 前置知识
+### 2.0 前置知识
 
-##### 2.0.1 前置：MySQL 客户端连接标准命令
+#### 2.0.1 前置：MySQL 客户端连接标准命令
 
 ```bash
 # 标准登录（本地）
@@ -88,7 +88,7 @@ mysql -h 192.168.1.100 -P 3306 -u root -p
 
 ---
 
-##### 2.0.2 SQL 语言四大分类（总纲）
+#### 2.0.2 SQL 语言四大分类（总纲）
 
 | 分类 | 全称 | 对应命令 | 一句话解释 |
 |------|------|----------|------------|
@@ -105,21 +105,29 @@ mysql -h 192.168.1.100 -P 3306 -u root -p
 
 > [!tip]
 >
->- `TRUNCATE` 虽然清空数据，但属于 **DDL**（因为它是删除表再重建，不走事务，无法回滚）；
->- `DELETE` 虽然也是删除数据，但属于 **DML**（因为它是逐行标记删除，走事务，可以回滚）。
+> - `TRUNCATE` 虽然清空数据，但属于 **DDL**（实质为重建表结构，触发隐式提交，无法通过普通事务 `ROLLBACK` 撤销）；
+> - `DELETE` 虽然也是删除数据，但属于 **DML**（逐行删除，在 InnoDB 事务中提交前可回滚）。
+
+| 对比项 | `DELETE` | `TRUNCATE` |
+| :--- | :--- | :--- |
+| **SQL 类型** | DML | DDL |
+| **支持 `WHERE` 条件** | 支持 | 不支持 |
+| **删除范围** | 指定行或全表行 | 全部记录 |
+| **InnoDB 事务回滚** | 未提交前可 `ROLLBACK` | 隐式提交，不可用普通 `ROLLBACK` 撤销 |
+| **自增计数器（`AUTO_INCREMENT`）** | 通常不重置 | 重置为初始值（通常为 1） |
 
 ---
 
-##### 2.0.3 库表基础操作（DDL 完整链路）
+#### 2.0.3 库表基础操作（DDL 完整链路）
 
-**1. 查看所有数据库（验库）**
+##### 2.0.3.1 查看所有数据库（验库）
 
 ```sql
 -- 查询当前对象、权限或诊断信息，先确认所在连接和库。
 SHOW DATABASES;
 ```
 
-**2. 创建数据库（生产标准）**
+##### 2.0.3.2 创建数据库（生产标准）
 
 ```sql
 -- 指定字符集和排序规则，避免乱码
@@ -134,7 +142,7 @@ COLLATE utf8mb4_bin;
 - **必须加** `IF NOT EXISTS`（重跑脚本不报错）。  
 - **字符集**必须用 `utf8mb4`（支持表情符号），排序规则用 `utf8mb4_bin`（大小写敏感）或 `utf8mb4_general_ci`（大小写不敏感）。
 
-**3. 进入/切换数据库**
+##### 2.0.3.3 进入/切换数据库
 
 ```sql
 -- 切换当前连接的默认数据库，后续未限定库名的语句在该库执行。
@@ -148,14 +156,14 @@ USE order_db;
 SELECT DATABASE(); -- 查看当前数据库
 ```
 
-**4. 查看当前库所有表（验表）**
+##### 2.0.3.4 查看当前库所有表（验表）
 
 ```sql
 -- 查询当前对象、权限或诊断信息，先确认所在连接和库。
 SHOW TABLES;
 ```
 
-**5. 创建表（标准模板）**
+##### 2.0.3.5 创建表（标准模板）
 
 ```sql
 -- 建表时关注字段类型、主键和约束如何限制后续写入。
@@ -171,9 +179,15 @@ CREATE TABLE IF NOT EXISTS `t_order` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='订单表';
 ```
 
-- `AUTO_INCREMENT` 是一个自动增长属性，常用于为表中的主键列生成唯一的数字 ID。当插入新记录时，数据库会自动按顺序生成这个数字，无需你手动指定。`AUTO_INCREMENT` 的 ID 不保证连续。
+| 约束 / 属性 | 核心作用 | 边界与注意事项 |
+| :--- | :--- | :--- |
+| **`PRIMARY KEY`** | 唯一标识每一行，不可重复且不可为 `NULL` | 每张表只能有一个主键（单列或联合主键，语法见 2.0.6） |
+| **`NOT NULL`** | 禁止该列存储 `NULL` | 严格模式下显式传入 `NULL` 会报错 |
+| **`UNIQUE`** | 限制非 `NULL` 值不重复 | 允许存在多个 `NULL`；字段必填且唯一时写 `NOT NULL UNIQUE` |
+| **`DEFAULT`** | `INSERT` 省略该列或显式写 `DEFAULT` 时取默认值 | 对可空列，显式写 `NULL` 会存入 `NULL` 而非默认值 |
+| **`AUTO_INCREMENT`** | 为主键等列自动生成递增数字 ID | 不保证连续（`INSERT` 执行失败或事务回滚都不会回退计数器） |
 
-**6. 查看表结构（验表结构 - 必做动作）**
+##### 2.0.3.6 查看表结构（验表结构 - 必做动作）
 
 ```sql
 -- 查询当前对象、权限或诊断信息，先确认所在连接和库。
@@ -187,17 +201,17 @@ DESC t_order;
 SHOW CREATE TABLE t_order\G
 ```
 
-**7. 修改表结构与删除（ALTER / DROP - DDL 核心）**
+##### 2.0.3.7 修改表结构与删除（ALTER / DROP - DDL 核心）
 
 ```sql
 -- ① 添加列（最常用）
-ALTER TABLE `t_order` ADD COLUMN `channel` VARCHAR(20) DEFAULT 'APP' COMMENT '下单渠道';
+ALTER TABLE `t_order` ADD COLUMN `channel` VARCHAR(20) NOT NULL DEFAULT 'APP' COMMENT '下单渠道';
 
 -- ② 修改列类型（改数据类型）
-ALTER TABLE `t_order` MODIFY COLUMN `channel` VARCHAR(50) COMMENT '渠道来源';
+ALTER TABLE `t_order` MODIFY COLUMN `channel` VARCHAR(50) NOT NULL DEFAULT 'APP' COMMENT '下单渠道';
 
 -- ③ 重命名列（改字段名 + 类型）
-ALTER TABLE `t_order` CHANGE COLUMN `channel` `source` VARCHAR(20) COMMENT '来源';
+ALTER TABLE `t_order` CHANGE COLUMN `channel` `source` VARCHAR(20) NOT NULL DEFAULT 'APP' COMMENT '来源';
 
 -- ④ 删除列（生产环境慎用！）
 ALTER TABLE `t_order` DROP COLUMN `source`;
@@ -212,6 +226,10 @@ DROP TABLE IF EXISTS `t_order_old`;
 DROP DATABASE IF EXISTS `order_db`;
 ```
 
+表名和列名是标识符。上例的 `channel` 可以直接写，也可以用反引号写成 `` `channel` ``。单引号用来写字符串值，例如 `DEFAULT 'APP'`，放在 `ADD COLUMN` 的列名位置会报语法错误。 [MySQL 8.0 标识符规则](https://dev.mysql.com/doc/refman/8.0/en/identifiers.html)
+
+使用 `MODIFY COLUMN` 或 `CHANGE COLUMN` 时，要在新定义中重写需要保留的列属性，例如 `NOT NULL`、`DEFAULT` 和 `COMMENT`。上例把 `channel` 扩到 50 个字符时，原有的非空约束、默认值和注释都显式写在新定义里。修改后可用 `SHOW CREATE TABLE` 核对。[MySQL 8.0 列定义修改规则](https://dev.mysql.com/doc/refman/8.0/en/alter-table.html)
+
 > [!TIP]
 > **安全规范**：生产环境建议将 `DROP` 命令权限对应用账号收回，仅 DBA 持有。本地开发时，删库前务必确认 `SHOW DATABASES;` 列表，防止手滑。
 
@@ -224,50 +242,26 @@ DROP DATABASE IF EXISTS `order_db`;
 
 ---
 
-##### 2.0.4 数据操作与查询（DML / DQL 基础语法）
+#### 2.0.4 数据操作与查询（DML / DQL 基础语法）
 
 > **对应关系**：增（INSERT）删（DELETE）改（UPDATE）查（SELECT），是日常开发使用频率最高的 SQL 命令。
 
-> [!note] `LIMIT` 用法简洁总结：
-> 
-> 1. **语法**：`LIMIT offset, row_count`
->    - `offset`：跳过多少行（从 0 开始）
->    - `row_count`：返回多少行
->    - `LIMIT n`：只取查询结果的**前 n 条**。
->      - **等价写法**：`LIMIT 0, n`；如 `LIMIT 10` 等价于 `LIMIT 0, 10`
->      - 示例：
->      ```sql
->      -- 限制返回范围。分页使用稳定排序，避免多次查询出现重行或漏行。
->      SELECT * FROM student ORDER BY id LIMIT 10;
->      ```
->      - 表示：按 `id` 排序后，取**前 10 条**。
-> 2. **示例**：
->    ```sql
->    -- 限制返回范围。分页使用稳定排序，避免多次查询出现重行或漏行。
->    LIMIT 20, 10
->    ```
->    表示：**跳过前 20 条，取接下来的 10 条**，即第 **21～30** 条。
-> 
-> 3. **等价写法**：
->    ```sql
->    -- 限制返回范围。分页使用稳定排序，避免多次查询出现重行或漏行。
->    LIMIT 10 OFFSET 20;
->    ```
-> 
-> 4. **分页公式**：
->    ```sql
->    -- 限制返回范围。分页使用稳定排序，避免多次查询出现重行或漏行。
->    LIMIT (页码 - 1) * 每页条数, 每页条数
->    ```
-> 
-> 5. **注意**：
->    - 分页时建议配合 `ORDER BY`，保证顺序稳定；
->    - 偏移量很大时性能可能较差；
->    - 不同数据库语法可能略有差异。
-> 
-> 一句话：**`LIMIT 20, 10` = 跳过 20 条，取 10 条。**
+> [!note] `LIMIT` 分页
+>
+> - `LIMIT offset, row_count` 先跳过 `offset` 行，再最多返回 `row_count` 行。`LIMIT n` 等价于 `LIMIT 0, n`。
+> - 页码从 1 开始时，先算出 `offset = (页码 - 1) × 每页条数`，再把整数写入 SQL 或通过预处理语句绑定。每页 10 条取第 3 页，写 `LIMIT 20, 10` 或 `LIMIT 10 OFFSET 20`，两种写法都跳过 20 行、最多取 10 行。 [MySQL 8.0 SELECT 语法](https://dev.mysql.com/doc/refman/8.0/en/select.html)
+> - 分页前用 `ORDER BY` 明确顺序。主排序列可能有相同值时，加唯一键作为次排序列。偏移量很大时，参见 17.2「深分页优化」。 [MySQL 8.0 分页排序](https://dev.mysql.com/doc/refman/8.0/en/limit-optimization.html)
+>
+> ```sql
+> -- 查询金额为 100～500 的待支付或已支付订单，取第 3 页
+> SELECT id, status, amount
+> FROM t_order
+> WHERE status IN (0, 1) AND amount BETWEEN 100 AND 500
+> ORDER BY amount DESC, id ASC
+> LIMIT 20, 10;
+> ```
 
-**1. 增（INSERT）**—— 写入数据
+##### 2.0.4.1 增（INSERT）—— 写入数据
 
 ```sql
 -- ============================================
@@ -319,7 +313,7 @@ ON DUPLICATE KEY UPDATE
 > - **必须指定字段名**（如 `user_id, amount`），严禁使用 `INSERT INTO t_order VALUES (...)`，表结构变更（如加列）会导致脚本直接报错。
 > - 批量插入（`VALUES` 后跟多行）比逐条 `INSERT` 快 10 倍以上，**单批次建议控制在 500~1000 行**，过大可能导致事务日志暴涨。
 
-**2. 删（DELETE）**—— 删除数据
+##### 2.0.4.2 删（DELETE）—— 删除数据
 
 ```sql
 -- ============================================
@@ -352,7 +346,7 @@ DELETE FROM `t_order` WHERE `status` = 0 LIMIT 100;
 > - **生产删除应先核对 WHERE、执行计划及影响行数**；大批量删除可分批 LIMIT 并及时提交。LIMIT 只约束删除数量，不保证扫描或锁定记录少，也不保证不会产生复制延迟。
 > - `DELETE` 在 InnoDB 事务中可于提交前回滚，清理大表应分批评估。TRUNCATE 通常更快并重置自增值，但隐式提交、不可由普通 ROLLBACK 撤销，且受外键等限制；按业务语义选择，不能一律替换。
 
-**3. 改（UPDATE）**—— 更新数据
+##### 2.0.4.3 改（UPDATE）—— 更新数据
 
 ```sql
 -- ============================================
@@ -420,7 +414,9 @@ UPDATE `t_order` SET `status` = DEFAULT WHERE `id` = 2;
 > - **更新前核对 WHERE、索引和影响行数**。唯一键等值更新最多匹配一行，LIMIT 1 通常冗余；LIMIT 不能修复错误索引，也不能保证只锁一行。
 > - **禁止先 `SELECT` 查出数据，在 Java 里算完再 `UPDATE`**（并发下会覆盖）。必须在 SQL 里做原子运算（如 `SET count = count - 1`），或使用乐观锁（`version` 字段）。
 
-**4. 查（SELECT）**—— 查询数据（最核心）
+##### 2.0.4.4 查（SELECT）—— 查询数据（最核心）
+
+写查询时逐项核对 `SELECT` 的输出列、`WHERE` 的筛选条件、`ORDER BY` 的排序优先级和 `LIMIT` 的页码与条数。业务要求限定多个状态或分组时，也要把这项范围写进 `WHERE`。
 
 ```sql
 -- ============================================
@@ -501,17 +497,31 @@ SELECT COUNT(*) FROM `t_order` WHERE `status` = 1;
 **总结（一句话记忆）**：
 
 - **增**：指定字段 + 批量提交。
-- **删**：`WHERE` + `LIMIT` 双保险。
-- **改**：原子运算 + `LIMIT 1`。
+- **删**：写全 `WHERE` 条件，按需分批删除。
+- **改**：写全 `WHERE` 条件，增减数值时在 `SET` 里直接计算。
 - **查**：按需取列 + 按业务限制结果集 + 用执行计划核对索引。
+
+**核对更新与删除范围**
+
+例如只处理用户 `1001` 的待支付订单，`WHERE` 要同时写用户和状态。只写 `status = 0` 会把其他用户的待支付订单也纳入。执行 `UPDATE` 或 `DELETE` 前，可用相同的 `WHERE` 先查询待处理记录。
+
+```sql
+SELECT id, user_id, status
+FROM t_order
+WHERE user_id = 1001 AND status = 0;
+```
+
+如果样例里恰好只有用户 `1001` 有待支付订单，漏写用户条件时也会查到同一批记录。验证筛选条件时，可以准备一条其他用户的待支付订单，确认这条记录被排除。
+
+如果业务要求某列为 `NULL`，用 `IS NULL` 判断，并用 `AND` 接上用户、分组等其他范围条件。
 
 ---
 
-##### 2.0.5 数据的导入与导出（生产级方案）
+#### 2.0.5 数据的导入与导出（生产级方案）
 
 > **架构师认知**：`INSERT` 一条条插是开发干的；线上快速导数（几百MB甚至GB级），必须用下面这几种“批量武器”。
 
-**1. 导出**（SELECT ... INTO OUTFILE）
+##### 2.0.5.1 导出（SELECT ... INTO OUTFILE）
 
 ```sql
 -- 命令结构：
@@ -535,7 +545,7 @@ WHERE `create_time` >= '2024-01-01';
 > - 文件由 MySQL 服务端创建，实际可读性取决于文件及目录权限；同时需要 FILE 权限，路径还受 secure_file_priv 限制，目标文件不能已存在。
 > - 远程客户端也可发起 INTO OUTFILE，但文件写到数据库服务器文件系统，不会直接下载到客户端。
 
-**2. 导入**（LOAD DATA INFILE）
+##### 2.0.5.2 导入（LOAD DATA INFILE）
 
 ```sql
 -- 命令结构：
@@ -568,7 +578,7 @@ LINES TERMINATED BY '\n'
 > SET autocommit = @old_autocommit;   -- 恢复原会话设置
 > ```
 
-**3. mysqldump**（逻辑导出/导入 - 跨版本迁移神器）
+##### 2.0.5.3 mysqldump（逻辑导出/导入 - 跨版本迁移神器）
 
 ```sql
 -- 命令结构（在 Linux Shell 中执行，不是 MySQL 客户端内）：
@@ -588,7 +598,7 @@ mysql -u root -p order_db < /backup/order_db.sql
 > - **`--master-data=2`**：在备份文件中记录 Binlog 位点，用于搭建从库或 PITR 时间点恢复。
 > - 大库备份按恢复时间目标选择 mysqldump、mydumper 或物理备份，没有 1GB 的硬性禁用线。OUTFILE 仅导出查询数据，不包含完整表结构、触发器及一致性恢复信息，不能等同于完整备份。
 
-**4. 工具选型总结**（架构师决策表）
+##### 2.0.5.4 工具选型总结（架构师决策表）
 
 | 场景 | 推荐方案 | 速度 | 是否锁表 | 跨版本兼容 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -599,9 +609,9 @@ mysql -u root -p order_db < /backup/order_db.sql
 
 ---
 
-##### 2.0.6 主键与外键
+#### 2.0.6 主键与外键
 
-**1. 创建表时**（CREATE TABLE）
+##### 2.0.6.1 创建表时（CREATE TABLE）
 
 | 约束类型 | 列级定义（写在字段后） | 表级定义（写在字段列表后） |
 | :--- | :--- | :--- |
@@ -635,7 +645,7 @@ CREATE TABLE emp (
     name VARCHAR(20),           
     
     -- 外键列：存储员工所属部门的 ID
-    -- 允许为 NULL（表示该员工尚未分配部门）
+    -- 普通 INT 列省略 NOT NULL 时允许存入 NULL
     dept_id INT,                 
     
     -- ========================================
@@ -654,7 +664,9 @@ CREATE TABLE emp (
 -- 整数类型与符号等属性须兼容；非二进制字符串需匹配字符集和排序规则，字符串长度不必相同。
 ```
 
-**2. 修改表时**（ALTER TABLE）
+##### 2.0.6.2 修改表时（ALTER TABLE）
+
+给已有的子表添加外键时，缺少引用列就先用 `ADD COLUMN` 定义该列，再添加外键约束。启用外键检查时，`emp.dept_id` 的非 `NULL` 值必须匹配已有的 `dept.id`。允许 `NULL` 时，可用它表示员工尚未分配部门。 [MySQL 8.0 外键约束](https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html)
 
 | 操作 | 语法 |
 | :--- | :--- |
@@ -663,7 +675,7 @@ CREATE TABLE emp (
 | **添加外键** | `ALTER TABLE emp ADD CONSTRAINT fk_name FOREIGN KEY (dept_id) REFERENCES dept(id);` |
 | **删除外键** | `ALTER TABLE emp DROP FOREIGN KEY fk_name;` （注意：这里必须用约束名） |
 
-**3. 进阶语法**（级联操作）
+##### 2.0.6.3 进阶语法（级联操作）
 
 外键约束可附加 **ON DELETE** 和 **ON UPDATE** 规则，放在 `REFERENCES` 之后：
 
@@ -675,7 +687,7 @@ FOREIGN KEY (dept_id) REFERENCES dept(id) ON DELETE SET NULL;
 FOREIGN KEY (dept_id) REFERENCES dept(id) ON UPDATE CASCADE;
 ```
 
-**4. ⚠️ 关键避坑点**（针对 MySQL）
+##### 2.0.6.4 ⚠️ 关键避坑点（针对 MySQL）
 
 1. 新设计应引用 PRIMARY KEY 或 UNIQUE。MySQL 8.0 InnoDB 曾允许非唯一引用索引这一非标准扩展，较新版本已限制/弃用，不能依赖。
 2. **外键列类型须兼容**：整数大小与符号要一致，非二进制字符串的字符集与排序规则要一致，字符串长度不必相同。
@@ -683,9 +695,9 @@ FOREIGN KEY (dept_id) REFERENCES dept(id) ON UPDATE CASCADE;
 
 ---
 
-#### 2.1 常用数据类型选择原则
+### 2.1 常用数据类型选择原则
 
-##### 2.1.0 MySQL 全数据类型速查总表（架构师完整版）
+#### 2.1.0 MySQL 全数据类型速查总表（架构师完整版）
 
 > [!TIP]
 > **速记口诀**：`整型用 INT`，`金额上 DECIMAL`，`变长用 VARCHAR`，`时间用 DATETIME`，`字符集必 utf8mb4`，`大文件存 OSS`。
@@ -707,10 +719,10 @@ FOREIGN KEY (dept_id) REFERENCES dept(id) ON UPDATE CASCADE;
 
 | 分类 | 类型 | 最大长度 | 存储特点 | **生产实战场景** | **⚠️ 架构师致命陷阱** |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **定长字符串** | `CHAR(n)` | 255 字符 | 固定长度，不够补空格 | **手机号（11位）**、**MD5（32位）**、**身份证（18位）**、固定编码。 | 长度必须精确，否则浪费空间；查询时 MySQL 会自动去掉尾部空格，存密码哈希没问题。 |
+| **定长字符串** | `CHAR(n)` | 255 字符 | 固定长度，不够补空格 | **MD5（32位）**、**身份证（18位）**、固定长度编码。 | 长度必须精确，否则浪费空间；查询时 MySQL 会自动去掉尾部空格，存密码哈希没问题。 |
 | **变长字符串** | `VARCHAR(n)` | 65,535 字节（行限制） | 实际长度 + 1~2 字节前缀 | **用户名、标题、地址、邮箱**（长度波动大的文本）。 | **🔴 误区澄清**：`VARCHAR(255)` 不代表占用 255 字节，只代表最大限制，实际存多长占多长。但索引最大长度受限（MySQL 8.0 已移除 innodb_large_prefix；默认 16KB 页且 DYNAMIC 行格式时键长度上限通常为 3072 字节），超长字段必须用前缀索引。 |
 | **极短文本** | `TINYTEXT` | 255 字节 | 需要长度前缀 | 极少用，可被 `VARCHAR(255)` 完全替代。 | 建议直接弃用，统一用 `VARCHAR`。 |
-| **标准文本** | `TEXT` | 65,535 字节（64KB） | 单独存储，回表查询 | **文章摘要、中等长度评论、富文本源码**。 | 不能设置默认值（8.0 之前）；普通 SELECT TEXT 不会必然创建临时表；是否拆表取决于访问频率、行格式与性能实测。 |
+| **标准文本** | `TEXT` | 65,535 字节（64KB） | 单独存储，回表查询 | **商品详情、文章摘要、中等长度评论、富文本源码**。 | 不能设置默认值（8.0 之前）；普通 SELECT TEXT 不会必然创建临时表；是否拆表取决于访问频率、行格式与性能实测。 |
 | **中长文本** | `MEDIUMTEXT` | 16,777,215 字节（16MB） | 单独存储 | **博客正文、JSON 大对象、日志片段**。 | 超过 16MB 就别往 MySQL 里放了，改用 OSS 存文件路径。 |
 | **超长文本** | `LONGTEXT` | 4,294,967,295 字节（4GB） | 单独存储 | **超大文档、Base64 图片（极不推荐）**。 | **🔴 生产环境禁用**。会彻底拖垮 Buffer Pool 和主从延迟，请用对象存储。 |
 | **枚举** | `ENUM('a','b')` | 1~2 字节 | 内部存储为整数索引 | **固定选项（如性别、星期、季节）**，存储极省。 | **🔴 绝对禁忌**：新增选项需要 ALTER TABLE；末尾追加且存储大小不变时可有原地/即时优化，是否阻塞取决于操作和版本。频繁变化的业务枚举可用数值编码或字典表。 |
@@ -750,7 +762,7 @@ FOREIGN KEY (dept_id) REFERENCES dept(id) ON UPDATE CASCADE;
 
 ---
 
-##### 2.1.1 INT vs BIGINT
+#### 2.1.1 INT vs BIGINT
 
 | 类型 | 字节数 | 有符号范围 | 适用场景 |
 |------|--------|------------|----------|
@@ -764,21 +776,22 @@ FOREIGN KEY (dept_id) REFERENCES dept(id) ON UPDATE CASCADE;
 
 ---
 
-##### 2.1.2 VARCHAR vs CHAR
+#### 2.1.2 VARCHAR vs CHAR
 
 | 类型 | 存储 | 特点 | 适用 |
 |------|------|------|------|
 | `VARCHAR(n)` | **变长**，长度前缀 1~2 字节 | 省空间，更新可能引起页分裂 | 姓名、地址、可变长文本 |
-| `CHAR(n)` | **定长**，补空格存储 | 查询效率略高，空间固定 | 手机号、MD5、枚举码等固定长度 |
+| `CHAR(n)` | **定长**，补空格存储 | 查询效率略高，空间固定 | 两位国家代码（`CHAR(2)`）、固定长度枚举码 |
 
 **避坑**：
 
+- 手机号是标识符。号码长度可能变化时可用 `VARCHAR` 保存原始字符，避免转为整数时丢掉前导 `0`。
 - `VARCHAR(255)` 别随便用：不代表省空间，只是最大长度，实际按使用长度存储。  
 - 索引前缀长度受限制，长字段建立索引需配合前缀索引。
 
 ---
 
-##### 2.1.3 DATETIME vs TIMESTAMP
+#### 2.1.3 DATETIME vs TIMESTAMP
 
 | 类型 | 字节 | 范围 | 时区 | 特点 |
 |------|------|------|------|------|
@@ -792,7 +805,9 @@ FOREIGN KEY (dept_id) REFERENCES dept(id) ON UPDATE CASCADE;
 
 ---
 
-##### 2.1.4 DECIMAL 精确计算
+#### 2.1.4 DECIMAL 精确计算
+
+`DECIMAL(M,D)` 中，`M` 是总位数，`D` 是小数位数，整数部分最多 `M - D` 位。`DECIMAL(10,2)` 最多存 8 位整数和 2 位小数，最大正值为 `99999999.99`。[MySQL 8.0 DECIMAL 精度与小数位数](https://dev.mysql.com/doc/refman/8.0/en/fixed-point-types.html)
 
 ```sql
 -- 创建订单表，金额字段使用 DECIMAL 类型
@@ -810,15 +825,15 @@ SELECT 0.1 + 0.2; -- MySQL 将这些精确数值字面量按 DECIMAL 运算，�
 
 ---
 
-#### 2.2 建表规范：三范式 vs 反范式
+### 2.2 建表规范：三范式 vs 反范式
 
 > 建表分两步：**先用 ER 建模确定有哪些实体、怎么关联，再用三范式/反范式决定字段如何拆分**。顺序反了，容易在写 SQL 时才发现实体划分错误。
 
-##### 2.2.0 ER 建模（实体—关系模型）
+#### 2.2.0 ER 建模（实体—关系模型）
 
 ER（Entity-Relationship，实体—关系）建模，就是在写 `CREATE TABLE` 之前先回答三个问题：**有哪些实体、每个实体记录什么、实体之间怎么关联**。产出是 ER 图和实体关系清单，**不涉及字段类型**（类型属于物理设计，见 2.1）。
 
-**1. 三要素**
+##### 2.2.0.1 三要素
 
 | 要素 | 含义 | 关键注意点 |
 | :--- | :--- | :--- |
@@ -826,7 +841,7 @@ ER（Entity-Relationship，实体—关系）建模，就是在写 `CREATE TABLE
 | **属性** | 实体的字段 | 主键（唯一标识）、复合属性（地址 → 省/市/区）、多值属性（多个电话 → 必须拆表）、派生属性（年龄 → 由生日计算，不落库） |
 | **关系** | 实体之间的关联 | 必须标全三件事：**基数**（1:1 / 1:N / M:N）、**参与度**（强制 / 可选）、**关系自身的属性**（如选课关系上的"成绩""选课时间"） |
 
-**2. 关系转表的三条规则**
+##### 2.2.0.2 关系转表的三条规则
 
 | 关系类型 | 落地方式 | 示例 |
 | :--- | :--- | :--- |
@@ -834,7 +849,7 @@ ER（Entity-Relationship，实体—关系）建模，就是在写 `CREATE TABLE
 | **M:N** | **必须建中间表**，两个外键组成联合主键 | `enrollment(student_id, section_id)` |
 | **1:1** | 任一端加**唯一外键**，或共享主键；纯从属信息可合并到主表 | 学生 ↔ 学籍档案 |
 
-**3. 三个阶段不能混做**
+##### 2.2.0.3 三个阶段不能混做
 
 ```
 概念模型（ER 图）    只画实体、关系、基数，不写字段类型
@@ -851,7 +866,7 @@ ER（Entity-Relationship，实体—关系）建模，就是在写 `CREATE TABLE
 > - **主键用代理键**：学号、课程名等业务字段会变更、会复用，应使用 `id` 主键 + `uk_学号` 唯一索引。
 > - **关键业务留快照**：课程名、学分、教师变更后，历史成绩单不能跟着变，中间表需冗余快照字段。
 
-**4. 评审 ER 的四问**
+##### 2.2.0.4 评审 ER 的四问
 
 - 每个实体都有唯一主键吗？
 - 每条关系两端基数、强制/可选都标清了吗？
@@ -860,7 +875,7 @@ ER（Entity-Relationship，实体—关系）建模，就是在写 `CREATE TABLE
 
 ---
 
-##### 2.2.1 三范式（3NF）
+#### 2.2.1 三范式（3NF）
 
 - **1NF**：列不可再分，保证原子性。  
 - **2NF**：消除非主属性对主键的**部分依赖**。  
@@ -876,7 +891,7 @@ ER（Entity-Relationship，实体—关系）建模，就是在写 `CREATE TABLE
 
 ---
 
-##### 2.2.2 反范式设计（空间换时间）
+#### 2.2.2 反范式设计（空间换时间）
 
 互联网高并发场景经常**故意冗余**，减少 JOIN：
 
@@ -901,7 +916,7 @@ CREATE TABLE `order` (
 
 ---
 
-##### 2.2.3 主键选择原则：自增 ID vs 雪花算法 Snowflake
+#### 2.2.3 主键选择原则：自增 ID vs 雪花算法 Snowflake
 
 | 方案 | 优点 | 缺点 | 适用 |
 |------|------|------|------|
@@ -918,9 +933,9 @@ CREATE TABLE `order` (
 
 ---
 
-#### 2.3 核心 SQL 与高效查询
+### 2.3 核心 SQL 与高效查询
 
-##### 2.3.1 聚合函数（Aggregate Functions）
+#### 2.3.1 聚合函数（Aggregate Functions）
 
 **核心作用**：对多行数据进行计算，返回单个汇总结果。
 
@@ -935,9 +950,9 @@ CREATE TABLE `order` (
 
 ---
 
-##### 2.3.2 GROUP BY —— 分组聚合
+#### 2.3.2 GROUP BY —— 分组聚合
 
-**1. 命令结构**：
+##### 2.3.2.1 命令结构
 
 ```sql
 -- 按指定键分组，核对每个聚合列的输入范围和空值处理。
@@ -947,13 +962,13 @@ WHERE 条件
 GROUP BY 列名1;
 ```
 
-**2. 大白话执行逻辑**：
+##### 2.3.2.2 大白话执行逻辑
 
 1. 先按 `WHERE` 条件过滤出符合条件的行。
 2. 再按 `GROUP BY` 指定的列对数据进行分组，把相同值的行归到一组。
 3. 然后对每组分别执行聚合函数（如 `COUNT`、`SUM`、`AVG`），每组返回一行结果。
 
-**3. 实战示例**：
+##### 2.3.2.3 实战示例
 
 ```sql
 -- 统计每个用户的订单总数
@@ -963,7 +978,7 @@ WHERE status = 1
 GROUP BY user_id;
 ```
 
-**4. 底层机制与优化**：
+##### 2.3.2.4 底层机制与优化
 
 - `GROUP BY` 没有合适索引时，MySQL 可能创建内部临时表；8.0 的 GROUP BY 不保证隐式排序，是否 filesort 需看执行计划和 ORDER BY，不能必然推断。
 - 如果 `GROUP BY` 字段命中索引，且顺序与索引一致，可避免临时表。
@@ -971,9 +986,9 @@ GROUP BY user_id;
 
 ---
 
-##### 2.3.3 HAVING —— 分组后的过滤
+#### 2.3.3 HAVING —— 分组后的过滤
 
-**1. 命令结构**：
+##### 2.3.3.1 命令结构
 
 ```sql
 -- 先分组并计算聚合，再用 HAVING 筛选分组结果。
@@ -984,19 +999,19 @@ GROUP BY 列名1
 HAVING 聚合函数(列名2) > 值;
 ```
 
-**2. 大白话执行逻辑**：
+##### 2.3.3.2 大白话执行逻辑
 
-1. `WHERE`：在分组**前**过滤原始行（**不能使用**聚合函数）。
+1. `WHERE`：在分组**前**过滤原始行，不能直接调用同一查询块的聚合函数。
 2. `GROUP BY`：按指定列分组。
 3. `HAVING`：在分组**后**过滤分组结果（**可以使用聚合函数**）。
 
 > [!TIP]
 > **核心区别（面试必考）**：
 > 
-> - `WHERE` 在分组前执行，过滤的是**原始行**，**不能写**聚合函数。
+> - 按行筛选时，可以用 `WHERE` 将列值与标量子查询返回的聚合值比较，示例见 2.3.16.2。
 > - `HAVING` 在分组后执行，过滤的是**分组结果**，**可以写**聚合函数（如 `SUM(amount) > 1000`）。
 
-**3. 实战示例**：
+##### 2.3.3.3 实战示例
 
 ```sql
 -- 统计每个用户的订单总额，只保留总额大于1000的用户
@@ -1009,25 +1024,56 @@ HAVING SUM(amount) > 1000;
 
 ---
 
-##### 2.3.4 完整执行顺序与实战（聚合 + 分组 + 过滤联动）
+#### 2.3.4 完整执行顺序与实战（聚合 + 分组 + 过滤联动）
 
-**1. SQL 逻辑执行顺序**：
+##### 2.3.4.1 SQL 逻辑执行顺序（单个 `SELECT` 查询块）
 
-```
-FROM / JOIN / ON
-→ WHERE
-→ GROUP BY / 聚合
-→ HAVING
-→ 窗口计算 / SELECT 表达式
-→ DISTINCT
-→ ORDER BY
-→ LIMIT
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "lineColor": "#52446B"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "diagramPadding": 12,
+    "rankSpacing": 26,
+    "padding": 14
+  },
+  "themeCSS": "display: block; margin-inline: auto; .outer-path, .node rect.basic { filter: drop-shadow(0 3px 2px #39275B30); } .nodeLabel b { font-size: 18px; }"
+}}%%
+flowchart TB
+    accTitle: SQL 逻辑执行顺序
+    accDescr: 单个 SELECT 查询块的逻辑步骤，从确定数据来源到排序和分页。
+    source("<div style='width:320px;line-height:1.5'><b>FROM / JOIN / ON</b><br/>确定数据来源，按连接条件匹配</div>"):::sourceCard
+    rowFilter("<div style='width:320px;line-height:1.5'><b>WHERE</b><br/>筛选参与后续计算的原始行</div>"):::rowCard
+    grouping("<div style='width:320px;line-height:1.5'><b>GROUP BY / 聚合</b><br/>分组并计算 COUNT、SUM、AVG 等</div>"):::groupCard
+    groupFilter("<div style='width:320px;line-height:1.5'><b>HAVING</b><br/>筛选聚合后的分组</div>"):::havingCard
+    projection("<div style='width:320px;line-height:1.5'><b>窗口计算 / SELECT 表达式</b><br/>计算窗口函数并生成输出列</div>"):::projectionCard
+    dedup("<div style='width:320px;line-height:1.5'><b>DISTINCT</b><br/>去掉输出列组合重复的行</div>"):::distinctCard
+    ordering("<div style='width:320px;line-height:1.5'><b>ORDER BY</b><br/>按指定字段和方向排序</div>"):::orderCard
+    pagination("<div style='width:320px;line-height:1.5'><b>LIMIT</b><br/>按偏移量跳过行，限制返回条数</div>"):::limitCard
+
+    source --> rowFilter --> grouping --> groupFilter --> projection --> dedup --> ordering --> pagination
+
+    classDef sourceCard fill:#D9B7FF,stroke:#7C32BF,color:#271140,stroke-width:2px;
+    classDef rowCard fill:#FFADC9,stroke:#BC255F,color:#481029,stroke-width:2px;
+    classDef groupCard fill:#FFD673,stroke:#AA5A05,color:#422704,stroke-width:2px;
+    classDef havingCard fill:#FFB68A,stroke:#B34616,color:#49200E,stroke-width:2px;
+    classDef projectionCard fill:#B9B9FF,stroke:#5351C3,color:#231A55,stroke-width:2px;
+    classDef distinctCard fill:#8DE9CC,stroke:#147F65,color:#103D33,stroke-width:2px;
+    classDef orderCard fill:#9BDFFF,stroke:#1876A8,color:#12344A,stroke-width:2px;
+    classDef limitCard fill:#C0EE7D,stroke:#518322,color:#283E10,stroke-width:2px;
+    linkStyle default stroke:#52446B,stroke-width:2px;
 ```
 
 > [!IMPORTANT]
-> **记忆口诀**：`FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT`
+> **SQL 书写顺序**为 `SELECT → FROM（含 JOIN ... ON）→ WHERE → GROUP BY → HAVING → ORDER BY → LIMIT`。同一查询块里的 `WHERE` 放在所有 `JOIN ... ON` 之后、`GROUP BY` 之前。 [MySQL 8.0 SELECT 语法](https://dev.mysql.com/doc/refman/8.0/en/select.html)
 
-**2. 完整实战示例**：
+##### 2.3.4.2 完整实战示例
 
 ```sql
 SELECT 
@@ -1044,7 +1090,9 @@ ORDER BY total_amount DESC                        -- ④ ORDER BY：排序
 LIMIT 20;                                         -- ⑤ LIMIT：截断
 ```
 
-**3. 执行顺序拆解**：
+用 `AS` 指定输出列名。MySQL 的 `ORDER BY` 可以引用这个别名，例如 `ORDER BY total_amount DESC`。 [MySQL 8.0 SELECT 列别名](https://dev.mysql.com/doc/refman/8.0/en/select.html)
+
+##### 2.3.4.3 执行顺序拆解
 
 1. `WHERE status = 1`：先过滤出已支付订单。
 2. `GROUP BY user_id`：按用户分组。
@@ -1053,7 +1101,7 @@ LIMIT 20;                                         -- ⑤ LIMIT：截断
 5. `ORDER BY`：按总金额降序排列。
 6. `LIMIT 20`：取前20名。
 
-**4. 🚨 架构师三大通用红线**：
+##### 2.3.4.4 🚨 架构师三大通用红线
 
 1. **聚合函数遇到 NULL**：`SUM/AVG/MAX/MIN` 都跳过 NULL；`COUNT(列名)` 跳过 NULL；`COUNT(*)` 不跳过。
 
@@ -1063,9 +1111,9 @@ LIMIT 20;                                         -- ⑤ LIMIT：截断
 
 ---
 
-##### 2.3.5 表关联（JOIN）基础语法与执行机制
+#### 2.3.5 表关联（JOIN）基础语法与执行机制
 
-**1. 标准 JOIN 语法格式**
+##### 2.3.5.1 标准 JOIN 语法格式
 
 ```sql
 -- 根据关联键拼接数据。先检查 ON 条件，再判断过滤与重复行来源。
@@ -1089,7 +1137,7 @@ WHERE
 → 决定“最终哪些行留下”
 ```
 
-**2. 连接类型**
+##### 2.3.5.2 连接类型
 
 | 连接类型 | 驱动表规则 | 返回结果集 |
 |---------|-----------|-----------|
@@ -1097,7 +1145,7 @@ WHERE
 | **LEFT JOIN** | 逻辑上保留左表行；物理顺序受优化器约束与连接算法影响，空值拒绝条件可能使其转为内连接 | 返回左表**全部**记录 + 右表匹配字段；右表无匹配时补 `NULL` |
 | **RIGHT JOIN** | 逻辑上保留右表行，常改写为 LEFT JOIN 阅读；不能仅由语法断定最终物理驱动顺序 | 返回右表**全部**记录 + 左表匹配字段；左表无匹配时补 `NULL` |
 
-**3. Nested-Loop Join（NLJ）执行原理**
+##### 2.3.5.3 Nested-Loop Join（NLJ）执行原理
 
 ```
 for each row in 驱动表:
@@ -1107,22 +1155,25 @@ for each row in 驱动表:
 
 被驱动表的关联键必须有索引，否则全表扫描。
 
-**4. 实战示例**
+##### 2.3.5.4 实战示例
 
 ```sql
 -- 查询订单及用户昵称，LEFT JOIN 左表为驱动表
 SELECT o.id, u.nickname
 FROM `order` o
 LEFT JOIN `user` u ON o.user_id = u.id
-WHERE o.status = 'PAID';
+WHERE o.status = 'PAID'
+ORDER BY o.id DESC;
 -- 驱动表：o（左表），被驱动表：u，需在 u.id 有索引（主键索引即可）
 ```
 
-**5. EXPLAIN 关键信息**
+多表查询先按表结构核对字段归属，再用 `表别名.列名` 指定来源。上例的 `status` 属于订单表，所以筛选写 `o.status`。两张表都有 `id`，排序指定 `o.id` 才能明确按订单 ID 排列。
+
+##### 2.3.5.5 EXPLAIN 关键信息
 
 不能按 rows 大小直接认定驱动表，应查看计划中的访问顺序和连接算法；Using join buffer 可能是 Hash Join 或 BKA 等，需结合实际成本判断。MySQL 8.0 对连接算法进行过重构，目前仍以 Nested-Loop Join 为主，Hash Join 在特定场景下使用，不必深入展开。
 
-**6. 🚨 架构师红线**
+##### 2.3.5.6 🚨 架构师红线
 
 | 维度 | 核心规则 | 违反后果 |
 |------|----------|----------|
@@ -1139,11 +1190,11 @@ WHERE o.status = 'PAID';
 
 ---
 
-##### 2.3.6 IN 运算符（成员判断运算符）
+#### 2.3.6 IN 运算符（成员判断运算符）
 
 `IN` 的核心逻辑很简单：**判断某一列的值，是否存在于一个指定的列表或子查询结果中**。
 
-**1. 两种标准用法**
+##### 2.3.6.1 两种标准用法
 
 ```sql
 -- ① 常量列表（列值是否等于列表中的某一个）
@@ -1159,7 +1210,7 @@ SELECT * FROM `t_user` WHERE `id` IN (SELECT `user_id` FROM `t_order` WHERE `amo
 > **大白话执行逻辑**：拿左边的列值，去右边列表里挨个比对，只要匹配上任意一个，这行数据就入选。
 
 
-**2. 🚨 架构师三大红线（面试/生产必考）**
+##### 2.3.6.2 🚨 架构师三大红线（面试/生产必考）
 
 - **🔴 陷阱一：`NOT IN` 遇到 `NULL` 会全军覆没（最致命）**
   - 如果子查询返回的结果集中**包含任何一个 `NULL`**，`NOT IN` 的整个查询结果会直接变成**空集（0条数据）**，且**不报错**。
@@ -1179,11 +1230,11 @@ SELECT * FROM `t_user` WHERE `id` IN (SELECT `user_id` FROM `t_order` WHERE `amo
 
 ---
 
-##### 2.3.7 BETWEEN 范围判断运算符
+#### 2.3.7 BETWEEN 范围判断运算符
 
 `BETWEEN` 的核心逻辑很简单：**判断某一列的值，是否在某个闭区间内（包含两端边界）**。
 
-**1. 两种标准用法**
+##### 2.3.7.1 两种标准用法
 
 ```sql
 -- ① 数值范围（包含边界）
@@ -1201,7 +1252,7 @@ SELECT * FROM `t_order` WHERE `create_time` BETWEEN '2024-01-01' AND '2024-12-31
 > **大白话执行逻辑**：把列的值和下限、上限做比较，只要值 ≥ 下限 且 ≤ 上限，这行数据就入选。
 
 
-**2. 🚨 架构师两大红线（生产必考）**
+##### 2.3.7.2 🚨 架构师两大红线（生产必考）
 
 - **🔴 陷阱一：日期范围用 `BETWEEN` 漏掉了结束日期（1月2日）除零点整以外的全部数据**
   - `BETWEEN '2024-01-01' AND '2024-01-02'` 等价于 `>= '2024-01-01 00:00:00' AND <= '2024-01-02 00:00:00'`。
@@ -1217,7 +1268,7 @@ SELECT * FROM `t_order` WHERE `create_time` BETWEEN '2024-01-01' AND '2024-12-31
   - **铁律**：写 `BETWEEN` 时，心里默念“小值 AND 大值”。
 
 
-**3. 索引命中情况（执行计划 `type` 级别）**
+##### 2.3.7.3 索引命中情况（执行计划 `type` 级别）
 
 | 场景 | 索引使用情况 |
 | :--- | :--- |
@@ -1229,7 +1280,7 @@ SELECT * FROM `t_order` WHERE `create_time` BETWEEN '2024-01-01' AND '2024-12-31
 
 ---
 
-##### 2.3.8 LIKE 运算符
+#### 2.3.8 LIKE 运算符
 
 `LIKE` 用于**模糊匹配字符串**，支持 `%`（任意多个字符）和 `_`（单个字符）两个通配符。
 
@@ -1252,11 +1303,11 @@ SELECT * FROM `t_user` WHERE `name` LIKE '张_';   -- 只匹配"张三"（两个
 
 ---
 
-##### 2.3.9 REGEXP 运算符
+#### 2.3.9 REGEXP 运算符
 
 `REGEXP` 用于**基于正则表达式进行复杂的模式匹配**，是 `LIKE` 的超级加强版（支持 `.`、`*`、`[]`、`|` 等多种正则元字符）。
 
-**1. REGEXP 正则元字符速查表**
+##### 2.3.9.1 REGEXP 正则元字符速查表
 
 | 元字符 | 含义 | 示例 | 匹配结果 |
 | :--- | :--- | :--- | :--- |
@@ -1276,7 +1327,7 @@ SELECT * FROM `t_user` WHERE `name` LIKE '张_';   -- 只匹配"张三"（两个
 | `()` | **分组**，将多个字符视为一个整体 | `'(abc)+'` | 匹配 `"abc"`、`"abcabc"` |
 | `\` | **转义**特殊字符（需双写，因为 MySQL 字符串本身也转义） | `'\.'` | 匹配字面量点号 `.`（需要写 `'\\.'`） |
 
-**2. 一句话总结 + 核心用法**
+##### 2.3.9.2 一句话总结 + 核心用法
 
 ```sql
 -- 语法：WHERE 列名 REGEXP '正则模式'
@@ -1292,7 +1343,7 @@ SELECT * FROM `t_user` WHERE `email` REGEXP '@(qq|163)\\.com$';
 SELECT * FROM `t_user` WHERE `name` REGEXP '[0-9]';
 ```
 
-**3. 🚨 架构师三大红线**（生产必考）
+##### 2.3.9.3 🚨 架构师三大红线（生产必考）
 
 - **🔴 陷阱一：性能极差，线上禁止高频使用**
   - `REGEXP` 无法利用索引，命中即**全表扫描**。
@@ -1309,7 +1360,7 @@ SELECT * FROM `t_user` WHERE `name` REGEXP '[0-9]';
   - `REGEXP '['`（括号未闭合）会报正则解析错误，不是正常的无匹配结果。
   - **铁律**：写复杂正则前，先在测试环境用小数据集验证，或用在线正则工具校验。
 
-**4. `REGEXP` vs `LIKE` 选型总结**
+##### 2.3.9.4 `REGEXP` vs `LIKE` 选型总结
 
 | 场景 | 推荐方案 | 原因 |
 | :--- | :--- | :--- |
@@ -1323,13 +1374,13 @@ SELECT * FROM `t_user` WHERE `name` REGEXP '[0-9]';
 
 ---
 
-##### 2.3.10  DISTINCT —— 去重查询
+#### 2.3.10  DISTINCT —— 去重查询
 
-**1. 作用**：
+##### 2.3.10.1 作用
 
 去除查询结果中**所有选定列组合完全重复**的行，只保留一份。
 
-**2. 语法**：
+##### 2.3.10.2 语法
 
 ```sql
 -- 先用 WHERE 缩小行集，再检查所需列和边界数据。
@@ -1338,7 +1389,7 @@ FROM 表名
 WHERE 条件;
 ```
 
-**3. 简单示例**：
+##### 2.3.10.3 简单示例
 
 ```sql
 -- 查询订单表中有哪些不同的用户ID（去掉重复的user_id）
@@ -1349,13 +1400,13 @@ SELECT DISTINCT user_id FROM t_order;
 
 ---
 
-##### 2.3.11 UNION / UNION ALL
+#### 2.3.11 UNION / UNION ALL
 
-**1. 作用**：
+##### 2.3.11.1 作用
 
 将两个或多个 `SELECT` 查询的结果**纵向拼接**成一个结果集。
 
-**2. 语法**：
+##### 2.3.11.2 语法
 
 ```sql
 -- 拼接两组查询结果，列数和对应类型应兼容，注意是否需要去重。
@@ -1367,7 +1418,7 @@ SELECT 列名1, 列名2 FROM 表2;
 - **`UNION`**：默认会**去除重复行**（相当于合并后执行了 `DISTINCT`），代价较高。
 - **`UNION ALL`**：**保留所有行**（包括重复），不排序不去重，性能远高于 `UNION`。
 
-**3. 简单示例**：
+##### 2.3.11.3 简单示例
 
 ```sql
 -- 查询所有用户的ID，包括来自订单表的和来自会员表的（重复保留）
@@ -1378,7 +1429,7 @@ SELECT user_id FROM t_member;
 
 如果两个表中都有 `user_id=1`，`UNION ALL` 会返回两条，而 `UNION` 只返回一条。
 
-**4. 🚨 架构师两大红线**
+##### 2.3.11.4 🚨 架构师两大红线
 
 | 关键字 | 致命陷阱 |
 | :--- | :--- |
@@ -1393,13 +1444,13 @@ SELECT user_id FROM t_member;
 
 ---
 
-##### 2.3.12 INTERSECT —— 交集查询
+#### 2.3.12 INTERSECT —— 交集查询
 
-**1. 作用**：
+##### 2.3.12.1 作用
 
 返回**两个查询结果中共同存在的行**（即 A 有且 B 有的部分）。
 
-**2. 语法**（MySQL 8.0.31+）：
+##### 2.3.12.2 语法（MySQL 8.0.31+）
 
 ```sql
 -- 读取样例数据用于对照，留意投影列与实际返回的值。
@@ -1411,7 +1462,7 @@ SELECT 列名1, 列名2 FROM 表2;
 - **`INTERSECT`**：**默认去重**，返回两结果集的共同行（每行只保留一份）。
 - **`INTERSECT ALL`**：**不去重**，返回共同行出现的**最小次数**（MySQL 8.0 支持）。
 
-**3. 简单示例**：
+##### 2.3.12.3 简单示例
 
 ```sql
 -- 查询既是VIP用户又有过下单记录的用户ID
@@ -1421,7 +1472,7 @@ SELECT user_id FROM t_order;
 ```
 如果 `t_vip` 中有 `(1,2,3)`，`t_order` 中有 `(2,3,4)`，结果返回 `(2,3)`。
 
-**4. MySQL 5.7 及之前版本的替代写法**：
+##### 2.3.12.4 MySQL 5.7 及之前版本的替代写法
 
 ```sql
 -- 方式一：IN 子查询
@@ -1441,7 +1492,7 @@ INNER JOIN t_order o ON v.user_id = o.user_id;
 > [!TIP]
 > `INNER JOIN` 方式最灵活，可同时带出两表其他字段，也是 8.0 之前最常用的交集实现方式。
 
-**5. 🚨 架构师红线**
+##### 2.3.12.5 🚨 架构师红线
 
 | 陷阱 | 说明 |
 | :--- | :--- |
@@ -1450,13 +1501,13 @@ INNER JOIN t_order o ON v.user_id = o.user_id;
 
 ---
 
-##### 2.3.13 EXCEPT —— 差集查询
+#### 2.3.13 EXCEPT —— 差集查询
 
-**1. 作用**：
+##### 2.3.13.1 作用
 
 返回**第一个查询结果中存在，但第二个查询结果中不存在的行**（即 A 有而 B 没有的部分）。
 
-**2. 语法**（MySQL 8.0.31+）：
+##### 2.3.13.2 语法（MySQL 8.0.31+）
 
 ```sql
 -- 读取样例数据用于对照，留意投影列与实际返回的值。
@@ -1468,7 +1519,7 @@ SELECT 列名1, 列名2 FROM 表2;
 - **`EXCEPT`**：**默认去重**，返回仅属于第一个结果集的行（每行只保留一份）。
 - **`EXCEPT ALL`**：**不去重**，返回第一个结果集中去除与第二个结果集共同行后的所有行，并保留重复次数（MySQL 8.0 支持）。
 
-**3. 简单示例**：
+##### 2.3.13.3 简单示例
 
 ```sql
 -- 查询是VIP用户但从未下过单的用户ID
@@ -1478,7 +1529,7 @@ SELECT user_id FROM t_order;
 ```
 如果 `t_vip` 中有 `(1,2,3,3)`，`t_order` 中有 `(2,3,4)`，`EXCEPT` 返回 `(1)`，`EXCEPT ALL` 返回 `(1,3)`（假设保留第一个集合中减去共同行的剩余）。
 
-**4. MySQL 5.7 及之前版本的替代写法**：
+##### 2.3.13.4 MySQL 5.7 及之前版本的替代写法
 
 ```sql
 -- 方式一：NOT IN 子查询（注意 NULL 问题）
@@ -1499,7 +1550,7 @@ WHERE o.user_id IS NULL;
 > [!TIP]
 > `NOT EXISTS` 和 `LEFT JOIN ... IS NULL` 是差集的标准替代写法，前者在 MySQL 5.6+ 优化器下通常性能极佳；`NOT IN` 需确保子查询无 NULL，否则结果可能为空。
 
-**5. 🚨 架构师红线**
+##### 2.3.13.5 🚨 架构师红线
 
 | 陷阱 | 说明 |
 | :--- | :--- |
@@ -1509,9 +1560,11 @@ WHERE o.user_id IS NULL;
 
 ---
 
-##### 2.3.14 CASE —— 条件分支表达式
+#### 2.3.14 CASE —— 条件分支表达式
 
-**1. 命令结构（两种写法）**：
+##### 2.3.14.1 命令结构（两种写法）
+
+要把分类结果作为一列输出，在 `SELECT` 的列清单中写完整的 `CASE ... END AS 别名`，再写 `FROM`。分支中的每个条件都由 `WHEN` 引出，`THEN` 后写对应结果。列别名的使用范围见 2.3.17.7。 [MySQL 8.0 CASE 表达式](https://dev.mysql.com/doc/refman/8.0/en/flow-control-functions.html)
 
 **写法一：简单 CASE（等值匹配）**
 ```sql
@@ -1539,12 +1592,14 @@ SELECT
 FROM table;
 ```
 
-**2. 大白话执行逻辑**：
+##### 2.3.14.2 大白话执行逻辑
 
 1. 逐行读取数据。
 2. 从上到下依次判断 `WHEN` 条件。
 3. **命中第一个满足的条件**后，立即返回对应的 `THEN` 结果，**后面所有条件不再执行**。
 4. 若所有 `WHEN` 都不满足，返回 `ELSE` 指定的值；若无 `ELSE`，返回 `NULL`。
+
+用 `>=` 下限分档时，把阈值按从高到低排列。可空列需要单独分类时，先写 `WHEN 列名 IS NULL THEN ...`。`NULL` 和数值做大小比较时结果为 `UNKNOWN`，它会跳过数值分支。 [MySQL 8.0 CASE 表达式](https://dev.mysql.com/doc/refman/8.0/en/flow-control-functions.html) · [MySQL 8.0 NULL 判断](https://dev.mysql.com/doc/refman/8.0/en/working-with-null.html)
 
 > [!TIP]
 > **核心区别（面试必考）**：
@@ -1553,7 +1608,7 @@ FROM table;
 > - `IF()` 只能处理**二选一**（类似三元运算符 `a ? b : c`），而 `CASE` 擅长**多分支**逻辑，且是标准 SQL 语法，移植性更好。
 > - `CASE` 可以用在 `SELECT`、`WHERE`、`ORDER BY`、`GROUP BY`、`HAVING`、`UPDATE` 等任何允许写表达式的地方。
 
-**3. 实战示例**：
+##### 2.3.14.3 实战示例
 
 ```sql
 -- 将订单金额分级，统计每级订单数量
@@ -1570,6 +1625,8 @@ WHERE status = 1
 GROUP BY order_level;
 ```
 
+金额带小数时，`BETWEEN 1000 AND 4999` 会漏掉 `4999.50`。上例中，5000 及以上的金额已命中前面的分支，`amount >= 1000` 这一档实际覆盖 `amount >= 1000 AND amount < 5000`。
+
 **补充：在 UPDATE 中批量修改状态（不用多次查询）**
 ```sql
 -- 先确认 WHERE 命中范围，再根据影响行数判断更新是否符合预期。
@@ -1584,7 +1641,7 @@ WHERE create_time > '2026-01-01';
 
 ---
 
-##### 2.3.15 ROLLBACK
+#### 2.3.15 ROLLBACK
 
 误操作，在真实数据库里是非常危险的。
 如果修改操作处于**事务**中，可以使用：
@@ -1622,38 +1679,46 @@ ROLLBACK   COMMIT
 
 ---
 
-##### 2.3.16 子查询速查表
+#### 2.3.16 子查询速查表
 
 - **本质**：嵌套在 SQL 内部的查询；实际执行次序可被优化器改写，不一定先执行内层
 
-**1. 语法**
+##### 2.3.16.1 语法
 
 | 位置 | 语法结构（通用模板 + 示例） | 关键要求 / 注意事项 |
 | :--- | :--- | :--- |
-| **WHERE**（过滤条件）(把子查询当成**一个值**) | **模板**：`WHERE 列名 比较运算符 (子查询)` <br> **示例**：`SELECT * FROM table1 WHERE column = (SELECT column FROM table2 WHERE condition);` <br> *（运算符也可为 `>`, `IN`, `EXISTS` 等）* | 子查询必须返回与运算符兼容的结果（标量或集合）；最常用。 |
+| **WHERE**（行过滤） | `WHERE 列名 > (子查询)` <br> `WHERE 列名 IN (子查询)` <br> `WHERE EXISTS (子查询)` | 分别用于比较单个值、判断集合成员和判断是否有结果。 |
 | **FROM**（派生表）(把子查询当成**一张临时表**) | **模板**：`FROM (子查询) AS 别名` <br> **示例**：`SELECT * FROM (SELECT column FROM table2) AS alias;` | **必须加别名**（`AS alias` 不可省略），否则数据库报错。 |
 | **SELECT**（标量子查询） | **模板**：`SELECT 列名, (子查询) AS 别名` <br> **示例**：`SELECT id, (SELECT column FROM table2 WHERE table2.id = table1.id) AS alias FROM table1;` | **标量子查询最多返回 1 行 1 列**，0 行时值为 NULL，通常需关联外层表。 |
-| **HAVING**（分组后过滤） | **模板**：`HAVING 聚合函数(列名) 比较运算符 (子查询)` <br> **示例**：`SELECT group_col, agg_func(col) FROM table1 GROUP BY group_col HAVING agg_func(col) > (SELECT agg_func(col) FROM table1);` | 子查询在 `GROUP BY` 之后执行，结果用于比较分组后的聚合值。 |
+| **HAVING**（分组后过滤） | **模板**：`HAVING 聚合函数(列名) 比较运算符 (子查询)` <br> **示例**：`SELECT group_col, agg_func(col) FROM table1 GROUP BY group_col HAVING agg_func(col) > (SELECT agg_func(col) FROM table1);` | 子查询结果可作为分组后比较的阈值。 |
 
 > [!tip]
 > 外层能使用的列，**必须**是子查询“提供出来”的列
 
-**2. 返回什么（按数据）**
+##### 2.3.16.2 返回什么（按数据）
 
 - **标量**（1值） → 搭配 `=`、`>`。
 - **列**（1列多行） → 搭配 `IN`、`ANY`、`ALL`。
 - **表**（多列多行） → 放在 `FROM` 后。
 
-**3. 核心性能区分**
+查询金额高于全表平均值的订单时，内层查询用 `AVG(amount)` 算出一个值，外层 `WHERE` 用这个值逐行比较。直接写 `WHERE amount > AVG(amount)` 会在当前查询块的 `WHERE` 中调用聚合函数，MySQL 会拒绝这条语句。 [MySQL 8.0 SELECT 语法](https://dev.mysql.com/doc/refman/8.0/en/select.html) · [MySQL 8.0 标量子查询](https://dev.mysql.com/doc/refman/8.0/en/scalar-subqueries.html)
+
+```sql
+SELECT id, amount
+FROM t_order
+WHERE amount > (SELECT AVG(amount) FROM t_order);
+```
+
+##### 2.3.16.3 核心性能区分
 
 - **非相关子查询**：不引用外层列，优化器可能缓存、物化或改写，不能仅据此断定性能快。
 - **相关子查询**：引用外层列，可能逐行执行，也可能转为半连接等；需看实际计划。
 
-**4. 致命陷阱**
+##### 2.3.16.4 致命陷阱
 
 - `NOT IN` + 子查询结果包含 **NULL** = 整个结果集为空！**建议用 `NOT EXISTS` 替代**。
 
-**5. 子查询 vs JOIN**
+##### 2.3.16.5 子查询 vs JOIN
 
 - **用子查询**：做聚合计算对比（如查高于部门平均工资）。
 - **用 JOIN**：需同时查两张表的字段（优化器对 JOIN 优化更好）。
@@ -1661,13 +1726,13 @@ ROLLBACK   COMMIT
 
 ---
 
-##### 2.3.17 杂项
+#### 2.3.17 杂项
 
-**1. NULL 与 空字符串**
+##### 2.3.17.1 NULL 与 空字符串
 
-`NULL` 使用 `is / is NOT` 来判断，`''`使用 `=` 来判断
+检查 `NULL` 用 `IS NULL` 或 `IS NOT NULL`。空字符串是具体的值，可用 `= ''` 匹配。 [MySQL 8.0 的 NULL 判断](https://dev.mysql.com/doc/refman/8.0/en/working-with-null.html)
 
-**2. if**
+##### 2.3.17.2 if
 
 - **语法：**
 
@@ -1685,13 +1750,13 @@ IF()
 CASE WHEN
 ```
 
-**3. IFNULL**
+##### 2.3.17.3 IFNULL
 
 - **语法：**
 
 `IFNULL(值, NULL时使用的值)`
 
-**4. COALESCE()**
+##### 2.3.17.4 COALESCE()
 
 从左到右找，第一个不是 `NULL` 的值。查询时**临时**把 `NULL` 显示成不同的默认值，并**没有修改数据**
 
@@ -1711,7 +1776,7 @@ COALESCE()
 → 从多个值中找到第一个非 NULL
 ```
 
-**5. 三值逻辑**
+##### 2.3.17.5 三值逻辑
 
 SQL 的条件判断实际上有三个结果：
 
@@ -1721,7 +1786,7 @@ FALSE
 UNKNOWN
 ```
 
-**6. EXISTS**
+##### 2.3.17.6 EXISTS
 
 - **语法：**
 
@@ -1766,7 +1831,7 @@ IN      → 拿一个值去匹配一组值
 EXISTS  → 判断有没有符合条件的行
 ```
 
-**7. 别名**
+##### 2.3.17.7 别名
 
 **阅读提示**　读取样例数据用于对照，留意投影列与实际返回的值。
 
@@ -1776,21 +1841,24 @@ SELECT xxx AS xxx → 给列/表达式起别名
 FROM xxx AS xxx   → 给表/子查询起别名
 ```
 
+同一个 `SELECT` 列表中的其他表达式不能直接引用刚定义的输出别名。需要复用时，可先用派生表或 CTE 计算并输出该列，再在外层查询引用。 [MySQL 8.0.46 列别名作用域](https://dev.mysql.com/doc/dev/mysql-server/8.0.46/item_8cc.html)
+
 > [!tip]
 > **内层可以引用外层；外层不能引用内层**(内层可以看到外层的表别名)
 
 ---
 
-#### 2.4 SQL 避坑指南与高频问题
+### 2.4 SQL 避坑指南与高频问题
 
-**避坑指南**  
+**避坑指南**：
+
 1. 不用 `SELECT *`，只取需要的列，利用覆盖索引。  
 2. `VARCHAR` 长度不是越大越好，索引长度受存储引擎、行格式、页大小等限制，MySQL 没有名为 max_index_key_length 的通用系统变量。
 3. 金额计算用 `DECIMAL`，禁止浮点。  
 4. 分布式环境不要依赖自增主键，分库分表优先雪花或号段。  
 5. JOIN 前先过滤，尽量用小结果集做驱动表。
 
-**高频问题**  
+**高频问题**：
 
 **Q1：为什么建议自增 ID 而不是 UUID 作为主键？**  
 自增 ID 有序，B+ 树叶子页顺序写入，页分裂少，索引紧凑，Buffer Pool 效率高；UUID 随机导致大量页分裂、空间碎片和缓存命中率下降。
@@ -1803,9 +1871,9 @@ FROM xxx AS xxx   → 给表/子查询起别名
 
 ---
 
-#### 2.5 MySQL 8.0 新特性（SQL 相关）
+### 2.5 MySQL 8.0 新特性（SQL 相关）
 
-##### 2.5.1 窗口函数
+#### 2.5.1 窗口函数
 
 **常用窗口函数**：`ROW_NUMBER()`、`RANK()`、`DENSE_RANK()`、`SUM() OVER()`、`LAG` 以下是对六个常用窗口函数的对比表格：
 
@@ -1836,7 +1904,7 @@ FROM employee;
 
 ---
 
-##### 2.5.2 `PARTITION BY` 和 `GROUP BY` 的区别
+#### 2.5.2 `PARTITION BY` 和 `GROUP BY` 的区别
 
 核心区别就一句话：**`GROUP BY` 压缩行（多行变一行），`PARTITION BY` 保留行（一行都不少）。**
 
@@ -1862,7 +1930,7 @@ FROM employee;
 
 ---
 
-##### 2.5.3 CTE（公用表表达式）
+#### 2.5.3 CTE（公用表表达式）
 
 ```sql
 -- 递归 CTE：生成 1~10 序列
@@ -1878,14 +1946,14 @@ SELECT * FROM seq;
 
 ---
 
-##### 2.5.4 原子 DDL 与即时加列
+#### 2.5.4 原子 DDL 与即时加列
 
 - **原子 DDL**：受支持的 DDL 在字典、引擎和 binlog 间原子完成，支持崩溃一致性；不代表用户可用 ROLLBACK 撤销已执行的 DDL。
 - **即时加列**：`ALTER TABLE t ADD COLUMN c INT, ALGORITHM=INSTANT;` 只修改元数据，秒级完成。
 
 ---
 
-##### 2.5.5 Clone 插件
+#### 2.5.5 Clone 插件
 
 ```sql
 -- 安装 clone 插件
@@ -1900,7 +1968,7 @@ CLONE INSTANCE FROM 'user'@'host':3306 IDENTIFIED BY 'password';
 
 ---
 
-##### 2.5.6 窗口帧（Window Frame）的物理行范围
+#### 2.5.6 窗口帧（Window Frame）的物理行范围
 
 如果你**只写 `ORDER BY` 而不写 `ROWS BETWEEN...`**，很多数据库（如 MySQL、PostgreSQL）默认使用的是 **`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`**（注意是 `RANGE` 不是 `ROWS`）。
 
@@ -1914,7 +1982,7 @@ CLONE INSTANCE FROM 'user'@'host':3306 IDENTIFIED BY 'password';
 
 ---
 
-#### 2.6 视图（VIEW）使用要点
+### 2.6 视图（VIEW）使用要点
 
 普通视图保存查询定义，不单独保存结果数据；执行时可能合并到外层查询，也可能使用临时表。复杂或嵌套视图需检查执行计划，没有固定的三表或两层硬限制。
 
@@ -1931,9 +1999,9 @@ DROP VIEW v_user_safe;
 
 ---
 
-### 3. 存储引擎
+## 3. 存储引擎
 
-#### 3.1 MyISAM vs InnoDB
+### 3.1 MyISAM vs InnoDB
 
 | 特性 | MyISAM | InnoDB |
 |------|--------|--------|
@@ -1947,7 +2015,7 @@ DROP VIEW v_user_safe;
 
 ---
 
-#### 3.2 InnoDB 成为默认引擎的原因
+### 3.2 InnoDB 成为默认引擎的原因
 
 - **事务支持**：符合现代应用高一致性要求。  
 - **行级锁**：并发写性能远高于 MyISAM 的表锁。  
@@ -1958,7 +2026,7 @@ DROP VIEW v_user_safe;
 
 ---
 
-#### 3.3 其他存储引擎简介
+### 3.3 其他存储引擎简介
 
 - **Memory**：数据存内存，速度快，重启丢失，适合临时表。  
 - **CSV**：CSV 文件存储，便于数据交换。  
@@ -1967,13 +2035,13 @@ DROP VIEW v_user_safe;
 
 ---
 
-## 第二篇 SQL 与索引体系
+# 第二篇 SQL 与索引体系
 
-### 4. 索引基础
+## 4. 索引基础
 
-##### 4.0 索引的创建与使用
+### 4.0 索引的创建与使用
 
-**1. 创建索引**
+#### 4.0.1 创建索引
 
 **命令结构**：
 
@@ -2009,7 +2077,7 @@ CREATE INDEX idx_user_status ON t_order (user_id, status);
 > **大白话理解**：索引就像书的目录。`CREATE INDEX` 就是告诉 MySQL：“以后查 user_id 的时候，先翻这个目录，别一页页从头翻”。
 
 
-**2. 查看索引**
+#### 4.0.2 查看索引
 
 ```sql
 -- 查看某张表上所有的索引
@@ -2031,7 +2099,7 @@ SHOW INDEX FROM t_order\G
 | `Cardinality` | 索引中**不重复值的预估数量** | **值越大，索引区分度越好，走索引越有价值**。如果该值远小于表行数，优化器可能放弃该索引 |
 
 
-**3. 删除索引**
+#### 4.0.3 删除索引
 
 ```sql
 -- 语法
@@ -2052,7 +2120,7 @@ DROP INDEX idx_user_status ON t_order;
 ```
 
 
-**4. 🚨 架构师命名规范与红线**
+#### 4.0.4 🚨 架构师命名规范与红线
 
 - **命名规范（团队强制）**：
   - **普通索引**：`idx_表名_字段名`（如 `idx_order_user_id`）
@@ -2070,7 +2138,7 @@ DROP INDEX idx_user_status ON t_order;
 
 ---
 
-#### 4.1 索引作用与数据结构选择
+### 4.1 索引作用与数据结构选择
 
 **索引的作用**：**加速数据检索**，类似于书的目录。
 
@@ -2148,7 +2216,7 @@ DROP INDEX idx_user_status ON t_order;
 
 ---
 
-#### 4.3 聚簇索引与非聚簇索引
+### 4.3 聚簇索引与非聚簇索引
 
 **聚簇索引（Clustered Index）**  
 - 表数据按主键顺序存储，主键索引的叶子节点就是**完整行记录**。  
@@ -2176,7 +2244,7 @@ SELECT * FROM user WHERE mobile = '13800000000';
 
 ---
 
-#### 4.4 联合索引
+### 4.4 联合索引
 
 > [!important]
 > NOT > AND > OR
@@ -2234,15 +2302,15 @@ WHERE a = 1 AND c = 3  -- 中间断 b
 
 ---
 
-### 5. 索引高级原理
+## 5. 索引高级原理
 
-#### 5.1 最左前缀匹配原则
+### 5.1 最左前缀匹配原则
 
 （见 4.4，不再重复）
 
 ---
 
-#### 5.2 覆盖索引
+### 5.2 覆盖索引
 
 ```sql
 -- 建立联合索引，查询列都在索引中，无需回表
@@ -2253,7 +2321,7 @@ SELECT user_id, status, amount FROM `order` WHERE user_id = 100;
 
 ---
 
-#### 5.3 索引下推 ICP（Index Condition Pushdown）
+### 5.3 索引下推 ICP（Index Condition Pushdown）
 
 MySQL 5.6+ 支持，在存储引擎层对索引中的字段先做过滤，减少回表次数。
 
@@ -2268,13 +2336,13 @@ SELECT * FROM t WHERE a > 10 AND b = 5;
 
 ---
 
-#### 5.4 回表机制
+### 5.4 回表机制
 
 （见 4.3）
 
 ---
 
-#### 5.5 前缀索引与索引选择
+### 5.5 前缀索引与索引选择
 
 长字符串可按选择性建立前缀索引：
 
@@ -2287,9 +2355,9 @@ CREATE INDEX idx_title ON article(title(20));
 
 ---
 
-#### 5.6 MySQL 8.0 索引新特性
+### 5.6 MySQL 8.0 索引新特性
 
-##### 5.6.1 降序索引
+#### 5.6.1 降序索引
 
 ```sql
 -- 创建降序索引（8.0 支持）
@@ -2298,7 +2366,7 @@ CREATE INDEX idx_a_desc_b ON t (a DESC, b ASC);
 
 可用于优化 `ORDER BY a DESC, b ASC` 的查询。
 
-##### 5.6.2 不可见索引
+#### 5.6.2 不可见索引
 
 ```sql
 -- 创建不可见索引，优化器默认不使用
@@ -2309,7 +2377,7 @@ SET SESSION optimizer_switch = 'use_invisible_indexes=on';
 
 **作用**：安全地测试删除索引的影响，避免直接 DROP。
 
-##### 5.6.3 函数索引
+#### 5.6.3 函数索引
 
 ```sql
 -- 对表达式建立索引，例如对日期函数结果建索引
@@ -2320,9 +2388,9 @@ SELECT * FROM orders WHERE DATE(create_time) = '2024-01-01';
 
 ---
 
-#### 5.7 SQL 高级技巧
+### 5.7 SQL 高级技巧
 
-##### 5.7.1 索引合并（Index Merge）
+#### 5.7.1 索引合并（Index Merge）
 
 MySQL 优化器可能同时使用多个索引，然后对结果取交集或并集。
 
@@ -2334,7 +2402,7 @@ SELECT * FROM t WHERE name = 'Tom' OR age = 30;
 
 `EXPLAIN` 中 type 为 `index_merge`，Extra 显示 `Using union(idx_name,idx_age)`。
 
-##### 5.7.2 MRR 与 Batched Key Access
+#### 5.7.2 MRR 与 Batched Key Access
 
 - **MRR（Multi-Range Read）**：将二级索引回表的随机 IO 转换为顺序 IO。
 - **BKA（Batched Key Access）**：结合 MRR 和 join buffer，优化 JOIN 回表。
@@ -2345,7 +2413,7 @@ SELECT * FROM t WHERE name = 'Tom' OR age = 30;
 SET optimizer_switch = 'mrr=on,mrr_cost_based=off,batched_key_access=on';
 ```
 
-##### 5.7.3 索引跳跃扫描（Index Skip Scan）
+#### 5.7.3 索引跳跃扫描（Index Skip Scan）
 
 MySQL 8.0 引入，当联合索引 `(a,b)` 查询只涉及 `b` 时，若 `a` 区分度低，优化器可跳过 `a` 扫描。
 
@@ -2356,7 +2424,7 @@ EXPLAIN SELECT gender, age FROM user WHERE age = 20;
 -- type: range, Extra: Using index for skip scan
 ```
 
-##### 5.7.4 子查询优化
+#### 5.7.4 子查询优化
 
 - 半连接优化：`IN` 子查询可能转为 semi-join，提升性能。
 - 物化：将子查询结果存入临时表，加速重复访问。
@@ -2364,9 +2432,9 @@ EXPLAIN SELECT gender, age FROM user WHERE age = 20;
 
 ---
 
-### 6. 索引访问受限与优化器选择
+## 6. 索引访问受限与优化器选择
 
-#### 6.1 函数操作、运算、隐式转换
+### 6.1 函数操作、运算、隐式转换
 
 | 场景 | 示例 | 对策 |
 |------|------|------|
@@ -2383,14 +2451,14 @@ EXPLAIN SELECT gender, age FROM user WHERE age = 20;
 
 ---
 
-#### 6.2 LIKE 前置百分号、OR 查询
+### 6.2 LIKE 前置百分号、OR 查询
 
 - `LIKE '%abc'` 通常不能做 B+ 树前缀范围定位，但仍可能使用覆盖索引扫描或其他条件的索引。
 - `OR` 跨不同列时需看每个分支及其他 AND 条件是否可索引；可评估分支索引、Index Merge 或保持去重语义的 UNION。单个 (a,b) 索引不保证 a=? OR b=? 高效。
 
 ---
 
-#### 6.3 数据分布问题与优化器选择
+### 6.3 数据分布问题与优化器选择
 
 **为什么明明有索引，MySQL 还是走全表扫描？**
 
@@ -2402,7 +2470,7 @@ EXPLAIN SELECT gender, age FROM user WHERE age = 20;
 
 ---
 
-#### 6.4 索引失效避坑与优化策略
+### 6.4 索引失效避坑与优化策略
 
 - 定期使用 `ANALYZE TABLE` 更新统计信息，或对倾斜列创建直方图。  
 - 对索引列不做任何函数/运算，保持“裸列”比较。  
@@ -2411,11 +2479,11 @@ EXPLAIN SELECT gender, age FROM user WHERE age = 20;
 
 ---
 
-## 第三篇 InnoDB 底层原理
+# 第三篇 InnoDB 底层原理
 
-### 7. InnoDB 存储结构
+## 7. InnoDB 存储结构
 
-#### 7.1 表空间、段、区、页、行
+### 7.1 表空间、段、区、页、行
 
 - **页 Page**：InnoDB 默认页大小 `16KB`，是磁盘和内存的最小交互单元。页类型：数据页、索引页、Undo 页、LOB 页等。  
 - **区 Extent**：每个区 `1MB`，包含 64 个连续页，用于保证顺序 IO。  
@@ -2424,7 +2492,7 @@ EXPLAIN SELECT gender, age FROM user WHERE age = 20;
 
 ---
 
-#### 7.2 行格式 Compact/Dynamic
+### 7.2 行格式 Compact/Dynamic
 
 | 行格式 | 特点 |
 |--------|------|
@@ -2437,7 +2505,7 @@ EXPLAIN SELECT gender, age FROM user WHERE age = 20;
 
 ---
 
-#### 7.3 源码阅读路线
+### 7.3 源码阅读路线
 
 **核心源码路径**：
 
@@ -2466,7 +2534,7 @@ storage/innobase/
 
 ---
 
-#### 7.4 InnoDB 页结构（16KB）
+### 7.4 InnoDB 页结构（16KB）
 
 一个 InnoDB 数据页内部布局：
 
@@ -2494,7 +2562,7 @@ Page Directory 槽将记录分组，每个槽指向组内最后一条记录。�
 
 ---
 
-#### 7.5 一次 SELECT 的源码调用链
+### 7.5 一次 SELECT 的源码调用链
 
 ```
 客户端 SQL
@@ -2522,7 +2590,7 @@ Buffer Pool 页访问（buf_page_get）
 
 ---
 
-#### 7.6 Undo 日志两类
+### 7.6 Undo 日志两类
 
 - **Insert Undo**：仅在事务回滚时需要，事务提交后可直接删除，不参与 MVCC。
 - **Update Undo**：用于回滚和 MVCC 版本链，事务提交后不能立即删除，需等 Purge 线程清理。
@@ -2531,7 +2599,7 @@ Purge 删除 delete-mark 记录的条件：当 delete-mark 记录的 Undo 版本
 
 ---
 
-#### 7.7 Redo Log Buffer 与 mini-transaction（mtr）
+### 7.7 Redo Log Buffer 与 mini-transaction（mtr）
 
 事务修改数据时，InnoDB 内部通过 **mini-transaction（mtr）** 生成 Redo 记录：
 
@@ -2543,7 +2611,7 @@ mtr 保证 Redo 记录的原子性写入，多个 mtr 组成一个事务的 Redo
 
 ---
 
-#### 7.8 主从复制深化
+### 7.8 主从复制深化
 
 - **GTID 自动定位**：从库记录已执行的 GTID 集合，重新连接时自动协商从哪个 GTID 继续，无需手动指定 binlog 文件+偏移量。
 - **Relay Log Recovery**：从库崩溃后，根据 SQL 线程执行进度和 relay log 信息恢复，避免重复执行。
@@ -2552,7 +2620,7 @@ mtr 保证 Redo 记录的原子性写入，多个 mtr 组成一个事务的 Redo
 
 ---
 
-#### 7.9 分库分表真实坑
+### 7.9 分库分表真实坑
 
 **跨分片唯一约束**：例如手机号唯一，但数据按 user_id 分片后，无法在单个分片内保证全局唯一。解决方案：
 
@@ -2564,9 +2632,9 @@ mtr 保证 Redo 记录的原子性写入，多个 mtr 组成一个事务的 Redo
 
 ---
 
-### 8. Buffer Pool
+## 8. Buffer Pool
 
-#### 8.1 作用与组成
+### 8.1 作用与组成
 
 **作用**：缓存表数据和索引页，减少磁盘 IO，是 InnoDB 最重要的内存结构。
 
@@ -2581,7 +2649,7 @@ SHOW VARIABLES LIKE 'innodb_buffer_pool_size';
 
 ---
 
-#### 8.2 Free List / LRU List / Flush List
+### 8.2 Free List / LRU List / Flush List
 
 - **Free List**：空闲页链表，新页分配时从头部取。  
 - **LRU List**：所有已加载页，按访问时间排序，分 young/old 区。  
@@ -2589,7 +2657,7 @@ SHOW VARIABLES LIKE 'innodb_buffer_pool_size';
 
 ---
 
-#### 8.3 LRU 冷热分离与 midpoint 插入策略
+### 8.3 LRU 冷热分离与 midpoint 插入策略
 
 **背景问题**：大查询（全表扫描）会读入大量页，若直接放入 LRU 头部会淘汰热点数据。
 
@@ -2608,7 +2676,7 @@ SHOW VARIABLES LIKE 'innodb_old_blocks_time';
 
 ---
 
-#### 8.4 Change Buffer
+### 8.4 Change Buffer
 
 **作用**：当对**非唯一二级索引**做插入/更新/删除时，如果目标索引页不在 Buffer Pool 中，先写入 Change Buffer，后续通过 merge 写入磁盘。
 
@@ -2620,13 +2688,13 @@ SHOW VARIABLES LIKE 'innodb_old_blocks_time';
 
 ---
 
-#### 8.5 Adaptive Hash Index（AHI）
+### 8.5 Adaptive Hash Index（AHI）
 
 InnoDB 监控热点页的等值查询，自动在 Buffer Pool 上建立哈希索引，加速 `WHERE id = ?` 类查询。无需人工干预，但仅对热点数据有效。
 
 ---
 
-#### 8.6 脏页刷新与调优
+### 8.6 脏页刷新与调优
 
 - **脏页**：Buffer Pool 中已被修改但尚未写入磁盘的页。  
 - **刷脏策略**：由 Page Cleaner 线程根据脏页比例、LSN 年龄等决定刷盘顺序。
@@ -2655,15 +2723,15 @@ SHOW VARIABLES LIKE 'innodb_io_capacity';             -- IO 能力，影响刷�
 
 ---
 
-### 9. Redo Log
+## 9. Redo Log
 
-#### 9.1 WAL 机制
+### 9.1 WAL 机制
 
 **核心思想**：先写日志，后写磁盘。修改数据时先记录 Redo Log，再修改内存页，随后由后台线程刷脏页。崩溃后通过 Redo Log 重做。
 
 ---
 
-#### 9.2 Redo Log 写入链路与 Checkpoint
+### 9.2 Redo Log 写入链路与 Checkpoint
 
 - **文件**：旧版常见 ib_logfile0/1；MySQL 8.0.30+ 使用 #innodb_redo 下的 #ib_redo*，由 innodb_redo_log_capacity 管理容量，循环复用。
 - **记录内容**：物理页的修改，保证持久性。  
@@ -2684,7 +2752,7 @@ SHOW VARIABLES LIKE 'innodb_io_capacity';             -- IO 能力，影响刷�
 
 ---
 
-#### 9.3 两阶段提交（2PC）
+### 9.3 两阶段提交（2PC）
 
 **为什么需要 2PC？** 保证 Redo Log 与 Binlog 的一致性，避免主从数据不一致。
 
@@ -2704,19 +2772,19 @@ SHOW VARIABLES LIKE 'innodb_io_capacity';             -- IO 能力，影响刷�
 
 ---
 
-#### 9.4 崩溃恢复机制
+### 9.4 崩溃恢复机制
 
 崩溃后，InnoDB 读取 Redo Log，从 checkpoint 开始按日志恢复页状态，Redo 可能包含未提交修改，随后用 Undo 回滚未提交事务，保证持久性。对于 prepare 状态的事务，根据 Binlog 是否存在决定提交或回滚。
 
 ---
 
-### 10. Undo Log
+## 10. Undo Log
 
 > [!note]
 > **Undo Log（回滚日志）** 可以简单理解为：
 > 保存修改之前的数据版本，用来支持回滚以及 MVCC 的历史版本读取。
 
-#### 10.1 回滚与 MVCC
+### 10.1 回滚与 MVCC
 
 - 记录逻辑修改前的旧值，用于事务回滚和 MVCC。  
 - 存储在系统表空间或独立 undo 表空间。  
@@ -2724,7 +2792,7 @@ SHOW VARIABLES LIKE 'innodb_io_capacity';             -- IO 能力，影响刷�
 
 ---
 
-#### 10.2 Undo Log 生命周期与 Purge 机制
+### 10.2 Undo Log 生命周期与 Purge 机制
 
 **Undo 为什么不能立即删除？**：
 
@@ -2752,7 +2820,7 @@ RC/RR 的一致性读需保留仍被 ReadView 引用的旧版本。RR 通常在�
 
 ---
 
-#### 10.3 长事务与 History List 排查
+### 10.3 长事务与 History List 排查
 
 **排查 SQL**：
 
@@ -2772,9 +2840,9 @@ SELECT * FROM information_schema.innodb_trx\G
 
 ---
 
-### 11. Binlog
+## 11. Binlog
 
-#### 11.1 三种日志格式
+### 11.1 三种日志格式
 
 - **STATEMENT**：记录 SQL 语句，体积小，但某些函数可能导致主从不一致。  
 - **ROW**：记录行级变更，体积大，但精确，推荐使用。  
@@ -2784,13 +2852,13 @@ SELECT * FROM information_schema.innodb_trx\G
 
 ---
 
-#### 11.2 主从复制与数据同步
+### 11.2 主从复制与数据同步
 
 Binlog 用于主从复制：主库 Binlog Dump 线程发送日志，从库 I/O 线程写入 Relay Log，SQL 线程回放。通过 `sync_binlog = 1` 保证每次事务写入并刷盘。
 
 ---
 
-#### 11.3 Binlog 实战：Canal 同步
+### 11.3 Binlog 实战：Canal 同步
 
 **架构**：
 
@@ -2816,11 +2884,11 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 
 ---
 
-## 第四篇 事务、MVCC 与锁机制
+# 第四篇 事务、MVCC 与锁机制
 
-### 12. 事务模型
+## 12. 事务模型
 
-#### 12.1 ACID 特性及底层保障
+### 12.1 ACID 特性及底层保障
 
 | 特性 | 定义 | 底层保障 |
 |------|------|----------|
@@ -2834,7 +2902,7 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 
 ---
 
-#### 12.2 事务隔离级别与并发异常
+### 12.2 事务隔离级别与并发异常
 
 | 级别 | 脏读 | 不可重复读 | 幻读 |
 |------|------|-----------|------|
@@ -2866,7 +2934,7 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 
 ---
 
-#### 12.3 隔离级别的选择
+### 12.3 隔离级别的选择
 
 - 生产环境默认使用 REPEATABLE READ（MySQL 默认），兼顾一致性和并发。  
 - 对幻读要求极高的场景可考虑 SERIALIZABLE，但性能差。  
@@ -2874,9 +2942,9 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 
 ---
 
-### 13. MVCC
+## 13. MVCC
 
-#### 13.1 隐藏字段与 Undo 版本链
+### 13.1 隐藏字段与 Undo 版本链
 
 每行记录有隐藏列：
 
@@ -2892,7 +2960,7 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 
 ---
 
-#### 13.2 ReadView 结构
+### 13.2 ReadView 结构
 
 > [!note]
 > **Read View** 可以先简单理解成：
@@ -2921,7 +2989,7 @@ ReadView {
 
 ---
 
-#### 13.3 一致性读与当前读
+### 13.3 一致性读与当前读
 
 - **一致性读（快照读）**：RC/RR 下普通 SELECT 通常使用 MVCC 快照，不加行锁，但仍涉及元数据锁；SERIALIZABLE 等场景另论。
 - **当前读**：`SELECT ... FOR UPDATE`、`UPDATE`、`DELETE`，读取**最新版本并加锁**。  
@@ -2929,18 +2997,18 @@ ReadView {
 
 ---
 
-#### 13.4 RC vs RR 的 MVCC 差异
+### 13.4 RC vs RR 的 MVCC 差异
 
 RC 每次快照读生成新 ReadView，能看到已提交的修改；RR 事务内 ReadView 固定，保证可重复读。
 
 ---
 
-### 14. 锁机制
+## 14. 锁机制
 
 > [!tip]
 > **InnoDB 的锁行为与索引结构、查询条件密切相关**
 
-#### 14.1 行锁/表锁/意向锁
+### 14.1 行锁/表锁/意向锁
 
 **行锁**：
 
@@ -2981,7 +3049,7 @@ X锁
 
 ---
 
-#### 14.2 Record Lock / Gap Lock / Next-Key Lock
+### 14.2 Record Lock / Gap Lock / Next-Key Lock
 
 | 锁 | 作用对象 | 阻止 |
 |----|----------|------|
@@ -3009,7 +3077,7 @@ COMMIT;
 
 ---
 
-#### 14.3 死锁排查与解决
+### 14.3 死锁排查与解决
 
 **死锁日志**：
 
@@ -3054,7 +3122,7 @@ UPDATE account SET balance = balance + 200 WHERE id = 1;
 
 ---
 
-#### 14.4 锁等待诊断体系
+### 14.4 锁等待诊断体系
 
 **查看当前所有锁**：
 
@@ -3081,7 +3149,7 @@ SELECT * FROM performance_schema.data_lock_waits\G
 
 ---
 
-#### 14.5 生产案例：锁等待、死锁、长事务
+### 14.5 生产案例：锁等待、死锁、长事务
 
 - 监控 `data_lock_waits` 持续增长，告警通知。  
 - 长事务通过 `innodb_trx` 的 `trx_started` 判断，超过阈值自动 kill 或通知。  
@@ -3089,9 +3157,9 @@ SELECT * FROM performance_schema.data_lock_waits\G
 
 ---
 
-#### 14.6 锁与事务深度
+### 14.6 锁与事务深度
 
-##### 14.6.1 锁兼容矩阵
+#### 14.6.1 锁兼容矩阵
 
 |  | IS | IX | S | X |
 |--|----|----|---|---|
@@ -3102,7 +3170,7 @@ SELECT * FROM performance_schema.data_lock_waits\G
 
 Gap Lock 与 Gap Lock 之间兼容（都是纯间隙锁），Next-Key Lock = Record + Gap，兼容性取决于组合。
 
-##### 14.6.2 使用 sys.innodb_lock_waits 视图
+#### 14.6.2 使用 sys.innodb_lock_waits 视图
 
 ```sql
 -- 查看当前锁等待关系
@@ -3111,7 +3179,7 @@ SELECT * FROM sys.innodb_lock_waits;
 
 比直接查 `performance_schema` 更直观，包含阻塞事务、等待事务、SQL 等。
 
-##### 14.6.3 事务隐式提交场景
+#### 14.6.3 事务隐式提交场景
 
 以下语句会隐式提交当前事务（即使未执行 COMMIT）：
 - DDL（CREATE、ALTER、DROP 等）
@@ -3119,17 +3187,17 @@ SELECT * FROM sys.innodb_lock_waits;
 - `BEGIN` / `START TRANSACTION`
 - LOAD DATA 仅对 NDB 等特定引擎有隐式提交情形，普通 InnoDB 导入不应一概如此理解
 
-##### 14.6.4 Group Commit 原理
+#### 14.6.4 Group Commit 原理
 
 Binlog 组提交将多个事务的 Binlog 写入合并为一次 fsync，提升写入性能。Redo Log 也有组提交机制。两个组提交协作保证 2PC 效率。
 
 ---
 
-## 第五篇 SQL 性能优化体系
+# 第五篇 SQL 性能优化体系
 
-### 15. MySQL 优化器
+## 15. MySQL 优化器
 
-#### 15.1 Cost Model 成本计算
+### 15.1 Cost Model 成本计算
 
 MySQL 优化器基于成本选择执行计划，成本包括 IO 成本和 CPU 成本。
 
@@ -3158,7 +3226,7 @@ SELECT * FROM `order` WHERE user_id = 100 AND status = 'PAID';
 
 ---
 
-#### 15.2 统计信息与直方图
+### 15.2 统计信息与直方图
 
 **普通统计信息**：索引的 Cardinality，通过 `SHOW INDEX FROM t;` 查看。
 
@@ -3182,7 +3250,7 @@ ANALYZE TABLE `order` DROP HISTOGRAM ON status;
 
 ---
 
-#### 15.3 执行计划稳定性管理
+### 15.3 执行计划稳定性管理
 
 MySQL 没有 Oracle 那种完整的 SQL Plan Baseline，但可以通过以下方式管理执行计划稳定性：
 
@@ -3195,7 +3263,7 @@ MySQL 没有 Oracle 那种完整的 SQL Plan Baseline，但可以通过以下方
 
 ---
 
-#### 15.4 Optimizer Trace 分析
+### 15.4 Optimizer Trace 分析
 
 ```sql
 -- 开启 optimizer trace
@@ -3209,7 +3277,7 @@ SET optimizer_trace = 'enabled=off';
 
 ---
 
-#### 15.5 优化器深度：为什么选全表扫描？
+### 15.5 优化器深度：为什么选全表扫描？
 
 **基础原因**：统计信息错误、回表成本高、选择性不足、成本模型判断。
 
@@ -3223,15 +3291,15 @@ SET optimizer_trace = 'enabled=off';
 
 ---
 
-### 16. EXPLAIN 深度分析
+## 16. EXPLAIN 深度分析
 
-#### 16.1 作用
+### 16.1 作用
 
 `EXPLAIN` 用于查看 MySQL 优化器为 SQL 语句生成的 **执行计划**，是分析慢查询、验证索引是否生效的核心工具。
 
 ---
 
-#### 16.2. 基本用法
+### 16.2. 基本用法
 
 ```sql
 -- 用执行计划核对访问类型、候选索引、实际索引和估算扫描行数。
@@ -3242,7 +3310,7 @@ EXPLAIN SELECT * FROM t_order WHERE user_id = 100;
 
 ---
 
-#### 16.3. 输出列详解（最重要）
+### 16.3. 输出列详解（最重要）
 
 | 列名 | 含义 | 架构师关注点 |
 |------|------|-------------|
@@ -3261,7 +3329,7 @@ EXPLAIN SELECT * FROM t_order WHERE user_id = 100;
 
 ---
 
-#### 16.4. `type` 级别（性能从优到差）
+### 16.4. `type` 级别（性能从优到差）
 
 | type | 解释 | 是否可接受 |
 |------|------|-----------|
@@ -3277,7 +3345,7 @@ EXPLAIN SELECT * FROM t_order WHERE user_id = 100;
 
 ---
 
-#### 16.5. `Extra` 常见信息解读
+### 16.5. `Extra` 常见信息解读
 
 | Extra | 含义 | 优化方向 |
 |-------|------|----------|
@@ -3295,7 +3363,7 @@ EXPLAIN SELECT * FROM t_order WHERE user_id = 100;
 
 ---
 
-#### 16.6. 结合 `key_len` 推算联合索引使用情况
+### 16.6. 结合 `key_len` 推算联合索引使用情况
 
 `key_len` 显示使用的索引字节数，可判断联合索引中实际用到了哪几列。  
 例如索引 `(a INT, b VARCHAR(10), c CHAR(2))`，不同字符集下长度不同，通过公式估算：
@@ -3307,7 +3375,7 @@ EXPLAIN SELECT * FROM t_order WHERE user_id = 100;
 
 ---
 
-#### 16.7. 实战解读示例
+### 16.7. 实战解读示例
 
 ```sql
 -- 用执行计划核对访问类型、候选索引、实际索引和估算扫描行数。
@@ -3325,7 +3393,7 @@ WHERE o.status = 1 AND o.create_time > '2026-01-01';
 
 ---
 
-#### 16.8. 扩展命令
+### 16.8. 扩展命令
 
 - **`EXPLAIN FORMAT=JSON`**：查看更详细的成本信息（`cost_info`）。
 - **`EXPLAIN ANALYZE`**（8.0.18+）：实际执行并输出每个步骤的耗时，用于验证估算准确性。
@@ -3333,7 +3401,7 @@ WHERE o.status = 1 AND o.create_time > '2026-01-01';
 
 ---
 
-#### 16.9. 生产规范
+### 16.9. 生产规范
 
 - 上线前对关键 SQL 检查 EXPLAIN，并在合适环境比较实际耗时、扫描行数与结果正确性。
 - ALL、index、Using temporary、Using filesort 都不是自动判错标志，小表或大比例统计时可能合理。
@@ -3342,9 +3410,9 @@ WHERE o.status = 1 AND o.create_time > '2026-01-01';
 
 ---
 
-### 17. 慢 SQL 优化流程
+## 17. 慢 SQL 优化流程
 
-#### 17.1 发现问题 → 定位 SQL → EXPLAIN → 优化 → 验证
+### 17.1 发现问题 → 定位 SQL → EXPLAIN → 优化 → 验证
 
 **流程**：
 
@@ -3359,7 +3427,7 @@ WHERE o.status = 1 AND o.create_time > '2026-01-01';
 
 ---
 
-#### 17.2 深分页优化
+### 17.2 深分页优化
 
 ```sql
 -- 慢：OFFSET 1000000 导致扫描大量行后丢弃
@@ -3376,7 +3444,7 @@ JOIN (SELECT id FROM article ORDER BY id LIMIT 1000000, 20) tmp ON tmp.id = a.id
 
 ---
 
-#### 17.3 索引失效的 10 种场景
+### 17.3 索引失效的 10 种场景
 
 （见第二篇 6.1 完整表格）
 
@@ -3387,11 +3455,11 @@ JOIN (SELECT id FROM article ORDER BY id LIMIT 1000000, 20) tmp ON tmp.id = a.id
 
 ---
 
-## 第六篇 MySQL 高并发架构设计
+# 第六篇 MySQL 高并发架构设计
 
-### 18. 热点数据问题
+## 18. 热点数据问题
 
-#### 18.1 秒杀库存与热点行更新
+### 18.1 秒杀库存与热点行更新
 
 ```sql
 -- 热点行更新：10000 个请求同时更新同一行，产生严重锁竞争
@@ -3400,7 +3468,7 @@ UPDATE stock SET count = count - 1 WHERE id = 1;
 
 ---
 
-#### 18.2 拆库存方案
+### 18.2 拆库存方案
 
 将库存拆分为多个记录：
 
@@ -3420,7 +3488,7 @@ UPDATE stock_0 SET count = count - 1 WHERE id = 1 AND count > 0;
 
 ---
 
-#### 18.3 Redis 扣减 + 异步落库（含失败补偿）
+### 18.3 Redis 扣减 + 异步落库（含失败补偿）
 
 使用 Redis 原子操作扣减库存（`DECR` / `Lua`），异步同步到数据库。
 
@@ -3447,7 +3515,7 @@ UPDATE stock_0 SET count = count - 1 WHERE id = 1 AND count > 0;
 
 ---
 
-#### 18.4 乐观锁方案
+### 18.4 乐观锁方案
 
 ```sql
 -- 使用 version 字段做乐观锁，更新时判断版本号
@@ -3479,9 +3547,9 @@ public boolean deductStock(long productId, int quantity) {
 
 ---
 
-### 19. MySQL + Redis
+## 19. MySQL + Redis
 
-#### 19.1 Cache Aside Pattern
+### 19.1 Cache Aside Pattern
 
 **读流程**：
 
@@ -3501,13 +3569,13 @@ public boolean deductStock(long productId, int quantity) {
 
 ---
 
-#### 19.2 缓存一致性（先更新 DB 再删除缓存）
+### 19.2 缓存一致性（先更新 DB 再删除缓存）
 
 先更新 DB 再删除缓存可能短暂不一致，但通过设置缓存过期时间兜底。
 
 ---
 
-#### 19.3 延迟双删
+### 19.3 延迟双删
 
 ```java
 // 延迟双删，降低缓存不一致窗口
@@ -3523,7 +3591,7 @@ public void updateOrder(Order order) {
 
 ---
 
-#### 19.4 高并发架构设计
+### 19.4 高并发架构设计
 
 **万级 QPS 数据库架构**：
 
@@ -3543,9 +3611,9 @@ public void updateOrder(Order order) {
 
 ---
 
-### 20. MySQL + MQ
+## 20. MySQL + MQ
 
-#### 20.1 异步化与最终一致性
+### 20.1 异步化与最终一致性
 
 设计模式：
 
@@ -3578,13 +3646,13 @@ public void createOrder(Order order) {
 
 ---
 
-#### 20.2 Binlog Canal 同步
+### 20.2 Binlog Canal 同步
 
 （见第三篇 11.3）
 
 ---
 
-#### 20.3 本地消息表与分布式事务
+### 20.3 本地消息表与分布式事务
 
 | 方案 | 原理 | 优点 | 缺点 |
 |------|------|------|------|
@@ -3597,7 +3665,7 @@ public void createOrder(Order order) {
 
 ---
 
-#### 20.4 项目实战：订单/库存/评论系统
+### 20.4 项目实战：订单/库存/评论系统
 
 **订单系统**：
 
@@ -3621,31 +3689,31 @@ public void createOrder(Order order) {
 
 ---
 
-#### 20.5 分布式事务与一致性模式
+### 20.5 分布式事务与一致性模式
 
-##### 20.5.1 Saga 模式
+#### 20.5.1 Saga 模式
 
 Saga 将一个长事务拆分为多个本地事务，每个事务都有对应的补偿操作。如果某个步骤失败，则按逆序执行补偿。
 
 适用场景：订单流程（下单、扣库存、支付、发货），隔离性要求不高。
 
-##### 20.5.2 TCC 三大坑
+#### 20.5.2 TCC 三大坑
 
 1. **空回滚**：Try 未执行，Cancel 却执行了。需记录 Try 状态，允许空回滚。
 2. **幂等**：Try、Confirm、Cancel 均需幂等，防止网络重试导致重复执行。
 3. **悬挂**：Cancel 先于 Try 到达，导致 Try 后执行无法回滚。需要拒绝迟到的 Try。
 
-##### 20.5.3 Seata AT 原理
+#### 20.5.3 Seata AT 原理
 
 AT 模式自动生成反向 SQL 作为 undo log，通过全局锁保证隔离。性能比 XA 好，但仍有性能损耗。
 
-##### 20.5.4 XA 事务缺陷
+#### 20.5.4 XA 事务缺陷
 
 - 同步阻塞，性能差。
 - 单点故障，协调者宕机导致事务悬挂。
 - 部分数据库不支持。
 
-##### 20.5.5 可靠消息最终一致性完整实现
+#### 20.5.5 可靠消息最终一致性完整实现
 
 1. 生产者本地事务：业务操作 + 写入消息表。
 2. 后台任务扫描消息表，发送 MQ，更新消息状态。
@@ -3654,11 +3722,11 @@ AT 模式自动生成反向 SQL 作为 undo log，通过全局锁保证隔离。
 
 ---
 
-## 第七篇 MySQL 高可用与扩展
+# 第七篇 MySQL 高可用与扩展
 
-### 21. 主从复制
+## 21. 主从复制
 
-#### 21.1 三个线程与复制流程
+### 21.1 三个线程与复制流程
 
 | 线程 | 位置 | 职责 |
 |------|------|------|
@@ -3668,7 +3736,7 @@ AT 模式自动生成反向 SQL 作为 undo log，通过全局锁保证隔离。
 
 ---
 
-#### 21.2 半同步复制与并行复制
+### 21.2 半同步复制与并行复制
 
 **半同步复制**：正常启用时等待至少一个副本确认收到并持久化相应日志，再按等待点配置完成提交响应；ACK 不代表副本已应用事务，副本读取仍可能滞后，超时还可能退回异步模式。
 
@@ -3686,13 +3754,13 @@ SET GLOBAL slave_parallel_workers = 4;
 
 ---
 
-#### 21.3 GTID 复制
+### 21.3 GTID 复制
 
 GTID（Global Transaction Identifier）是全局事务标识，简化主从切换和故障恢复。每个事务有一个唯一 GTID，从库通过 GTID 自动定位复制位置，避免手动指定 binlog 文件和偏移量。
 
 ---
 
-#### 21.4 主从延迟原因与排查
+### 21.4 主从延迟原因与排查
 
 **常见原因**：
 
@@ -3712,21 +3780,21 @@ GTID（Global Transaction Identifier）是全局事务标识，简化主从切�
 
 ---
 
-### 22. 高可用方案
+## 22. 高可用方案
 
-#### 22.1 MHA
+### 22.1 MHA
 
 MHA（Master High Availability）由管理节点和数据节点组成，可在主库故障时自动完成故障切换，通常 10~30 秒内完成。依赖 GTID 或 binlog 位置，需配合 VIP 或代理。
 
 ---
 
-#### 22.2 MGR 组复制
+### 22.2 MGR 组复制
 
 MySQL Group Replication 是原生高可用方案，基于 Paxos 协议的多主/单主模式，可配置一致性等待，自动选主；默认模式不能简单保证任意副本读取立即看到最新提交，但性能有一定开销。
 
 ---
 
-#### 22.3 ProxySQL / ShardingSphere
+### 22.3 ProxySQL / ShardingSphere
 
 - **ProxySQL**：高性能代理，支持读写分离、查询路由、连接池。  
 - **ShardingSphere**：Apache 顶级项目，支持 JDBC 和 Proxy 模式，可做分库分表和读写分离。  
@@ -3735,7 +3803,7 @@ MySQL Group Replication 是原生高可用方案，基于 Paxos 协议的多主/
 
 ---
 
-#### 22.4 读写分离架构与容灾
+### 22.4 读写分离架构与容灾
 
 **读写分离**：写请求走主库，读请求走从库，中间件路由。
 
@@ -3753,9 +3821,9 @@ Java 中使用路由注解或动态数据源，对实时性要求高的接口指
 
 ---
 
-#### 22.5 分布式中间件与高可用细节
+### 22.5 分布式中间件与高可用细节
 
-##### 22.5.1 ShardingSphere-JDBC vs Proxy
+#### 22.5.1 ShardingSphere-JDBC vs Proxy
 
 |  | JDBC | Proxy |
 |--|------|-------|
@@ -3764,12 +3832,12 @@ Java 中使用路由注解或动态数据源，对实时性要求高的接口指
 | 运维 | 需在应用内配置 | 集中配置，运维方便 |
 | 适用 | 同构语言，应用规模不大 | 多语言，集中治理 |
 
-##### 22.5.2 MyCat / ProxySQL 高可用
+#### 22.5.2 MyCat / ProxySQL 高可用
 
 - ProxySQL 通过管理平面配置读写分离，支持故障检测和自动切换。
 - MyCat 通常配合 keepalived 实现 VIP 漂移。
 
-##### 22.5.3 MHA 故障切换流程
+#### 22.5.3 MHA 故障切换流程
 
 1. Manager 检测到主库宕机。
 2. 从所有从库中选出数据最新的作为新主库。
@@ -3777,25 +3845,25 @@ Java 中使用路由注解或动态数据源，对实时性要求高的接口指
 4. 其他从库重新指向新主库。
 5. 切换 VIP 或通知应用。
 
-##### 22.5.4 MGR 脑裂处理
+#### 22.5.4 MGR 脑裂处理
 
 MGR 使用 Paxos 协议，当网络分区时，只有多数派（quorum）能继续写入，少数派自动进入只读状态，防止脑裂。
 
-##### 22.5.5 Orchestrator
+#### 22.5.5 Orchestrator
 
 用于拓扑管理和自动故障切换，比 MHA 更灵活，支持多主、级联复制，提供 Web UI 和 API。
 
 ---
 
-#### 22.6 云原生与新技术趋势
+### 22.6 云原生与新技术趋势
 
-##### 22.6.1 Aurora / PolarDB 存算分离
+#### 22.6.1 Aurora / PolarDB 存算分离
 
 - 计算层和存储层分离，存储层采用共享分布式存储。
 - 主从切换快速（秒级），数据可靠性高（多副本）。
 - 兼容 MySQL 协议，无需修改应用。
 
-##### 22.6.2 TiDB / OceanBase 分布式数据库对比
+#### 22.6.2 TiDB / OceanBase 分布式数据库对比
 
 | 特性 | TiDB | OceanBase |
 |------|------|-----------|
@@ -3804,19 +3872,19 @@ MGR 使用 Paxos 协议，当网络分区时，只有多数派（quorum）能继
 | 适用场景 | HTAP，大规模 OLTP | 金融级高可用 |
 | 扩展性 | 自动分片，弹性扩展 | 水平扩展，多租户 |
 
-##### 22.6.3 Serverless MySQL
+#### 22.6.3 Serverless MySQL
 
 自动伸缩计算资源，按使用量计费，适合低频、弹性负载。
 
-##### 22.6.4 MySQL HeatWave
+#### 22.6.4 MySQL HeatWave
 
 Oracle 推出的 MySQL 分析加速引擎，内存列式存储，加速复杂查询。
 
 ---
 
-### 23. 分库分表
+## 23. 分库分表
 
-#### 23.1 垂直拆分 vs 水平拆分
+### 23.1 垂直拆分 vs 水平拆分
 
 | 维度 | 垂直拆分 | 水平拆分 |
 |------|----------|----------|
@@ -3826,7 +3894,7 @@ Oracle 推出的 MySQL 分析加速引擎，内存列式存储，加速复杂查
 
 ---
 
-#### 23.2 分片策略
+### 23.2 分片策略
 
 - **Hash 分片**：`user_id % 32`，分布均匀，扩容难。  
 - **Range 分片**：按时间分表，归档方便，热点集中。  
@@ -3837,7 +3905,7 @@ Oracle 推出的 MySQL 分析加速引擎，内存列式存储，加速复杂查
 
 ---
 
-#### 23.3 Sharding Key 选择与全局 ID 设计
+### 23.3 Sharding Key 选择与全局 ID 设计
 
 - 雪花算法（时间戳 + 机器码 + 序列号）  
 - 数据库号段（如美团 Leaf）  
@@ -3846,7 +3914,7 @@ Oracle 推出的 MySQL 分析加速引擎，内存列式存储，加速复杂查
 
 ---
 
-#### 23.4 跨库 JOIN 与分页处理
+### 23.4 跨库 JOIN 与分页处理
 
 | 方案 | 实现 |
 |------|------|
@@ -3859,7 +3927,7 @@ Oracle 推出的 MySQL 分析加速引擎，内存列式存储，加速复杂查
 
 ---
 
-#### 23.5 数据迁移与平滑扩容
+### 23.5 数据迁移与平滑扩容
 
 **双写切换**：
 
@@ -3873,7 +3941,7 @@ Oracle 推出的 MySQL 分析加速引擎，内存列式存储，加速复杂查
 
 ---
 
-#### 23.6 容量规划
+### 23.6 容量规划
 
 | 指标 | 阈值参考 | 方案 |
 |------|----------|------|
@@ -3887,9 +3955,9 @@ Oracle 推出的 MySQL 分析加速引擎，内存列式存储，加速复杂查
 
 ---
 
-#### 23.7 数据一致性校验
+### 23.7 数据一致性校验
 
-##### 23.7.1 pt-table-checksum
+#### 23.7.1 pt-table-checksum
 
 ```bash
 # 校验主从数据一致性
@@ -3898,7 +3966,7 @@ pt-table-checksum --host=127.0.0.1 --user=root --password=xxx --databases=test
 
 生成校验结果，发现不一致时用 `pt-table-sync` 修复。
 
-##### 23.7.2 pt-table-sync
+#### 23.7.2 pt-table-sync
 
 ```bash
 # 打印修复 SQL（不执行）
@@ -3908,17 +3976,17 @@ pt-table-sync --print --host=127.0.0.1 --user=root --password=xxx D=test,t=user
 pt-table-sync --execute --host=127.0.0.1 --user=root --password=xxx D=test,t=user
 ```
 
-##### 23.7.3 分库分表数据一致性校验
+#### 23.7.3 分库分表数据一致性校验
 
 在双写切换中，可定期对比源库和目标库的摘要值（如 `CRC32` 或 `MD5` 分组聚合），或使用数据同步工具自带校验（如 Canal 的校验功能）。
 
 ---
 
-## 第八篇 MySQL 生产运维与故障排查
+# 第八篇 MySQL 生产运维与故障排查
 
-### 24. 监控与告警体系
+## 24. 监控与告警体系
 
-#### 24.1 关键指标
+### 24.1 关键指标
 
 - CPU、内存、磁盘 IO  
 - 连接数（`Threads_connected`、`Threads_running`）  
@@ -3928,7 +3996,7 @@ pt-table-sync --execute --host=127.0.0.1 --user=root --password=xxx D=test,t=use
 
 ---
 
-#### 24.2 SQL 审核与线上治理
+### 24.2 SQL 审核与线上治理
 
 **流程**：
 
@@ -3946,9 +4014,9 @@ pt-table-sync --execute --host=127.0.0.1 --user=root --password=xxx D=test,t=use
 
 ---
 
-#### 24.3 参数调优与内存管理
+### 24.3 参数调优与内存管理
 
-##### 24.3.1 多实例 Buffer Pool
+#### 24.3.1 多实例 Buffer Pool
 
 ```ini
 # MySQL 8.0 配置示例：减少 Buffer Pool 争用，需结合内存规模
@@ -3960,7 +4028,7 @@ innodb_buffer_pool_instances=8
 
 要求 `innodb_buffer_pool_size` >= 1GB 才能生效。
 
-##### 24.3.2 会话级内存参数
+#### 24.3.2 会话级内存参数
 
 | 参数 | 作用 | 建议值 |
 |------|------|--------|
@@ -3970,13 +4038,13 @@ innodb_buffer_pool_instances=8
 | `tmp_table_size` | 内存临时表大小 | 16MB~64MB |
 | `max_heap_table_size` | MEMORY 表最大大小 | 与 tmp_table_size 一致 |
 
-##### 24.3.3 IO 相关
+#### 24.3.3 IO 相关
 
 - `innodb_io_capacity`：后台刷新脏页的 IOPS 基准，普通 SSD 设 200~2000。
 - `innodb_io_capacity_max`：最大 IOPS，通常为 capacity 的 2 倍。
 - `innodb_flush_method`：推荐 `O_DIRECT`，避免双缓存。
 
-##### 24.3.4 日志与一致性组合
+#### 24.3.4 日志与一致性组合
 
 | 场景 | `innodb_flush_log_at_trx_commit` | `sync_binlog` |
 |------|----------------------------------|---------------|
@@ -3984,12 +4052,12 @@ innodb_buffer_pool_instances=8
 | 互联网业务（性能优先） | 2 | 1 或 2 |
 | 允许少量丢失（日志） | 0 | 0 |
 
-##### 24.3.5 binlog_row_image
+#### 24.3.5 binlog_row_image
 
 - `FULL`：记录所有列，最安全。
 - `MINIMAL`：只记录主键和变更列，减少日志量，适合 Canal 同步。
 
-##### 24.3.6 max_connections 与连接池配比
+#### 24.3.6 max_connections 与连接池配比
 
 ```
 每个应用实例的连接池上限 ≲ (数据库 max_connections - 管理及其他应用预留) / 本应用实例数
@@ -3999,9 +4067,9 @@ innodb_buffer_pool_instances=8
 
 ---
 
-#### 24.4 数据库压测与容量评估
+### 24.4 数据库压测与容量评估
 
-##### 24.4.1 sysbench 使用
+#### 24.4.1 sysbench 使用
 
 ```bash
 # 准备数据
@@ -4019,7 +4087,7 @@ sysbench oltp_read_write --mysql-host=127.0.0.1 --mysql-user=root --mysql-passwo
 
 关注指标：TPS（事务/秒）、QPS（查询/秒）、95% 延迟。
 
-##### 24.4.2 容量估算模型
+#### 24.4.2 容量估算模型
 
 只有把 1ms 明确为每条 SQL 的 CPU 服务时间且 CPU 为唯一瓶颈时，16 核才可用 16 / 0.001 粗估上限。不能直接用平均响应时间推算 QPS 或统一打折；应通过代表性压测测量 CPU、IO、锁与尾延迟。
 
@@ -4027,35 +4095,35 @@ sysbench oltp_read_write --mysql-host=127.0.0.1 --mysql-user=root --mysql-passwo
 
 ---
 
-#### 24.5 团队规范与治理
+### 24.5 团队规范与治理
 
-##### 24.5.1 数据库设计规范
+#### 24.5.1 数据库设计规范
 
 - 表名、字段名统一小写+下划线，如 `user_id`。
 - 主键统一 `BIGINT UNSIGNED AUTO_INCREMENT` 或雪花 ID。
 - 必备字段：`id`、`create_time`、`update_time`。
 - 索引命名：`idx_表名_字段`、`uk_表名_字段`。
 
-##### 24.5.2 SQL 上线流程
+#### 24.5.2 SQL 上线流程
 
 1. 开发提交 SQL 工单（含 EXPLAIN 截图）。
 2. DBA 或审核工具自动检查（Yearning/Archery）。
 3. 审批通过后，定时执行或灰度执行。
 4. 执行后监控慢查询、锁等待。
 
-##### 24.5.3 元数据管理
+#### 24.5.3 元数据管理
 
 使用工具（如 Flyway、Liquibase）管理表结构变更，版本化脚本，可回溯。
 
-##### 24.5.4 慢查询治理平台
+#### 24.5.4 慢查询治理平台
 
 Yearning、Archery 开源平台可集成 SQL 审核、工单、执行、审计，实现全流程管控。
 
 ---
 
-### 25. 故障排查方法论
+## 25. 故障排查方法论
 
-#### 25.1 CPU 100% 排查
+### 25.1 CPU 100% 排查
 
 **排查流程**：
 ```
@@ -4070,7 +4138,7 @@ Yearning、Archery 开源平台可集成 SQL 审核、工单、执行、审计�
 
 ---
 
-#### 25.2 磁盘增长排查
+### 25.2 磁盘增长排查
 
 **排查流程**：
 
@@ -4094,13 +4162,13 @@ Yearning、Archery 开源平台可集成 SQL 审核、工单、执行、审计�
 
 ---
 
-#### 25.3 主从延迟排查
+### 25.3 主从延迟排查
 
 （见 21.4）
 
 ---
 
-#### 25.4 数据库连接耗尽
+### 25.4 数据库连接耗尽
 
 **排查流程**：
 
@@ -4124,7 +4192,7 @@ Yearning、Archery 开源平台可集成 SQL 审核、工单、执行、审计�
 
 ---
 
-#### 25.5 大表 DDL 与 Online DDL
+### 25.5 大表 DDL 与 Online DDL
 
 **风险**：传统 `ALTER TABLE` 会锁表；大表（千万级）可能耗时数小时。
 
@@ -4139,9 +4207,9 @@ ALTER TABLE `order` ADD INDEX idx_user_id (user_id), ALGORITHM=INPLACE, LOCK=NON
 
 ---
 
-### 26. 备份恢复体系
+## 26. 备份恢复体系
 
-#### 26.1 备份类型与工具
+### 26.1 备份类型与工具
 
 | 类型 | 工具 | 特点 | 适用 |
 |------|------|------|------|
@@ -4152,7 +4220,7 @@ ALTER TABLE `order` ADD INDEX idx_user_id (user_id), ALGORITHM=INPLACE, LOCK=NON
 
 ---
 
-#### 26.2 PITR 时间点恢复
+### 26.2 PITR 时间点恢复
 
 **恢复流程**：
 
@@ -4171,7 +4239,7 @@ mysqlbinlog --start-datetime="2025-01-01 00:00:00" \
 
 ---
 
-#### 26.3 备份策略与恢复演练
+### 26.3 备份策略与恢复演练
 
 - 全量备份频率：每天或每周一次。  
 - 增量备份：实时 Binlog 归档。  
@@ -4180,20 +4248,20 @@ mysqlbinlog --start-datetime="2025-01-01 00:00:00" \
 
 ---
 
-#### 26.4 备份与恢复强化
+### 26.4 备份与恢复强化
 
-##### 26.4.1 Clone 插件备份
+#### 26.4.1 Clone 插件备份
 
 ```sql
 -- 克隆到本地目录
 CLONE LOCAL DATA DIRECTORY = '/backup/clone_20240101';
 ```
 
-##### 26.4.2 备份加密
+#### 26.4.2 备份加密
 
 xtrabackup 支持 `--encrypt=AES256 --encrypt-key-file`，保护备份文件安全。
 
-##### 26.4.3 PITR 自动化脚本
+#### 26.4.3 PITR 自动化脚本
 
 编写 shell 脚本：
 1. 每周全量备份（xtrabackup）
@@ -4201,7 +4269,7 @@ xtrabackup 支持 `--encrypt=AES256 --encrypt-key-file`，保护备份文件安�
 3. 实时备份 binlog
 4. 恢复时自动组合全量+增量+binlog
 
-##### 26.4.4 误删除恢复工具
+#### 26.4.4 误删除恢复工具
 
 - **binlog2sql**：解析 binlog 生成回滚 SQL。
 - **MyFlash**：美团开源的 binlog 回滚工具，速度快。
@@ -4213,9 +4281,9 @@ python binlog2sql.py -h127.0.0.1 -uroot -pxxx -dtest -tuser --start-file='mysql-
 
 ---
 
-### 27. 安全与运维
+## 27. 安全与运维
 
-#### 27.1 权限管理
+### 27.1 权限管理
 
 最小权限原则：
 
@@ -4231,7 +4299,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON app_db.* TO 'app_user'@'%';
 
 ---
 
-#### 27.2 数据脱敏与加密
+### 27.2 数据脱敏与加密
 
 - 敏感字段加密存储，查询时脱敏显示。  
 - 使用 `AES_ENCRYPT` / 应用层加密。  
@@ -4245,7 +4313,7 @@ SELECT CONCAT(LEFT(mobile,3), '****', RIGHT(mobile,4)) FROM user;
 
 ---
 
-#### 27.3 SQL 审计
+### 27.3 SQL 审计
 
 - 使用 MySQL Enterprise Audit 或 ProxySQL 记录 SQL。  
 - 记录所有 DDL/DCL 和敏感 DML。  
@@ -4253,11 +4321,11 @@ SELECT CONCAT(LEFT(mobile,3), '****', RIGHT(mobile,4)) FROM user;
 
 ---
 
-## 第九篇 架构师面试体系
+# 第九篇 架构师面试体系
 
-### 28. 原理问题
+## 28. 原理问题
 
-#### 28.1 索引原理
+### 28.1 索引原理
 
 **Q1：为什么用 B+ 树而不选 Hash、B 树、红黑树？**：
 
@@ -4283,7 +4351,7 @@ SELECT CONCAT(LEFT(mobile,3), '****', RIGHT(mobile,4)) FROM user;
 
 ---
 
-#### 28.2 事务与 MVCC
+### 28.2 事务与 MVCC
 
 **Q4：RR 级别下幻读如何解决？**：
 
@@ -4299,7 +4367,7 @@ Undo 膨胀、锁持有、主从延迟。
 
 ---
 
-#### 28.3 日志系统
+### 28.3 日志系统
 
 **Q7：Redo Log 和 Binlog 区别？**  
 引擎层物理日志 vs Server 层逻辑日志；循环写 vs 追加写；崩溃恢复 vs 主从复制。
@@ -4312,7 +4380,7 @@ Undo 膨胀、锁持有、主从延迟。
 
 ---
 
-#### 28.4 锁机制
+### 28.4 锁机制
 
 **Q10：死锁如何排查和避免？**  
 `SHOW ENGINE INNODB STATUS`，统一加锁顺序，缩短事务。
@@ -4329,16 +4397,16 @@ Gap Lock 与 Gap Lock 之间兼容，Next-Key Lock = Record + Gap，兼容性取
 
 ---
 
-### 29. SQL 优化问题
+## 29. SQL 优化问题
 
-#### 29.1 索引失效场景
+### 29.1 索引失效场景
 
 **Q12：什么情况下索引失效？**  
 前导通配符、列上的函数或运算、隐式转换、联合索引前缀不匹配等可能影响索引使用，需结合具体查询判断；`OR`、`NOT IN`、`IS NULL` 不是天然的索引失效条件，优化器也可能因成本选择全表扫描。用 `EXPLAIN` 核对实际执行计划，不要仅凭 SQL 关键字判断。
 
 ---
 
-#### 29.2 慢 SQL 定位与优化
+### 29.2 慢 SQL 定位与优化
 
 **Q13：如何定位慢 SQL？**  
 慢日志、pt-query-digest、EXPLAIN、OPTIMIZER_TRACE。
@@ -4348,16 +4416,16 @@ Gap Lock 与 Gap Lock 之间兼容，Next-Key Lock = Record + Gap，兼容性取
 
 ---
 
-#### 29.3 优化器选择错误分析
+### 29.3 优化器选择错误分析
 
 **Q15：如何判断优化器选择错误？**  
 对比 `EXPLAIN` 中预估行数与实际行数，若差异大说明统计信息不准；可通过 `FORCE INDEX` 测试实际性能，必要时使用 `OPTIMIZER_TRACE` 查看优化过程。
 
 ---
 
-### 30. 架构设计问题
+## 30. 架构设计问题
 
-#### 30.1 千万级订单表设计
+### 30.1 千万级订单表设计
 
 - 按 `user_id` 水平拆分 64 片，订单号雪花 ID。  
 - 状态机，事件驱动。  
@@ -4366,7 +4434,7 @@ Gap Lock 与 Gap Lock 之间兼容，Next-Key Lock = Record + Gap，兼容性取
 
 ---
 
-#### 30.2 秒杀库存设计
+### 30.2 秒杀库存设计
 
 - Redis 预扣减 + 异步落库 + 数据库兜底。  
 - Lua 原子扣减，`count > 0` 条件更新。  
@@ -4386,13 +4454,13 @@ Gap Lock 与 Gap Lock 之间兼容，Next-Key Lock = Record + Gap，兼容性取
 
 ---
 
-#### 30.3 缓存一致性方案
+### 30.3 缓存一致性方案
 
 Cache Aside，先更新 DB 再删缓存，延迟双删或 Binlog 订阅。
 
 ---
 
-#### 30.4 分布式事务选型
+### 30.4 分布式事务选型
 
 根据业务一致性要求：强一致选 XA，最终一致选本地消息表或 TCC。尽量通过架构设计避免分布式事务。
 
@@ -4404,7 +4472,7 @@ Cache Aside，先更新 DB 再删缓存，延迟双删或 Binlog 订阅。
 
 ---
 
-#### 30.5 真实项目设计题
+### 30.5 真实项目设计题
 
 **订单系统**：按 `user_id` 分片，雪花 ID，本地消息表保证最终一致。  
 **库存系统**：Redis 预扣减 + 异步落库，防超卖，失败补偿。  
