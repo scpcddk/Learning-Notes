@@ -512,7 +512,7 @@ $$
 
 > [!Example]
 >
-> “这家刚发布新手机的公司是苹果。”以词为单位示意，“苹果”所在位置可以通过 Attention 利用前文的“手机”“公司”等线索，FFN 再对该位置融合了这些线索的特征做变换。
+> 在「发布新手机的公司是苹果」中，Attention 让「苹果」的位置聚合「手机」「公司」的线索。FFN 再变换该位置的表示。
 
 **为什么需要激活函数？** 去掉中间的激活函数后，两层 Linear 可以合并为一次仿射变换。
 
@@ -520,11 +520,7 @@ $$
 (xW_1+b_1)W_2+b_2=x(W_1W_2)+(b_1W_2+b_2)
 $$
 
-加入非线性激活后，FFN 就能表达单层仿射变换无法表达的关系。
-
-> [!Example]
->
-> 例如 ReLU 会将负输入置零，保留正输入。
+加入 ReLU 这类非线性激活后，FFN 能表达更丰富的关系。ReLU 将负值置零，保留正值。
 
 > [!Example]
 >
@@ -1017,13 +1013,11 @@ JSON 的 Number 使用十进制写法，不加引号。Python 的 `json.loads()`
 | `NaN`、`Infinity` | 不属于标准 JSON 数值。Python 默认的兼容行为见[第 18.2 节](#182-双向转换图) |
 
 > [!example] 用模型返回的分数做比较
-> 下例用固定的 JSON 文本模拟模型输出。`score` 已按约定写成数字。
 >
 > ```python
 > import json
 >
-> content = '{"topic":"Python","score":85,"confidence":0.92}'
-> result = json.loads(content)
+> result = json.loads('{"score":85}')
 > if result["score"] >= 80:
 >     print("掌握良好")
 > ```
@@ -1083,7 +1077,7 @@ JSON 用小写 `null` 表示显式空值，Python 解码为 `None`。
 > `None`、`""`、`0`、`False` 在条件判断中都为假。字段存在后，用 `value is None` 专门判断空值。若还要区分缺键，先用 `"value" in data` 检查键是否存在。`data.get("value")` 默认会把缺键和 `null` 都读成 `None`。
 
 > [!example] 原文未给出年龄
-> 信息提取任务可以约定年龄字段必填，未知时填 `null`。例如原文只有「小明是一名软件工程师」，就保留 `age` 字段，值写为 `null`。
+> 如果约定 `age` 必填，原文只说「小明是一名软件工程师」时，可用 `null` 表示年龄未知。
 >
 > ```python
 > import json
@@ -1154,7 +1148,7 @@ flowchart LR
 > ```python
 > import json
 >
-> data = {"name": "Python", "score": 90, "mastered": True, "remark": None}
+> data = {"mastered": True, "remark": None}
 > text = json.dumps(data)
 > result = json.loads(text)
 >
@@ -1164,10 +1158,10 @@ flowchart LR
 >
 > ```text
 > dict → str → dict
-> {"name": "Python", "score": 90, "mastered": true, "remark": null}
+> {"mastered": true, "remark": null}
 > ```
 >
-> JSON Object 描述文本里的结构，`str` 描述这段文本在 Python 中的类型。解码后可通过 `result["mastered"]` 取到布尔值 `True`。
+> 解码后，`result["mastered"]` 得到布尔值 `True`。
 
 输出时，`ensure_ascii=False` 可让中文等非 ASCII 字符直接显示，`indent=2` 可按两空格缩进。它们调整的是文本表现，解码后相应字段的类型和值保持一致。
 
@@ -1395,12 +1389,7 @@ flowchart TB
 import json
 
 # 模拟模型返回的 content 文本，无需调用 API。
-content = """
-{
-  "category": "技术学习",
-  "topic": "Python"
-}
-"""
+content = '{"category":"技术学习","topic":"Python"}'
 
 result = json.loads(content)
 category = result["category"]
@@ -2057,21 +2046,9 @@ DeepSeek 对话接口文档说明，`temperature` 在思考模式下不生效，
 
 在 DeepSeek 的 Chat Completions 接口中，`max_tokens` 设置本次生成的最大 Token 数，实际可用空间还受模型上下文长度限制。模型可以在预算用完前自然结束。`max_tokens=500` 给出的是生成预算，实际用量可看 `usage.completion_tokens`。Token 和汉字的对应关系取决于分词器，见 [第 4 节](#4-tokentokenizervocabulary-与-token-id)。[DeepSeek 对话接口文档](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/)
 
-> [!Example]
+> [!Example] 同一个问题，不同输出预算
 >
-> 同一个问题「什么是 MyBatis？」在不同预算下可能出现以下情况。两段回答都是教学示意。
->
-> **`max_tokens=20`：预算较小**
->
-> 「MyBatis 是一个 Java 持久层框架，它能够帮助开发者……」
->
-> 还在解释时达到上限，输出可能在句子中间截断。
->
-> **`max_tokens=500`：预算较宽松**
->
-> 「MyBatis 是一个 Java 持久层框架。它通过 SQL 映射把查询结果转换为 Java 对象，帮助开发者减少重复的 JDBC 操作。」
->
-> 回答可以在完成解释后提前结束，实际用量可能远低于 500 Token。
+> 以「什么是 MyBatis？」为例。预算为 20 Token 时，回答可能在「它能够帮助开发者……」处截断。预算为 500 Token 时，模型可以讲完框架的作用，再提前结束。这里的回答是教学示意，实际用量看 `usage.completion_tokens`。
 
 **流式响应的结束判断**：
 
@@ -2757,11 +2734,7 @@ def text_with_retry(client, messages):
 
 ### 29.3 超时配置、异常捕获与无等待模拟
 
-连接超时是“连接尚未建立，等待超过限制”，读取超时是“等待下一段响应数据超过限制”。
-
-> [!Example]
->
-> 例如流式聊天已输出几个片段后长时间没有新数据，仍可能发生 `ReadTimeout`；HTTP 500 则已经收到服务端状态，属于不同路径。
+连接超时发生在建立连接时。读取超时发生在等待响应数据时，流式聊天已经输出几个片段后仍可能出现 `ReadTimeout`。HTTP 500 属于已收到服务端响应的路径。
 
 > [!Example]
 >
@@ -3234,7 +3207,7 @@ HTTP 状态码反映服务端响应的状态。应用还要检查返回值能否
 
 ## 31. 为什么自然语言回答还不够
 
-【应用开发】程序按约定的字段和类型读取模型结果，才能继续排序、入库或发通知。以文本分类为例，解码后还要检查 `category` 和 `topic` 是否齐全、是否为字符串，以及 `category` 是否属于允许的类别。[第 18.5 节：AI 应用中的对象与数组](#185-ai-应用中的对象与数组)
+【应用开发】Structured Output（结构化输出）让模型按事先约定的字段、类型和取值约束返回数据。应用解析并校验输出，再根据字段执行统计、入库或通知等业务操作。
 
 > [!Example]
 >
@@ -3245,6 +3218,66 @@ HTTP 状态码反映服务端响应的状态。应用还要检查返回值能否
 >   ↓ 解析 + Schema 校验 + 业务检查
 > 可供程序使用的数据
 > ```
+
+> [!Example] 根据故障反馈决定是否通知
+>
+> 「这是一条技术故障反馈，情况比较紧急」适合直接给人看。需要自动发通知时，可以约定 `category` 为预先定义的类别之一，`urgent` 为布尔值。
+>
+> ```json
+> {"category":"技术故障","urgent":true}
+> ```
+>
+> `json.loads()` 解码后，应用校验字段是否齐全、类别是否允许、`urgent` 是否为 `bool`，再按通知规则处理。`"true"` 和 `"false"` 都是合法的 JSON 字符串，放在 `urgent` 字段会违反类型约定。直接写 `if result["urgent"]:` 时，非空的 `"false"` 也会进入通知分支。[第 18.1.3 节：布尔值与条件判断](#1813-布尔值与条件判断)
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "darkMode": false,
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "primaryColor": "#ffe2cc",
+    "primaryTextColor": "#382820",
+    "primaryBorderColor": "#bd7f5d",
+    "lineColor": "#755d50",
+    "edgeLabelBackground": "#fff8f2"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "diagramPadding": 16,
+    "nodeSpacing": 28,
+    "rankSpacing": 36,
+    "padding": 16,
+    "wrappingWidth": 680
+  },
+  "themeCSS": "background-color:#ffffff; .node rect { filter:drop-shadow(0 2px 2px #00000018); }",
+  "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif"
+}}%%
+flowchart TB
+    input("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>用户输入</b><br/>提供自然语言材料</div>")
+    model("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>LLM</b><br/>按任务和结构要求生成数据</div>")
+    output("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>结构化输出</b><br/>待校验的 JSON 文本</div>")
+    check("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>Python 解析与数据校验</b><br/>检查字段、类型和业务规则</div>")
+    store("<div style='width:134px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>数据库存储</b></div>")
+    logic("<div style='width:134px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>业务逻辑</b></div>")
+    automation("<div style='width:134px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>自动化任务</b></div>")
+
+    input --> model --> output --> check
+    check -->|通过| store & logic & automation
+
+    classDef cream fill:#fff4e9,stroke:#d5a58b,color:#382820,stroke-width:1px;
+    classDef peach fill:#ffe2cc,stroke:#bd7f5d,color:#382820,stroke-width:1px;
+    classDef olive fill:#e7eac6,stroke:#838b50,color:#382820,stroke-width:1px;
+    classDef rose fill:#f5ddea,stroke:#af7897,color:#382820,stroke-width:1px;
+    class input cream;
+    class model,output peach;
+    class check olive;
+    class store,logic,automation rose;
+```
+
+在[第 32 节](#32-json-schema描述数据结构)用 Schema 表达字段约定。校验失败时停止本次业务操作，按[第 36 节](#36-结构化输出失败如何处理阶段项目怎么选)报告错误或有限修正。
 
 | 层次 | 解决什么 | 仍可能有什么问题 |
 |---|---|---|
@@ -3259,9 +3292,15 @@ HTTP 状态码反映服务端响应的状态。应用还要检查返回值能否
 
 ## 32. JSON Schema：描述数据结构
 
-Schema 描述“允许什么数据”，它不是实例数据。
+### 32.1 Schema 与 JSON 实例
 
-> [!Example]
+JSON Schema 用来声明 JSON 数据的结构和约束。Schema 是可复用的规则，实例是某次实际收到或存储的 JSON 数据。同一份 Schema 可以校验多份学习记录。
+
+可以从 MySQL 表结构类比。列名对应属性名，`VARCHAR`、`INT` 可以帮助理解 `string`、`integer`，`CHECK` 可以帮助理解取值范围等约束。
+
+MySQL 在适用的插入场景会采用列的 `DEFAULT` 值。JSON Schema 的 `default` 是注解，字段缺失时由应用决定是否补值。[MySQL 默认值](https://dev.mysql.com/doc/refman/8.4/en/data-type-defaults.html) · [JSON Schema 注解](https://json-schema.org/understanding-json-schema/reference/annotations)
+
+> [!Example] 学习信息的 JSON Schema
 >
 > ```json
 > {
@@ -3277,25 +3316,262 @@ Schema 描述“允许什么数据”，它不是实例数据。
 > }
 > ```
 
+### 32.2 字段与取值约束
+
+#### 32.2.1 常用关键字
+
 | 关键词 | 含义 | 例子 |
 |---|---|---|
-| type | 类型 | object、array、string、integer、number、boolean、null |
-| properties | 对象有哪些字段 | name、age |
-| required | 哪些键必须出现 | 缺 age 不通过 |
-| enum | 允许的候选值 | level 只能是三种之一 |
-| items | 数组元素约定 | topics 每项是字符串 |
-| additionalProperties | 是否允许额外字段 | false 拒绝未知键 |
-| minimum / maximum | 数值边界 | age 0～150 |
+| `type` | **值的类型** | `topic` 是字符串，`score` 是整数 |
+| `properties` | **为对象属性分别定义规则** | 为 `name` 和 `age` 定义类型 |
+| `required` | **必须出现的键** | `age` 声明为必填时，缺少它会校验失败 |
+| `enum` | **允许的候选值** | `level` 只能取声明的三个值之一 |
+| `minimum` / `maximum` | 数值下限和上限，包含边界 | `score` 在 0～100 之间 |
+| `minLength` / `maxLength` | 字符串长度的下限和上限 | `name` 至少有一个字符 |
+| `items` | 数组元素的规则 | `topics` 的每一项都是字符串 |
+| `minItems` / `maxItems` | 数组元素数量的下限和上限 | `weaknesses` 最多有 5 个元素 |
+| `uniqueItems` | 是否要求元素互不重复 | 设为 `true` 时拒绝重复标签 |
+| `additionalProperties` | **控制额外属性** | 设为 **`false` 时拒绝未定义的键** |
 
-**Required 与 Nullable**：必填是“键必须出现”，可空是“值可以为 null”。一个字段可以必填且可空，也可以不必填但一旦提供就不能为 null。[第 18.3.4 节：用 Python 检查必填字段](#1834-在取值前检查必填字段)
+数组的元素类型和元素数量是两条规则，分别用 `items` 和 `minItems`、`maxItems` 表达。[JSON Schema 数组](https://json-schema.org/understanding-json-schema/reference/array#length) · [JSON Schema 字符串](https://json-schema.org/understanding-json-schema/reference/string#length)
 
-**Field 与 Type**：Field 是具体数据项（如 age），Type 是该项允许的数据类型（如 integer）。`number` 可以表示小数，`integer` 要求整数。空字符串、空数组、字段缺失、值为 null 是四种不同情况，应按业务分别约定。
+#### 32.2.2 字段、类型与必填
 
-> [!Example]
+##### 32.2.2.1 Field（字段）
+
+Field 是**对象中的一个具体数据项**，例如 `topic`。
+
+`properties` 用字段名关联各自的规则。字段内的 `description` 是说明用途的注解。在 API 将它用于引导模型时，它可以帮助模型理解字段含义，数据能否通过校验仍由 `type` 等约束决定。[JSON Schema 注解](https://json-schema.org/understanding-json-schema/reference/annotations)
+
+##### 32.2.2.2 Type（类型）
+
+`type` **规定字段值允许的类型**。
+
+JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的 `json.loads()` 为准。[JSON Schema 类型关键字](https://json-schema.org/understanding-json-schema/reference/type) · [第 18.1 节：JSON 语法与类型](#181-json-语法与类型)
+
+| Schema 类型 | 通过校验的 JSON 值 | Python 解码结果 |
+|---|---|---|
+| `object` | `{"topic":"Python"}` | `dict` |
+| `array` | `["Python","MySQL"]` | `list` |
+| `string` | `"Python"` | `str` |
+| `integer` | `85`、`85.0` | 分别为 `int`、`float` |
+| `number` | `85`、`85.5` | 分别为 `int`、`float` |
+| `boolean` | `true`、`false` | `bool` |
+| `null` | `null` | `None`（`NoneType`） |
+
+**`type` 可以写成一个字符串或一组字符串**。
+
+> [!example]
+> `"type":["string","null"]` 允许字符串和显式空值。
+
+> [!warning]
+> Schema 里的 `"null"` 是类型名称，实例里的 `null` 是值。
+
+**为什么 `85.0` 通过 Schema，却被 Python 严格校验拒绝？**
+
+- **JSON Schema 看数值。按数学意义判断。** 自 Draft 6 起，`integer` 接受小数部分为零的数。`85`、`85.0` 和 `8.5e1` 都表示整数 85，所以都通过。字段若还允许 `85.5` 这样的数，就用 `number`。[JSON Schema Draft 6 的 `type`](https://json-schema.org/draft-06/draft-wright-json-schema-validation-01#rfc.section.6.25)
+- **Python 严格校验看解码后的类型。** 默认的 `json.loads()` 把 `85` 解码为 `int`，把 `85.0` 和 `8.5e1` 解码为 `float`。因此 `type(value) is int` 只接受这三个写法中的 `85`。[第 18.1.2 节：数字写法与类型检查](#1812-数字写法与类型检查)
+
+表中的「严格整数」指 `type(value) is int` 或 Pydantic 2 的 `StrictInt`。这两种检查对表中输入的结果相同。[Pydantic 类型转换表](https://pydantic.dev/docs/validation/latest/concepts/conversion_table/)
+
+| JSON 输入 | Python 解码类型 | Schema `integer` | 严格整数 | `isinstance(value, int)` |
+|---|---|---|---|---|
+| `85` | `int` | 通过 | 通过 | 通过 |
+| `85.0` | `float` | 通过 | 拒绝 | 拒绝 |
+| `85.5` | `float` | 拒绝 | 拒绝 | 拒绝 |
+| `true` | `bool` | 拒绝 | 拒绝 | 通过 |
+| `"85"` | `str` | 拒绝 | 拒绝 | 拒绝 |
+
+**`true` 为什么会通过最后一列？** JSON Schema 把 `true` 归为 `boolean`。Python 把它解码为 `True`，而 `bool` 是 `int` 的子类，所以 `isinstance(True, int)` 返回 `True`。若用 `isinstance(value, int)` 接受整数和它的子类，同时要求排除布尔值，就要再检查 `value` 是否为 `bool`。[第 18.1.3 节：布尔值与条件判断](#1813-布尔值与条件判断)
+
+> [!Example] 网关放行 85.0 后，后端怎么接收
 >
-> 嵌套结构例如 `{"student":{"name":"张三"},"tasks":[{"title":"复习 API"}]}`，需要分别为 student 对象和 tasks 元素定义结构。
+> 如果接口允许 `{"score":85.0}`，后端可以在交给严格整数字段之前，把符合约定的数值统一转成 `int`。
+>
+> 1. **解码时保留原值。** 从 `decimal` 导入 `Decimal`，用 `json.loads(text, parse_float=Decimal)` 解码。这样 `85.0` 会成为 `Decimal('85.0')`，原本解码为 `int` 的写法仍然得到 `int`。
+> 2. **确认符合条件后再转换。** 对解码得到的 `Decimal`，确认它是有限值、`value == value.to_integral_value()` 且在业务允许的范围内，再用 `int(value)` 转换。这里调用 `to_integral_value()` 是为了比较原值和取整结果。
+>
+> 之所以从解码开始保留精度，是因为 `85.000000000000001` 解码为 `float` 时可能已经变成 `85.0`。这时 `is_integer()` 看到的是舍入后的值。[Python `json` 解码参数](https://docs.python.org/3.11/library/json.html#json.load) · [Python `Decimal.to_integral_value()`](https://docs.python.org/3.11/library/decimal.html#decimal.Decimal.to_integral_value)
 
-服务商未必支持完整 JSON Schema，传入之前需核对支持子集。
+##### 32.2.2.3 Required Field（必填字段）
+
+`required` 决定键是否必须出现，`type` 决定键出现时允许哪些值。`properties` 中的字段默认可省略。在 `required` 中列出某个字段并允许其类型为 `null`，就能表达「键必须出现，值可以为空」。[JSON Schema 必填属性](https://json-schema.org/understanding-json-schema/reference/object#required-properties)
+
+> [!Example] 可省略的备注与显式空值
+>
+> ```json
+> {
+>   "type": "object",
+>   "properties": {
+>     "topic": {"type": "string", "description": "学习主题"},
+>     "score": {"type": "integer"},
+>     "remark": {"type": ["string", "null"]}
+>   },
+>   "required": ["topic", "score"],
+>   "additionalProperties": false
+> }
+> ```
+
+| JSON 数据 | 校验结果 |
+|---|---|
+| `{"topic":"Python","score":85}` | 通过，`remark` 可以省略 |
+| `{"topic":"Python","score":85,"remark":null}` | 通过，`remark` 的值允许为 `null` |
+| `{"topic":"Python","score":null}` | 失败，`score` 的键存在，但值必须是整数 |
+| `{"topic":"Python"}` | 失败，缺少必填字段 `score` |
+
+空字符串、空数组、字段缺失和值为 `null` 是不同情况。Python 中区分缺键与显式空值见[第 18.1.4 节](#1814-null零值与缺失字段)。
+
+##### 32.2.2.4 额外字段
+
+标准 JSON Schema 默认允许额外属性。上例在对象层设置了 `"additionalProperties": false`，因此给一个有效实例增加未声明的 `summary` 字段会导致校验失败。是否必填仍由 `required` 决定，省略 `remark` 依然有效。[JSON Schema 额外属性](https://json-schema.org/understanding-json-schema/reference/object#additional-properties)
+
+对象里面还有对象时，每一层都可以单独声明额外字段规则。[第 32.2.6 节：Object 嵌套结构](#3226-object-嵌套结构)
+
+#### 32.2.3 声明式校验
+
+**声明式校验**把规则集中写在 Schema 里，由支持 JSON Schema 的工具解释和执行。[第 18.3.4 节](#1834-在取值前检查必填字段)用 Python 分步检查 `score` 是否存在以及解码后的类型。在 Schema 中，可以用 `required` 声明该键必须出现，再用 `properties.score.type` 声明取值类型。
+
+> [!Example] 用取值范围表达业务要求
+>
+> 假设一份成绩 Schema 只要求 `score` 出现且为整数，`{"score":150}` 会通过校验。
+>
+> 成绩必须在 0～100 时，还要在 `score` 的字段规则中加上 `"minimum":0` 和 `"maximum":100`。这样 0 和 100 都能通过，150 会被拒绝。
+
+##### 32.2.3.1 排查 Schema 定义错误
+
+1. **检查 JSON 语法。** 同一对象的键值对之间用逗号分隔。遇到解析失败时，用 IDE 的 JSON 语法检查定位报错，再检查附近的分隔符和引号。[第 18.1 节：JSON 语法与类型](#181-json-语法与类型)
+2. **检查关键字的取值和层级。** `properties`、`required` 和 `additionalProperties` 同级，各自约束当前对象。把 `"required":["topic"]` 放进 `properties` 时，`required` 会被当作字段名，后面的数组也会被当作字段子 Schema 来检查。[JSON Schema 对象属性](https://json-schema.org/understanding-json-schema/reference/object)
+
+   `"type":["string",null]` 符合 JSON 语法，但 `type` 数组里的类型名称必须是字符串，应写成 `"type":["string","null"]`。[JSON Schema `type` 规则](https://json-schema.org/draft/2020-12/json-schema-validation#name-type)
+
+3. **用实例确认约束生效。** `minmum`、`maxmum` 拼错时，校验器可能仍接受这份 Schema，因为未知关键字可被当作注解。此时预期的数值边界没有生效。用一个合法实例和几个反例分别检查越界、缺少必填键和出现额外键。[JSON Schema 2020-12 对未知关键字的处理](https://json-schema.org/draft/2020-12/json-schema-core#section-4.3.1)
+
+#### 32.2.4 Enum（枚举）
+
+**`type` 检查值的类型，`enum` 检查值是否在候选集合中。** 候选值也可以是数字。[JSON Schema 枚举](https://json-schema.org/understanding-json-schema/reference/enum)
+
+第 32.1 节的 `level` 字段接受 `"beginner"`。`"Beginner"` 是字符串，会通过 `type`。`enum` 匹配区分大小写，所以 `"Beginner"` 会校验失败。[第 32.1 节的 Schema 示例](#321-schema-与-json-实例)
+
+设计分类字段时，先确定允许哪些类别，再确定一条记录能选几个。候选集合需要覆盖业务允许的类别，也可以为未列出的类别约定「其他」。单选可用字符串，多选可用数组。[第 32.2.5 节](#3225-数组与元素约束)
+
+#### 32.2.5 数组与元素约束
+
+`"type": "array"` 检查字段的值是不是数组，`items` 用同一份规则逐项检查数组元素。[JSON Schema `items`](https://json-schema.org/understanding-json-schema/reference/array#items)
+
+> [!Example] 至少一个标签，每个标签只能出现一次
+>
+> ```json
+> {
+>   "type": "array",
+>   "minItems": 1,
+>   "uniqueItems": true,
+>   "items": {"type": "string", "enum": ["Java", "Redis"]}
+> }
+> ```
+>
+> `["Java", "Redis"]` 通过。`[]` 因为数量不足而失败，`["Java", "Java"]` 因为标签重复而失败。`["Java", "Go"]` 则会在校验 `"Go"` 这个元素时失败。
+
+**`enum` 放在哪一层，就检查哪一层的值。** 放在 `items` 里时逐项比较标签，放在数组层时比较整个数组，元素顺序也要一致。[JSON Schema 实例相等规则](https://json-schema.org/draft/2020-12/json-schema-core#section-4.2.2)
+
+**数组的数量和去重规则与 `items` 同级。** `minItems`、`maxItems` 检查数量，`uniqueItems: true` 要求元素互不重复。设为 `false` 或省略 `uniqueItems` 时，重复元素可以通过这项检查。把这些数组规则误写进上例的 `items` 时，校验对象会变成单个字符串，规则就无法限制外层数组。[数组校验关键字](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.4)
+
+#### 32.2.6 Object 嵌套结构
+
+**外层和内层对象各有自己的 `properties`、`required` 和 `additionalProperties`。**
+
+外层检查这一层有哪些键、哪些键必填。内层对象的规则写在该字段的子 Schema 中，检查对象内部的键。[对象属性规则](https://json-schema.org/draft/2020-12/json-schema-core#section-10.3.2) · [必填属性](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.5.3)
+
+> [!Example] 学习主题与分析结果
+>
+> `{"topic":"Python","analysis":{"score":85,"mastered":true}}` 符合下面的 Schema。
+>
+> ```json
+> {
+>   "type": "object",
+>   "properties": {
+>     "topic": {"type": "string"},
+>     "analysis": {
+>       "type": "object",
+>       "properties": {
+>         "score": {"type": "integer"},
+>         "mastered": {"type": "boolean"}
+>       },
+>       "required": ["score", "mastered"],
+>       "additionalProperties": false
+>     }
+>   },
+>   "required": ["topic", "analysis"],
+>   "additionalProperties": false
+> }
+> ```
+
+外层的 `required` 要求 `analysis` 这个键存在。内层的 `required` 要求它包含 `score` 和 `mastered`。如果省略内层的 `required`，`{"topic":"Python","analysis":{}}` 就会通过，因为空对象满足剩下的内层规则。
+
+两层分别设 `additionalProperties: false`，因此在根对象加一个未定义的键，或在 `analysis` 内加一个未定义的键，都会在各自那一层校验失败。
+
+### 32.3 生成约束与程序校验
+
+Schema 定义规则，规则何时生效取决于使用它的工具。
+
+- **模型生成阶段**。API 支持相应的 Schema 约束时，应用显式启用该模式并传入 Schema，服务端在生成期间约束输出。配置前核对服务商支持的关键字。
+- **程序校验阶段**。应用拿到模型返回的 JSON 文本后，通常先用 `json.loads()` 解码，再把解码后的数据交给校验器。有些工具把这两步封装在同一个方法里。
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "darkMode": false,
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "primaryColor": "#ffe2cc",
+    "primaryTextColor": "#382820",
+    "primaryBorderColor": "#bd7f5d",
+    "lineColor": "#755d50",
+    "edgeLabelBackground": "#fff8f2"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "diagramPadding": 16,
+    "nodeSpacing": 28,
+    "rankSpacing": 36,
+    "padding": 16,
+    "wrappingWidth": 680
+  },
+  "themeCSS": "background-color:#ffffff; .node rect { filter:drop-shadow(0 2px 2px #00000018); }",
+  "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif"
+}}%%
+flowchart TB
+    Schema("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>JSON Schema</b><br/>集中定义数据结构和约束</div>")
+    Generate("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>① 模型生成阶段</b><br/>由支持 Schema 的 API 约束输出</div>")
+    Output("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>模型返回的 JSON 文本</b></div>")
+    Parse("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>json.loads() 解析</b><br/>将 JSON 文本解码为 Python 数据</div>")
+    Validate("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>② 程序校验阶段</b><br/>由校验工具检查解码后的数据</div>")
+    Business("<div style='width:420px;text-align:center;line-height:1.6;font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif'><b style='font-size:18px'>业务校验与处理</b><br/>检查业务条件和事实依据</div>")
+
+    Schema -.->|提供规则| Generate
+    Schema -.->|提供规则| Validate
+    Generate --> Output --> Parse --> Validate
+    Validate -->|通过| Business
+
+    classDef cream fill:#fff4e9,stroke:#d5a58b,color:#382820,stroke-width:1px;
+    classDef peach fill:#ffe2cc,stroke:#bd7f5d,color:#382820,stroke-width:1px;
+    classDef olive fill:#e7eac6,stroke:#838b50,color:#382820,stroke-width:1px;
+    classDef rose fill:#f5ddea,stroke:#af7897,color:#382820,stroke-width:1px;
+    class Schema,Output cream;
+    class Generate peach;
+    class Parse,Validate olive;
+    class Business rose;
+```
+
+### 32.4 业务校验与事实核验
+
+假设成绩在 0～100 之间、`mastered` 是布尔值，`{"score":30,"mastered":true}` 满足这两条字段规则。如果达到 60 分才算掌握，这份结果与业务规则冲突。
+
+固定的跨字段条件可以写进标准 JSON Schema。例如，用 `if` 检查 `mastered` 是否为 `true`，再用 `then` 要求 `score` 至少为 60。由程序执行校验时，校验工具要支持这些关键字。[JSON Schema 条件校验](https://json-schema.org/understanding-json-schema/reference/conditionals#if-then-else)
+
+需要外部信息的判断由应用完成。课程 ID 的类型可以用 Schema 检查，是否对应一门已存在的课程要以 MySQL 中的课程数据为准。学习分析是否符合事实，要与原始学习记录或测验结果核对。
 
 ---
 
@@ -3340,7 +3616,7 @@ except ValidationError:
 
 常用 API：`model_validate` 验证 Python 对象；`model_validate_json` 验证 JSON 文本；`model_dump` 转对象数据；`model_dump_json` 序列化；`model_json_schema` 生成 Schema。
 
-**为什么用严格模式**：避免自动把字符串“30”变成 30，掩盖上游协议漂移。不过 JSON 的日期等类型表达与 Python 对象不同，严格模式的具体行为要按类型核对，不是“所有自动转换都一律相同”。
+**为什么用严格模式**：避免自动把字符串“30”变成 30，掩盖上游协议漂移。不过 JSON 的日期等类型表达与 Python 对象不同，严格模式的具体行为要按类型核对，不是“所有自动转换都一律相同”。严格整数字段与 Schema `integer` 的差异见[第 32.2.2.2 节](#32222-type类型)。
 
 ---
 
@@ -3945,10 +4221,11 @@ Document Loader 把不同格式变成文本与元数据。**加载成功不等�
 | 扫描 PDF | OCR 后再整理 | OCR 置信度与页码 |
 | 表格 | 保留表头与记录关系 | 行列语义、单位、来源 |
 
-> [!Example]
+> [!Example] 预览本地 Markdown
+>
+> 在练习目录准备 `data/notes/mybatis.md`，读取后打印前 200 个字符检查编码和内容。
 >
 > ```python
-> # 独立示例：只读取自己选择的本地 Markdown，不会自动上传。
 > from pathlib import Path
 >
 > path = Path("data/notes/mybatis.md")
@@ -4189,9 +4466,7 @@ if __name__ == "__main__":
 去重 → 过滤版本与权限 → 选取证据 → 预算裁剪 → 标注来源 → 构造 Prompt
 ```
 
-> [!Example]
->
-> 推荐片段格式：
+> [!Example] 给检索片段标注来源
 >
 > ```text
 > [S1]
@@ -5426,17 +5701,15 @@ flowchart TB
     class O rose;
 ```
 
-> [!Example]
->
-> 基础训练步骤：
+> [!Example] 单批次训练步骤
 >
 > ```python
 > # 机制示意：model、optimizer、loss_fn、xb、yb 由训练脚本提供。
-> optimizer.zero_grad()           # 清理上一批梯度。
-> logits = model(xb)              # Forward。
-> loss = loss_fn(logits, yb)      # 与目标比较。
-> loss.backward()                # 计算并累积梯度。
-> optimizer.step()               # 更新参数。
+> optimizer.zero_grad()
+> logits = model(xb)
+> loss = loss_fn(logits, yb)
+> loss.backward()
+> optimizer.step()
 > ```
 
 **为什么清零**：PyTorch 的参数梯度默认会累积。故意做梯度累积时可以跨多个小 Batch 再更新，但要正确缩放损失和控制更新时机。
@@ -6358,9 +6631,9 @@ RAG 工程化不仅是更换向量数据库，还包括资料生命周期、权�
 
 ### 100.4 固定 JSONL 数据集与离线评价脚本
 
-> [!Example]
+> [!Example] 两条检索评估记录
 >
-> 把下面两行保存为 `retrieval_cases.jsonl`。`relevant` 是人工标注的相关 ID→等级，`ranked_ids` 是实际检索结果；真实项目应从第 49 节或向量库的检索阶段导出 ID，不能填模型自己声称的引用。保留问题原文和语料/切分版本；切分变化导致 ID 变化时，应先重新核对标注。
+> 保存为 `retrieval_cases.jsonl`。`relevant` 存人工标注的片段 ID 和等级，`ranked_ids` 存检索阶段实际返回的 ID。保留原问题和语料版本。重切分导致片段 ID 变化时，重新核对标注。
 >
 > ```jsonl
 > {"id":"q1","question":"MyBatis 参数如何绑定？","corpus_version":"notes-v1","relevant":{"A":3,"C":1},"ranked_ids":["B","A","C"]}

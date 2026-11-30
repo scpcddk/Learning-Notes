@@ -54,6 +54,7 @@ Production AI
 * [ ] 能够独立构建基础 RAG
 * [ ] 理解 Tool Calling
 * [ ] 能够独立构建基础 Agent
+* [ ] 理解多模态 API（Vision / Audio）
 * [ ] 理解机器学习基本原理
 * [ ] 能够使用 Scikit-learn
 * [ ] 理解神经网络
@@ -81,6 +82,8 @@ Python + LLM API
     ↓
 阶段 2
 Structured Output + AI 应用基础
+    ↓
+多模态基础（小模块）
     ↓
 阶段 3
 Embedding
@@ -639,7 +642,7 @@ Streaming
 * [x] 实现多轮对话
 * [x] 实现 Streaming
 * [x] 处理基本 API 错误
-* [ ] 完成一个可运行的 CLI AI Chat
+* [x] 完成一个可运行的 CLI AI Chat
 
 **完成后进入：**
 
@@ -686,20 +689,68 @@ JSON 综合实践
 
 ## 2. Structured Output
 
-* [ ] 理解 Structured Output
-* [ ] Schema
-* [ ] Field
-* [ ] Type
-* [ ] Required Field
-* [ ] Enum
-* [ ] 嵌套结构
+* [x] 理解 Structured Output
+* [x] Schema
+* [x] Field
+* [x] Type
+* [x] Required Field
+* [x] Enum
+* [x] 嵌套结构
 * [ ] 模型输出结构化数据
+  * [ ] 区分 Prompt 约束、JSON Mode 和 Schema 约束输出，接入时查阅模型 API 文档确认支持范围
 * [ ] Python 读取结构化结果
 * [ ] 处理结构化输出错误
 
+Prompt 通过提示词提出格式要求。JSON Mode 主要约束 JSON 语法。支持 Schema 约束的 API 还可以约束字段、类型和取值。
+
 ---
 
-## 3. Prompt Engineering
+## 3. Pydantic V2
+
+> 掌握原生 JSON Schema 后，学习 Python 生态中定义和校验结构化数据的标准工具。
+> 以实际应用为主，不深入研究 Pydantic 底层源码。
+
+* [ ] 理解 Pydantic 的定位与作用
+* [ ] BaseModel
+* [ ] 类型注解（str / int / float / bool / list / Optional）
+* [ ] Field（描述、约束、默认值）
+* [ ] 必填字段与 Optional 字段（区分允许为 `None` 和允许省略）
+* [ ] Enum 字段
+* [ ] 嵌套 Model
+* [ ] 严格类型校验（Strict Mode）
+* [ ] model_validate_json()
+* [ ] model_json_schema()
+* [ ] ValidationError 处理
+* [ ] Pydantic Model 与 JSON Schema 的对应关系
+
+重点：
+
+> **理解如何从 Pydantic Model 生成 JSON Schema，并区分 Schema 能表达的约束与 Pydantic 运行时的类型转换、自定义校验和默认值处理。**
+
+---
+
+## 4. 官方 SDK
+
+> 阶段 1 已通过 HTTPX 理解 HTTP 请求原理，不再重复 HTTP / SSE 等基础知识。
+> 重点学习 SDK 的使用方式，注意区分 SDK 提供的功能与具体模型实际支持的能力。
+
+* [ ] 理解 SDK 与手动 HTTP 调用的关系
+* [ ] OpenAI Python SDK 基础使用
+* [ ] DeepSeek 兼容 OpenAI SDK 接口
+* [ ] SDK 中的 messages / model / temperature
+* [ ] SDK 中的 Streaming
+* [ ] SDK 中的 Structured Output（response_format + Pydantic）
+* [ ] SDK 异常处理（APIError / RateLimitError / AuthenticationError）
+* [ ] SDK 超时配置、自动重试及其与业务重试的关系（合并考虑总请求次数）
+* [ ] 区分 SDK 提供的功能与具体模型实际支持的能力
+
+重点：
+
+> **SDK 是工具封装，不是能力本身。SDK 文档中列出的参数和功能，不一定所有模型都支持。需要根据实际使用的模型确认其能力边界。**
+
+---
+
+## 5. Prompt Engineering
 
 * [ ] Role
 * [ ] Context
@@ -710,22 +761,76 @@ JSON 综合实践
 * [ ] Few-shot
 * [ ] Prompt 调试
 * [ ] Prompt 版本管理的基本思想
+* [ ] Prompt 效果评估与基础回归测试
+
+固定一小组有代表性的输入，对比修改前后的输出稳定性、分类正确性和 Schema 校验失败情况，检查是否出现新的错误。
 
 ---
 
 ## 实践
 
-* [ ] 学习笔记整理器
-* [ ] 文本分类器
-* [ ] 信息提取器
-* [ ] 结构化学习计划分析器
+- [x] 综合实践：自主设计 AI 学习记录分析器 JSON Schema（静态审查通过，尚未接入模型）
+* [ ] 跟学练习 · 学习笔记结构化。用 Pydantic 定义 Schema，再用 SDK 获取结构化数据。
+* [ ] 小型独立练习 · 文本分类器。重点练习 Prompt 和 Enum，检查分类是否正确。
+* [ ] 小型独立练习 · 信息提取器。重点练习字段提取、数据校验和失败处理。
+* [ ] 正式独立项目 · 综合任务。从实际需求出发独立设计 Schema 和 Prompt，完成 SDK 接入、异常处理、测试与验收。
+
+跟学练习、文本分类器和信息提取器可共用请求、校验与异常处理代码。完整工程实现集中在最后的综合任务。
 
 阶段完成标准：
 
+* [ ] 能使用 Pydantic 定义结构化输出 Schema
+* [ ] 能使用官方 SDK 完成 API 调用和结构化输出
 * [ ] 能让模型按照指定 Schema 返回数据
-* [ ] 能让 Python 程序读取结果
-* [ ] 能处理基本格式错误
-* [ ] 能写出相对稳定的 Prompt
+* [ ] 能让 Python 程序读取和校验结果
+* [ ] 能处理结构化输出错误和 API 异常
+* [ ] 能写出相对稳定的 Prompt，并用基础回归用例验证修改效果
+
+---
+
+# 多模态基础（独立小模块）
+
+> 完成阶段 2 后、进入 Embedding 前的独立学习模块。
+> 预计学习时间：1–2 周。
+> 不涉及多模态模型训练，仅学习 API 调用层面的使用。
+
+## 模块目标
+
+> **理解 LLM 不只处理文本，还能接收图片和音频输入，并能调用多模态 API 完成基础任务。**
+
+## 1. Vision API
+
+* [ ] 理解多模态输入的基本概念
+* [ ] 查阅模型 API 文档，确认支持的输入模态、图片格式、大小和分辨率限制
+* [ ] 理解图片如何作为 API 输入（Base64 / URL）
+* [ ] 多模态 messages 的构造方式
+* [ ] 调用 Vision API 分析图片内容
+* [ ] 从图片中提取结构化信息（结合 Structured Output）
+* [ ] 理解分辨率、图片数量、模型与处理方式对用量和成本的影响
+* [ ] 处理图片识别失败、信息缺失和 Schema 校验失败，并把关键字段与原图核对
+
+## 2. Audio API
+
+* [ ] 理解语音转文字（STT）基本概念
+* [ ] 独立调用 Audio API 完成基础语音转文字
+* [ ] 理解文字转语音（TTS）的基本概念与调用流程
+
+## 实践
+
+* [ ] 独立使用 Vision API 从截图中提取结构化数据，校验 Schema，并对照原图检查缺失、误识别或编造的字段
+* [ ] 对比纯文本输入与图片输入的实际用量，结合模型文档估算调用成本
+
+**建议分两次学习，每次 60～90 分钟。** 以下各以 75 分钟为例。
+
+1. **Vision API**。多模态概念与模型能力 15 分钟，Base64 / URL 与请求构造 15 分钟，图片分析与结构化输出 30 分钟，成本与错误处理 15 分钟。
+2. **Audio API 与独立练习**。STT 与 TTS 基本概念 10 分钟，STT 基础调用 20 分钟，独立完成截图信息提取 35 分钟，验收与总结 10 分钟。
+
+## 完成标准
+
+* [ ] 能构造包含图片的多模态 API 请求
+* [ ] 能独立从图片中提取指定信息、校验输出并处理识别失败或信息缺失
+* [ ] 能结合官方文档和实际用量估算图片调用成本
+* [ ] 能独立完成 STT 基础调用，并解释 TTS 的基本调用流程
 
 ---
 
@@ -930,6 +1035,29 @@ LLM
 * [ ] RAG Evaluation
 * [ ] Retrieval Evaluation
 
+---
+
+## Python 异步编程（按需引入）
+
+> 当 RAG 中出现批量 Embedding 等并发需求时学习。
+> 原则：先完成同步版本，确认功能正确，再进行异步改造。
+> 不单独展开完整的 Python 异步编程课程，仅学习 AI 应用所需的异步模式。
+
+* [ ] 理解同步 vs 异步的区别
+* [ ] async / await
+* [ ] asyncio 基础
+* [ ] 异步 HTTP 调用（HTTPX async / SDK async）
+* [ ] 并发任务（asyncio.gather）
+* [ ] 超时控制（asyncio.wait_for）
+* [ ] 并发数量控制（asyncio.Semaphore）
+
+实践：
+
+* [ ] 将批量 Embedding 调用从同步改造为异步并发
+* [ ] 对比同步与异步的性能差异
+
+---
+
 阶段完成标准：
 
 * [ ] 能自己构建基础 RAG
@@ -1025,9 +1153,37 @@ Tool Result
 LLM
 ```
 
+---
+
+## MCP（Model Context Protocol）
+
+> 在掌握 Tool Calling 基本原理后学习。
+> 理解 MCP 作为工具集成标准协议的定位，明确其与 Tool Calling 的区别。
+
+* [ ] 理解 MCP 是什么
+* [ ] MCP 与 Function Calling / Tool Calling 的区别与关系
+* [ ] MCP Client
+* [ ] MCP Server
+* [ ] MCP Tool / Resource / Prompt
+* [ ] 工具发现与调用机制
+* [ ] 使用现有 MCP Server
+
+实践：
+
+* [ ] 连接一个现有 MCP Server 并调用其工具
+
+重点：
+
+> **MCP 是工具集成的标准化协议，Tool Calling 是 LLM 侧的能力。MCP 解决的是"如何让不同工具以统一方式接入"的问题。**
+
+---
+
 阶段完成标准：
 
-> **能够让 LLM 根据任务自主决定是否调用工具，并正确处理工具结果。**
+* [ ] 能够让 LLM 根据任务自主决定是否调用工具
+* [ ] 能正确处理工具参数和工具结果
+* [ ] 能处理工具执行失败的情况
+* [ ] 理解 MCP 的定位，能使用现有 MCP Server
 
 ---
 
