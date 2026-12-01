@@ -7,7 +7,7 @@ markmap:
 
 ---
 
-## 1. MinIO 是什么，我们用它做什么
+## 1. MinIO 概述与项目用途
 
 MinIO 是一个开源的高性能**对象存储服务**，提供 S3 兼容 API（具体兼容范围以所用版本为准）。可视为一套**私有对象存储服务器**，用于集中管理文件。
 
@@ -32,12 +32,11 @@ MinIO 是一个开源的高性能**对象存储服务**，提供 S3 兼容 API�
 
 最早版本（`34b2038`）记录了现场热成像图、仪表盘照片与历史 CSV 备份，也列出了边缘模型和配置文件分发的设想。交接时可分别核对原始图片、归档导出与分发制品的前缀、权限和保留期。设想中的分发用途需要单独做版本和权限验收。
 
-
 ---
 
-## 2. Docker 快速安装与配置
+## 2. Docker 安装与基础配置
 
-### 2.1 单节点启动（测试用）
+### 2.1 单节点测试环境
 
 ```bash
 # 用指定镜像创建容器，核对启动参数、宿主端口和挂载位置。
@@ -51,19 +50,217 @@ docker run -d --name minio \
   server /data --console-address ":9001"
 ```
 
-**数据目录与持久化**。`server /data` 指定容器内的数据目录，`-v /data/minio:/data` 将它绑定到宿主机的 `/data/minio`。删除容器会移除容器可写层，其中的对象数据随之丢失。重建时把原宿主机目录或原命名卷挂载到 MinIO 实际使用的数据目录，即可继续使用原有数据。
-
 **端口说明**：
 
 - `9000`：S3 API 端口（程序上传下载用）
 - `9001`：Web 管理控制台端口
 
-> [!TIP]
+> [!warning]
 > 生产环境务必修改默认用户名密码（密码至少 8 位），建议使用环境变量文件（`.env`）传递凭证，避免暴露在命令行。
 
 启动后访问 `http://服务器IP:9001` 即可登录。
 
-### 2.2 模拟纠删码的单机多盘测试
+#### 2.1.1 容器重建与数据持久化
+
+> [!IMPORTANT]
+> **数据的生命周期可以独立于容器。** `server /data` 指定 MinIO 在容器内读写 `/data`。挂载后，写入实际落在宿主机目录或数据卷里。只要原存储还在，新容器就能将它重新挂到 `/data` 并读取原有对象。
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "primaryTextColor": "#382820",
+    "lineColor": "#756459",
+    "edgeLabelBackground": "#fff8f2"
+  },
+  "flowchart": {
+    "curve": "step",
+    "nodeSpacing": 36,
+    "rankSpacing": 48,
+    "padding": 14,
+    "subGraphTitleMargin": {"top": 6, "bottom": 14}
+  },
+  "themeCSS": ".node .outer-path, .node rect { filter:drop-shadow(0 2px 2px #00000018); } .cluster rect { rx:10px; ry:10px; }"
+}}%%
+flowchart TB
+    subgraph Volatile["<b>对象只写入容器可写层</b>"]
+        direction LR
+        subgraph Container["<b>MinIO 容器</b>"]
+            Writable("<div style='width:176px;line-height:1.6'><b>容器可写层</b><br/>保存图片</div>")
+        end
+        Lost("<div style='width:176px;line-height:1.6'><b>数据丢失</b><br/>旧可写层随容器删除</div>")
+        Container -->|删除容器| Lost
+    end
+
+    subgraph Durable["<b>挂载外部存储后重建容器</b>"]
+        direction TB
+        Old("<div style='width:176px;line-height:1.6'><b>旧 MinIO 容器</b><br/>/data</div>")
+        New("<div style='width:176px;line-height:1.6'><b>新 MinIO 容器</b><br/>/data</div>")
+        Storage("<div style='width:270px;line-height:1.6'><b>原宿主机目录或命名卷</b><br/>原有图片保留</div>")
+        Old ---|首次挂载| Storage
+        New ---|重建后挂载| Storage
+    end
+
+    Volatile ~~~ Durable
+
+    classDef slate fill:#eef1f4,stroke:#8895aa,color:#252d3c;
+    classDef peach fill:#ffe2cc,stroke:#bd7f5d,color:#382820;
+    classDef red fill:#fbe7e3,stroke:#b94c43,stroke-dasharray:5 3,color:#90322c;
+    classDef green fill:#e2f0eb,stroke:#4d867c,color:#264d44;
+    class Old,New slate;
+    class Writable peach;
+    class Lost red;
+    class Storage green;
+    style Container fill:#eef1f4,stroke:#8895aa,color:#252d3c
+    style Volatile fill:#fffdf9,stroke:#e6d5c8,color:#382820
+    style Durable fill:#fffdf9,stroke:#e6d5c8,color:#382820
+    linkStyle 1,2 stroke:#4d867c,stroke-width:2px
+```
+
+**容器操作对对象数据的影响：**
+
+如果对象只写入容器可写层，能否保留取决于原容器是否还在。镜像提供初始文件，每个容器有独立的可写层。 [Docker 容器可写层](https://docs.docker.com/engine/storage/#container-layer-basics)
+
+| 操作 | 对象数据 | 原因 |
+| --- | --- | --- |
+| 停止后启动同一容器 | 保留 | `docker stop` 停止容器，`docker start` 沿用原容器及其可写层。 |
+| 重启同一容器 | 保留 | `docker restart` 重新启动同一容器，继续使用原可写层。 |
+| 删除容器后用同一镜像新建 | 丢失 | 旧容器的可写层随删除移除，新容器从镜像开始并创建自己的可写层。 |
+
+#### 2.1.2 绑定挂载与命名卷
+
+两种方式都把外部存储挂到容器内的 `/data`。绑定挂载指定宿主机路径，命名卷则指定由 Docker 管理的卷名。 [Docker 绑定挂载](https://docs.docker.com/engine/storage/bind-mounts/) · [Docker 数据卷](https://docs.docker.com/engine/storage/volumes/)
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "primaryTextColor": "#382820",
+    "lineColor": "#4d867c",
+    "edgeLabelBackground": "#fff8f2"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "nodeSpacing": 28,
+    "rankSpacing": 46,
+    "padding": 14,
+    "subGraphTitleMargin": {"top": 6, "bottom": 14}
+  },
+  "themeCSS": ".node .outer-path, .node rect { filter:drop-shadow(0 2px 2px #00000018); } .cluster rect { rx:10px; ry:10px; }"
+}}%%
+flowchart TB
+    subgraph Bind["<b>Bind Mount（绑定挂载）</b>"]
+        direction LR
+        BindContainer("<div style='width:176px;line-height:1.6'><b>MinIO 容器</b><br/>/data</div>")
+        HostDirectory("<div style='width:176px;line-height:1.6'><b>Windows 宿主机目录</b><br/>D:&#92;minio-data</div>")
+        BindContainer <-->|挂载| HostDirectory
+    end
+
+    subgraph Volume["<b>Volume（命名卷）</b>"]
+        direction LR
+        VolumeContainer("<div style='width:176px;line-height:1.6'><b>MinIO 容器</b><br/>/data</div>")
+        NamedVolume("<div style='width:176px;line-height:1.6'><b>Docker 数据卷</b><br/>minio-data</div>")
+        VolumeContainer <-->|挂载| NamedVolume
+    end
+
+    Bind ~~~ Volume
+
+    classDef slate fill:#eef1f4,stroke:#8895aa,color:#252d3c;
+    classDef green fill:#e2f0eb,stroke:#4d867c,color:#264d44;
+    class BindContainer,VolumeContainer slate;
+    class HostDirectory,NamedVolume green;
+    style Bind fill:#fffdf9,stroke:#e6d5c8,color:#382820
+    style Volume fill:#fffdf9,stroke:#e6d5c8,color:#382820
+```
+
+| 对比项 | 绑定挂载 | 命名卷 |
+| --- | --- | --- |
+| `docker run` 挂载参数 | Windows Docker Desktop 示例 `-v "D:\minio-data:/data"` | `-v minio-data:/data` |
+| 谁管理存储位置 | 用户指定宿主机目录 | Docker 管理卷的实际存储位置 |
+| 宿主机直接访问 | 可在文件资源管理器中查看宿主机目录 | 通常通过挂载该卷的容器访问 |
+| 删除容器后 | 原目录保留即可重新挂载 | 原卷保留即可按卷名重新挂载 |
+| 常见用途 | 需要宿主机指定路径或直接访问的配置与数据 | 交给 Docker 管理的 MinIO、数据库等服务数据 |
+
+只需持久化且无需通过 Windows 文件资源管理器查看数据目录时，命名卷更合适。第 7.1 节的 Compose 示例将命名卷 `minio-data` 挂载到 `/data`。
+
+##### 2.1.2.1 创建并检查命名卷
+
+以下示例使用 Windows PowerShell 和 Docker Desktop 的 Linux 容器模式。
+
+```powershell
+docker volume create minio-data
+docker volume inspect minio-data
+```
+
+同名卷已存在且驱动相同时，`volume create` 会复用原卷。空白实验从一个未使用的卷名开始。 [Docker `volume create`](https://docs.docker.com/reference/cli/docker/volume/create/)
+
+`volume inspect` 的三个字段说明了卷如何被引用、由谁管理以及数据存在哪里。 [Docker `volume inspect`](https://docs.docker.com/reference/cli/docker/volume/inspect/)
+
+| 字段 | 含义 |
+| --- | --- |
+| `Name` | 挂载时引用的卷名，本例为 `minio-data`。 |
+| `Driver` | 卷的存储驱动，本例为默认的 `local`。 |
+| `Mountpoint` | 数据在 Docker Engine 侧的存储路径。 |
+
+> [!NOTE]
+> **Docker Engine 和 MinIO 各有一个路径。** 在 WSL 2 后端，卷的 `Mountpoint` 是 Engine 侧路径，例如 `/var/lib/docker/volumes/minio-data/_data`。挂载后，MinIO 从容器内的 `/data` 访问同一份数据。 [Docker Desktop WSL 2 后端](https://docs.docker.com/desktop/features/wsl/) · [Docker 数据卷](https://docs.docker.com/engine/storage/volumes/)
+
+##### 2.1.2.2 使用命名卷启动 MinIO
+
+将示例中的镜像引用设为本地已有的标签，并填写实验密码。`--pull never` 只使用本地镜像，API 和控制台端口绑定到 `127.0.0.1`。 [Docker 镜像拉取策略](https://docs.docker.com/reference/cli/docker/container/run/#set-the-pull-policy---pull) · [Docker 端口映射](https://docs.docker.com/engine/network/port-publishing/)
+
+```powershell
+$minioLabPassword = '<替换为本次实验密码>'
+
+docker run -d --name minio-lab --pull never `
+  -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 `
+  -e MINIO_ROOT_USER=admin -e "MINIO_ROOT_PASSWORD=$minioLabPassword" `
+  -v minio-data:/data `
+  minio/minio:latest server /data --console-address ':9001'
+```
+
+`-v minio-data:/data` 左侧是卷名，右侧是容器内路径。`server /data` 指定 MinIO 的数据目录。两个路径都是 `/data`，因此对象会写入 `minio-data`。如果 MinIO 改用 `/other` 作为数据目录，对象会写入 `/other` 对应的挂载或容器可写层。
+
+```powershell
+docker ps --filter 'name=minio-lab'
+docker inspect --format '{{json .Mounts}}' minio-lab
+```
+
+`docker ps` 的 `Up` 表示容器正在运行。确认挂载要看 `Mounts` 中的 `Type`、`Name`、`Destination`，本例分别为 `volume`、`minio-data`、`/data`。 [Docker 卷挂载验证](https://docs.docker.com/engine/storage/volumes/#start-a-container-with-a-volume)
+
+##### 2.1.2.3 上传持久化测试对象
+
+登录 `http://localhost:9001`，创建 `test-bucket` 并上传一个内容可辨认的文件，例如 `persistence.txt`。重建后用桶名和对象键定位同一个对象，用本地原件核对下载内容。控制台缺少操作入口时，可用第 5.1 节的 `mc`。 [MinIO 连通性验证](https://github.com/minio/minio#test-minio-connectivity)
+
+**重建前记录（据提供的控制台截图摘要）**。`test-bucket` 的访问状态为 `PRIVATE`，包含 1 个对象，界面显示大小为 `89.7 KiB`。
+
+##### 2.1.2.4 重建容器并验证数据卷
+
+> [!IMPORTANT]
+> **保留原卷 `minio-data`。** 记录 `minio-lab` 的容器 ID，再移除这个实验容器。 [Docker 数据卷生命周期](https://docs.docker.com/engine/storage/volumes/#a-volumes-lifecycle)
+
+```powershell
+docker rm -f minio-lab
+docker volume ls --filter 'name=minio-data'
+```
+
+`rm -f` 会强制终止并删除运行中的容器。确认卷列表仍有 `local minio-data` 后，复用第 2.1.2.2 节的启动命令。 [Docker `rm -f`](https://docs.docker.com/reference/cli/docker/container/rm/#force-remove-a-running-container---force) · [Docker `volume ls`](https://docs.docker.com/reference/cli/docker/volume/ls/#name)
+
+| 重建后核对 | 能确认什么 |
+| --- | --- |
+| 容器 ID 与重建前不同 | 即使仍叫 `minio-lab`，运行的也是新容器。 |
+| `Mounts` 中仍为 `minio-data` → `/data` | 新容器接回了原来的卷。 |
+| 从 `test-bucket` 直接下载原对象，大小和内容与原件一致 | 原对象跨容器重建保留，且可正常读取。 |
+
+**本次验收结果（据实验反馈）**。移除旧容器后，重新创建的 MinIO 容器挂载原卷 `minio-data`，重建前上传的文件仍可下载。
+
+### 2.2 单机多盘纠删码测试
 
 若想在不搭建集群的情况下体验纠删码特性，可在单节点指定多个数据目录：
 
@@ -83,7 +280,7 @@ docker run -d --name minio \
 
 该版本的 4 盘默认 EC:2 可容忍最多 2 个分片丢失并读取已有对象，但写入通常至少需要 3 盘在线；同一物理盘上的 4 个目录仅能演示布局，不能提供物理磁盘故障容错。
 
-### 2.3 生产环境资源配置建议
+### 2.3 生产环境资源配置
 
 - **内存**：小规模测试可从 1~2GB 起实测；生产按盘数、并发、对象大小和部署指南规划，不能把 2GB 视为通用上限。
 - **文件描述符**：生产环境建议设置 `ulimit -n 65536`。
@@ -118,9 +315,18 @@ docker run -d --name minio \
 
 存储利用率 = (N - M) / N，例如 8 盘 EC:4 利用率为 50%。
 
-### 区分对象数据、业务索引和临时链接
+### 3.1 对象数据、业务索引与临时链接
 
-项目里的录像、截图或文件可以存在对象存储，MySQL 负责保存可查询的站点、设备、采集时间和对象引用。Bucket 是命名空间。对象键包含的斜杠通常表示前缀约定，不能按本地文件系统目录理解。一个对象地址至少需要 Bucket 与 Object Key。开启版本控制且必须定位某次上传时，还要记录 Version ID。下载地址可按需签发，业务库长期保存的应是稳定引用与必要元数据。
+在换热站项目中，MinIO 保存截图、录像等文件正文，通过 S3 API 提供上传和下载。MySQL 保存站点、设备、采集时间和对象引用，负责条件查询、关联查询与事务。应用先查业务记录，再按引用读取对象。
+
+MySQL 的 `BLOB` 系列类型可以存储图片、视频、PDF 等文件的二进制字节。单值大小受列类型和传输配置约束。 [MySQL `BLOB` 类型与限制](https://dev.mysql.com/doc/refman/8.4/en/blob.html)
+
+大量大文件写入业务库时，文件字节也会占用数据库存储空间，并增加备份和恢复的读写量。把文件正文交给 MinIO 可以让两边按各自的负载管理容量。
+
+Bucket 是对象的命名空间。对象键中的斜杠通常用于约定前缀，S3 按完整对象键定位。
+
+> [!IMPORTANT]
+> **长期保存对象引用，按需签发下载地址**。一个对象地址至少需要 Bucket 与 Object Key。开启版本控制且必须定位某次上传时，还要记录 Version ID。业务库长期保存稳定引用与必要元数据。
 
 | 信息 | 建议保存位置 | 排障用途 |
 |---|---|---|
@@ -132,10 +338,9 @@ docker run -d --name minio \
 
 键的命名使用一致的前缀和稳定标识。上传文件的原始名称可作为业务展示字段；当对象键包含中文、空格或特殊字符时，让 SDK 按签名和 URL 规则处理，避免前端手工拼接或二次转义。对象键区分大小写。迁移时核对是否有近似路径、重名或旧前缀，避免相同文件名在不同站点之间串用。
 
-
 ---
 
-## 4. 存储桶操作（Bucket 管理）
+## 4. 存储桶管理
 
 在 Web 控制台（`:9001`）左侧「Buckets」→ 创建或点击已有桶，可进行高级配置。
 
@@ -180,7 +385,7 @@ mc cp --version-id "实际版本ID" myminio/heat-station-images/station1/snapsho
 mc cp ./restored.jpg myminio/heat-station-images/station1/snapshot.jpg
 ```
 
-#### 分清历史版本、保留规则和独立备份
+#### 4.2.1 历史版本、保留规则与独立备份
 
 | 机制 | 解决什么 | 仍要验证 |
 |---|---|---|
@@ -190,10 +395,12 @@ mc cp ./restored.jpg myminio/heat-station-images/station1/snapshot.jpg
 | 复制或镜像 | 把对象同步到另一个存储 | 同步延迟、失败和版本、元信息、标签的边界 |
 | 独立备份 | 为恢复提供固定的可用来源 | 对象、权限、配置和引用数据能否一起恢复 |
 
-版本控制下，普通删除可能写入删除标记，使默认读取看不到该对象，旧版本仍可能存在。检查和恢复时用有授权的方式列出版本，核对目标版本与业务时间。不能看到文件就判断已彻底删除，也不能看到 404 就判断历史数据一定不存在。设置保留与清理前，先确认业务最长回放时间、备份周期和错误恢复窗口。直播、事件引用、历史录像的生命周期可能不同。
+> [!NOTE]
+> **删除标记与历史版本**。开启版本控制后，普通删除可能写入删除标记。默认读取返回 404 时，旧版本仍可能存在。检查和恢复时用有授权的方式列出版本，核对目标版本与业务时间。
 
+设置保留与清理前，先确认业务最长回放时间、备份周期和错误恢复窗口。直播、事件引用、历史录像的生命周期可能不同。
 
-### 4.3 对象锁定（Object Locking）与保留策略
+### 4.3 对象锁定与保留策略（Object Locking）
 
 **适用场景**：合规审计数据、证据固化、关键配置文件防篡改。
 
@@ -272,7 +479,7 @@ mc ilm rule add myminio/heat-station-images --transition-days 7 --transition-tie
 mc ilm rule list myminio/heat-station-images
 ```
 
-### 4.6 访问策略（Bucket Policy）
+### 4.6 匿名访问策略（Bucket Policy）
 
 在 Web 控制台 Bucket → Config → Policy 中，可快速设置：
 
@@ -289,9 +496,9 @@ mc anonymous set download myminio/public-reports
 
 ---
 
-## 5. 客户端工具与代码集成
+## 5. 命令行客户端与 SDK 集成
 
-### 5.1 使用 MinIO Client（mc）
+### 5.1 MinIO Client（mc）
 
 `mc` 是官方命令行客户端，功能强大。
 
@@ -322,7 +529,7 @@ mc share download --expire 168h myminio/heat-station-images/station1/20260101.jp
 mc mirror myminio/heat-station-images /backup/   # 同步/备份到本地目录
 ```
 
-#### 用同一个样本核对对象与完整性
+#### 5.1.1 对象元信息与完整性验证
 
 先从与后端相同的网络，用已配置且权限受限的客户端核对对象。再使用后端签发给实际客户端的地址，核对从用户网络是否可用。Console 与对象 API 是不同入口。后端 SDK 能通过内网访问，不代表浏览器也能访问签名 URL 中的主机。
 
@@ -345,8 +552,7 @@ sha256sum "$SOURCE_FILE" "$DOWNLOADED_FILE"
 cmp -s "$SOURCE_FILE" "$DOWNLOADED_FILE"
 ```
 
-
-### 5.2 Python SDK 操作示例
+### 5.2 Python SDK
 
 换热站边缘网关常用 Python，可直接集成上传功能：
 
@@ -418,7 +624,7 @@ client.fput_object(
 )
 ```
 
-### 5.3 Java SDK 操作示例
+### 5.3 Java SDK
 
 换热站边缘网关若基于 Java 开发，可直接集成 MinIO Java SDK。添加 Maven 依赖：
 
@@ -523,7 +729,7 @@ public class MinioExample {
 
 ## 6. 用户权限与安全加固
 
-### 6.1 创建专用 Access Key
+### 6.1 专用 Access Key
 
 在 Web 控制台 → Access Keys → Create Access Key，为不同服务创建独立密钥：
 
@@ -542,11 +748,12 @@ mc admin user list myminio
 mc admin user disable myminio station-gateway
 ```
 
-### 6.2 桶策略示例
+### 6.2 身份策略与前缀权限
+
+> [!TIP]
+> **读策略时先看 `Statement`**。逐条核对允许的 `Action`、资源范围和生效条件。
 
 以下桶策略授予所有访问者匿名读取对象的权限（`Principal: *`），仅适合公开桶：
-
-**阅读提示**　按 Statement 核对允许的 Action、资源范围和生效条件。
 
 ```json
 {
@@ -564,8 +771,6 @@ mc admin user disable myminio station-gateway
 
 **精细 IAM 策略**：以下身份策略不含 Principal，创建后附加给 `station1` 用户，使其只读写自己的对象前缀；这不是匿名桶策略：
 
-**阅读提示**　按 Statement 核对允许的 Action、资源范围和生效条件。
-
 ```json
 {
   "Version": "2012-10-17",
@@ -579,7 +784,7 @@ mc admin user disable myminio station-gateway
 }
 ```
 
-#### 分别验证桶前缀和对象读取权限
+#### 6.2.1 桶列表与对象读取权限验证
 
 应用不需要复用运维管理员账号。把写入、浏览、读和删除按角色拆开。列表是 Bucket 范围操作，读取是对象范围操作。需要按前缀限制列表时，还要约束列表请求的前缀。下面仅用于说明策略结构，假定测试桶为 `archive-lab`，只读身份只需要查看 `staging/` 前缀。实际部署在隔离桶先验收，再按所用 MinIO 版本确认策略生效方式。
 
@@ -606,7 +811,6 @@ mc admin user disable myminio station-gateway
 
 配置轮换时先加新身份和规则，在测试客户端验证后切换业务，再退役旧身份。依赖相同凭据的 Console、后端、自动化任务和备份工具应分别核对。新旧凭据共存的窗口和交接日志只记录状态，不记录秘密值本身。
 
-
 ### 6.3 安全加固措施
 
 - **使用预签名 URL 代替长期密钥**：边缘设备不应硬编码 Access Key。
@@ -618,7 +822,7 @@ mc admin user disable myminio station-gateway
 
 ---
 
-## 7. Docker Compose & Nginx 反向代理生产配置
+## 7. Docker Compose 部署与 Nginx 反向代理
 
 ### 7.1 Docker Compose 部署（固定版本）
 
@@ -649,9 +853,10 @@ volumes:
     driver: local
 ```
 
-> 本例假设 Nginx 在宿主机运行，并在外层终止 TLS。若改为 MinIO 原生 TLS，挂载含 `private.key`、`public.crt` 的证书目录，同时把健康检查、Nginx 上游和 SDK 的协议改成 HTTPS 并配置信任链。
+> [!NOTE]
+> **TLS 终止位置**。本例假设 Nginx 在宿主机运行，并在外层终止 TLS。若改为 MinIO 原生 TLS，挂载含 `private.key`、`public.crt` 的证书目录，同时把健康检查、Nginx 上游和 SDK 的协议改成 HTTPS 并配置信任链。
 
-### 7.2 Nginx 反向代理（推荐）
+### 7.2 Nginx 反向代理
 
 不在公网直接暴露 MinIO 端口，通过 Nginx 代理，统一管理域名和证书。
 
@@ -712,15 +917,21 @@ environment:
 openssl req -x509 -newkey rsa:4096 -keyout private.key -out public.crt -days 3650 -nodes -subj "/CN=minio.local"
 ```
 
-**对照对象 API 和浏览器签名入口**
+> [!IMPORTANT]
+> **签名与反代收到的请求需要一致**。代理终止 TLS 时也要保留签名要求的 Host 与请求目标。带子路径的反代尤其要验证实际 URI。
 
-先直连对象 API 成功，再经外部入口走同一业务请求。代理终止 TLS 时也要保留签名要求的 Host 与请求目标。带子路径的反代尤其要验证实际 URI，避免签名是一个路径、上游收到另一个路径。用测试对象对照错误 XML、请求 ID 与代理日志，截取证据时遮盖查询字符串。
+先直连对象 API，再经外部入口走同一业务请求。用测试对象对照错误 XML、请求 ID 与代理日志，截取证据时遮盖查询字符串。
 
-#### 单独验收大文件、Range 和媒体回放
+#### 7.2.1 大文件、Range 请求与媒体回放验证
 
-小文件上传成功后，再用与实际录像接近的样本验证。关注是否在浏览器、代理、应用或存储端触发请求体限制或超时。客户端走分片上传时，需要确认初始化、每个分片回执和最终完成，只有分片上传成功并不代表完整对象已出现。分片重试要能恢复原上传任务，失败后按策略处理未完成分片。调整阈值前观察是哪一层先返回错误，不建议一次同时放宽所有服务的限制。
+**大文件上传：**
 
-播放器经常按字节范围读取历史媒体。用足够大的隔离样本验证。以下命令适用于已经获得授权、且允许发送所示 Range 头的签名 GET 请求。只查看响应头和本次下载长度，不把签名 URL 贴入日志或聊天记录。
+- **请求体限制与超时**。小文件上传成功后，用接近实际录像大小的样本复测。先确认浏览器、代理、应用或存储端哪一层报错，再调整对应限制。
+- **分片上传**。依次检查初始化、分片回执和最终完成。确认完整对象可读，再检查重试能否接续原任务，以及失败后如何清理未完成分片。
+
+**Range 请求：**
+
+在 Bash 中使用授权的签名 GET 链接测试，确认请求允许携带所示 Range 头。选择大于 1 KiB 的隔离样本，只记录响应头和下载长度。签名 URL 应遮盖。
 
 ```bash
 # SIGNED_GET_URL 填隔离对象的短期下载 URL。
@@ -729,18 +940,28 @@ curl -sS --max-time 15 --range 0-1023 -D - -o /dev/null \
   -w '\nHTTP %{http_code}, downloaded %{size_download} bytes\n' "$SIGNED_GET_URL"
 ```
 
-一般预期收到 `206 Partial Content` 与 `Content-Range`。若返回 200 且下载整对象，检查代理或客户端是否保留 Range。若返回 416，核对请求范围和对象长度。403 先看错误代码，确认签名有效期、请求头以及是否被重新签发或改写。直连能分段、经站点入口无法分段时，优先对照反代转发和响应头。浏览器还会应用 CORS，命令行成功只表明网络和 HTTP 能走通。
+| 返回结果 | 判断与检查 |
+| --- | --- |
+| `206 Partial Content` | 预期结果。核对 `Content-Range` 与本次下载长度。 |
+| `200`，下载了完整对象 | 检查客户端是否发送了 Range，以及代理是否保留该头。 |
+| `416` | 核对请求范围与对象长度。 |
+| `403` | 先看错误代码，再核对签名有效期和请求头是否被改写。 |
 
-回放失败也可能是有效期不足或页面沿用了旧签名。回放链接过期后应重新走应用鉴权与签发流程，不能通过长期公开 Bucket 掩盖问题。记录首次播放时间、请求分段、拖动进度后触发的请求、过期后的行为与是否能重新播放。若播放器只能接受某些媒体类型，检查实际 Content-Type、编码与播放器库，不要把可以下载误当成可以在线播放。
+直连能分段而站点入口失败时，对照反代的转发请求和响应头。只有浏览器失败时，再检查 CORS。
 
+**媒体回放：**
+
+- **首次播放和拖动进度**。记录首次播放时间，并在浏览器网络面板核对两种操作触发的分段请求。
+- **链接过期**。确认页面是否沿用旧签名，重新走应用鉴权与签发流程，再验证能否恢复播放。
+- **媒体兼容性**。用实际播放器验证回放，遇到格式问题时检查 `Content-Type`、媒体编码和播放器支持范围。
 
 ---
 
-## 8. 与 EMQX / 物联网架构集成（预签名直传最佳实践）
+## 8. 预签名直传与 EMQX 联动
 
 MinIO 在换热站 IoT 场景中的核心价值是配合 EMQX 实现**轻量、可靠的文件传输**。
 
-### ❌ 不推荐方案：MQTT 承载图片 Base64
+### 8.1 通过 MQTT 传输 Base64 图片
 
 将图片转为 Base64 通过 MQTT 发送会带来严重问题：
 
@@ -748,14 +969,13 @@ MinIO 在换热站 IoT 场景中的核心价值是配合 EMQX 实现**轻量、�
 - 占用 EMQX 大量内存，易导致丢包
 - 大消息增加 MQTT 代理负载，影响实时控制指令
 
-**早期方案与最终链路的对应**
+**早期方案与最终链路的对应：**
 
 早期手册曾把 Base64 图像随 MQTT 消息送到 HTTP 服务，由后端解码再上传到 MinIO，作为联调方案。阅读后续预签名直传方案时，重点对照哪一层传输文件、哪一层只传对象键。保留这个演进过程，能解释为什么后来要分别验证文件上传和 MQTT 通知。
 
+### 8.2 预签名直传与 MQTT 通知
 
-### ✅ 推荐架构：预签名直传 + MQTT 通知
-
-设备流程：
+**设备流程：**
 
 1. **申请上传链接**：设备（或边缘网关）先向后端服务发起 HTTP 请求，申请一个预签名上传 URL（有效期内可用）。
 2. **直传文件**：设备使用 HTTP PUT 方法将图片二进制流直接上传至 MinIO（不经过后端，不经过 EMQX）。
@@ -788,7 +1008,8 @@ curl -X PUT -T /path/to/image.jpg "<预签名URL>"
 
 设备上传成功后发送 MQTT 消息：
 
-**阅读提示**　object 标识已经上传的对象，消费端按这个对象定位数据，消息中不承载文件正文。
+> [!NOTE]
+> **MQTT 消息里的 `object` 是对象键**。消费端用它定位已上传的数据。文件正文由 MinIO 保存。
 
 ```json
 {
@@ -800,7 +1021,7 @@ curl -X PUT -T /path/to/image.jpg "<预签名URL>"
 
 EMQX 规则引擎可将该消息转发到后端 HTTP 服务或存入数据库，触发后续业务逻辑（如缩略图生成、告警分析）。
 
-#### 浏览器直传、确认对象和通知的顺序
+#### 8.2.1 浏览器直传、对象确认与通知顺序
 
 1. 应用先校验当前用户是否可向该站点或资源写入，为这次请求生成新的对象键，避免直接复用用户提供的路径。
 2. 后端按所需 HTTP 方法和时限签发 URL。如要求 `Content-Type` 或其他参与签名的请求头，客户端必须按约定原样发送。
@@ -810,8 +1031,7 @@ EMQX 规则引擎可将该消息转发到后端 HTTP 服务或存入数据库，
 
 上传文件后客户端可能在通知后端前退出，形成没有业务引用的对象。也可能先收到通知，业务行存在但实际对象还不可读。用一条有编号的上传记录、对象信息和下游处理日志对照，可以判断需要补发通知、补关联还是清理隔离数据。回收策略要给重试和异步处理留出合理时间。
 
-
-### 补充：MinIO 原生桶事件通知
+### 8.3 MinIO 原生桶事件通知
 
 MinIO 本身支持将桶内的 PUT/DELETE 事件通过 Webhook、Kafka、AMQP 等渠道推送。可配置 Webhook 回调后端，无需经过 EMQX：
 
@@ -829,11 +1049,11 @@ mc event add myminio/heat-station-images \
 
 这样每次文件上传/删除时，MinIO 会自动回调指定接口，用于异步任务触发。
 
-**用同一事件验证重发和回放**
+**用同一事件验证重发和回放：**
 
 联调时让一条测试记录关联对象，保存稳定的事件编号，再重复提交一次相同编号。检查对象键是否一致，业务列表是否只保留一个有效关联。如果浏览器有多次请求，也要区分重复上传和同一对象的多个 Range 请求。后者可以是正常回放行为。复测时从业务记录重新获取链接，避免使用已过期的旧 URL。
 
-### 直传、通知与回放的验收单
+### 8.4 直传、通知与回放验收
 
 - **最小权限**：测试账号只访问指定桶和前缀，拒绝越界读取与写入。
 - **浏览器直传**：一个可识别样本成功上传，服务端能核对对象，页面可重新获得授权下载地址。过期后重新申请链接。
@@ -843,7 +1063,6 @@ mc event add myminio/heat-station-images \
 - **交接**：留存部署版本、数据位置、桶和前缀约定、账号职责与复测方式。签名 URL 和长期凭据通过约定渠道管理。
 
 这套验收把旧笔记中的 Docker 部署、预签名直传、MQTT 通知与备份复测串成一条完整流程。再次使用时以实际版本、部署方式和数据范围为准。 [MinIO 对象同步](https://min.io/docs/minio/linux/reference/minio-mc/mc-mirror.html)
-
 
 ---
 
@@ -913,6 +1132,9 @@ mc admin config set myminio audit_webhook:1 endpoint="http://audit-receiver:8080
 
 ### 9.4 备份与恢复
 
+> [!IMPORTANT]
+> **数据卷和独立备份解决不同问题。** 原卷完好时，重建容器可以继续读写原有对象。原卷被删除或所在磁盘损坏时，要靠独立存储中的副本恢复。备份是否可用，需要通过恢复验收确认。 [Docker 数据卷生命周期](https://docs.docker.com/engine/storage/volumes/#a-volumes-lifecycle)
+
 **数据同步（mc mirror）**：
 
 ```bash
@@ -929,9 +1151,12 @@ mc admin cluster iam export myminio
 mc admin cluster iam import myminio ./myminio-iam-info.zip
 ```
 
-#### 隔离目标上的同步预演和数据验收
+#### 9.4.1 隔离环境中的同步预演与数据验收
 
-跨环境迁移时，先用只读方式比较范围。下例只预览同步，目标应是独立演练位置。实际使用 `mc mirror` 要按版本确认功能范围，一般应把它理解为对象同步工具。完整保留历史版本、权限、Bucket 配置和对象锁时，采用适用的备份或复制方案另验。
+跨环境迁移时，先用只读方式比较范围。下例只预览同步，目标应是独立演练位置。
+
+> [!IMPORTANT]
+> **`mc mirror` 用于对象同步**。实际使用时按版本确认功能范围。需要完整保留历史版本、权限、Bucket 配置和对象锁时，单独验证所用的备份或复制方案。
 
 ```bash
 # 两端为已配置的别名与已核对的 Bucket/前缀。
@@ -940,27 +1165,42 @@ mc admin cluster iam import myminio ./myminio-iam-info.zip
 mc mirror --dry-run "$SOURCE_PREFIX" "$RESTORE_PREFIX"
 ```
 
-同步后对照对象数量、样本对象键、大小和可读性。要恢复应用，还需恢复后端数据库里的对象引用、服务访问策略与签名对外入口。能从管理端下载只是最初的一关，还要用真实客户端所在网络和应用账号权限做回放。文件清单、导出时间和引用数据的截止时间一并记录，避免看起来都恢复了却来自不同时间点。
+**同步后的核对项**
 
-#### 恢复后的抽查口径
+- **对象**。对照对象数量、样本对象键、大小和可读性。
+- **应用依赖**。恢复业务库中的对象引用、服务访问策略和签名对外入口。
+- **备份记录**。保存文件清单、对象导出时间和业务索引的备份截止时间。
 
-准备恢复清单时，把小文件、大录像、带特殊字符的对象键以及需要历史版本的对象分别列样本。每种至少能回答「在哪个桶和前缀」「由谁读取」「校验什么」「在哪个网络验收」。如果对象和业务索引来自不同的备份时点，先标记两边各自截止时间，再对照对象缺失或孤立引用。可以先用对象清单和数据库样本核对差异，实际清理应在确认不再需要回滚和补录之后安排。
+#### 9.4.2 恢复后的抽查项目
 
-交接时将对象可读、业务可查与浏览器可播分别登记。对象可读验证存储和身份，业务可查验证索引，浏览器可播还需要外部入口、签名、Range、媒体格式与播放器一起工作。涉及跨域时，只为实际前端入口配置所需的方法和请求头。若前端需要读取某个响应头，再配置相应的暴露范围，避免放开所有来源后才发现问题没有解决。
+抽样覆盖小文件、大录像、带特殊字符的对象键和历史版本。每个样本记录桶、前缀、访问身份、校验项和验收网络。交接时按下表分别登记结果。
 
+| 验收项 | 检查内容 |
+| --- | --- |
+| 对象可读 | 用应用账号读取样本，验证存储和访问权限。 |
+| 业务可查 | 从业务库查到记录，并确认对象引用指向恢复后的样本。 |
+| 浏览器可播 | 从真实客户端网络访问外部入口，检查签名、Range 响应、媒体格式和播放器。 |
+
+**备份时点**。若对象和索引来自不同时间，先标记各自的备份截止时间，再用对象清单和数据库样本核对缺失对象或孤立引用。确认回滚与补录结束后再安排清理。
+
+**浏览器跨域**。只给实际前端来源配置所需的方法和请求头。前端需读取响应头时，再按需暴露相应字段。
 
 ### 9.5 扩容
 
-单机容量不足时可规划分布式部署；节点与磁盘数需满足版本及纠删码集合要求，并非固定至少 4 节点。旧单盘数据需通过受支持的迁移方式转入新部署。启动示例（4 节点）：
+单机容量不足时可规划分布式部署。节点和磁盘数按所用版本及纠删码集合要求确定，旧单盘数据通过受支持的方式迁移。
+
+以下是 4 节点部署的启动命令示意，`...` 表示省略的容器参数。
 
 ```bash
 # 用指定镜像创建容器，核对启动参数、宿主端口和挂载位置。
-docker run -d --name minio1 ... minio/minio:RELEASE.2025-04-08T15-41-24Z server 'http://minio{1...4}/data'
+docker run -d --name minio1 ... \
+  minio/minio:RELEASE.2025-04-08T15-41-24Z \
+  server 'http://minio{1...4}/data'
 ```
 
-注意：分布式扩容通常添加新的 server pool；按版本要求规划新池磁盘、纠删码集合和启动参数，不能简单按现有节点数倍增。
+分布式扩容通常新增 server pool。按版本要求规划新池的节点、磁盘、纠删码集合和启动参数。
 
-### 9.6 故障排查常见问题
+### 9.6 常见故障排查
 
 | 现象 | 可能原因及解决 |
 |------|----------------|
@@ -973,7 +1213,7 @@ docker run -d --name minio1 ... minio/minio:RELEASE.2025-04-08T15-41-24Z server 
 | 磁盘使用率过高进入只读模式 | 检查实际磁盘剩余空间、inode 与写入 quorum；不要依赖未核实的百分比阈值或配置项 |
 | 调试时需要详细日志 | 使用 `mc admin trace myminio` 观察请求，并结合 `docker logs` 排查；trace 可能包含敏感请求信息 |
 
-#### 用错误类型区分签名、路径和权限
+#### 9.6.1 签名、路径与权限错误
 
 | 客户端证据 | 优先核对 |
 |---|---|
@@ -985,26 +1225,100 @@ docker run -d --name minio1 ... minio/minio:RELEASE.2025-04-08T15-41-24Z server 
 | 返回 200 但浏览器显示 HTML | 对象 API 请求是否误进入 Console、反代错误页或前端路由回退 |
 | 小文件成功，大文件失败 | 入口请求体上限、缓冲、上游超时、分片上传和磁盘情况 |
 
-#### 核对实际挂载、磁盘与异常请求
+#### 9.6.2 挂载、磁盘与异常请求
 
 在单机环境，确认数据挂载到了预期磁盘，容器重建不丢对象。多盘或分布式部署需要同时检查节点与磁盘的可用状态、访问路径和数据保护假设。容量规划除对象大小外，还需估算版本历史、未完成分片、复制或修复流量和增长趋势。不要把磁盘目录直接等同于一个可独立移动的对象，迁移应按对象接口或产品支持的流程进行。
 
 ```bash
 # 核对当前容器的数据挂载、端口和相关时间段日志。
 : "${MINIO_CONTAINER:?请设置实际 MinIO 容器名}"
-docker inspect --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}' "$MINIO_CONTAINER"
+docker inspect --format '{{json .Mounts}}' "$MINIO_CONTAINER"
 docker port "$MINIO_CONTAINER"
 docker logs --since 10m "$MINIO_CONTAINER"
 ```
 
-按「目标入口 → API 状态 → 身份权限 → 对象元信息 → 实际读写 → 业务关联」查故障。出现延迟时区分代理上传超时、S3 请求排队、磁盘压力、网络带宽与客户端重试。大量 `4xx` 优先查签名、权限和对象命名，持续 `5xx` 则结合节点状态、磁盘和错误日志。监控图表配合一次真实小对象读写，避免只看探针状态。对于断续的回放，浏览器网络页检查分片或 Range 请求的响应、类型和长度，再定位播放器、签名或存储。
+> [!TIP]
+> **按请求链路排查**。目标入口 → API 状态 → 身份权限 → 对象元信息 → 实际读写 → 业务关联。
 
+出现延迟时区分代理上传超时、S3 请求排队、磁盘压力、网络带宽与客户端重试。大量 `4xx` 优先查签名、权限和对象命名，持续 `5xx` 则结合节点状态、磁盘和错误日志。监控图表配合一次真实小对象读写，避免只看探针状态。对于断续的回放，浏览器网络页检查分片或 Range 请求的响应、类型和长度，再定位播放器、签名或存储。
+
+##### 9.6.2.1 重建后看不到原桶
+
+确认控制台连接的是目标实例。如果 `docker volume ls` 同时列出 `minio-data` 和 `minio-data-new`，先检查新容器是否挂到了新卷。两个卷的存储彼此独立，MinIO 只读写其数据目录实际挂载的那个卷。
+
+用上面的 `docker inspect` 查看容器的 `Mounts`。`docker volume inspect` 用于查看卷自身的属性。先按 `Destination` 找到 MinIO 数据目录对应的挂载项，再核对卷名。 [Docker 卷挂载验证](https://docs.docker.com/engine/storage/volumes/#start-a-container-with-a-volume)
+
+| 字段 | 本例的故障值 | 怎么读 |
+| --- | --- | --- |
+| `Destination` | `/data` | 容器内的挂载路径，应与 MinIO 实际数据目录对应。 |
+| `Type` | `volume` | 此项是 Docker 数据卷。若类型为 `bind`，查看 `Source` 确认宿主机目录。 |
+| `Name` | `minio-data-new` | `/data` 当前使用的卷名。预期挂载的原卷是 `minio-data`。 |
+
+下图以原卷仍完好、新卷为空的情形为例。
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "primaryTextColor": "#382820",
+    "lineColor": "#756459"
+  },
+  "flowchart": {
+    "curve": "step",
+    "nodeSpacing": 36,
+    "rankSpacing": 36,
+    "padding": 14,
+    "subGraphTitleMargin": {"top": 6, "bottom": 14}
+  },
+  "themeCSS": ".node .outer-path, .node rect { filter:drop-shadow(0 2px 2px #00000018); } .cluster rect { rx:10px; ry:10px; }"
+}}%%
+flowchart TB
+    subgraph Fault["<b>误挂新卷</b>"]
+        direction TB
+        WrongContainer("<div style='width:184px;line-height:1.6'><b>MinIO 容器</b><br/>/data</div>")
+        OldIdle("<div style='width:184px;line-height:1.6'><b>minio-data</b><br/>原有对象仍在卷中</div>")
+        NewActive("<div style='width:184px;line-height:1.6'><b>minio-data-new</b><br/>当前挂载的空卷</div>")
+        WrongContainer ~~~ OldIdle
+        WrongContainer --- NewActive
+    end
+
+    subgraph Recovery["<b>重建后挂回原卷</b>"]
+        direction TB
+        FixedContainer("<div style='width:184px;line-height:1.6'><b>重建的 MinIO 容器</b><br/>/data</div>")
+        OldActive("<div style='width:184px;line-height:1.6'><b>minio-data</b><br/>重新读取原有对象</div>")
+        NewIdle("<div style='width:184px;line-height:1.6'><b>minio-data-new</b><br/>保留供核对</div>")
+        FixedContainer --- OldActive
+        FixedContainer ~~~ NewIdle
+    end
+
+    Fault ~~~ Recovery
+
+    classDef slate fill:#eef1f4,stroke:#8895aa,color:#252d3c;
+    classDef idle fill:#f5f6f8,stroke:#8895aa,stroke-dasharray:5 3,color:#4b5669;
+    classDef peach fill:#ffe2cc,stroke:#bd7f5d,color:#382820;
+    classDef green fill:#e2f0eb,stroke:#4d867c,color:#264d44;
+    class WrongContainer,FixedContainer slate;
+    class OldIdle,NewIdle idle;
+    class NewActive peach;
+    class OldActive green;
+    style Fault fill:#fffdf9,stroke:#e6d5c8,color:#382820
+    style Recovery fill:#fffdf9,stroke:#e6d5c8,color:#382820
+    linkStyle 1 stroke:#bd7f5d,stroke-width:2px
+    linkStyle 2 stroke:#4d867c,stroke-width:2px
+```
+
+1. 确认原卷 `minio-data` 仍存在，保留两个卷中的数据。
+2. 停止并移除挂错卷的容器，按原配置重建，将挂载改回 `-v minio-data:/data`。
+3. 核对新容器的 `Mounts`，再从原桶下载一个已知对象，与原件比对内容。
 
 ---
 
-## 10. 常用命令速查表
+## 10. 常用命令速查
 
-### mc 命令
+### 10.1 mc 命令
 
 | 命令 | 说明 |
 |------|------|
@@ -1031,7 +1345,7 @@ docker logs --since 10m "$MINIO_CONTAINER"
 | `mc admin cluster iam export <别名>` | 导出 IAM 配置（用户、策略） |
 | `mc admin cluster iam import <别名> ./实际导出的-iam-info.zip` | 导入 IAM 配置 |
 
-### Docker 常用运维命令
+### 10.2 Docker 运维命令
 
 | 命令 | 说明 |
 |------|------|

@@ -252,6 +252,74 @@ location /api/ {
 > [!TIP]
 > 这些超时参数在微服务场景下非常重要，如果后端某个服务挂起，Nginx 能快速失败并返回错误，而不是无限等待。
 
+### 3.4 反向代理与 HTTP 重定向
+
+**反向代理由 Nginx 发起上游请求。** `proxy_pass` 指定上游地址。Nginx 转发请求，再把上游响应送回浏览器。客户端使用的是站点入口的 URL，上游可以是只有 Nginx 能访问的内网服务。 [Nginx `proxy_pass`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass)
+
+**重定向由客户端发起下一次请求。** Nginx 可用 `return 302` 直接返回状态码和 `Location` 响应头。客户端跟随跳转时，向 `Location` 指向的地址发出新请求。该地址可以是同一站点上的路径、同一域名的 HTTPS 入口或另一个站点。浏览器跟随顶层页面跳转时，地址栏会显示跳转后的 URL。第 12.2 节的 HTTP 跳转 HTTPS 就是这一机制的应用。 [Nginx `return`](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#return) · [HTTP 重定向](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4)
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "darkMode": false,
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "primaryTextColor": "#382820",
+    "lineColor": "#755d50",
+    "edgeLabelBackground": "#fff8f2"
+  },
+  "flowchart": {
+    "curve": "bumpX",
+    "diagramPadding": 16,
+    "nodeSpacing": 28,
+    "rankSpacing": 72,
+    "padding": 16,
+    "subGraphTitleMargin": {"top": 4, "bottom": 12}
+  },
+  "themeCSS": "background-color:#ffffff; .node .outer-path, .node rect { filter:drop-shadow(0 2px 2px #00000018); } [data-id=redirectGuide], [data-id=alignGuide] { opacity:0; }"
+}}%%
+flowchart TB
+    subgraph ProxyFlow["<b>反向代理</b>"]
+        direction LR
+        ProxyBrowser("<div style='width:148px;text-align:center;line-height:1.6'><b style='font-size:18px'>浏览器</b><br/>使用站点入口 URL</div>")
+        ProxyNginx("<div style='width:148px;text-align:center;line-height:1.6'><b style='font-size:18px'>Nginx</b><br/>发出上游请求</div>")
+        Backend("<div style='width:148px;text-align:center;line-height:1.6'><b style='font-size:18px'>后端服务</b><br/>处理转发的请求</div>")
+        ProxyBrowser --> ProxyNginx --> Backend
+    end
+
+    subgraph RedirectFlow["<b>重定向</b>"]
+        direction LR
+        RedirectBrowser("<div style='width:148px;text-align:center;line-height:1.6'><b style='font-size:18px'>浏览器</b><br/>跟随跳转</div>")
+        RedirectNginx("<div style='width:148px;text-align:center;line-height:1.6'><b style='font-size:18px'>Nginx</b><br/>返回 302 和 Location</div>")
+        Target("<div style='width:148px;text-align:center;line-height:1.6'><b style='font-size:18px'>新地址</b><br/>由 Location 指定</div>")
+        %% 两条透明连线用来让三个节点同高、等距。
+        RedirectBrowser redirectGuide@---|浏览器重新发起请求| Target
+        RedirectBrowser --> RedirectNginx
+        RedirectNginx -->|302| RedirectBrowser
+        RedirectNginx alignGuide@---|302| Target
+        RedirectBrowser follow@-->|浏览器重新发起请求| Target
+    end
+
+    ProxyFlow ~~~ RedirectFlow
+    follow@{ curve: stepAfter }
+    linkStyle 2,5 stroke:transparent,color:transparent
+    linkStyle 6 stroke:#4d867c,stroke-width:2px,color:#35685e
+
+    classDef cream fill:#fff4e9,stroke:#d5a58b,color:#382820,stroke-width:1px;
+    classDef peach fill:#ffe2cc,stroke:#bd7f5d,color:#382820,stroke-width:1px;
+    classDef olive fill:#e7eac6,stroke:#838b50,color:#382820,stroke-width:1px;
+    classDef rose fill:#f5ddea,stroke:#af7897,color:#382820,stroke-width:1px;
+    class ProxyBrowser,RedirectBrowser cream;
+    class ProxyNginx,RedirectNginx peach;
+    class Backend olive;
+    class Target rose;
+    style ProxyFlow fill:#fffdf9,stroke:#e6d5c8,color:#382820
+    style RedirectFlow fill:#fffdf9,stroke:#e6d5c8,color:#382820
+```
+
 ---
 
 ## 4. 常用内置变量（日志与观测必用）
@@ -774,8 +842,18 @@ location ~* \.(jpg|png|css|js)$ {
    - 无此文件或目录 → 后端配置路径错误  
    - 主动断开连接 → 后端进程崩溃或超时断开
 
+   同一条日志出现 `111: Connection refused` 和 `while connecting to upstream` 时，错误发生在建立上游连接的阶段。用该条日志的 `upstream` 字段找到实际连接目标，再按顺序核对。 [Linux `connect(2)`](https://man7.org/linux/man-pages/man2/connect.2.html#ERRORS)
+
+   | 顺序 | 检查对象 | 怎么核对 |
+   | --- | --- | --- |
+   | 1 | 上游地址和端口 | 对照命中的 `location`、`proxy_pass` 和所引用的 `upstream` 配置。配置使用服务名时，核对它是否解析到了预期地址。 |
+   | 2 | 后端服务和监听 | 确认服务已启动、端口已监听，监听地址可从 Nginx 访问。Docker bridge 网络中，容器内的 `127.0.0.1` 指向该容器自身。 |
+   | 3 | 网络连通性 | 从 Nginx 所在网络复测日志中的上游地址和端口。容器部署时，核对容器网络是否互通，以及实际访问路径是否经过端口映射。 |
+
 3. **直接探测后端服务**  
    `curl http://后端IP:端口/health` 模拟 Nginx 请求，验证端口是否存活
+
+   容器部署时，从 Nginx 容器或同一网络中的诊断终端访问。收到 `401` 或 `404` 也说明这次已经连到了 HTTP 服务，接下来分别核对鉴权或接口路径。确认直连结果后，再经 Nginx 复测原请求。
 
 **常见原因与解决方法**：
 
