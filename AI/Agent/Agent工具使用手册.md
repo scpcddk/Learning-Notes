@@ -340,12 +340,35 @@ codex review --uncommitted
 
 ### 4.6 继续会话和非交互执行
 
-恢复已保存的会话，或以非交互方式执行一次任务：
+#### 用 `codex resume` 恢复会话
+
+`codex resume` 重新打开已保存的 CLI 会话，可以接着原来的对话历史继续讨论，无需手动保存整段聊天。默认按终端的当前工作目录查找会话。[Codex CLI 命令参考](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-resume)
+
+| 想做什么 | 在终端运行 |
+| --- | --- |
+| 直接继续当前目录最近的会话 | `codex resume --last` |
+| 当前目录有多个会话，想从列表里选 | `codex resume` |
+| 已知会话 ID 或名称，想直接打开 | `codex resume <会话 ID 或名称>` |
+| 当前目录的列表找不到目标，想查看其他目录的会话 | `codex resume --all` |
+
+例如，昨天在 `D:\学生选课系统` 讨论到选课接口的校验逻辑，今天重新打开 PowerShell，可以这样接着聊。
 
 ```powershell
-# 选择／恢复过去的交互会话
-codex resume
+Set-Location -LiteralPath 'D:\学生选课系统'
+codex resume --last
+```
 
+恢复后直接输入「接着检查昨天讨论的选课接口校验」。如果从其他目录选中会话时出现工作目录提示，选择原会话的目录即可回到原项目。项目文件以所选目录里的实际状态为准。[Codex CLI 命令参考](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-resume)
+
+#### 让新会话接手项目
+
+把长期协作约定写进 `AGENTS.md`，把项目进度、已确认的设计决定和验证结果记在仓库文档中，例如 `notes/开发记录.md`。从项目目录启动 Codex 时，它会读取适用的项目指令。可在 `AGENTS.md` 中注明开发记录的位置，方便新会话按任务查阅。这种交接方式无需开启 `memories`。[项目指令说明](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+
+#### 用 `codex exec` 非交互执行
+
+用 `codex exec` 可以非交互地执行单次任务。
+
+```powershell
 # 查看非交互执行帮助
 codex exec --help
 

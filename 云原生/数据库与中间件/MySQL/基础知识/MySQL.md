@@ -179,13 +179,24 @@ CREATE TABLE IF NOT EXISTS `t_order` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='订单表';
 ```
 
+> [!NOTE]
+> **建表右括号后的选项作用于整张表。**
+>
+> - **`ENGINE` 决定存储引擎。** InnoDB 支持事务和外键。省略 `ENGINE` 时取 `default_storage_engine`。 [MySQL 8.0 建表选项](https://dev.mysql.com/doc/refman/8.0/en/create-table.html)
+> - **`CHARACTER SET` 决定文本编码，`COLLATE` 决定比较和排序。** `CHARSET` 是 `CHARACTER SET` 的简写。模板中的 `utf8mb4` 支持中文和表情符号。 [MySQL 8.0 utf8mb4](https://dev.mysql.com/doc/refman/8.0/en/charset-unicode-utf8mb4.html)
+>
+> **默认值逐级继承。** 字符集和排序规则都省略时，表继承数据库设置，字符列继承表设置。只指定字符集时，使用该字符集的默认排序规则。 [MySQL 8.0 表字符集和排序规则](https://dev.mysql.com/doc/refman/8.0/en/charset-table.html) · [列字符集](https://dev.mysql.com/doc/refman/8.0/en/charset-column.html)
+
 | 约束 / 属性 | 核心作用 | 边界与注意事项 |
 | :--- | :--- | :--- |
 | **`PRIMARY KEY`** | 唯一标识每一行，不可重复且不可为 `NULL` | 每张表只能有一个主键（单列或联合主键，语法见 2.0.6） |
 | **`NOT NULL`** | 禁止该列存储 `NULL` | 严格模式下显式传入 `NULL` 会报错 |
-| **`UNIQUE`** | 限制非 `NULL` 值不重复 | 允许存在多个 `NULL`；字段必填且唯一时写 `NOT NULL UNIQUE` |
+| **`UNIQUE`** | 要求单列值或多列值的组合唯一 | 允许多个 `NULL`，单列必填且唯一时写 `NOT NULL UNIQUE`。多列规则见 2.0.3.10「联合唯一约束」 |
+| **`CHECK`** | 检查行中的值是否满足指定条件 | MySQL 8.0.16 起支持强制校验，添加语法见 2.0.3.8 |
 | **`DEFAULT`** | `INSERT` 省略该列或显式写 `DEFAULT` 时取默认值 | 对可空列，显式写 `NULL` 会存入 `NULL` 而非默认值 |
 | **`AUTO_INCREMENT`** | 为主键等列自动生成递增数字 ID | 不保证连续（`INSERT` 执行失败或事务回滚都不会回退计数器） |
+
+**列级定义跟在列名和类型后，表级定义是独立条目。** 单列唯一可写成 `列名 类型 UNIQUE`。显式命名时，可用表级写法 `CONSTRAINT 约束名 UNIQUE (列名)`，与其他条目用逗号分隔，通常集中放在列定义之后。 [MySQL 8.0 CREATE TABLE 语法](https://dev.mysql.com/doc/refman/8.0/en/create-table.html)
 
 ##### 2.0.3.6 查看表结构（验表结构 - 必做动作）
 
@@ -239,6 +250,44 @@ DROP DATABASE IF EXISTS `order_db`;
 > 1. **严禁随意加列位置**：MySQL 8.0.12 起支持部分 INSTANT 加列；8.0.29 起支持任意位置加列及部分即时删列，受行格式等限制。显式指定 ALGORITHM=INSTANT 时不支持的操作会报错，不能断言 AFTER 必然重建或锁表数小时。
 > 2. **大表 DDL 禁用 `ALTER` 直跑**：千万级数据执行 `ADD INDEX` 或 `MODIFY` 会导致主从延迟雪崩。生产环境按版本、操作类型与负载选择原生 Online DDL、**`pt-online-schema-change`** 或 **`gh-ost`**；这些方案在元数据锁和切换阶段仍可能等待或短暂阻塞（详见本手册第 25.5 节）。
 > 3. **DROP COLUMN 代价极大**：删除列是否重建取决于版本与操作；8.0.29+ 部分场景支持 INSTANT，即时删列不会立即回收已有数据页空间。**设计阶段多花 5 分钟想清楚字段，比上线后删列救命省 5 小时**。
+
+##### 2.0.3.8 给已有表添加 UNIQUE 和 CHECK 约束
+
+> [!IMPORTANT]
+> **新增约束也会验证已有数据。** `UNIQUE` 检查键值是否重复，启用的 `CHECK` 逐行校验条件。已有数据违反规则时，添加约束会失败。 [InnoDB 唯一索引校验](https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html) · [MySQL 8.0 ALTER TABLE](https://dev.mysql.com/doc/refman/8.0/en/alter-table.html)
+
+**`DEFAULT` 提供缺省值，`CHECK` 校验取值。** `INSERT` 省略该列而采用默认值时，写入的行仍需满足 `CHECK`。 [MySQL 8.0 列默认值](https://dev.mysql.com/doc/refman/8.0/en/data-type-defaults.html) · [CHECK 约束](https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html)
+
+> [!TIP]
+> **约束名用来定位规则。** 省略 `CHECK` 名称时，MySQL 会自动生成。显式命名后，可用报错中的名称在 `SHOW CREATE TABLE` 里找到规则，也可用 `DROP CHECK` 按名删除。`UNIQUE` 名称对应唯一索引名，主键索引名固定为 `PRIMARY`。 [CHECK 命名](https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html) · [索引命名](https://dev.mysql.com/doc/refman/8.0/en/create-table.html)
+
+`ALTER TABLE` 中用 `ADD CONSTRAINT 约束名 UNIQUE (列名)` 或 `ADD CONSTRAINT 约束名 CHECK (条件)` 添加约束。核对表定义的方法见 2.0.3.6。 [MySQL 8.0 ALTER TABLE](https://dev.mysql.com/doc/refman/8.0/en/alter-table.html)
+
+##### 2.0.3.9 用 CHECK 校验字段格式与列间关系
+
+**字符串类型限制容量，`CHECK` 校验实际格式。** `VARCHAR(n)` 给出字符数上限。需要固定长度时用 `CHAR_LENGTH()`，需要限制字符范围时用正则表达式。`NOT REGEXP '[^0-9]'` 可以排除含有非 ASCII 数字的字符串。 [字符串类型](https://dev.mysql.com/doc/refman/8.0/en/char.html) · [正则匹配](https://dev.mysql.com/doc/refman/8.0/en/regexp.html)
+
+**表级 `CHECK` 可比较同一行的多列。** 比较文本片段和数值时，可以用 `LEFT(str, n)` 截取前缀，再用 `CAST(value AS CHAR)` 把待比较的数值转为文本。 [字符串函数](https://dev.mysql.com/doc/refman/8.0/en/string-functions.html) · [类型转换](https://dev.mysql.com/doc/refman/8.0/en/cast-functions.html)
+
+**条件必填用 `OR` 表达。** 允许留空的状态直接通过，其余状态必须满足非空条件。若 `is_active` 必填且只取 `0` 或 `1`，可用 `CHECK (is_active = 0 OR activated_at IS NOT NULL)`。启用时如果还没有时间，在同一条 `UPDATE` 中写入状态和时间，使更新后的行满足约束。 [MySQL 8.0 CHECK 约束](https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html)
+
+> [!IMPORTANT]
+> **`CHECK` 只拒绝结果为 `FALSE` 的行。** `TRUE` 和 `UNKNOWN` 都会通过。可空列与常量做 `IN` 或大小比较时可能得到 `UNKNOWN`，因此必填字段要声明 `NOT NULL`。 [MySQL 8.0 CHECK 校验规则](https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html)
+>
+> **验证单条规则时**，先确认合法数据能写入，再构造一条只违反目标规则的数据，用报错中的约束名核对。
+
+##### 2.0.3.10 联合唯一约束
+
+**联合 `UNIQUE` 把多列组成一个唯一键。** 对于 `UNIQUE (a, b)`，插入或更新时，如果两行的 `a` 和 `b` 都非空且分别相等，就会发生冲突。只相同一列可以通过。 [MySQL 8.0 唯一索引](https://dev.mysql.com/doc/refman/8.0/en/create-table.html)
+
+**唯一范围由组合决定。** 如果 `a` 表示所属范围，`b` 只需在同一个 `a` 下唯一。分别声明 `UNIQUE (a)` 和 `UNIQUE (b)` 时，每列的非 `NULL` 值都要在全表唯一。
+
+> [!IMPORTANT]
+> **任一参与列为 `NULL`，该组合就可以重复。** 要求每行都受唯一约束限制时，所有参与列都声明为 `NOT NULL`。 [MySQL 8.0 唯一索引](https://dev.mysql.com/doc/refman/8.0/en/create-table.html)
+
+**索引的列顺序影响查询。** MySQL 用联合唯一索引实现这条约束，普通联合索引允许组合重复。`UNIQUE (a, b)` 和 `UNIQUE (b, a)` 判定冲突的规则相同，分别支持从 `a` 和 `b` 开始的最左前缀查找（见 4.4）。 [MySQL 8.0 多列索引](https://dev.mysql.com/doc/refman/8.0/en/multiple-column-indexes.html)
+
+**已有表先查重，再加约束。** 排除含 `NULL` 的行，按全部参与列分组，用 `HAVING COUNT(*) > 1` 找出冲突组合。添加方法见 2.0.3.8，把参与列写在同一组括号内。从全表唯一改为范围内唯一时，还需移除旧的单列唯一索引（见 4.0.3）。 [MySQL 8.0 ALTER TABLE](https://dev.mysql.com/doc/refman/8.0/en/alter-table.html) · [InnoDB 唯一索引校验](https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html)
 
 ---
 
@@ -613,10 +662,12 @@ mysql -u root -p order_db < /backup/order_db.sql
 
 ##### 2.0.6.1 创建表时（CREATE TABLE）
 
-| 约束类型 | 列级定义（写在字段后） | 表级定义（写在字段列表后） |
+| 约束类型 | 列级定义（写在列定义中） | 表级定义（独立于列定义） |
 | :--- | :--- | :--- |
 | **主键** | `id INT PRIMARY KEY` | `PRIMARY KEY (id, dept_id)` （联合主键） |
 | **外键** | `dept_id INT REFERENCES dept(id)` ⚠️ **（MySQL 会忽略该语法，不生效）** | `CONSTRAINT fk_name FOREIGN KEY (dept_id) REFERENCES dept(id)` **（必须使用此方式）** |
+
+**外键定义在子表。** `FOREIGN KEY` 指明本表的引用列，`REFERENCES` 指明被引用的父表和列。 [MySQL 8.0 外键语法](https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html)
 
 **推荐表级定义示例：**
 
@@ -654,7 +705,6 @@ CREATE TABLE emp (
     CONSTRAINT fk_emp_dept        -- ① 约束名称（删除外键时必须使用此名称）
     FOREIGN KEY (dept_id)         -- ② 指定本表的外键列
     REFERENCES dept(id)           -- ③ 指向父表的哪一列（父表该列必须有主键或唯一约束）
-    -- （未写 ON DELETE/UPDATE 时，MySQL 默认行为是 RESTRICT，即拒绝删除/更新被引用的父表数据）
     -- 可选级联规则（根据业务需求解除注释即可生效）：
     -- ON DELETE CASCADE   -- 如果部门被删除，该部门下的所有员工记录自动删除
     -- ON UPDATE CASCADE   -- 如果部门的 ID 发生变化，员工表中的 dept_id 自动跟随更新
@@ -678,6 +728,9 @@ CREATE TABLE emp (
 ##### 2.0.6.3 进阶语法（级联操作）
 
 外键约束可附加 **ON DELETE** 和 **ON UPDATE** 规则，放在 `REFERENCES` 之后：
+
+> [!NOTE]
+> **引用动作决定如何处理仍被引用的父表键。** `ON DELETE RESTRICT` 会拒绝删除该父记录，`ON UPDATE RESTRICT` 会拒绝修改该键值。省略相应子句时默认使用 `NO ACTION`，在 InnoDB 中与 `RESTRICT` 的行为相同。 [MySQL 8.0 外键引用动作](https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html)
 
 ```sql
 -- 示例：删除部门时，员工表的 dept_id 自动设为 NULL
@@ -803,11 +856,21 @@ FOREIGN KEY (dept_id) REFERENCES dept(id) ON UPDATE CASCADE;
 - 业务时间跨时区时，推荐 `DATETIME` 存 UTC 或 `BIGINT` 存毫秒时间戳，由应用层转换。  
 - 避免依赖 `TIMESTAMP` 的自动更新，隐式行为容易在 ORM 中产生脏数据。
 
+**随时间变化的值可按基准日期计算。** 保存原始日期，查询时用 `TIMESTAMPDIFF(YEAR, start_date, as_of_date)` 计算完整年数。结果随基准日期变化。查当前值时用 `CURDATE()` 取会话时区的今天，重跑历史统计时传入原统计日期。 [MySQL 8.0 日期时间函数](https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html)
+
 ---
 
 #### 2.1.4 DECIMAL 精确计算
 
 `DECIMAL(M,D)` 中，`M` 是总位数，`D` 是小数位数，整数部分最多 `M - D` 位。`DECIMAL(10,2)` 最多存 8 位整数和 2 位小数，最大正值为 `99999999.99`。[MySQL 8.0 DECIMAL 精度与小数位数](https://dev.mysql.com/doc/refman/8.0/en/fixed-point-types.html)
+
+> [!IMPORTANT]
+> **精度、小数位数和业务取值是不同的限制。** `DECIMAL` 决定可表示的范围，`NOT NULL` 要求必填，`CHECK` 约束值是否符合业务规则。要求正数时，用 `CHECK (amount > 0)`。 [MySQL 8.0 CHECK 约束](https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html)
+
+**固定步长用余数检查。** `MOD(amount, step) = 0` 表示 `amount` 是正步长 `step` 的整数倍。零和负倍数也会通过，要求正数时还要加 `amount > 0`，用 `AND` 合并。 [MySQL 8.0 MOD 函数](https://dev.mysql.com/doc/refman/8.0/en/mathematical-functions.html#function_mod)
+
+> [!WARNING]
+> **MySQL 先舍入到列的小数位数，再执行 `CHECK`。** 即使是严格模式，原值也可能在舍入后满足步长约束。若业务要求原值本身符合步长，应在入库前验证。 [MySQL 8.0 写入时的舍入规则](https://dev.mysql.com/doc/refman/8.0/en/precision-math-rounding.html)
 
 ```sql
 -- 创建订单表，金额字段使用 DECIMAL 类型
@@ -2043,6 +2106,8 @@ DROP VIEW v_user_safe;
 
 #### 4.0.1 创建索引
 
+多列唯一索引的约束规则和已有表的添加方法见 2.0.3.10「联合唯一约束」。
+
 **命令结构**：
 
 ```sql
@@ -2939,6 +3004,17 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 - 生产环境默认使用 REPEATABLE READ（MySQL 默认），兼顾一致性和并发。  
 - 对幻读要求极高的场景可考虑 SERIALIZABLE，但性能差。  
 - 某些业务（如报表）可接受 RC，提高并发。
+
+---
+
+### 12.4 历史标记与字段冻结
+
+**历史标记记录事件是否曾成功发生。** 如果首次成功就永久冻结某个字段，标记置位后，即使后来删除对应明细，字段也继续冻结。
+
+> [!IMPORTANT]
+> **用同一个 InnoDB 事务提交明细和标记。** 事件成功时两项一起生效，失败时回滚整个事务。 [MySQL 8.0 事务提交与回滚](https://dev.mysql.com/doc/refman/8.0/en/commit.html)
+
+**冻结和修改通过同一条主记录的行锁协调。** 触发冻结时，先用 `SELECT ... FOR UPDATE` 锁定并读取主记录，再写入明细和标记。修改受保护字段时，把「尚未冻结」写进同一条 `UPDATE` 的 `WHERE` 条件，让判断与写入在同一条语句内完成。 [MySQL 8.0 锁定读](https://dev.mysql.com/doc/refman/8.0/en/innodb-locking-reads.html) · [InnoDB 语句加锁规则](https://dev.mysql.com/doc/refman/8.0/en/innodb-locks-set.html)
 
 ---
 
