@@ -696,10 +696,10 @@ JSON 综合实践
 * [x] Required Field
 * [x] Enum
 * [x] 嵌套结构
-* [ ] 模型输出结构化数据
-* [ ] 区分 Prompt 约束、JSON Mode 和 Schema 约束输出，接入时查阅模型 API 文档确认支持范围
-* [ ] Python 读取结构化结果
-* [ ] 处理结构化输出错误
+* [x] 模型输出结构化数据
+* [x] 区分 Prompt 约束、JSON Mode 和 Schema 约束输出，接入时查阅模型 API 文档确认支持范围
+* [x] Python 读取结构化结果
+* [x] 处理结构化输出错误
 
 Prompt 通过提示词提出格式要求。JSON Mode 主要约束 JSON 语法。支持 Schema 约束的 API 还可以约束字段、类型和取值。
 
