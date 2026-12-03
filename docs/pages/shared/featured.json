@@ -21,10 +21,24 @@
     "tags": ["SSE", "限流重试", "Python"]
   },
   {
-    "path": "算法/算法竞赛（C与C++）/图论/Floyd/Floyd.md",
-    "title": "Floyd 最短路的矩阵回归",
-    "summary": "编译仓库中的 C++ 实现，用四点环以及带重边、孤立点的图逐项核对距离。",
-    "subject": "算法",
-    "tags": ["C++", "图论", "Floyd"]
+    "path": "软件工程与计算机基础/软件测试/软件测试实践记录/MySQL 测试实践.md",
+    "title": "选课系统 MySQL 约束与种子数据验收",
+    "summary": "核对 11 张表的初始化结果，用反例验证唯一键、CHECK 与外键，并查询回滚后的授课周。",
+    "subject": "数据库",
+    "tags": ["MySQL", "种子数据", "约束与回滚"]
+  },
+  {
+    "path": "云原生/运维与服务部署/换热站项目/云平台部署与运维踩坑手册.md",
+    "title": "换热站 Nginx 502 与上游连通性排查",
+    "summary": "从 Nginx 错误日志追到容器内的直连结果，核对上游地址、端口和实际加载的配置。",
+    "subject": "云原生",
+    "tags": ["Nginx", "Docker", "systemd"]
+  },
+  {
+    "path": "云原生/运维与服务部署/换热站项目/EMQX 物联网中间件部署与验证实录.md",
+    "title": "EMQX 接入与 MQTT 消息收发验证",
+    "summary": "分步核对监听器、WebSocket 路径与认证，再用 MQTTX 实测主题发布与订阅。",
+    "subject": "云原生",
+    "tags": ["EMQX", "MQTT", "WebSocket"]
   }
 ]

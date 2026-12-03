@@ -1,0 +1,45 @@
+{
+  "folders": {
+    "云原生/运维与服务部署": "deployment",
+    "云原生/数据库与中间件/MySQL/基础知识/系统操作手册": "deployment",
+    "编程语言/JAVA/实战日志": "engineering",
+    "编程语言/JAVA/MyBatis/MyBatis实践记录": "engineering",
+    "软件工程与计算机基础/软件测试/软件测试实践记录": "engineering",
+    "AI/Agent/Agent实践案例": "engineering"
+  },
+  "notes": {
+    "云原生/运维与服务部署/换热站项目/站点乱码问题排查与修复全记录.md": "troubleshooting",
+    "云原生/运维与服务部署/换热站项目/云平台部署与运维踩坑手册.md": "troubleshooting",
+    "云原生/运维与服务部署/换热站项目/项目流程.md": "engineering",
+    "云原生/Docker/镜像仓库与版本管理.md": "deployment",
+    "云原生/数据库与中间件/Nginx/Nginx 部署运维手册.md": "deployment",
+    "云原生/数据库与中间件/SRS/SRS流媒体服务器操作手册.md": "deployment",
+    "云原生/数据库与中间件/MinIO/MinIO-Java/md/minio.md": "engineering",
+    "云原生/数据库与中间件/MySQL/操作踩坑手册/MySQL 实践记录.md": "database",
+    "云原生/数据库与中间件/MySQL/练习/进阶练习1.md": "database",
+    "学习计划/进行中/主线/项目总计划书.md": "database",
+    "软件工程与计算机基础/软件测试/软件测试实践记录/MySQL 测试实践.md": "database",
+    "编程语言/JAVA/实战日志/心跳与事件接口测试复盘.md": "troubleshooting",
+    "编程语言/JAVA/实战日志/Java项目问题定位与排查指南.md": "troubleshooting",
+    "编程语言/JAVA/MyBatis/知识笔记/MyBatis基础篇/补充理解/常见性能问题与排查思路.md": "troubleshooting",
+    "编程语言/JAVA/MyBatis/知识笔记/MyBatis基础篇/补充理解/常见设计问题.md": "database",
+    "AI/基础知识/补充理解/错误处理.md": "troubleshooting",
+    "前端基础/JavaScript/JavaScript.md": "engineering",
+    "前端基础/Vue/Vue.md": "engineering",
+    "算法/算法竞赛（C与C++）/图论/Floyd/Floyd.md": "troubleshooting"
+  },
+  "titles": {
+    "云原生/运维与服务部署/换热站项目/Nginx 部署运维手册.md": "换热站 Nginx 配置与运维手册",
+    "云原生/数据库与中间件/Nginx/Nginx 部署运维手册.md": "Nginx 部署与反向代理运维通用手册",
+    "云原生/数据库与中间件/MySQL/练习/进阶练习1.md": "电商订单系统 MySQL 设计演练",
+    "学习计划/进行中/主线/项目总计划书.md": "学生选课与成绩管理系统设计基线",
+    "编程语言/JAVA/实战日志/Java项目问题定位与排查指南.md": "Java 项目问题定位与排查指南",
+    "前端基础/Vue/Vue.md": "换热站 Vue 组件与表单实践",
+    "算法/算法竞赛（C与C++）/图论/Floyd/Floyd.md": "Floyd 最短路的矩阵回归"
+  },
+  "exclude": [
+    "编程语言/JAVA/MyBatis/MyBatis实践记录/MyBatis错题与易错点.md",
+    "软件工程与计算机基础/软件测试/软件测试实践记录/Java与Spring Boot测试实践.md",
+    "软件工程与计算机基础/软件测试/软件测试实践记录/软件测试错题与易错点.md"
+  ]
+}

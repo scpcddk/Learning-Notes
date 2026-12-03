@@ -10,6 +10,7 @@ import re
 from urllib.parse import quote, unquote
 
 from interactive_labs import embed_lab, install_labs
+from practice_archive import collect_practices, practice_page
 
 
 class TextContent(HTMLParser):
@@ -31,7 +32,7 @@ def relative(path, directory):
     return Path(os.path.relpath(path, directory)).as_posix()
 
 
-def home_collections(features, routes, labs):
+def home_collections(features, routes, labs, practice_count):
     cards = []
     for item in features:
         url = routes[item["path"]]
@@ -48,7 +49,9 @@ def home_collections(features, routes, labs):
                          f'<span>{escape(chapter)}</span></div>'
                          f'<p>{escape(lab.summary)}</p></a></li>')
     return ('<div class="home-collections"><section id="cases" class="case-collection" aria-labelledby="cases-title">'
-            '<h2 id="cases-title">精选工程实战与排障复盘</h2>'
+            '<div class="case-heading"><h2 id="cases-title">精选工程实战与排障复盘</h2>'
+            f'<a class="interactive-badge practice-link" href="practice/">全部实战 · {practice_count} 篇 '
+            '<span aria-hidden="true">→</span></a></div>'
             '<div class="case-grid">' + ''.join(cards) + '</div></section>'
             '<section id="all-labs" class="lab-collection" aria-labelledby="labs-title"><div class="labs-heading">'
             '<h2 id="labs-title">交互式实验室</h2>'
@@ -64,6 +67,12 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
         data = (templates / "shared" / name).read_bytes()
         (shared / name).write_bytes(data)
         asset_paths[name] = f"{name}?v={sha256(data).hexdigest()[:12]}"
+
+    def assets(prefix):
+        return (f'<link rel="stylesheet" href="{prefix}/{asset_paths["navigation.css"]}">'
+                f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
+                f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>')
+
     by_source = defaultdict(list)
     for lab in labs:
         by_source[lab.note.relative_to(repo).as_posix()].append(lab)
@@ -101,10 +110,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
         else:
             index.append(dict(title=title, subject="站点导航", url=base or "./", text=title))
         prefix = relative(shared, page.parent)
-        assets = (f'<link rel="stylesheet" href="{prefix}/{asset_paths["navigation.css"]}">'
-                  f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
-                  f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>')
-        text = text.replace("</head>", assets + "</head>", 1)
+        text = text.replace("</head>", assets(prefix) + "</head>", 1)
         if page != output / "index.html":
             text = text.replace("<!--HOME_COLLECTIONS-->", "")
         page.write_text(text, encoding="utf-8", newline="\n")
@@ -116,10 +122,18 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
         if path not in routes:
             raise ValueError(f"实验室关联的笔记缺少站内路由：{path}")
     features = json.loads((templates / "shared/featured.json").read_text(encoding="utf-8"))
+    config = json.loads((templates / "shared/practice-archive.json").read_text(encoding="utf-8"))
+    practices = collect_practices(repo, config, features, routes, source_prefix)
+    archive = output / "practice"
+    archive.mkdir(exist_ok=True)
+    (archive / "index.html").write_text(practice_page(practices, assets("../shared")), encoding="utf-8", newline="\n")
+    practice_count = sum(map(len, practices.values()))
+    index.append(dict(title="全部工程实战", subject="站点导航", url="practice/",
+                      text="排障复盘、项目部署、数据库设计与工程实战归档"))
     home = output / "index.html"
     markup = home.read_text(encoding="utf-8")
-    markup = markup.replace("<!--HOME_COLLECTIONS-->", home_collections(features, routes, labs))
+    markup = markup.replace("<!--HOME_COLLECTIONS-->", home_collections(features, routes, labs, practice_count))
     home.write_text(markup, encoding="utf-8", newline="\n")
     (shared / "search-index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")),
                                                encoding="utf-8")
-    print(f"Indexed {len(index)} reading and navigation routes, {len(features)} case studies and {len(labs)} labs.")
+    print(f"Indexed {len(index)} routes, {practice_count} practices ({len(features)} featured), and {len(labs)} labs.")

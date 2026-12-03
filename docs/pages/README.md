@@ -6,6 +6,8 @@
 
 精选栏目由 [featured.json](shared/featured.json) 维护。每项指定仓库中的笔记路径、学科、展示标题和摘要，构建时解析为站内阅读地址。实验室的命名、嵌入和主题约定见[实验接入规范](interactive-labs.md)。在本地可直接打开[实验导航](../../index.html)。
 
+「全部实战」从 [practice-archive.json](shared/practice-archive.json) 配置的目录递归读取 Markdown，并合并各学科的单篇记录。新增笔记可放进已登记目录，也可在 `notes` 中登记原路径和分类。`titles` 可指定归档标题，`exclude` 用于略过占位或介绍性文档。构建自动合并正文相同的记录，优先使用站内阅读地址，并用实际收录数更新首页入口。
+
 构建后运行 `python -B docs/pages/check_site_links.py docs/site`，核对发布文件、章节锚点、搜索路由和指回本仓库的文件链接。
 
 [学习首页](https://scpcddk.github.io/Learning-Notes/) · [数学科目页](https://scpcddk.github.io/Learning-Notes/math/) · [高等数学](https://scpcddk.github.io/Learning-Notes/calculus/) · [线性代数](https://scpcddk.github.io/Learning-Notes/linear-algebra/) · [离散数学](https://scpcddk.github.io/Learning-Notes/discrete-math/) · [算法](https://scpcddk.github.io/Learning-Notes/algorithms/) · [编程语言](https://scpcddk.github.io/Learning-Notes/programming-languages/) · [Linux](https://scpcddk.github.io/Learning-Notes/linux/)
