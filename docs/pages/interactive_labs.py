@@ -1,0 +1,191 @@
+"""Discover standalone HTML labs alongside their notes and publish portable navigation."""
+
+from dataclasses import dataclass
+from html import escape
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+from urllib.parse import quote
+
+
+SUBJECTS = {
+    "计算机组成原理": "软件工程与计算机基础/计算机组成原理",
+    "计算机网络": "软件工程与计算机基础/计算机网络",
+    "算法": "算法",
+}
+SHARED = Path(__file__).resolve().parent / "shared"
+CHAPTER_FILE = re.compile(r"^(\d+)_([\w-]+)\.html$", re.I)
+TAB = re.compile(r"""\blabel\s*:\s*['"]([^'"]+)['"]\s*,\s*description\s*:""")
+THEME_JS = SHARED / "lab-theme.js"
+THEME_CSS = SHARED / "lab-theme.css"
+
+
+@dataclass(frozen=True)
+class Lab:
+    source: Path
+    note: Path
+    title: str
+    subject: str
+    tags: tuple
+    chapter: int
+    url: str
+
+
+class LabHead(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.meta = {}
+        self.title = ""
+        self.in_title = False
+        self.has_icon = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "title":
+            self.in_title = True
+        elif tag == "meta":
+            attr = dict(attrs)
+            self.meta[attr.get("name", "")] = attr.get("content", "")
+        elif tag == "link" and "icon" in dict(attrs).get("rel", "").lower().split():
+            self.has_icon = True
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
+
+
+def discover_labs(repo):
+    repo = Path(repo).resolve()
+    folders = [(repo / path, name) for name, path in SUBJECTS.items()]
+    folders.append((repo / "simulators", None))
+    labs = []
+    urls = set()
+    for folder, subject in folders:
+        for source in sorted(folder.rglob("*.html")):
+            text = source.read_text(encoding="utf-8-sig")
+            head = LabHead()
+            head.feed(text.partition("</head>")[0])
+            filename = CHAPTER_FILE.fullmatch(source.name)
+            if not filename and "lab-note" not in head.meta:
+                continue
+            if "lab-note" in head.meta:
+                note = (source.parent / head.meta["lab-note"]).resolve()
+            else:
+                notes = list(source.parent.glob("*.md"))
+                if len(notes) != 1:
+                    raise ValueError(f"{source}: 请用 lab-note 指定关联的 Markdown 笔记。")
+                note = notes[0]
+            if not note.is_relative_to(repo) or note.suffix.lower() != ".md" or not note.is_file():
+                raise ValueError(f"{source}: 无效的 lab-note 路径 {note}")
+            owner = next((s for s, d in SUBJECTS.items() if note.is_relative_to(repo / d)), None)
+            if not owner or (subject and subject != owner):
+                raise ValueError(f"{source}: 关联笔记须属于对应学科。")
+            title = head.title.partition(" · ")[0].strip()
+            tags = (tuple(t.strip() for t in head.meta["lab-tags"].split(",") if t.strip())
+                    if "lab-tags" in head.meta else tuple(TAB.findall(text)))
+            if not title or not tags:
+                raise ValueError(f"{source}: 请提供 title 和 lab-tags 或模块 label。")
+            chapter = int(head.meta.get("lab-order", filename[1] if filename else 0))
+            url = "labs/" + quote(source.name)
+            if url.casefold() in urls or source.name.lower() == "index.html":
+                raise ValueError(f"重复的实验室发布路径：{url}")
+            urls.add(url.casefold())
+            labs.append(Lab(source, note, title, owner, tags, chapter, url))
+    return sorted(labs, key=lambda lab: (list(SUBJECTS).index(lab.subject), lab.chapter, lab.title))
+
+
+def embed_lab(lab, href):
+    """HTML for a reader which hosts the lab; href is relative to the reader URL."""
+    url = escape(href, quote=True)
+    title = escape(lab.title)
+    return (f'<section class="interactive-lab" aria-label="{title}模拟器">'
+            f'<p><strong class="lab-badge">可交互演示</strong>　'
+            f'<a href="{url}" target="_blank" rel="noopener">独立打开《{title}》</a></p>'
+            f'<iframe src="{url}" title="{title}交互模拟器" loading="lazy" '
+            'style="display:block;width:100%;height:clamp(420px,75vh,820px);'
+            'border:1px solid var(--line);border-radius:12px;background:var(--paper)"></iframe></section>')
+
+
+def gallery(repo, labs, *, offline):
+    def card(lab):
+        href = quote(lab.source.relative_to(repo).as_posix()) if offline else quote(lab.source.name)
+        tags = "".join(f"<li>{escape(tag)}</li>" for tag in lab.tags)
+        number = f"第 {lab.chapter} 章" if lab.chapter else lab.subject
+        return (f'<a class="lab-card" href="{href}"><header><span>{escape(number)}</span>'
+                f'<span class="lab-badge">可交互演示</span></header><h3>{escape(lab.title)}</h3>'
+                f'<ul class="lab-tags">{tags}</ul></a>')
+
+    groups = []
+    for subject in SUBJECTS:
+        entries = [lab for lab in labs if lab.subject == subject]
+        if not entries:
+            continue
+        cards = "".join(card(lab) for lab in entries)
+        annotation = ""
+        if subject == "计算机组成原理" and all(lab.chapter != 4 for lab in entries):
+            annotation = '<p class="lab-note">第四章《算术电路》暂无模拟器。</p>'
+        groups.append(f'<section class="lab-group"><h2>{subject}</h2><div class="lab-grid">{cards}</div>{annotation}</section>')
+    shared = "docs/pages/shared/" if offline else "../shared/"
+    favicon = "docs/pages/favicon.png" if offline else "../favicon.png"
+    hero = "computer-organization/阅读资源/computer-organization-hero-v3.webp"
+    hero = ("docs/pages/" if offline else "../") + quote(hero)
+    home = "" if offline else '<a href="../">学科首页</a>'
+    return f"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交互式实验室 · 学习笔记</title>
+<link rel="icon" href="{favicon}" type="image/png">
+<link rel="stylesheet" href="{shared}design-system.css"><link rel="stylesheet" href="{shared}labs.css">
+<script src="{shared}theme.js"></script></head>
+<body><div class="lab-layout">
+<header class="lab-nav"><strong>Learning Notes</strong><nav class="actions" aria-label="导航">{home}<button type="button" class="catalog-theme">切换主题</button></nav></header>
+<main><div class="lab-hero"><div><h1>交互式实验室</h1>
+<p>{len(labs)} 个章节模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择章节，加载课件例题，逐步观察信号、数据与状态的变化。</p></div>
+<img src="{hero}" alt="" width="350" height="170"></div>
+{''.join(groups)}</main></div>
+<script>
+if (location.protocol === 'file:') document.addEventListener('click', event => {{
+  const card = event.target.closest('a.lab-card');
+  if (card) {{ const url = new URL(card.href); url.searchParams.set('theme', document.documentElement.dataset.theme); card.href = url.href; }}
+}});
+</script></body></html>
+"""
+
+
+def themed_lab(text):
+    css = '<style data-lab-theme>\n' + THEME_CSS.read_text(encoding="utf-8") + '</style>'
+    js = '<script data-lab-theme>\n' + THEME_JS.read_text(encoding="utf-8") + '</script>'
+    text = re.sub(r"<(style|script) data-lab-theme>.*?</\1>\n?", "", text, flags=re.S)
+    return text.replace("</head>", css + "\n" + js + "\n</head>", 1)
+
+
+def install_labs(repo, output, labs):
+    output = Path(output)
+    folder = output / "labs"
+    folder.mkdir(parents=True, exist_ok=True)
+    shared = output / "shared"
+    shared.mkdir(parents=True, exist_ok=True)
+    for name in ("theme.js", "design-system.css", "labs.css"):
+        (shared / name).write_bytes((SHARED / name).read_bytes())
+    for lab in labs:
+        # Custom demos define their own dark styles. Keep rendering controls
+        # and synchronize the data-theme attribute for same-origin embedding.
+        text = themed_lab(lab.source.read_text(encoding="utf-8-sig"))
+        head = LabHead()
+        head.feed(text.partition("</head>")[0])
+        if not head.has_icon:
+            text = text.replace("</head>", '<link rel="icon" href="../favicon.png" type="image/png">\n</head>', 1)
+        (folder / lab.source.name).write_text(text, encoding="utf-8")
+    (folder / "index.html").write_text(gallery(Path(repo).resolve(), labs, offline=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    repository = SHARED.parents[2]
+    entries = discover_labs(repository)
+    (repository / "index.html").write_text(gallery(repository, entries, offline=True), encoding="utf-8")
+    for entry in entries:
+        if entry.subject == "计算机组成原理":
+            entry.source.write_text(themed_lab(entry.source.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")

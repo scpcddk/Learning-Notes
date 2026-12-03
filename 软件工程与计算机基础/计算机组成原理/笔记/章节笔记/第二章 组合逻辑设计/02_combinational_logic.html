@@ -168,6 +168,59 @@
       .route-columns .route-output { grid-column: 2; }
     }
   </style>
+<style data-lab-theme>
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e1eade; --muted: #aec0b2; --paper: #17211c; --surface: #1e2b23;
+  --line: #415447; --blue: #a3c9fa; --blue-soft: #25394b;
+  --green: #acd6bb; --green-soft: #213e30; --orange: #f6be90; --orange-soft: #453025;
+}
+:root[data-theme="dark"] .masthead { background: #14261e; }
+:root[data-theme="dark"] .tabs button[aria-selected="true"] { color: var(--ink); }
+:root[data-theme="dark"] :is(.btn,input,textarea,select,.equations,.metric) {
+  background-color: var(--surface); color: var(--ink); border-color: var(--line);
+}
+:root[data-theme="dark"] .btn.primary { background: #345b46; color: #eff6eb; }
+:root[data-theme="dark"] .btn:hover:not(:disabled),
+:root[data-theme="dark"] .preset[aria-pressed="true"] { background: #2a4031; color: #d5edd5; border-color: #628b70; }
+:root[data-theme="dark"] .metric.good { color: var(--green); background: var(--green-soft); }
+:root[data-theme="dark"] .metric.bad { color: var(--orange); background: var(--orange-soft); }
+/* The diagrams include literal SVG fills, waveform colors and CSS gradients.
+   Transform their light palette as a group to retain every state distinction. */
+:root[data-theme="dark"] .canvas {
+  color-scheme: light;
+  --ink: #172535; --muted: #526476; --paper: #eef3f7; --surface: #fff;
+  --line: #d7e0e8; --blue: #195bbb; --blue-soft: #e8f1ff;
+  --green: #14664f; --green-soft: #e3f4ed; --orange: #984217; --orange-soft: #fff0df;
+  color: var(--ink); filter: invert(.9) hue-rotate(180deg);
+}
+</style>
+<script data-lab-theme>
+// Embedded in standalone labs so downloaded HTML works without a server.
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames still follow their browser preference. */ }
+
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    root.dataset.theme = value === 'dark' || value === 'light'
+      ? value : scheme.matches ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
 </head>
 <body>
   <header class="masthead">

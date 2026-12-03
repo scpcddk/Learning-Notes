@@ -1,0 +1,26 @@
+[
+  {
+    "path": "云原生/运维与服务部署/换热站项目/站点乱码问题排查与修复全记录.md",
+    "title": "换热站站点名称乱码排查",
+    "summary": "对照 MySQL 行值、JAR 资源和 JSON 码点，追查重启后再次出现的乱码。",
+    "subject": "云原生"
+  },
+  {
+    "path": "编程语言/JAVA/实战日志/心跳与事件接口测试复盘.md",
+    "title": "Spring Boot 心跳与事件接口回归",
+    "summary": "从 Swagger 响应追到 H2 表，区分已修复的规则冲突与仍可复现的重复告警。",
+    "subject": "编程语言"
+  },
+  {
+    "path": "AI/基础知识/补充理解/错误处理.md",
+    "title": "流式 LLM 客户端的失败回滚与限流重试",
+    "summary": "用 13 项离线测试检查 SSE 完整性、消息历史和 Retry-After 的边界。",
+    "subject": "AI"
+  },
+  {
+    "path": "算法/算法竞赛（C与C++）/图论/Floyd/Floyd.md",
+    "title": "Floyd 最短路的矩阵回归",
+    "summary": "编译仓库中的 C++ 实现，用四点环以及带重边、孤立点的图逐项核对距离。",
+    "subject": "算法"
+  }
+]

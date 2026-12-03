@@ -1,0 +1,15 @@
+.case-collection,.lab-collection {margin:0 0 clamp(28px,4vw,52px)}
+.case-collection h2,.lab-collection h2 {font:600 clamp(1.4rem,2.6vw,2rem)/1.4 var(--serif);color:var(--ink);margin:0 0 16px}
+.case-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.case-card {padding:18px 22px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink)}
+.case-card:hover,.lab-collection nav a:hover {border-color:var(--green);background:var(--soft)}
+.case-card small,.interactive-badge,.interactive-lab .lab-badge {color:var(--green);font-weight:700}
+.case-card h3 {font-size:1.08rem;line-height:1.55;margin:4px 0}
+.case-card p {margin:0;color:var(--muted);font-size:.94rem;line-height:1.7}
+.lab-collection {border-block:1px solid var(--line);padding:18px 0}
+.lab-collection>div,.lab-collection nav {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.lab-collection h2 {margin:0}.lab-collection nav {margin-top:10px}
+.lab-collection nav a,.interactive-badge,.interactive-lab .lab-badge {border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:.86rem}
+.interactive-badge,.interactive-lab .lab-badge {background:var(--soft)}
+#chapter-lab:not(:empty) {margin:18px 0}.interactive-lab p {margin:0 0 8px}
+@media(max-width:640px){.case-grid{grid-template-columns:1fr}.case-card{padding:14px 16px}}

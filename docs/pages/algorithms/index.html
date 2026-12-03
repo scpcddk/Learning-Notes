@@ -71,7 +71,7 @@ html[data-theme=dark]{color-scheme:dark;--bg:#19221c;--paper:#202b23;--ink:#dce6
         <div class="document-head"><div><div id="doc-kind" class="eyebrow"></div><h1 id="doc-title"></h1><p id="doc-description"></p></div><div class="document-links"><a id="source" target="_blank" rel="noopener">查看原文件 ↗</a><a id="pdf-guide" target="algorithm-pdf-frame" hidden>本章导读</a><a id="download" download>下载 PDF ↓</a><a id="open-pdf" target="_blank" rel="noopener">独立阅读 ↗</a></div></div>
         <details id="course-examples" class="article-contents" hidden><summary>C99 源码与用例</summary><div id="examples-list"></div></details>
         <div id="pdf-panel" hidden><p class="viewer-tip"><span id="viewer-hint">阅读器内可搜索课件正文、选择文字与翻页。</span><span id="pdf-status" role="status">正在载入课件…</span></p><iframe id="pdf-viewer" name="algorithm-pdf-frame" title="PDF 课件阅读器" allowfullscreen></iframe><p class="fallback">若阅读器无法显示，可<a id="raw-pdf" target="_blank" rel="noopener">直接打开 PDF</a>。</p></div>
-        <article id="note-body"></article>
+        <div id="chapter-lab"></div><article id="note-body"></article>
         <nav class="document-pager" aria-label="相邻资料"><a id="previous"></a><a id="next"></a></nav>
       </section>
       <noscript><p>阅读导航需要启用 JavaScript。也可以<a href="<!--SOURCE_URL-->">在 GitHub 阅读原始课件和笔记</a>。</p></noscript>
@@ -106,7 +106,7 @@ html[data-theme=dark]{color-scheme:dark;--bg:#19221c;--paper:#202b23;--ink:#dce6
       '<a class="nav-home" href="#competition"'+(active==='competition'?' aria-current="page"':'')+'>竞赛目录</a>' + visible.map(page => {
       const heading = group === page.group ? '' : '<div class="nav-group">'+escape(page.group)+'</div>';
       group = page.group;
-      return heading+'<a class="nav-link" href="#'+page.id+'"'+(active===page.id?' aria-current="page"':'')+'><span class="type">'+(page.format || labels[page.kind])+'</span><span>'+escape(page.title)+'</span></a>';
+      return heading+'<a class="nav-link" href="#'+page.id+'"'+(active===page.id?' aria-current="page"':'')+'><span class="type">'+(page.labPanel ? '可交互演示' : page.format || labels[page.kind])+'</span><span>'+escape(page.title)+'</span></a>';
     }).join('') + (!visible.length ? '<p class="empty">没有找到对应资料，试试其他关键词。</p>' : '');
     document.querySelectorAll('[data-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
   }
@@ -180,6 +180,7 @@ html[data-theme=dark]{color-scheme:dark;--bg:#19221c;--paper:#202b23;--ink:#dce6
     $('pdf-viewer').removeAttribute('src');
     $('pdf-panel').hidden = true;
     const examples = page?.examples ?? [];
+    $('chapter-lab').innerHTML=page?.labPanel||'';
     showExamples(examples);
     if (window.MathJax?.typesetClear) MathJax.typesetClear([$('note-body')]);
     $('note-body').replaceChildren();
@@ -189,7 +190,7 @@ html[data-theme=dark]{color-scheme:dark;--bg:#19221c;--paper:#202b23;--ink:#dce6
       $('competition-files').innerHTML = folder.entries.map(id => {
         const item = pagesById.get(id);
         return '<li><a href="#'+id+'"><span>'+escape(item.title)+'</span><span class="type">'+
-          escape(item.format || labels[item.kind])+'</span></a></li>';
+          escape(item.labPanel ? '可交互演示' : item.format || labels[item.kind])+'</span></a></li>';
       }).join('') || '<li class="empty">暂无在线阅读资料。</li>';
     }
     if (page) {

@@ -26,6 +26,9 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from PIL import Image
 
+from interactive_labs import discover_labs
+from site_navigation import build_navigation
+
 
 PAGE_ROOT = Path(__file__).resolve().parent
 REPO = PAGE_ROOT.parents[1]
@@ -965,7 +968,7 @@ def build_discrete(output, github, branch):
 
 
 
-def build_algorithms(output, github, branch):
+def build_algorithms(output, github, branch, labs=()):
     """Reuse the site renderer for course chapters, contest notes and resources."""
     root = REPO / "算法"
     competition = root / "算法竞赛（C与C++）"
@@ -1046,6 +1049,12 @@ def build_algorithms(output, github, branch):
     ]:
         add(ident, title, "习题 / 分类题单", competition / path, kind="practice",
             description="按方法练习 · 原题链接与已有题解")
+
+    for lab in labs:
+        if lab.subject == "算法" and lab.note.resolve() not in routes:
+            relative = lab.note.relative_to(root).as_posix()
+            ident = "topic-" + hashlib.sha256(relative.encode()).hexdigest()[:12]
+            add(ident, lab.note.stem, "交互式实验", lab.note)
 
     def render(text, ident, source):
         code = []
@@ -1480,6 +1489,16 @@ def build_subject_readers(output, github, branch):
              description="从数字逻辑、组合与时序电路，到运算器和存储系统。",
              hero_lines=["从数字逻辑，", "到计算机系统。"], parent=engineering_parent,
              section_order=["笔记", "课件资源", "习题"], math=True),
+        dict(slug="computer-networking", title="计算机网络", label="COMPUTER NETWORKING",
+             folder=engineering / "计算机网络", cover="computer-networking-hero.webp",
+             description="沿着协议、报文与路由阅读网络笔记和实验。",
+             hero_lines=["从网络协议，", "到报文传递。"], parent=engineering_parent,
+             section_order=["笔记", "课件", "实验"], math=True),
+        dict(slug="software-testing", title="软件测试", label="SOFTWARE TESTING",
+             folder=engineering / "软件测试", cover="software-testing-hero.webp",
+             description="从用例设计到集成测试，核对预期与实际结果。",
+             hero_lines=["从设计用例，", "到验证结果。"], parent=engineering_parent,
+             section_order=["知识笔记", "软件测试实践记录"]),
         dict(slug="software-requirements", title="软件需求与分析", label="SOFTWARE REQUIREMENTS",
              folder=engineering / "软件需求与分析", cover="software-requirements-hero.webp",
              description="从需求确定与可视化建模，到软件分析、设计和质量管理。",
@@ -1792,7 +1811,7 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
             path = page.pop("path")
 
             def rewrite(match):
-                url = match["url"]
+                url = html.unescape(match["url"])
                 parts = urlsplit(url)
                 if parts.scheme or parts.netloc or url.startswith(("//", "data:")):
                     return match[0]
@@ -1805,7 +1824,9 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                     if len(candidates) == 1:
                         target = candidates[0]
                 route = routes.get(target)
-                if route and match["attribute"] == "href":
+                if route and target.suffix.lower() == ".pdf" and parts.fragment.startswith("page="):
+                    url = ("./" if route[0] == language["slug"] else "../" + route[0] + "/") + "resources/" + route[1] + ".pdf#" + parts.fragment
+                elif route and match["attribute"] == "href":
                     fragment = unquote(parts.fragment)
                     anchor = headings.get(aliases.get(target, target), {}).get(fragment, route[1])
                     url = ("" if route[0] == language["slug"] else "../" + route[0] + "/") + "#" + anchor
@@ -1989,7 +2010,7 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
     return languages
 
 
-def build_catalogs(output, github, branch, programming, reading_subjects=frozenset()):
+def build_catalogs(output, github, branch, programming, reading_subjects=frozenset(), lab_subjects=frozenset()):
     """Show repository boards first, then the subjects inside each board."""
     template = read_template(PAGE_ROOT / "index.html", catalog=True)
     catalog_covers = {
@@ -2019,6 +2040,8 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         return f"{github}/{kind}/{quote(branch, safe='')}/{quote(path.relative_to(REPO).as_posix())}"
 
     def card(title, description, href, label, chips=(), image=None, symbol="·", number=""):
+        if title in lab_subjects or title == ENGINEERING_BOARD and lab_subjects & {"计算机组成原理", "计算机网络"}:
+            chips = (*chips, "可交互演示")
         art = '<div class="art"><img src="'+escape(image, quote=True)+'" alt="" width="1536" height="1024" loading="lazy" decoding="async" fetchpriority="low"></div>' if image else ""
         mark = '<span class="number">'+escape(number)+'</span>' if image else '<div class="board-mark"><span>'+escape(symbol)+'</span><small class="number">'+escape(number)+'</small></div>'
         arrow = "↗" if urlsplit(href).netloc else "→"
@@ -2092,7 +2115,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
     }
     root_cards = []
     index_links = []
-    candidates = [p for p in REPO.iterdir() if p.is_dir() and not p.name.startswith('.') and p.name != "docs"]
+    candidates = [p for p in REPO.iterdir() if p.is_dir() and not p.name.startswith('.') and p.name not in ("docs", "simulators")]
     candidates.sort(key=lambda p: (list(boards).index(p.name) if p.name in boards else len(boards), p.name))
     for index, path in enumerate(candidates, 1):
         slug, description, symbol = boards.get(path.name, ("section-"+hashlib.sha256(path.name.encode()).hexdigest()[:8], "按目录查阅这个板块的学习笔记。", "·"))
@@ -2255,7 +2278,8 @@ def build(output, repository, branch):
         (destination / "index.html").write_text(text, encoding="utf-8", newline="\n")
         shutil.copytree(source / "阅读资源", destination / "阅读资源", dirs_exist_ok=True)
     build_discrete(output, github, branch)
-    build_algorithms(output, github, branch)
+    labs = discover_labs(REPO)
+    build_algorithms(output, github, branch, labs)
     build_linux(output, github, branch)
     programming = build_programming(output, github, branch)
     build_cloud_native(output, github, branch)
@@ -2263,10 +2287,11 @@ def build(output, repository, branch):
     build_frontend(output, github, branch)
     build_ai(output, github, branch)
     reading_subjects = build_subject_readers(output, github, branch)
-    build_catalogs(output, github, branch, programming, reading_subjects)
+    build_catalogs(output, github, branch, programming, reading_subjects, {lab.subject for lab in labs})
     optimize_site_covers(output)
     shutil.copyfile(PAGE_ROOT / "favicon.png", output / "favicon.png")
     (output / ".nojekyll").write_text("", encoding="utf-8")
+    build_navigation(output, REPO, PAGE_ROOT, github, branch, DATA, labs)
     validate(output)
     print("Validated static resources and page links.")
 
@@ -2279,7 +2304,7 @@ def validate(output):
 
         def handle_starttag(self, tag, attributes):
             attrs = dict(attributes)
-            target = attrs.get("href") if tag in ("a", "link") else attrs.get("src") if tag in ("script", "img") else None
+            target = attrs.get("href") if tag in ("a", "link") else attrs.get("src") if tag in ("script", "img", "iframe") else None
             targets = [target] if target else []
             if tag == 'img':
                 targets.extend(item.strip().split()[0] for item in attrs.get('srcset', '').split(',') if item.strip())

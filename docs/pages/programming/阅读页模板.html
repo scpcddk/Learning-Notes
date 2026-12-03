@@ -52,7 +52,7 @@
       <section id="document" class="document-layout" hidden aria-label="当前笔记">
         <div class="article-main"><a id="document-back" class="document-back" hidden></a><div class="document-head"><div id="doc-group" class="eyebrow"></div><h1 id="doc-title"></h1><div id="doc-meta" class="document-meta"></div><div class="reading-tools"><div id="mode-switch" class="mode-switch" role="group" aria-label="阅读模式"><button data-mode="guide" aria-pressed="false">目录速览</button><button data-mode="full" aria-pressed="true">完整笔记</button></div><a id="source" class="source-link" target="_blank" rel="noopener">查看原笔记 ↗</a></div></div>
           <details id="mobile-toc" class="mobile-toc"><summary>本篇目录</summary><nav id="mobile-toc-links" class="toc" aria-label="本篇目录"></nav></details>
-          <div id="guide" class="guide" hidden></div><div id="resource" hidden></div><article id="note-body" class="prose"></article><nav id="pager" class="document-pager" aria-label="相邻笔记"></nav>
+          <div id="chapter-lab"></div><div id="guide" class="guide" hidden></div><div id="resource" hidden></div><article id="note-body" class="prose"></article><nav id="pager" class="document-pager" aria-label="相邻笔记"></nav>
         </div><aside id="rail" class="reading-rail" aria-label="本篇目录"><p class="rail-label">ON THIS PAGE / 本篇目录</p><nav id="toc" class="toc"></nav></aside>
       </section>
       <footer class="page-footer"><span><!--TITLE--> · 个人学习笔记</span><a href="../"><!--BACK_TEXT--></a></footer>
@@ -100,8 +100,8 @@
       const direct=section.directNotes?noteLinks(pages.filter(p=>p.section===section.key&&!p.topic),true):'';
       return direct+section.topics.map(topic=>{const selected=currentTopic?.id===topic.id;return '<a class="nav-topic-link" href="#'+topic.id+'" aria-expanded="'+selected+'"'+(active===topic.id?' aria-current="page"':'')+'><span aria-hidden="true">'+(selected?'⌄':'›')+'</span><span>'+escape(topic.title)+'</span><small>'+topic.count+'</small></a>'+(selected?'<div class="topic-notes">'+noteLinks(pages.filter(p=>p.section===section.key&&p.topic===topic.key),true)+'</div>':'')}).join('');
     }
-    function noteLinks(entries,scoped,showChapters=false){let group='';return entries.map(p=>{const label=scoped?p.subgroup:p.group,heading=group===label?'':'<div class="nav-group">'+escape(label)+'</div>';group=label;return heading+'<a class="nav-link" href="#'+p.id+'"'+(active===p.id?' aria-current="page"':'')+'><span class="badge">'+(p.pending?'待补充':labels[p.kind])+'</span><span>'+escape(p.title)+'</span></a>'+(showChapters?chapterLinks(p):'')}).join('')}
-    function link(p){return '<li><a href="#'+p.id+'"><span>'+escape(p.title)+'</span><span>'+ (p.pending?'待补充':labels[p.kind]+' ↗')+'</span></a></li>'}
+    function noteLinks(entries,scoped,showChapters=false){let group='';return entries.map(p=>{const label=scoped?p.subgroup:p.group,heading=group===label?'':'<div class="nav-group">'+escape(label)+'</div>';group=label;return heading+'<a class="nav-link" href="#'+p.id+'"'+(active===p.id?' aria-current="page"':'')+'><span class="badge">'+(p.labPanel?'可交互演示':p.pending?'待补充':labels[p.kind])+'</span><span>'+escape(p.title)+'</span></a>'+(showChapters?chapterLinks(p):'')}).join('')}
+    function link(p){return '<li><a href="#'+p.id+'"><span>'+escape(p.title)+'</span><span>'+ (p.labPanel?'可交互演示':p.pending?'待补充':labels[p.kind]+' ↗')+'</span></a></li>'}
     function folderGrid(entries,scoped){const key=p=>scoped?p.subgroup:p.group,labels=[...new Set(entries.map(key))];return '<div class="folders">'+labels.map((group,index)=>{const notes=entries.filter(p=>key(p)===group);return '<section class="folder"><div class="folder-top"><span>'+String(index+1).padStart(2,'0')+'</span><span>'+notes.length+' 篇</span></div><h3>'+escape(group)+'</h3><ul class="folder-list">'+notes.slice(0,5).map(link).join('')+'</ul>'+(notes.length>5?'<details><summary>展开其余 '+(notes.length-5)+' 篇</summary><ul class="folder-list">'+notes.slice(5).map(link).join('')+'</ul></details>':'')+'</section>'}).join('')+'</div>'}
     function cardCover(url){
       return '<img class="section-cover" src="'+escape(url)+'"'+coverSources(url)+' alt="" width="1536" height="1024" loading="lazy" decoding="async">';
@@ -188,6 +188,7 @@
       $('topic-crumb').hidden=$('topic-divider').hidden=!page||!currentTopic;
       if(currentTopic){$('topic-crumb').textContent=currentTopic.title;$('topic-crumb').href='#'+currentTopic.id}
       document.title=(page?page.title+' · ':currentTopic?currentTopic.title+' · ':currentSection?currentSection.title+' · ':'')+config.title+' · 学习笔记';
+      $('chapter-lab').innerHTML=page?.labPanel||'';
       if(!page){$('note-body').replaceChildren();$('resource').replaceChildren();tocNodes=[];overview(currentSection,currentTopic);catalog();menu(false);window.scrollTo(0,0);progress();return}
       const isNote=['note','practice'].includes(page.kind), headingTarget=page.headings.some(h=>h.id===hash);
       if(headingTarget)mode='full';
@@ -205,7 +206,7 @@
       $('rail').hidden=!isNote||mode!=='full'||!outline.length||page.pending;$('mobile-toc').hidden=$('rail').hidden;
       $('mobile-toc').open=false;
       $('resource').replaceChildren();
-      if(!isNote){
+      if(!isNote&&!page.labPanel){
         const panel=document.createElement('div');panel.className='resource-panel';const p=document.createElement('p');
         p.textContent=page.kind==='diagram'?(config.diagramDescription||'保留原笔记中的交互图解，可在下方探索或独立打开。'):page.kind==='pdf'?'课件保留原始排版，可翻页、搜索、缩放和下载。':'下载压缩包或原文件后，可使用对应软件打开。';panel.append(p);
         const a=document.createElement('a');

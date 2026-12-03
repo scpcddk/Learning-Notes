@@ -32,6 +32,8 @@ jobs:
           python -B -m unittest discover -s "AI/AI实践记录"
       - name: Build public reading site
         run: python docs/pages/build_site.py --output docs/site
+      - name: Check Pages links, note anchors and search results
+        run: python -B docs/pages/check_site_links.py docs/site
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site

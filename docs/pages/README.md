@@ -1,5 +1,13 @@
 # 学习笔记阅读页面
 
+## 全站搜索、精选复盘和实验室
+
+站点首页保留十个学科入口，可直接进入精选工程复盘和交互式实验室。顶部的全站搜索支持 Ctrl+K 或 Cmd+K，用方向键选择结果，按 Enter 打开。首次搜索时，浏览器从同一站点加载静态索引。索引来自已发布的笔记正文、源码用例、资料目录和实验模块，二进制附件按条目信息检索。
+
+精选栏目由 [featured.json](shared/featured.json) 维护。每项指定仓库中的笔记路径、学科、展示标题和摘要，构建时解析为站内阅读地址。实验室的命名、嵌入和主题约定见[实验接入规范](interactive-labs.md)。在本地可直接打开[实验导航](../../index.html)。
+
+构建后运行 `python -B docs/pages/check_site_links.py docs/site`，核对发布文件、章节锚点、搜索路由和指回本仓库的文件链接。
+
 [学习首页](https://scpcddk.github.io/Learning-Notes/) · [数学科目页](https://scpcddk.github.io/Learning-Notes/math/) · [高等数学](https://scpcddk.github.io/Learning-Notes/calculus/) · [线性代数](https://scpcddk.github.io/Learning-Notes/linear-algebra/) · [离散数学](https://scpcddk.github.io/Learning-Notes/discrete-math/) · [算法](https://scpcddk.github.io/Learning-Notes/algorithms/) · [编程语言](https://scpcddk.github.io/Learning-Notes/programming-languages/) · [Linux](https://scpcddk.github.io/Learning-Notes/linux/)
 
 网站首页展示仓库根目录的知识板块。数学科目页可以直接进入高等数学、线性代数、离散数学和[概率论与数理统计](https://scpcddk.github.io/Learning-Notes/probability-statistics/)。编程语言按 C/C++、Java 和 Python 阅读。算法和 Linux 有各自的阅读页。[云原生](https://scpcddk.github.io/Learning-Notes/cloud-native/)、[前端基础](https://scpcddk.github.io/Learning-Notes/front-end/)和[通识与拓展](https://scpcddk.github.io/Learning-Notes/general-studies/)按学习板块组织笔记。[学习计划](https://scpcddk.github.io/Learning-Notes/learning-plans/)按当前状态分类。
