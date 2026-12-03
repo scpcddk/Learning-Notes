@@ -46,6 +46,59 @@ mvn -v
 </settings>
 ```
 
+### 2.1 `settings.xml` 与依赖下载排查
+
+**先检查用户配置的 XML，再看 Maven 实际访问的仓库。** `mirrorOf` 按仓库 ID 匹配。例如 `central,!spring-milestones` 会将 `central` 的请求交给该镜像。Maven Central 已发布的依赖能否从镜像下载，要以该镜像的实际响应为准。 [Maven 镜像规则](https://maven.apache.org/guides/mini/guide-mirror-settings.html)
+
+在 PowerShell 检查默认用户配置的 XML 语法。若有解析错误，按提示的行列号检查原文件，例如 `<name>` 是否以 `</name>` 闭合。
+
+```powershell
+$settingsXml = [System.Xml.XmlDocument]::new()
+$settingsXml.Load((Join-Path $env:USERPROFILE '.m2\settings.xml'))
+```
+
+在含 `mvnw.cmd` 的工程目录，用空的临时用户配置对照重跑同一构建命令。
+
+```powershell
+$tempSettings = New-TemporaryFile
+'<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"/>' |
+    Set-Content -LiteralPath $tempSettings.FullName -Encoding UTF8
+.\mvnw.cmd -s $tempSettings.FullName -U -DskipTests package
+```
+
+`-s` 只替换本次运行的用户配置，安装级配置仍生效。`-U` 会重新检查此前未找到的发行版及更新的快照。若重试成功，优先检查原用户配置中的镜像、代理或启用的 Profile。仍失败时，按日志中的失败仓库 URL、依赖完整坐标和具体错误定位。 [Maven 命令行选项](https://maven.apache.org/ref/3.9.12/maven-embedder/cli.html) · [Maven 配置参考](https://maven.apache.org/settings.html)
+
+**Profile 名称和实际 JDK 分别核对。** `jdk-17` 只是 Profile ID，是否启用要看 `<activation>`、`<activeProfiles>` 或命令行 `-P`。用 `.\mvnw.cmd -v` 查看 Maven 当前运行的 Java 版本。 [Maven Profile 激活](https://maven.apache.org/guides/introduction/introduction-to-profiles.html)
+
+#### IDEA 和终端使用同一份 Maven 配置
+
+在 IDEA 中打开 **设置 → 构建、执行、部署 → 构建工具 → Maven**，勾选 **用户设置文件（User settings file）** 旁的 **重写（Override）**，选用独立的长期配置文件，例如 `~/.m2/settings-central.xml`，再重新加载 Maven 项目。终端构建用 `-s` 指向同一个文件。 [IDEA Maven 设置](https://www.jetbrains.com/help/idea/maven.html) · [重新加载 Maven 项目](https://www.jetbrains.com/help/idea/delegate-build-and-run-actions-to-maven.html)
+
+**选课系统实测。** IDEA 排查时使用含阿里云镜像的用户配置。终端使用临时配置从 Maven Central 下载，并以 `-DskipTests package` 得到 `BUILD SUCCESS`。随后确认 IDEA 端依赖解析已恢复。阿里云镜像是否缺少对应依赖仍待单独验证。
+
+#### IDEA 字节码目标与项目 JDK
+
+选课系统已确认项目 SDK 为 OpenJDK 21.0.7，项目语言级别为 Java 21，模块 SDK 继承项目设置。针对 IDEA 报出的模块目标 `5` 和回退 SDK `17`，下一项是核对 **模块 → 源 → 语言级别**。旧目标的来源以及重建结果待确认。 [IDEA 项目设置与语言级别](https://www.jetbrains.com/help/idea/project-settings-and-structure.html)
+
+1. 在 **文件 → 项目结构 → 项目** 中将语言级别显式设为 21。再到 **模块 → 依赖** 核对模块使用项目 SDK（JDK 21），到 **模块 → 源** 核对语言级别为 21 或继承项目。保存、重新加载 Maven 项目并重建。 [IDEA SDK 设置](https://www.jetbrains.com/help/idea/sdk.html) · [IDEA 模块语言级别](https://www.jetbrains.com/help/idea/configure-modules.html)
+2. 若仍报旧目标，用 `.\mvnw.cmd -v` 确认 Maven 运行时的 JDK，用 `.\mvnw.cmd help:effective-pom` 核对实际生效的编译目标。目标缺失时，可在 POM 的 `<properties>` 显式设置 `<maven.compiler.release>21</maven.compiler.release>`。继承 `spring-boot-starter-parent` 的项目可能已有这个属性，以有效 POM 为准。 [Maven 编译目标](https://maven.apache.org/guides/mini/guide-java-target.html) · [Spring Boot 父 POM](https://docs.spring.io/spring-boot/maven-plugin/using.html)
+3. 若有效 POM 已是 21，重新导入后 IDEA 仍显示旧目标，到 **设置 → 构建、执行、部署 → 编译器 → Java 编译器** 核对项目目标字节码版本。可显式设为 21，同时检查模块是否有单独覆盖。若错误持续，可查看 `.idea/compiler.xml`（若存在）定位残留配置。 [IDEA Java 编译器设置](https://www.jetbrains.com/help/idea/java-compiler.html)
+
+### 2.2 本地依赖缓存与磁盘占用
+
+Maven 将下载的依赖缓存到本地仓库，默认路径是 `~/.m2/repository`，可在 `settings.xml` 中用 `localRepository` 修改。其他项目可以复用缓存的相同版本。项目自己的编译和打包产物通常在 `target/`。 [Maven 本地仓库配置](https://maven.apache.org/settings.html#simple-values) · [Maven 标准目录布局](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)
+
+日志中的 `0.5/2.6 MB` 是单个文件的下载进度。用 PowerShell 可以统计默认本地仓库中所有文件的总大小。
+
+```powershell
+$repoPath = Join-Path $env:USERPROFILE '.m2\repository'
+$bytes = (Get-ChildItem -LiteralPath $repoPath -Recurse -File |
+    Measure-Object -Property Length -Sum).Sum
+'{0:N2} GiB' -f ($bytes / 1GB)
+```
+
+仓库大小随依赖数量和版本积累而变化。日志出现 `Downloaded from central` 表示有文件下载成功，整个构建的结果以最终的 `BUILD SUCCESS` 或 `BUILD FAILURE` 为准。
+
 ---
 
 ## 3. ==常用 Maven 命令==
@@ -131,6 +184,18 @@ mvn -v
 
 > [!IMPORTANT]
 > **结构顺序**：`<properties>` → `<dependencies>` → `<build>` 符合 POM 规范
+
+### 4.1 单 Maven 工程、目录嵌套与多模块
+
+**目录布局看 `pom.xml` 放在哪，模块划分看聚合 POM 声明了哪些子模块。** `src/main/java` 是相对于对应 Maven 工程目录的默认源码路径。 [Maven 标准目录布局](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html) · [Maven 项目聚合](https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-aggregation)
+
+| 结构 | 识别方式 |
+| --- | --- |
+| 仓库根目录下的单 Maven 工程 | 根目录直接放 `pom.xml` 和 `src/`，与 `docs/`、`database/` 并列。 |
+| 放在子目录里的单 Maven 工程 | 唯一的工程放在 `backend/`，由 `backend/pom.xml` 构建 `backend/src/`。 |
+| Maven 多模块 | 聚合 POM 用 `<modules>` 声明子模块，例如 `student/` 和 `teaching/`，各模块有自己的 `pom.xml`。 |
+
+**学生选课系统采用仓库根目录下的单 Maven 工程。** 学生、课程、排课按 `src/main/java/` 下的业务包划分，作为一个 Spring Boot 应用一起测试和打包。配置 Maven Wrapper 后，在仓库根目录即可执行 `./mvnw package`。
 
 ---
 

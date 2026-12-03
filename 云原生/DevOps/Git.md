@@ -365,6 +365,12 @@ git show --stat HEAD              # 只读查看当前提交的信息和文件�
 >
 > `git diff --cached -- main.py` 显示已暂存的异常处理，`git diff -- main.py` 显示还在工作区的新增日志。普通 `git commit` 会记录索引中的 `main.py`。要一起提交两次改动，再用 `git add -- main.py` 更新索引。
 
+##### 2.2.2.3 IDEA 项目树的文件状态颜色
+
+IDEA 可用文件名颜色标记版本控制状态。默认配色中，棕色或柔红色常表示 **未跟踪（Unversioned）**，蓝色表示 **已修改（Modified）**，绿色表示 **已添加（Added）**。颜色随主题和配置变化，可在 **设置 → 版本控制 → 文件状态颜色** 核对。 [IDEA 文件状态](https://www.jetbrains.com/help/idea/adding-files-to-version-control.html)
+
+新建 Spring Boot 项目时，如果 `src/` 下的文件变色，可以用 `git status --short --untracked-files=all -- src/` 查看具体文件，`??` 表示该文件尚未被 Git 跟踪。Maven 依赖解析则看 `pom.xml` 中的具体报错和 IDEA 的 Maven 同步结果。终端的 `BUILD SUCCESS` 对应该次命令行构建。 [Git 状态输出](https://git-scm.com/docs/git-status#_short_format) · [IDEA Maven 排查](./Maven.md#idea-和终端使用同一份-maven-配置)
+
 #### 2.2.3 读懂暂存差异
 
 **`git diff --cached` 与 `git diff --staged` 等价**。

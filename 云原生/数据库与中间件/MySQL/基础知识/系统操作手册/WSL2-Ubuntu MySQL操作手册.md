@@ -102,6 +102,12 @@ spring:
 - Windows 访问 WSL 中的 MySQL 通常可用 localhost 转发；失败时核对 WSL 网络模式、监听地址、端口冲突及防火墙。
 - Docker 容器或其他电脑访问 WSL 时，应按实际路由和来源配置监听、账号权限与防火墙，不能一概认为无需配置。
 
+**用 CLI 预检 JDBC 连接。** 从应用实际运行的一侧执行，沿用 JDBC 配置的主机、端口、已有账号和目标库。`-p` 会提示输入该 MySQL 账号的密码。若用 `sudo mysql` 登录的是本地 `auth_socket` 管理账号，验证的是系统身份认证路径。 [MySQL 客户端连接方式](https://dev.mysql.com/doc/refman/8.0/en/connecting.html) · [Ubuntu MySQL 账号设置](https://ubuntu.com/server/docs/how-to/databases/install-mysql/#user-setup)
+
+```bash
+mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u app_user -p testdb
+```
+
 ---
 
 ## 七、常用数据库命令

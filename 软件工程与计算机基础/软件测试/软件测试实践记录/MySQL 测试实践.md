@@ -44,3 +44,32 @@ VALUES ('20269914', '年份测试', @test_major_id, 2025);
 > `ROLLBACK` 返回 `Query OK`。回滚后的数据状态尚待查询核实。
 
 ---
+
+### 1.2 案例 002｜选课系统种子数据与约束验证
+
+> [!note] 实践状态
+> 重跑验收通过。证据为 `course_selection_test` 上的 `verify_seed.sql` 终端输出。
+
+**首次执行遇到 `1698 (28000)`。** `mysql -u root -p` 登录被拒绝，建库语句未执行。若 Ubuntu 本地 MySQL `root` 使用 `auth_socket`，改用 `sudo mysql -u root`。`sudo` 提示时输入当前 Ubuntu 用户的密码。 [Ubuntu MySQL 用户设置](https://ubuntu.com/server/docs/how-to/databases/install-mysql/#user-setup)
+
+重跑前从 `~` 切换到 Ubuntu 里的项目根目录，因为 `< database/schema.sql` 等相对路径由终端从当前目录解析。
+
+#### 初始化与正向校验
+
+1. 在空测试库运行 `schema.sql`。验证输出确认当前库是 `course_selection_test`，共有 11 张基础表。
+2. `seed.sql` 用 `START TRANSACTION` 开启事务，按外键依赖顺序写入样例，最后用 `COMMIT` 提交。插入父记录后，在同一连接用 `LAST_INSERT_ID()` 取得刚生成的自增主键，存入会话变量供子表引用。 [MySQL `LAST_INSERT_ID()`](https://dev.mysql.com/doc/refman/8.0/en/information-functions.html#function_last-insert-id)
+3. `verify_seed.sql` 查得数据库原理 `01` 班首次上课日为 `2027-03-03`，授课周为 `1、3、5`。三个示例账号分别关联 `ADMIN`、`STUDENT`、`TEACHER`，各有一条 `GRANT` 流水，`operator_id` 均为 `NULL`。
+
+**示例账号的密码字段。** `SET @demo_hash = '…'` 保存预先生成的 PBKDF2 测试哈希，供三条账号插入语句填充 `password_hash`。草案中的字符串按 `算法:迭代次数:盐:派生值` 组织。
+
+#### 约束反例与回滚
+
+先按课程、学期、班号和时段定位有效的 `meeting_id`，并确认用于外键反例的 `-1` 在父表中不存在。每条反例只改变目标条件。
+
+| `meeting_week` 写入反例 | 实测错误码 | 实际命中的约束 |
+| --- | :---: | --- |
+| 对同一时段重复插入第 `3` 周 | `1062` | `meeting_week.PRIMARY`，重复键值 `1-3` |
+| 对有效时段插入第 `19` 周 | `3819` | `chk_meeting_week_no` |
+| 对不存在的时段 `-1` 插入第 `1` 周 | `1452` | `fk_meeting_week_meeting` |
+
+三条反例均被目标约束拒绝。`mysql --force` 让批处理继续执行到 `ROLLBACK` 后的查询，实测授课周仍为 `1、3、5`。 [MySQL 客户端 `--force`](https://dev.mysql.com/doc/refman/8.0/en/mysql-command-options.html#option_mysql_force)

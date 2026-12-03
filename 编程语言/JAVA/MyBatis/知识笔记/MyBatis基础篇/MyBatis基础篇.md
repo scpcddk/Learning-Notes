@@ -222,6 +222,21 @@ public interface StudentMapper {
 > `Mapper.xml` 是 MyBatis 的 SQL 映射文件，**核心作用**：
 > **把 Mapper 接口的方法和具体 SQL 绑定起来，并定义参数怎么传、结果怎么映射成 Java 对象**。
 
+#### MyBatis Mapper、DTO Mapper 与 Mapper DTD
+
+| 名称 | 职责 | 示例 |
+| --- | --- | --- |
+| MyBatis Mapper | 调用映射的 SQL，将查询结果映射为 Java 返回值。 | `StudentMapper`，使用 `org.apache.ibatis.annotations.Mapper` 或 `@MapperScan` 注册。 |
+| DTO Mapper | 在 Java 对象之间转换，控制调用方拿到的字段。 | 把 `Student` 转为 `StudentDTO`，可手写转换或用 MapStruct 的 `org.mapstruct.Mapper`。 |
+| Mapper DTD | 描述 Mapper XML 允许使用的元素和属性，供解析器校验结构。 | XML 头部 `<!DOCTYPE mapper ...>` 引用的文档类型定义，标识中含 `DTD Mapper 3.0`。 |
+
+简单查询可直接在已注册的 MyBatis Mapper 接口中使用注解。比如选课系统做首次数据库查询时，可以加一个计数方法。 [MyBatis 注解映射](https://mybatis.org/mybatis-3/getting-started.html) · [MapStruct 对象映射](https://mapstruct.org/documentation/stable/reference/html/)
+
+```java
+@Select("SELECT COUNT(*) FROM student")
+long countStudents();
+```
+
 ### 3.6 mybatis-config.xml
 
 ```xml

@@ -84,6 +84,7 @@ mysql -h 192.168.1.100 -P 3306 -u root -p
 ```
 
 - 输入命令后，按提示输入密码即可进入 `mysql>` 交互终端。
+- `-D 库名`（`--database=库名`）在连接时选定默认库。例如 `mysql -u student_app -p -D course_selection_dev`，登录后用 `SELECT DATABASE();` 核对。它的作用相当于连接后执行 `USE course_selection_dev;`。 [MySQL 客户端选项](https://dev.mysql.com/doc/refman/8.0/en/mysql-command-options.html#option_mysql_database)
 - **架构师须知**：生产环境严禁在命令行直接明文写密码（如 `-p<明文口令>`），必须用 `-p` 交互式输入，避免密码泄露至操作历史。
 
 ---
@@ -127,6 +128,8 @@ mysql -h 192.168.1.100 -P 3306 -u root -p
 SHOW DATABASES;
 ```
 
+`SHOW DATABASES` 列出当前账号可见的数据库。拥有全局 `SHOW DATABASES` 权限时，可查看全部数据库。 [MySQL `SHOW DATABASES`](https://dev.mysql.com/doc/refman/8.0/en/show-databases.html)
+
 ##### 2.0.3.2 创建数据库（生产标准）
 
 ```sql
@@ -155,6 +158,8 @@ USE order_db;
 ```sql
 SELECT DATABASE(); -- 查看当前数据库
 ```
+
+登录后如果还未选定默认数据库，`DATABASE()` 返回 `NULL`。执行 `USE 库名` 后再查，即可确认当前连接选中了哪个库。 [MySQL `DATABASE()`](https://dev.mysql.com/doc/refman/8.0/en/information-functions.html#function_database)
 
 ##### 2.0.3.4 查看当前库所有表（验表）
 
@@ -261,11 +266,15 @@ DROP DATABASE IF EXISTS `order_db`;
 > [!TIP]
 > **约束名用来定位规则。** 省略 `CHECK` 名称时，MySQL 会自动生成。显式命名后，可用报错中的名称在 `SHOW CREATE TABLE` 里找到规则，也可用 `DROP CHECK` 按名删除。`UNIQUE` 名称对应唯一索引名，主键索引名固定为 `PRIMARY`。 [CHECK 命名](https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html) · [索引命名](https://dev.mysql.com/doc/refman/8.0/en/create-table.html)
 
+常见约束报错及定位方法见 2.0.7「MySQL 8.0 常见错误码速查」。
+
 `ALTER TABLE` 中用 `ADD CONSTRAINT 约束名 UNIQUE (列名)` 或 `ADD CONSTRAINT 约束名 CHECK (条件)` 添加约束。核对表定义的方法见 2.0.3.6。 [MySQL 8.0 ALTER TABLE](https://dev.mysql.com/doc/refman/8.0/en/alter-table.html)
 
 ##### 2.0.3.9 用 CHECK 校验字段格式与列间关系
 
 **字符串类型限制容量，`CHECK` 校验实际格式。** `VARCHAR(n)` 给出字符数上限。需要固定长度时用 `CHAR_LENGTH()`，需要限制字符范围时用正则表达式。`NOT REGEXP '[^0-9]'` 可以排除含有非 ASCII 数字的字符串。 [字符串类型](https://dev.mysql.com/doc/refman/8.0/en/char.html) · [正则匹配](https://dev.mysql.com/doc/refman/8.0/en/regexp.html)
+
+**必填姓名可用 `NOT NULL` 配合 `CHECK (CHAR_LENGTH(TRIM(name)) > 0)`。** 前者拒绝 `NULL`，后者拒绝空字符串和仅由普通空格组成的字符串。 [MySQL 8.0 字符串函数](https://dev.mysql.com/doc/refman/8.0/en/string-functions.html#function_trim)
 
 **表级 `CHECK` 可比较同一行的多列。** 比较文本片段和数值时，可以用 `LEFT(str, n)` 截取前缀，再用 `CAST(value AS CHAR)` 把待比较的数值转为文本。 [字符串函数](https://dev.mysql.com/doc/refman/8.0/en/string-functions.html) · [类型转换](https://dev.mysql.com/doc/refman/8.0/en/cast-functions.html)
 
@@ -311,6 +320,12 @@ DROP DATABASE IF EXISTS `order_db`;
 > ```
 
 ##### 2.0.4.1 增（INSERT）—— 写入数据
+
+**`LAST_INSERT_ID()` 读取当前连接生成的自增 ID。** 它返回当前连接最近一次成功生成自增值的 `INSERT` 所产生的第一个 `AUTO_INCREMENT` 值。单行插入时，这就是新行的自增 ID。 [MySQL 8.0 `LAST_INSERT_ID()`](https://dev.mysql.com/doc/refman/8.0/en/information-functions.html#function_last-insert-id)
+
+**`SET @变量名 = 表达式` 给当前连接的用户变量赋值。** 同一连接中的后续语句可以引用它，连接结束时变量会清除。 [MySQL 8.0 用户变量](https://dev.mysql.com/doc/refman/8.0/en/user-variables.html)
+
+初始化父子表时，插入专业记录成功后执行 `SET @major_id = LAST_INSERT_ID()`，再用 `@major_id` 填写学生表的外键。后续插入也可能生成新的自增值，因此每个需要引用的 ID 都应在对应的插入成功后立即保存到各自的变量。
 
 ```sql
 -- ============================================
@@ -745,6 +760,40 @@ FOREIGN KEY (dept_id) REFERENCES dept(id) ON UPDATE CASCADE;
 1. 新设计应引用 PRIMARY KEY 或 UNIQUE。MySQL 8.0 InnoDB 曾允许非唯一引用索引这一非标准扩展，较新版本已限制/弃用，不能依赖。
 2. **外键列类型须兼容**：整数大小与符号要一致，非二进制字符串的字符集与排序规则要一致，字符串长度不必相同。
 3. MySQL 常用的 InnoDB 支持外键，NDB 也支持（有其限制），MyISAM 引擎会解析语法但不生效。
+
+---
+
+#### 2.0.7 MySQL 8.0 常见错误码速查
+
+| 错误码 | 含义 | 常见场景 | 定位方法 |
+| --- | --- | --- | --- |
+| `1045` | 登录被拒绝 | 密码错误，或账号配置的来源主机与实际连接不符 | 核对用户名、密码、目标实例和账号的 `user@host`。 |
+| `1046` | 未选择数据库 | 连接后直接查询未限定库名的表 | 用 `SELECT DATABASE()` 检查当前库，再执行 `USE 库名` 或写全 `库名.表名`。 |
+| `1048` | 列不允许 `NULL` | 显式向 `NOT NULL` 列写入 `NULL` | 按报错中的列名检查实际绑定值和表定义。 |
+| `1049` | 数据库不存在 | 连接参数或 `USE` 中的库名有误 | 核对连接的实例和库名。 |
+| `1052` | 列名有歧义 | JOIN 的两张表都有 `id`，查询只写 `id` | 写明表或别名，例如 `s.id`。 |
+| `1054` | 找不到指定列 | 列名拼错，或在 `WHERE` 中使用同一查询块的 `SELECT` 别名 | 核对表结构、别名和列所在的查询块。 |
+| `1055` | 分组查询中的非聚合列不符合 `ONLY_FULL_GROUP_BY` 规则 | 按班级分组，却直接取组内某个学生的姓名 | 确认结果粒度，再决定聚合、调整分组还是改写查询。 |
+| `1062` | 主键或唯一键重复 | 插入已存在的学号 | 根据报错中的键名找到冲突的唯一索引或 `PRIMARY`。 |
+| `1064` | SQL 语法错误 | 漏逗号、引号未闭合，或使用当前版本不支持的语法 | 从报错的 `near` 位置往前检查，并核对 MySQL 版本。 |
+| `1136` | 列数与值数不匹配 | `INSERT` 列出了 3 列，但某一行只提供 2 个值 | 按报错行号逐项核对列清单与对应的 `VALUES`。 |
+| `1146` | 表不存在 | 表名写错，或表建在另一个库 | 核对报错中的库名、表名及其大小写。 |
+| `1175` | 安全更新模式拦截写入 | 启用 `sql_safe_updates` 时，执行没有条件和 `LIMIT` 的 `UPDATE` | 检查会话设置和执行计划，用主键等索引键精确限定目标行。 |
+| `1205` | 锁等待超时 | 更新另一事务尚未释放锁的行 | 等待期间用 `sys.innodb_lock_waits` 查阻塞方及其事务。 |
+| `1213` | 检测到死锁 | 两个事务以相反顺序锁定相同的两行 | 用 `SHOW ENGINE INNODB STATUS` 查看死锁记录。需要重试时，重跑被回滚的整个事务。 |
+| `1264` | 数值超出列类型范围 | 向有符号 `TINYINT` 写入 `200` | 检查列类型、是否为 `UNSIGNED`、精度和会话 `sql_mode`。 |
+| `1292` | 值的格式或类型转换不合法 | 向 `DATE` 列写入无效日期 `2026-02-30` | 检查报错里的原始值、目标类型和隐式转换。 |
+| `1364` | 列没有默认值 | `INSERT` 省略无默认值且必须赋值的列 | 对照列清单与 `SHOW CREATE TABLE`，为该列提供合法值。 |
+| `1366` | 列值无法按目标类型写入 | 向 `INT` 列写入 `'abc'` | 检查报错中的列名、输入值和应用的参数类型。 |
+| `1406` | 数据超过列长度 | 向 `VARCHAR(8)` 写入 9 个字符 | 核对列定义和实际输入长度。 |
+| `1451` | 外键阻止删除或更新父表记录 | 尝试删除仍被学生引用的专业，且外键限制删除 | 按外键名找出引用的子表记录，核对级联或限制规则。 |
+| `1452` | 写入子表时找不到被引用的父表记录 | 学生引用不存在的专业 ID | 按外键名核对引用字段和值，再查对应的父表记录。 |
+| `1698` | 账号认证被拒绝 | 用密码方式连接采用 `auth_socket` 的 Ubuntu 本地 `root` | 核对认证方式。若 `root` 使用 `auth_socket`，从本地终端试用 `sudo mysql -u root`。 |
+| `2002` | 无法通过本地 Unix socket 连接 MySQL | 服务未启动，或客户端使用了错误的 socket 路径 | 检查服务状态和客户端、服务端使用的 socket 路径。 |
+| `2003` | 无法通过 TCP 连接指定主机和端口 | 服务未监听该端口，或网络路径不通 | 检查主机、端口、服务监听地址和网络连通性。 |
+| `3819` | 违反 `CHECK` 约束 | 学号年份与入学年份不一致 | 多条 `CHECK` 共用此码，按报错中的约束名查 `SHOW CREATE TABLE`。 |
+
+写入测试应记录 `@@SESSION.sql_mode`，因为部分缺省值和类型转换问题在非严格模式下可能只产生警告。InnoDB 行锁等待超时默认回滚失败的语句，死锁则回滚被选中的整个事务。 [MySQL 8.0 服务端错误码](https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html) · [客户端错误码](https://dev.mysql.com/doc/mysql-errors/8.0/en/client-error-reference.html) · [SQL 模式](https://dev.mysql.com/doc/refman/8.0/en/sql-mode.html) · [InnoDB 错误处理](https://dev.mysql.com/doc/refman/8.0/en/innodb-error-handling.html)
 
 ---
 
@@ -4361,13 +4410,23 @@ python binlog2sql.py -h127.0.0.1 -uroot -pxxx -dtest -tuser --start-file='mysql-
 
 ### 27.1 权限管理
 
-最小权限原则：
+**MySQL 实例中的账号由 `'用户名'@'来源主机'` 标识。** 认证信息属于该账号，访问哪些库和表由授权决定。下面以本地连接和已有的 `school` 库为例，为应用账号授予该库的 CRUD 权限。 [MySQL 账号命名](https://dev.mysql.com/doc/refman/8.0/en/account-names.html) · [MySQL 账号与授权](https://dev.mysql.com/doc/refman/8.0/en/creating-accounts.html)
 
 ```sql
 -- 创建应用专用账号，只授予必要权限
-CREATE USER 'app_user'@'%' IDENTIFIED BY 'strong_password';
-GRANT SELECT, INSERT, UPDATE, DELETE ON app_db.* TO 'app_user'@'%';
+CREATE USER 'app_user'@'localhost' IDENTIFIED BY '替换为实际密码';
+GRANT SELECT, INSERT, UPDATE, DELETE ON school.* TO 'app_user'@'localhost';
 ```
+
+`CREATE USER` 建立登录身份和认证方式，`GRANT` 授予它执行业务操作的权限。建库、建表和结构迁移由管理账号执行，应用使用权限受限的账号读写业务数据。这样，应用误操作的影响范围受账号授权约束。 [MySQL `CREATE USER`](https://dev.mysql.com/doc/refman/8.0/en/create-user.html)
+
+**库级授权中的下划线。** 当 `@@GLOBAL.partial_revokes` 为 `OFF`（`0`）时，库级 `GRANT` 中未转义的 `_` 和 `%` 可作通配符。要精确授权给 `course_selection_dev`，将 `ON` 目标写成 `` `course\_selection\_dev`.* ``。该变量为 `ON`（`1`）时，未转义的库名按字面匹配。JDBC URL 和 `USE` 仍使用实际库名 `course_selection_dev`。 [MySQL `GRANT`](https://dev.mysql.com/doc/refman/8.0/en/grant.html) · [MySQL `partial_revokes`](https://dev.mysql.com/doc/refman/8.0/en/partial-revokes.html)
+
+直接在会话中执行 `SELECT USER(), CURRENT_USER(), DATABASE();`，依次查看客户端提供的用户名和连接来源、服务器匹配到的账号、当前选中的库。用 `SHOW GRANTS;` 核对当前账号的授权。对于密码认证，授权表保存的是验证信息。忘记密码时可由有权限的管理员用 `ALTER USER` 重置。 [MySQL 信息函数](https://dev.mysql.com/doc/refman/8.0/en/information-functions.html) · [MySQL 授权表](https://dev.mysql.com/doc/refman/8.0/en/grant-tables.html) · [ALTER USER](https://dev.mysql.com/doc/refman/8.0/en/alter-user.html)
+
+**核对现有账号和授权。** 有权读取系统授权表的管理员可用 `SELECT User, Host FROM mysql.user;` 列出账号，再将两列原样填入 `SHOW GRANTS FOR`。例如 `dev` 对应的 `Host` 是 `%`，就执行 `SHOW GRANTS FOR 'dev'@'%';`。这里的 `%` 是来源主机通配符。核对目标库时，查看输出中的权限和 `ON` 适用范围，有角色授权时也核对角色的权限。 [MySQL 账号命名](https://dev.mysql.com/doc/refman/8.0/en/account-names.html) · [MySQL `SHOW GRANTS`](https://dev.mysql.com/doc/refman/8.0/en/show-grants.html)
+
+`SHOW GRANTS` 中的 `GRANT USAGE ON *.*` 表示该条记录未授予全局权限。账号的库级或表级操作权限看对应的其他授权记录。 [MySQL `USAGE`](https://dev.mysql.com/doc/refman/8.0/en/privileges-provided.html#priv_usage)
 
 - 应用账号不要有 DDL 权限。  
 - 生产环境禁止使用 root 直连。  

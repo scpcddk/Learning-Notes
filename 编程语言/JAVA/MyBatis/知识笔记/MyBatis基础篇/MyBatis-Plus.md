@@ -82,8 +82,8 @@ Spring Boot 4.x 项目使用 `mybatis-plus-spring-boot4-starter`。分页所需�
 spring:
   datasource:
     url: jdbc:mysql://localhost:3306/school?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
-    username: dev
-    password: ${DB_PASSWORD} # 从环境变量等配置源读取，避免在文件里写明文密码
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 mybatis-plus:
@@ -95,10 +95,26 @@ mybatis-plus:
     # log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 ```
 
-- `mapper-locations`：定位**自己手写的 XML**，不是 `BaseMapper` 的必需条件。
-- `map-underscore-to-camel-case`：把 `class_name` 映射到 `className`。
+**配置数据源。** `spring.datasource.url` 中的主机、端口和库名要对应实际的 MySQL 实例与目标库。IDEA 中在 **运行 → 编辑配置 → 当前 Spring Boot 运行配置 → 环境变量** 设置 `DB_USERNAME` 和 `DB_PASSWORD`，共享的 YAML 保留占位符。运行 Mapper 测试时，在对应的测试运行配置中也提供这两个变量。 [Spring Boot 数据源配置](https://docs.spring.io/spring-boot/reference/data/sql.html) · [IDEA 运行环境变量](https://www.jetbrains.com/help/idea/program-arguments-and-environment-variables.html#environment-variables)
+
+若还没有应用运行配置，可新建 **Application** 配置，将带有 `@SpringBootApplication` 的启动类设为主类。也可以编辑从该类的 `main()` 运行入口生成的临时配置。 [IDEA 运行配置](https://www.jetbrains.com/help/idea/run-debug-configuration.html)
+
+**选课系统开发连接。** 已创建业务账号 `student_app`，授权结果显示它具有对 `course_selection_dev` 的查询、新增、修改和删除权限。应用连接待实测。启动前用同一账号通过 TCP 连接开发库，执行 `SELECT DATABASE(), CURRENT_USER();` 和 `SHOW TABLES;`，核对当前库、匹配账号及可见表。
+
+**验收连接和映射。** Spring Boot 启动后，通过 Mapper 对目标库执行一条只读查询，并核对返回值。用种子数据做 Mapper 验收时，使用对 `course_selection_test` 有查询权限的测试账号，按 `student_no = '20260001'` 查询并核对学生记录和实体映射。
+
+- `mapper-locations` 定位手写 SQL 的 XML。`classpath:mapper/*.xml` 匹配 `mapper` 的直接子文件，`classpath*:mapper/**/*.xml` 可跨类路径位置匹配 `mapper` 及其子目录中的 XML。`BaseMapper` 的通用方法可直接使用。 [Spring 资源路径规则](https://docs.spring.io/spring-framework/reference/core/resources.html)
+- `mybatis-plus.configuration.map-underscore-to-camel-case` 默认是 `true`，例如把 `student_no` 映射到 `studentNo`。可显式写出团队约定。 [MyBatis-Plus 配置参考](https://baomidou.com/reference/)
 - `type-aliases-package`：给 XML 中使用的结果类型等注册别名。
 - MP 的配置前缀是 `mybatis-plus`，不是原生 Starter 的 `mybatis`。
+- `spring.sql.init.mode: never` 关闭 Spring Boot 的 `schema.sql`、`data.sql` 脚本初始化，适合已通过独立 SQL 初始化的项目。 [Spring Boot SQL 初始化](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
+- JDBC URL 中的 `connectionTimeZone=UTC` 指定 Connector/J 用于时间转换的时区。若还需要显式设置 MySQL 会话时区，可用 `spring.datasource.hikari.connection-init-sql: "SET time_zone = '+00:00'"`，让连接池在建立新物理连接时执行。 [Connector/J 时间属性](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-datetime-types-processing.html) · [HikariCP 连接初始化](https://github.com/brettwooldridge/HikariCP)
+
+### 3.1 默认数据源与 `mysql` Profile
+
+数据源写在基础 `application.yaml` 中，每次启动都会加载这些参数。选课系统当前用 `spring.config.activate.on-profile: mysql` 限定数据源所在的 YAML 文档，IDEA 的应用运行配置中设置 `SPRING_PROFILES_ACTIVE=mysql` 时加载该文档。默认模式能够无库启动，还依赖项目对数据源自动配置的额外排除。 [Spring Boot 配置文档激活](https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.activation-properties) · [Spring Boot 自动配置排除](https://docs.spring.io/spring-boot/reference/using/auto-configuration.html)
+
+V0.1 如果每次启动都需要同一个开发库，把 `spring.datasource` 放在基础配置里更直接，账号密码仍用环境变量传入。需要无库启动，或要按环境切换开发库与测试库时，再用 Profile 启用相应的数据源配置。
 
 ---
 
