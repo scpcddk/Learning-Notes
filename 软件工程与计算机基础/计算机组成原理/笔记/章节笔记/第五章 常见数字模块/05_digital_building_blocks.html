@@ -138,11 +138,62 @@
     .fp-field.e { background: var(--blue-soft); }
     .fp-field.f { background: var(--green-soft); }
     .fp-field.dim { background: #edf2f7; }
-    .address-fields { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
-    .address-fields .register { flex: 1 1 105px; }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-    .chip-row span { padding: 2px 4px; border: 1px solid #c0d5e9; background: #f7fafd; border-radius: 4px; font: .75rem var(--mono); }
-    .memory-plot { display: block; width: 100%; min-width: 480px; max-height: 260px; }
+    .canvas:has(.module-board) { background: var(--surface); }
+    :root[data-theme="dark"] .canvas:has(.module-board) {
+      color-scheme: dark; filter: none; background: var(--surface);
+      --ink: inherit; --muted: inherit; --line: inherit; --surface: inherit;
+      --blue: inherit; --blue-soft: inherit; --green: inherit; --green-soft: inherit; --orange: inherit; --orange-soft: inherit;
+    }
+    :root[data-theme="dark"] .canvas:has(.module-board) .bit-grid :is(th,td) { background: var(--surface); border-color: var(--line); }
+    :root[data-theme="dark"] .canvas:has(.module-board) .bit-grid td.live { background: var(--green-soft); }
+    :root[data-theme="dark"] .canvas:has(.module-board) .bit-grid td.now { background: var(--blue-soft); color: var(--blue); }
+    :root[data-theme="dark"] .canvas:has(.module-board) .trail li:not(.good,.bad) { background: var(--surface); }
+    .module-scroll { color-scheme: dark; background: #0b1525; border: 1px solid #36506a; border-radius: 10px; }
+    .module-board { display: block; width: 100%; background: #0b1525; }
+    .module-board text { fill: #eaf5ff; }
+    .module-board .mod-title { font-size: 17px; font-weight: 750; }
+    .module-board .mod-value { font-size: 15px; font-weight: 750; }
+    .module-board .mod-label { font-size: 13px; }
+    .module-board .mod-note { font-size: 11px; fill: #aec3d9; }
+    .mod-device { fill: #182c42; stroke: #59758f; }
+    .mod-panel { fill: #101e30; fill-opacity: .9; stroke: #355774; }
+    .mod-pin { fill: #0b1525; stroke: #6d8ba8; }
+    .mod-black { fill: #647791; stroke: #a1b5ca; stroke-width: 1.5; }
+    .mod-black.mod-violet { fill: var(--signal); }
+    .mod-gray { fill: #5b6d83; stroke: #829ab1; }
+    .mod-gold { --signal: #ffd077; }
+    .mod-blue { --signal: #65d8ff; }
+    .mod-violet { --signal: #c6aaff; }
+    .mod-green { --signal: #72efbb; }
+    .mod-teal { --signal: #42e2d4; }
+    .mod-wire { fill: none; stroke: #476583; stroke-width: 1.6; stroke-linejoin: round; }
+    .mod-wire.mod-bypass { stroke-dasharray: 4 4; }
+    .mod-wire:is(.mod-gold,.mod-blue,.mod-violet,.mod-green,.mod-teal),
+    :is(.mod-device,.mod-pin,.mod-black,.mod-gray):is(.mod-gold,.mod-blue,.mod-violet,.mod-green,.mod-teal) { stroke: var(--signal); stroke-width: 2; }
+    .module-board text:is(.mod-gold,.mod-blue,.mod-violet,.mod-green,.mod-teal) { fill: var(--signal); }
+    .mod-wire.mod-active, :is(.mod-device,.mod-black,.mod-gray).mod-active { filter: drop-shadow(0 0 4px var(--signal)); }
+    .module-board .prefix-value { paint-order: stroke; stroke: #101e30; stroke-width: 3px; stroke-linejoin: round; }
+    .mod-pulse {
+      fill: none; stroke: #fff5da; stroke-width: 2.4; stroke-linecap: round;
+      stroke-dasharray: 2 24; animation: module-flow 1s linear infinite;
+    }
+    .mod-packet { fill: var(--signal); filter: drop-shadow(0 0 4px var(--signal)); }
+    @keyframes module-flow { to { stroke-dashoffset: -26; } }
+    .module-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 9px 0; }
+    .module-tools .legend { margin: 0; flex: 1 1 235px; }
+    .module-tools .btn { font-size: .8125rem; }
+    .comparison { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 9px; }
+    .comparison .btn { font-size: .8125rem; }
+    .comparison .btn[aria-pressed="true"] { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+    .comparison .timing { font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
+    .module-details { margin: 10px 0 0; }
+    .module-details summary { cursor: pointer; font-size: .875rem; font-weight: 650; }
+    .module-details .scroll { margin-top: 8px; }
+    .word-sizes { display: flex; gap: 6px; margin-top: 8px; }
+    .word-sizes button { flex: 1; }
+    @media (prefers-reduced-motion: reduce) {
+      .mod-pulse,.mod-packet { display: none; }
+    }
     @media (max-width: 520px) {
       .registers, .bank-grid { grid-template-columns: repeat(auto-fit, minmax(99px, 1fr)); }
       .fp-row { grid-template-columns: 30px 46px 99px minmax(215px,1fr); }
@@ -316,6 +367,20 @@
       return bit(a, i) ^ bit(adjusted, i) ^ carries[i];
     });
     const sum = sums.reduce((acc, value, i) => acc + value * 2 ** i, 0);
+    const cla = [];
+    let blockCarry=cin;
+    for(let first=0;first<n;first+=4) {
+      const last=Math.min(n,first+4)-1;
+      const carryIn=blockCarry;
+      let g=0,p=1;
+      const prefixes=nodes.slice(first,last+1).map(node=>{
+        g=node.g | (node.p & g);
+        p=node.p & p;
+        return {g,p,carry:g | (p & carryIn)};
+      });
+      blockCarry=prefixes.at(-1).carry;
+      cla.push({first,last,g,p,carryIn,carryOut:blockCarry,prefixes});
+    }
     const overflow = carries[n - 1] ^ carries[n];
     const borrow = 1 - carries[n];
     const out = logic ? indices.reduce((acc, i) => {
@@ -323,7 +388,7 @@
       const value = op === 'and' ? left & right : op === 'or' ? left | right : left ^ right;
       return acc + value * 2 ** i;
     }, 0) : op === 'slt' ? bit(sum, n - 1) ^ overflow : op === 'ult' ? borrow : sum;
-    return { n, mod, op, a, b, adjusted, cin, subtract, logic, levels, nodes, carries, sums, sum, overflow, borrow, out,
+    return { n, mod, op, a, b, adjusted, cin, subtract, logic, levels, nodes, carries, cla, sums, sum, overflow, borrow, out,
       total: logic ? 2 : n + 2 };
   }
 
@@ -334,14 +399,193 @@
     return `<div class="scroll" aria-label="逐位信号"><table class="bit-grid"><thead><tr><th scope="col">信号</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   }
 
-  function renderAdder(model, step) {
-    const { n, mod, a, b, adjusted, cin, op, levels, nodes, carries, sums, sum, out, subtract, logic, overflow, borrow, total } = model;
+  function boardText(x,y,value,style='label',tone='',anchor='start') {
+    return `<text x="${x}" y="${y}" class="mod-${style}${tone?' mod-'+tone:''}" text-anchor="${anchor}">${escapeHtml(value)}</text>`;
+  }
+
+  function boardRect(x,y,width,height,style='device',tone='',attributes='') {
+    return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="6" class="mod-${style}${tone?' mod-'+tone:''}" ${attributes}></rect>`;
+  }
+
+  function boardSignal(d,tone='',moving=false,packet=false,dashed=false) {
+    const wire=`<path class="mod-wire${tone?' mod-'+tone:''}${dashed?' mod-bypass':''}${moving?' mod-active':''}" d="${d}"></path>`;
+    if(!moving) return wire;
+    const shape=packet?'<rect x="-7" y="-4" width="14" height="8" rx="2"></rect>':'<circle r="3.5"></circle>';
+    return wire+`<path class="mod-pulse" pathLength="100" d="${d}"></path><g class="mod-packet mod-${tone}">${shape}
+      <animateMotion path="${d}" dur="${packet?'1.2s':'.85s'}" repeatCount="indefinite"></animateMotion></g>`;
+  }
+
+  function moduleBoard(body,width,height,minWidth,label) {
+    return `<div class="scroll module-scroll" aria-label="${escapeHtml(label)}"><svg class="module-board" xmlns="http://www.w3.org/2000/svg"
+      role="img" aria-label="${escapeHtml(label)}" viewBox="0 0 ${width} ${height}" style="min-width:${minWidth}px">
+      <defs><pattern id="module-grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#294260"></circle></pattern></defs>
+      <rect width="${width}" height="${height}" fill="url(#module-grid)"></rect>${body}</svg></div>`;
+  }
+
+  function boardTools(note,step) {
+    return `<div class="module-tools"><p class="legend">${escapeHtml(note)}</p><button class="btn" type="button" data-replay-board${step?'':' disabled'}>重播信号</button></div>`;
+  }
+
+  function adderBoardCols(n) {
+    const width=Math.max(720, n*106+92);
+    const pitch=(width-128)/n;
+    return {width,pitch,x:i=>width-64-pitch*(i+.5)};
+  }
+
+  const claProgress=(model,step)=>Math.max(0,Math.min(model.cla.length,step-2));
+
+  function claLayer(model,step,width,pitch,x) {
+    const {cla,nodes,cin}=model;
+    const leftEdge=group=>x(group.last)-pitch/2+8;
+    const rightEdge=group=>x(group.first)+pitch/2-8;
+    const ready=claProgress(model,step),input=step>=1,grouped=step>=2,busY=375;
+    const phase=step===0?'等待输入':step===1?'位级 G/P':step===2?'并行展开 G/P':'块内并行 · 跨块传递';
+    let svg=boardRect(12,204,width-24,287,'panel')+
+      boardText(26,231,'分块先行进位  ·  CLA','title')+
+      boardText(width-26,231,`${phase}  ·  ${ready} / ${cla.length} 块`,'value','teal','end')+
+      boardText(width-24,busY-8,`C₀=${cin}`,'label',grouped?'teal':'','end')+
+      `<g data-carry-input="cla">${boardSignal(`M${width-24} ${busY} H${rightEdge(cla[0])}`,grouped?'teal':'')}</g>`;
+    for(const [i,group] of cla.entries()) {
+      const {first,last,g,p,carryIn,carryOut,prefixes}=group;
+      const left=leftEdge(group),right=rightEdge(group),on=step===i+3,done=ready>i;
+      const hasCarry=grouped&&ready>=i,next=cla[i+1],blockWidth=right-left;
+      svg+=`<g data-cla-block="${i}" data-cla-ready="${done}" data-cla-active="${on}">`;
+      svg+=boardRect(left,243,blockWidth,236,'device',done?'teal':'','data-cla-box=""')+
+        boardText(left+8,261,`块 ${i} · b${last}:b${first}`,'label',grouped?'teal':'')+
+        boardText(right-8,261,grouped?`组 G/P ${g}/${p}`:'组 G/P –/–','note',grouped?'teal':'','end')+
+        `<g data-cla-bus="${first}">${boardSignal(`M${right} ${busY} H${x(last)+36}`,hasCarry?'teal':'')}</g>`;
+      for(const [j,prefix] of prefixes.entries()) {
+        const k=first+j,cx=x(k),{g:bitG,p:bitP}=nodes[k];
+        for(let source=first;source<=k;source++) {
+          svg+=`<g data-cla-prefix-input="${source}">${boardSignal(`M${x(source)} 297 L${cx} 326`,grouped?'teal':'',step===2)}</g>`;
+        }
+        svg+=`<g data-cla-bit="${k}">`+
+          boardRect(cx-33,273,66,24,'device',input?'blue':'')+
+          boardText(cx,289,input?`b${k}  ${bitG}/${bitP}`:`b${k}  –/–`,'note',input?'blue':'','middle')+
+          boardRect(cx-38,324,76,32,'device',grouped?'teal':'')+
+          boardText(cx,337,`G/P[${k}:${first}]`,'note',grouped?'teal':'','middle')+
+          boardText(cx,350,grouped?`${prefix.g}/${prefix.p}`:'–/–','note',grouped?'teal':'','middle')+
+          boardSignal(`M${cx-15} 356 V415`,grouped?'teal':'',on)+
+          boardSignal(`M${cx+17} 356 V386`,grouped?'teal':'',on)+
+          boardSignal(`M${cx+36} ${busY} V396 H${cx+34}`,hasCarry?'teal':'',on)+
+          `<circle cx="${cx+36}" cy="${busY}" r="2.5" class="mod-pin${hasCarry?' mod-teal':''}"></circle>`+
+          boardRect(cx,386,34,22,'device',done?'teal':'')+
+          boardText(cx+17,401,'AND','note',done?'teal':'','middle')+
+          boardSignal(`M${cx+17} 408 V427 H${cx+3}`,done?'teal':'',on)+
+          boardRect(cx-33,415,36,24,'device',done?'teal':'')+
+          boardText(cx-15,431,'OR','note',done?'teal':'','middle')+
+          boardSignal(`M${cx-15} 439 V451`,done?'green':'',on)+
+          `<g data-cla-output="${k+1}" data-ready="${done}"><title>C${k+1} = G[${k}:${first}] ∨ (P[${k}:${first}] · C${first})</title>`+
+          boardText(cx-15,468,`C${k+1}=${done?prefix.carry:'–'}`,'value',done?'green':'','middle')+'</g></g>';
+      }
+      const transfer=next?`H${left-8} V${busY} H${rightEdge(next)}`:'H26';
+      svg+=`<g data-cla-handoff="${last+1}">${boardSignal(`M${x(last)-33} 427 ${transfer}`,done?'teal':'',on)}</g>`;
+      if(hasCarry&&i>0) svg+=boardText(right-9,369,`C${first}=${carryIn}`,'note','teal','end');
+      if(!next) svg+=boardText(26,418,`C${last+1}=${done?carryOut:'–'}`,'note',done?'teal':'');
+      svg+='</g>';
+    }
+    return svg;
+  }
+
+  function carryBoard(model,step,ready,levelsDone,current,showCla) {
+    const {n,a,adjusted,levels,cin,carries,sums}=model;
+    const {width,pitch,x}=adderBoardCols(n),depth=levels.length-1;
+    const claHeight=showCla?302:0;
+    const y0=269+claHeight, layerH=62, grayY=y0+layerH*(depth+1), height=grayY+60;
+    const input=step>0, prefixDone=input&&levelsDone===depth;
+    let rca=boardRect(12,14,width-24,175,'panel')+
+      boardText(26,40,'行波进位  ·  RCA','title')+
+      boardText(width-26,40,`${ready} / ${n} 级  ·  O(n)`,'value','gold','end')+
+      boardText(width-26,115,`C₀=${cin}`,'label',input?'gold':'','end');
+    rca+=`<g data-carry-input="rca">${boardSignal(`M${width-26} 130 H${x(0)+35}`,input?'gold':'',step===1)}</g>`;
+    for(const i of range(n)) {
+      const cx=x(i),reached=i<ready,on=i===current;
+      const cursor=i===(step<=1?0:step===model.total?n-1:current);
+      rca+=`<g data-fa="${i}" data-ready="${reached}">`+
+        boardText(cx-13,65,`A=${bit(a,i)}`,'note','blue','middle')+
+        boardText(cx+16,80,`B′=${bit(adjusted,i)}`,'note','violet','middle')+
+        boardSignal(`M${cx-13} 71 V103`,input?'blue':'')+
+        boardSignal(`M${cx+16} 85 V103`,input?'violet':'')+
+        boardRect(cx-35,103,70,44,'device',reached?'gold':'',cursor?'data-cursor=""':'')+
+        boardText(cx,130,`FA ${i}`,'value',reached?'gold':'','middle')+
+        boardSignal(`M${cx} 147 V160`,reached?'green':'')+
+        boardText(cx,176,`S${i}=${reached?sums[i]:'–'}`,'label',reached?'green':'','middle');
+      const end=i===n-1?26:x(i+1)+35;
+      rca+=`<g data-rca-wire="${i+1}">${boardSignal(`M${cx-35} 130 H${end}`,reached?'gold':'',on)}</g>`+
+        boardText((cx-35+end)/2,121,`C${i+1}=${reached?carries[i+1]:'–'}`,'note',reached?'gold':'','middle')+'</g>';
+    }
+    let tree=boardRect(12,204+claHeight,width-24,height-217-claHeight,'panel')+
+      boardText(26,231+claHeight,'并行前缀  ·  Kogge–Stone','title')+
+      boardText(width-26,231+claHeight,`${levelsDone} / ${depth} 层  ·  O(log₂ n)`,'value','violet','end');
+    let vertices='';
+    for(const i of range(n)) {
+      const cx=x(i),{g,p}=levels[0][i];
+      vertices+=`<g data-prefix-input="${i}">`+boardRect(cx-28,y0-13,56,26,'device',input?'blue':'')+
+        boardText(cx,y0+4,input?`${g} / ${p}`:`G${i}/P${i}`,'label',input?'blue':'','middle')+'</g>';
+    }
+    for(let l=1;l<levels.length;l++) {
+      const reach=2**(l-1),y=y0+l*layerH,lit=input&&l<=levelsDone,activeLayer=input&&l===levelsDone;
+      tree+=`<g data-prefix-layer="${l}" data-active="${activeLayer}">`+
+        boardText(26,y+4,`d=${l} · 跨 ${reach}`,'note',lit?'violet':'');
+      for(const i of range(n)) {
+        const cx=x(i),merge=i>=reach,prev=y-layerH;
+        tree+=boardSignal(`M${cx} ${prev} V${y}`,lit?'violet':'',activeLayer,false,!merge);
+      }
+      for(const i of range(n)) {
+        const cx=x(i),merge=i>=reach,{g,p,first}=levels[l][i];
+        if(merge) {
+          const from=x(i-reach);
+          tree+=`<g data-prefix-span="${l}" data-from="${i-reach}" data-to="${i}">${boardSignal(`M${from} ${y-layerH} L${cx} ${y}`,lit?'violet':'',activeLayer)}</g>`;
+        }
+        vertices+=`<circle cx="${cx}" cy="${y}" r="${merge?7:3}" class="${merge?'mod-black':'mod-pin'}${lit?' mod-violet':''}${activeLayer&&merge?' mod-active':''}" data-prefix-node="${l}" data-bit="${i}" data-merge="${merge}">
+          <title>${merge?`合并 b${i}:b${first}，G/P=${g}/${p}`:'直通上一层'}</title></circle>`+
+          (lit&&merge?boardText(cx+12,y+4,`${g}/${p}`,'note prefix-value','violet'):'');
+      }
+      tree+='</g>';
+    }
+    const busY=grayY+27;
+    tree+=boardText(width-26,busY+19,`C₀=${cin}`,'note','gold','end')+
+      `<g data-carry-input="prefix">${boardSignal(`M${width-26} ${busY} H${x(n-1)}`,prefixDone?'gold':'')}</g>`;
+    for(const i of range(n)) {
+      const cx=x(i);
+      tree+=boardSignal(`M${cx} ${grayY-layerH} V${grayY}`,prefixDone?'violet':'')+
+        `<g data-prefix-inject="${i}">${boardSignal(`M${cx} ${busY} V${grayY}`,prefixDone?'gold':'')}`+
+        `<circle cx="${cx}" cy="${busY}" r="2.5" class="mod-pin${prefixDone?' mod-gold':''}"></circle></g>`+
+        boardSignal(`M${cx} ${grayY} H${cx-18}`,prefixDone?'green':'',prefixDone&&levelsDone===step-1)+
+        `<circle cx="${cx}" cy="${grayY}" r="8" class="mod-gray${prefixDone?' mod-green':''}" data-prefix-output="${i}">
+          <title>灰点从组 G、P 和 C₀ 得到 C${i+1}</title></circle>`+
+        boardText(cx-22,grayY+4,`C${i+1}=${prefixDone?carries[i+1]:'–'}`,'label',prefixDone?'green':'','end');
+    }
+    return moduleBoard(rca+(showCla?claLayer(model,step,width,pitch,x):'')+tree+vertices,width,height,Math.round(width*.85),
+      showCla?'行波进位、分块 CLA 和 Kogge–Stone 前缀进位对比':'行波进位与 Kogge–Stone 前缀进位对比');
+  }
+
+  function logicBoard(model,step) {
+    const {n,a,b,op,out}=model,{width,x}=adderBoardCols(n),live=step>0;
+    let svg=boardRect(12,14,width-24,184,'panel')+boardText(26,42,aluLabels[op]+'  ·  独立逻辑通路','title');
+    for(const i of range(n)) {
+      const cx=x(i);
+      svg+=boardText(cx-16,76,`A=${bit(a,i)}`,'note','blue','middle')+
+        boardText(cx+16,60,`B=${bit(b,i)}`,'note','violet','middle')+
+        boardSignal(`M${cx-16} 81 V98`,live?'blue':'',step===1)+
+        boardSignal(`M${cx+16} 66 V98`,live?'violet':'',step===1)+
+        boardRect(cx-35,98,70,46,'device',live?'blue':'')+
+        boardText(cx,127,`${op.toUpperCase()} ${i}`,'value','','middle')+
+        boardSignal(`M${cx} 144 V160`,live?'green':'',step===2)+
+        boardText(cx,179,`Y${i}=${live?bit(out,i):'–'}`,'label',live?'green':'','middle');
+    }
+    return moduleBoard(svg,width,214,Math.round(width*.85),'ALU 按位逻辑信号');
+  }
+
+  function renderAdder(model, step, showCla=true) {
+    const { n, mod, a, b, adjusted, cin, op, levels, nodes, carries, cla, sums, sum, out, subtract, logic, overflow, borrow, total } = model;
     const done = step === total;
     const levelsDone = Math.max(0, Math.min(step - 1, levels.length - 1));
     const blocks = levels[levelsDone];
     const ready = Math.max(0, Math.min(n, step - 1));
+    const claReady=claProgress(model,step);
     const current = ready > 0 && !done ? ready - 1 : -1;
-    const label = (i) => i === n - 1 ? `b${i} · 高` : `b${i}`;
+    const label = (i) => i === n - 1 ? `b${i} · 高` : i===0?'b0 · 低':`b${i}`;
     const output = binary(out,n);
     const signed = out >= mod / 2 ? out - mod : out;
     const groupCell = (i) => {
@@ -357,6 +601,10 @@
         ['前缀 Cᵢ₊₁', range(n).map(groupCell)],
         ['行波 Cᵢ₊₁', range(n).map((i) => [i < ready ? carries[i + 1] : '·', i === current ? 'now' : i < ready ? 'live' : 'dim', i === current])],
         ['和位 Sᵢ', sums.map((value,i) => [i < ready ? value : '·', i === current ? 'now' : i < ready ? 'live' : 'dim'])]);
+      if(showCla) rows.push(['CLA Cᵢ₊₁',range(n).map(i=>{
+        const j=Math.floor(i/4),group=cla[j];
+        return j<claReady?[group.prefixes[i-group.first].carry,'live']:['·','dim'];
+      })]);
     }
     if (logic && step > 0) rows.push([aluLabels[op], range(n).map((i) => [bit(out,i), 'live'])]);
     if (done) rows.push(['ALU 输出', range(n).map((i) => [bit(out,i), 'live'])]);
@@ -367,20 +615,41 @@
         `无符号小于 = 借位 = 1 − C${n} = 1 − ${carries[n]} = ${out}` : `MUX 选择 ${aluLabels[op]}，输出 ${output}。`;
       lines = [equation, `按补码解释为 ${signed}，按无符号解释为 ${out}。`];
       if (!logic) lines.push(`加法通路 V = C${n - 1} XOR C${n} = ${overflow}。`);
-      if (!logic && n === 32) lines.push('课件门延迟例 · RCA 9.6 ns，4 位分块 CLA 3.3 ns，前缀 1.2 ns。');
     } else if (logic) lines = [`按位计算 ${output}，下一步由 MUX 送到输出。`];
     else if (step === 1) lines = ['Gᵢ=Aᵢ·B′ᵢ，Pᵢ=Aᵢ∨B′ᵢ。B′ 表示实际送入加法器的第二路。', 'Cᵢ₊₁=Gᵢ∨(Pᵢ·Cᵢ)。和位使用 Aᵢ XOR B′ᵢ XOR Cᵢ。'];
     else {
       lines = [`行波 b${current} · C${current + 1} = ${nodes[current].g} ∨ (${nodes[current].p}·${carries[current]}) = ${carries[current + 1]}`];
-      if (step - 1 < levels.length) lines.push(`前缀第 ${levelsDone} 层同时合并相邻区间，本层覆盖至多 ${2 ** levelsDone} 位。G=G_H∨P_H·G_L，P=P_H·P_L。`);
+      if (step - 1 < levels.length) {
+        const stride=2**(levelsDone-1),previous=levels[levelsDone-1];
+        const high=previous[n-1],low=previous[n-1-stride],joined=blocks[n-1];
+        lines.push(`前缀第 ${levelsDone} 层跨 ${stride} 列合并相邻区间。最高位的 G = ${high.g} ∨ (${high.p}·${low.g}) = ${joined.g}，P = ${high.p}·${low.p} = ${joined.p}。`);
+      }
       else lines.push('前缀已形成全部区间进位，行波通路仍在逐位推进。');
     }
-    const title = done ? 'ALU 选择输出' : logic && step ? '各位同时计算' : step === 0 ? '装载操作数' : step === 1 ? '生成位级 G 与 P' : `行波前进到 b${current}`;
+    if(showCla&&!logic) {
+      if(step===2) lines.push(`CLA 的 ${cla.length} 个块同时展开各列的组 G/P。G[i:k] 与 P[i:k] 汇总位 i 至块起点 k 的生成和传递条件。`);
+      else if(step>=3&&step-3<cla.length) {
+        const {first,last,carryIn,prefixes}=cla[step-3];
+        lines.push(`CLA 块 ${step-3} 共用 C${first}=${carryIn}，按 Cᵢ₊₁ = G[i:${first}] ∨ (P[i:${first}]·C${first}) 并行得到 ${prefixes.map(({carry},j)=>`C${first+j+1}=${carry}`).join('、')}。`);
+        if(last>first) lines.push(`例如 C${first+2} = G${first+1} ∨ (P${first+1}·G${first}) ∨ (P${first+1}·P${first}·C${first})。`);
+      }
+    }
+    const timing=!logic&&n===32;
+    if(timing&&done) {
+      lines.push('课件门延迟例 · RCA 9.6 ns，4 位分块 CLA 3.3 ns，前缀 1.2 ns。',
+        '分块 CLA = 100 ps（位级 G/P）+ 600 ps（块 G/P）+ 7 × 200 ps（跨块）+ 4 × 300 ps（末块求和）= 3300 ps。');
+    }
+    const comparison=logic?'':`<div class="comparison"><button class="btn" type="button" data-toggle-cla aria-pressed="${showCla}">显示分块 CLA</button>
+      ${showCla&&n>8?'<button class="btn" type="button" data-find-cla>定位 CLA 当前块</button>':''}
+      ${timing?'<span class="timing">32 位课件延迟 · RCA 9.6 ns · 分块 CLA 3.3 ns · 前缀 1.2 ns</span>':''}</div>`;
+    const title = done ? 'ALU 选择输出' : logic && step ? '各位同时计算' : step === 0 ? '装载操作数' : step === 1 ? '生成位级 G 与 P' : showCla ? '三种进位同步推演' : `行波前进到 b${current}`;
     return {
-      visual: stage(title, '位列按低位到高位排列') + bitTable(range(n).map(label),rows) +
-        (!logic ? '<p class="legend">绿色进位已可用。前缀按层推进，行波按位推进，最终位串按高位到低位读。</p>' : ''),
+      visual: stage(title, `第 ${step} 拍  ·  高位在左 · 低位在右`) + comparison+(logic?logicBoard(model,step):carryBoard(model,step,ready,levelsDone,current,showCla))+
+        boardTools(logic?'每位逻辑门独立计算，由输出多路选择器写回。':showCla?'金色进位逐位向左，青色 CLA 块内并行、跨块向左，紫色前缀逐层合并。':'金色进位逐位向左，紫色前缀每拍并行合并一层。实心节点合并 G/P，底部灰点接入 C₀ 得到进位。',step)+
+        `<details class="module-details" id="adder-signals"><summary>逐位信号明细</summary>${bitTable(range(n).reverse().map(label),rows.map(([name,values])=>[name,values.slice().reverse()]))}</details>`,
       lines,
       metrics: [['ALU 结果', done ? output : '待输出', done ? 'good' : ''], ['行波已求进位', logic ? '—' : `${ready} / ${n}`],
+        ...(showCla&&!logic?[['CLA 已求块进位',`${claReady} / ${cla.length}`]]:[]),
         ['前缀合并层', logic ? '—' : `${levelsDone} / ${levels.length - 1}`], ['有符号溢出 V', done && !logic ? overflow : '—', done && !logic ? overflow ? 'bad' : 'good' : ''],
         [subtract ? '无符号借位' : '最高位进位', done && !logic ? subtract ? borrow : carries[n] : '—']]
     };
@@ -713,31 +982,82 @@
         const start = Math.max(i, ready[bank]);
         const end = start + latency;
         ready[bank] = end;
-        return { a, word, bank, row, offset: a % bytes, start, end, wait: start - i };
+        return { a, word, bank, row, offset: a % bytes, arrive: i, start, end, wait: start - i };
       });
     }
     const items = schedule(input.order);
     const alternative = schedule(input.order === 'low' ? 'high' : 'low');
+    const ticks = [...new Set(items.flatMap(({arrive,start,end}) => [arrive,start,end]))].sort((a,b) => a-b);
     return { decode: false, items, alternative, chipBits, depthBits, chipWidth, wordWidth, depth, chips, banks, words, offsetBits,
-      latency, order: input.order, unit: input.unit, total: items.length };
+      latency, order: input.order, unit: input.unit, ticks, total: ticks.length };
   }
 
-  function memoryRoute(model, items, current) {
-    const { banks, chips, chipWidth } = model;
-    const bars = range(banks).map((bank) => {
-      const visits = items.filter((row) => row.bank === bank);
-      const chosen = current?.bank === bank;
-      const title = visits.length ? `最近体内地址 ${hex(visits.at(-1).row)}` : '尚未访问';
-      const lanes = chosen ? `<div class="chip-row">${range(chips).map((i) => `<span>D${(i+1)*chipWidth-1}:${i*chipWidth}</span>`).join('')}</div>` : '';
-      return `<div class="bank ${chosen ? 'now' : visits.length ? 'live' : ''}"><strong>体 ${bank}</strong><small>${title}</small>${lanes}</div>`;
-    }).join('');
-    return `<div class="bank-grid">${bars}</div>`;
+  function bankBoard(model,tick,arrived) {
+    const {banks,chips,chipWidth,wordWidth,offsetBits,order,chipBits,depthBits,unit}=model;
+    const width=Math.max(750, banks*145+36), pitch=(width-36)/banks, bankW=Math.min(176,pitch-18);
+    const returning=model.items.filter(item=>item.end===tick);
+    const starting=model.items.filter(item=>item.start===tick);
+    const focus=arrived||starting[0]||returning[0];
+    const bankBits=depthBits-chipBits;
+    function busField(x,w,name,value,tone) {
+      return boardRect(x,55,w,51,'device',tone)+boardText(x+11,75,name,'note')+
+        boardText(x+11,94,value,'value',tone);
+    }
+    let svg=boardRect(12,14,width-24,126,'panel')+
+      boardText(26,40,order==='low'?'低位交叉  ·  并行存储体':'高位顺序  ·  并行存储体','title')+
+      boardText(width-27,40,tick<0?'等待首个地址':`第 ${tick} 拍`,'value','blue','end')+
+      busField(27,152,unit==='byte'?'输入 · 字节地址':'输入 · 字地址',arrived?hex(arrived.a):'—',arrived?'blue':'')+
+      busField(188,124,order==='low'?`低位选体 · ${bankBits} 位`:`高位选体 · ${bankBits} 位`,focus?`Bank ${focus.bank}`:'—',focus?'blue':'')+
+      busField(321,146,`体内字地址 · ${chipBits} 位`,focus?hex(focus.row):'—',focus?'blue':'')+
+      (offsetBits?busField(476,112,`字节偏移 · ${offsetBits} 位`,focus?String(focus.offset):'—',focus?'violet':''):'')+
+      boardText(27,128,arrived?.wait?`同体排队 · 预计第 ${arrived.start} 拍发射`:arrived?'地址译码完成':starting.length?'发射排队请求':returning.length?'收回数据包':'等待地址或数据','note',arrived?.wait?'gold':focus?'blue':'')+
+      boardText(width-27,128,`每体 ${chips} × ${chipWidth} 位并联`,'note','','end')+
+      boardText(26,166,'地址 / 片选总线','label','blue')+boardSignal(`M26 180 H${width-26}`)+
+      boardSignal(`M26 427 H${width-26}`)+boardText(26,452,`数据返回汇集 · 每体 ${wordWidth} 位端口`,'label','green')+
+      boardText(width-27,452,returning.length===1?`返回 ${hex(returning[0].a)}`:returning.length?`本拍返回 ${returning.length} 组数据`:'等待返回',
+        'label',returning.length?'green':'','end');
+    for(const bank of range(banks)) {
+      const x=18+pitch*(bank+.5),left=x-bankW/2;
+      const issued=starting.find(item=>item.bank===bank);
+      const returned=returning.find(item=>item.bank===bank);
+      const active=model.items.find(item=>item.bank===bank&&item.start<=tick&&tick<item.end);
+      const queued=model.items.filter(item=>item.bank===bank&&item.arrive<=tick&&tick<item.start);
+      const selecting=focus?.bank===bank, waiting=arrived?.bank===bank&&Boolean(arrived.wait);
+      const tone=issued?'blue':returned?'green':active?'violet':queued.length?'gold':'';
+      const detail=active||returned?`行 ${hex((active||returned).row)}`:'等待片选';
+      svg+=`<g data-bank="${bank}" data-issue="${Boolean(issued)}" data-return="${Boolean(returned)}" data-busy="${Boolean(active)}" data-queued="${queued.length}">`;
+      svg+=boardSignal(`M${x-29} 180 V224`,active?'violet':'')+
+        boardSignal(`M${x+30} 381 V427`);
+      if(issued) svg+=boardSignal(`M250 106 V180 H${x-29} V224`,'blue',true,true);
+      if(waiting) svg+=boardSignal(`M250 106 V180 H${x-29} V213`,'gold',true);
+      if(returned) svg+=boardSignal(`M${x+30} 381 V427 H26`,'green',true,true);
+      for(const i of range(8)) {
+        const y=235+19*i;
+        svg+=boardSignal(`M${left-6} ${y} h6 M${left+bankW} ${y} h6`,tone);
+      }
+      svg+=boardRect(left,224,bankW,157,'device',tone,selecting?'data-cursor=""':'')+
+        boardText(x-30,214,'A / CS','note',issued?'blue':waiting?'gold':'','middle')+
+        boardText(x+30,407,'D OUT','note',returned?'green':'','middle')+
+        boardText(x,249,`Bank ${bank}`,'value',tone,'middle')+
+        boardText(x,270,active?`${issued?'发射':'读取中'} · t=${active.end}`:returned?'读出完成':queued.length?'排队':'空闲','label',tone,'middle')+
+        boardText(x,289,detail,'note','','middle')+
+        boardText(x,368,queued.length?`排队 ${queued.length} · 下次 t=${queued[0].start}`:`${chips} 片 × ${chipWidth} 位`,'note',queued.length?'gold':'','middle');
+      const cols=Math.min(chips,4),chipPitch=Math.min(25,(bankW-16)/cols);
+      const chipStart=x-cols*chipPitch/2;
+      for(const i of range(chips)) {
+        const dx=chipStart+i%cols*chipPitch,dy=302+Math.floor(i/cols)*12;
+        svg+=`<g><title>位片 ${i}：D${(i+1)*chipWidth-1}:${i*chipWidth}</title>`+
+          boardRect(dx+2,dy,chipPitch-4,9,'device',tone)+'</g>';
+      }
+      svg+='</g>';
+    }
+    return moduleBoard(svg,width,470,Math.round(width*.88),'存储体阵列、地址片选和数据返回总线');
   }
 
   function renderMemory(model, step) {
     const { items, decode, total } = model;
-    const current = items[step-1];
     if (decode) {
+      const current = items[step-1];
       const { areas, request } = model;
       const areaCards = areas.map(([name,start,end,kind],i) => `<div class="bank ${current?.target === i ? current.selected && ['读','写'].includes(current.status) ? 'now' : 'bad' : ''}"><strong>${name}</strong><small>${hex(start,4)}–${hex(end,4)} · ${kind}</small></div>`).join('');
       const head = current ? registerCards([['A15:13',binary(Math.floor(current.a / 8192),3),'now'],['A15:11',binary(Math.floor(current.a / 2048),5),'now'],
@@ -749,39 +1069,50 @@
       };
     }
     const { banks, chips, chipBits, depthBits, chipWidth, wordWidth, order, offsetBits, unit, alternative, latency } = model;
-    const soFar = items.slice(0,step);
-    const pending = step ? Math.max(...soFar.map(({end}) => end)) : 0;
-    const alt = step ? Math.max(...alternative.slice(0,step).map(({end}) => end)) : 0;
-    const bankBits = depthBits - chipBits;
-    const labels = current ? order === 'low' ? [['体内字地址',binary(current.row,chipBits),'now'],['低位选体',bankBits ? binary(current.bank,bankBits) : '—','now']] :
-      [['高位选体',bankBits ? binary(current.bank,bankBits) : '—','now'],['体内字地址',binary(current.row,chipBits),'now']] : [];
-    if (current && offsetBits) labels.push(['字节偏移',binary(current.offset,offsetBits),'now']);
-    const trail = items.map(({a,bank,start,end,wait},i) => `<li class="${i < step ? wait ? 'bad' : 'good' : ''} ${i+1===step ? 'active' : ''}">${hex(a)}${i < step ? ` · 体${bank} [${start},${end})` : ''}</li>`).join('');
-    const formula = current ? order === 'low' ? `体号 = ${current.word} mod ${banks} = ${current.bank}，体内地址 = ⌊${current.word}/${banks}⌋ = ${hex(current.row)}。` :
-      `体号 = ⌊${current.word}/2^${chipBits}⌋ = ${current.bank}，体内地址 = ${current.word} mod 2^${chipBits} = ${hex(current.row)}。` : '';
+    const tick=step?model.ticks[step-1]:-1,arrived=items.find(item=>item.arrive===tick);
+    const soFar=items.filter(item=>item.arrive<=tick),completed=items.filter(item=>item.end<=tick);
+    const returned=items.filter(item=>item.end===tick),issued=items.filter(item=>item.start===tick);
+    const pending=step?Math.max(...soFar.map(({end})=>end)):0;
+    const alt=step?Math.max(...alternative.slice(0,soFar.length).map(({end})=>end)):0;
+    const trail=items.map(({a,bank,start,end,wait,arrive})=>`<li class="${arrive<=tick?(wait&&tick<start?'bad':end<=tick?'good':''):''} ${arrive===tick?'active':''}">${hex(a)}${arrive<=tick?` · Bank ${bank} [${start},${end})`:''}</li>`).join('');
+    const lines=[];
+    if(arrived) {
+      const {word,bank,row,offset,start,end,wait}=arrived;
+      if(unit==='byte') lines.push(`去掉 ${offsetBits} 位字节偏移（本次 ${offset}），字地址为 ${hex(word)}。`);
+      lines.push(order==='low'?`体号 = ${word} mod ${banks} = ${bank}，体内地址 = ⌊${word}/${banks}⌋ = ${hex(row)}。`:
+        `体号 = ⌊${word}/2^${chipBits}⌋ = ${bank}，体内地址 = ${word} mod 2^${chipBits} = ${hex(row)}。`);
+      lines.push(`请求在 ${tick} 拍到达，${start} 拍开始、${end} 拍完成。体内周期 ${latency} 拍，${wait?`同体等待 ${wait} 拍。`:'本体立即开始。'}`);
+    }
+    if(returned.length) lines.push('本拍返回 '+returned.map(item=>`Bank ${item.bank} 的 ${hex(item.a)}`).join('、')+'。');
+    if(issued.some(item=>item.wait)) lines.push('等待结束，开始执行 '+issued.filter(item=>item.wait).map(item=>`Bank ${item.bank} 的 ${hex(item.a)}`).join('、')+'。');
+    if(!step) lines.push(`深度从 2^${chipBits} 扩到 2^${depthBits} 个字，需要 ${banks} 个体。字宽 ${wordWidth} ÷ ${chipWidth}，每体 ${chips} 片并联。`,
+      '每拍到达一个请求。同一体内串行访问，不同存储体的读周期可重叠。步进跳过没有新请求、发射或返回的空拍。');
+    const title=arrived?`${hex(arrived.a)} · 片选 Bank ${arrived.bank}`:returned.length?'数据返回':issued.length?'队列发射':'配置存储阵列';
     return {
-      visual: stage(current ? `${hex(current.a)} · 片选体 ${current.bank}` : '配置存储阵列',`${order === 'low' ? '低位交叉' : '高位顺序'} · ${unit === 'byte' ? '字节地址' : '字地址'}`) +
-        (labels.length ? `<div class="address-fields">${labels.map((entry) => registerCards([entry])).join('')}</div>` : '') + memoryRoute(model,soFar,current) +
-        `<ul class="trail" aria-label="访问调度">${trail}</ul>`,
-      lines: current ? [ ...(unit === 'byte' ? [`先去掉 ${offsetBits} 位字节偏移，字地址为 ${hex(current.word)}。`] : []), formula,
-        `请求在 ${step-1} 拍到达，体内周期 ${latency} 拍，安排 ${current.start} 开始、${current.end} 完成。${current.wait ? `同体等待 ${current.wait} 拍。` : '本体可立即开始。'}`] :
-        [`深度由 2^${chipBits} 扩到 2^${depthBits} 个字，需要 ${banks} 个体。字宽 ${wordWidth}÷${chipWidth}，每体 ${chips} 片并联。`, '请求间隔一拍，各体独立排队。'],
-      metrics: [['所需芯片',`${banks} × ${chips} = ${banks*chips}`],['地址总位数',`${depthBits + offsetBits}`], ['本方式总耗时',step ? `${pending} 拍` : '待访问'],
-        ['另一路编址总耗时',step ? `${alt} 拍` : '待访问'],['同体等待',`${soFar.filter((item) => item.wait).length} 次`,soFar.some((item) => item.wait) ? 'bad' : '']]
+      visual: stage(title,tick<0?`共 ${items.length} 次访问`:`第 ${tick} 拍  ·  已返回 ${completed.length} / ${items.length}`)+bankBoard(model,tick,arrived)+
+        boardTools('蓝色发射地址，紫色存储体正在读取，绿色从各体返回数据，金色表示同体等待。',step)+
+        `<details class="module-details" id="bank-schedule"><summary>访存时间表 [开始, 完成)</summary><ul class="trail" aria-label="访问调度">${trail}</ul></details>`,
+      lines,
+      metrics: [['所需芯片',`${banks} × ${chips} = ${banks*chips}`],['地址总位数',`${depthBits + offsetBits}`],
+        [order==='low'?'低位交叉耗时':'高位顺序耗时',step?`${pending} 拍`:'待访问'],
+        [order==='low'?'高位顺序耗时':'低位交叉耗时',step?`${alt} 拍`:'待访问'],
+        ['在途存储体',items.filter(item=>item.start<=tick&&tick<item.end).length],
+        ['同体等待',`${soFar.filter(item=>item.wait).length} 次`,soFar.some(item=>item.wait)?'bad':'']]
     };
   }
   const field = (name,label,kind = 'text', options = null,show = null) => ({ name,label,kind,options,show });
   const arrayMode = (input) => input.mode === 'array';
   const experiments = {
     adder: {
-      label: '进位与 ALU', description: '并排观察行波链和前缀合并，最后由 ALU 选出结果。',
+      label: '进位与 ALU', description: '同步观察行波逐位、CLA 逐块和前缀逐层推进，最后由 ALU 选出结果。',
       reference: '课件 PDF 第 18、43、69–89 页。位级传递信号 P 采用 OR，求和仍用 XOR。',
-      hint: '操作数支持十进制、0x 十六进制和 0b 位串。减法与比较自动翻转 B 并置入位进位为 1。',
+      hint: '位宽支持 2–32 位。操作数支持十进制、0x 十六进制和 0b 位串。减法与比较翻转 B，并置 C₀=1。',
       defaults: { width:'4', op:'add', a:'0b1001', b:'0b0101', cin:'0' },
       fields: [field('width','位宽','number',[2,32]),field('op','ALU 运算','select',aluLabels),field('a','操作数 A'),field('b','操作数 B'),
         field('cin','输入进位 C₀','select',{'0':'0','1':'1'}, (input) => input.op === 'add')],
       presets: [['4 位加法器','p. 18',{}],['−5 + 2 的先行进位','p. 71',{a:'0b1011',b:'0b0010'}],
-        ['32 位整链传递','p. 86–89',{width:'32',a:'0xFFFFFFFF',b:'1'}]],
+        ['32 位整链传递','p. 86–89',{width:'32',a:'0xFFFFFFFF',b:'1'}],
+        ['8 位整链传递','边界',{width:'8',a:'0xFF',b:'1'}]],
       build: adderModel, render: renderAdder
     },
     multdiv: {
@@ -808,7 +1139,7 @@
       build: floatModel, render: renderFloat
     },
     memory: {
-      label: '存储扩展与编址', description: '先拼齐每个字，再选存储体和体内地址，观察连续访问是否产生同体等待。',
+      label: '存储扩展与编址', description: '追踪选体、请求发射和数据返回，对比低位交叉与高位顺序的访问耗时。',
       reference: '课件 PDF 第 225–255 页。交叉访问按各体独立排队建模。ROM/RAM 课件采用 16 位字节地址。',
       hint: (input) => arrayMode(input) ? '地址可用十进制或 0x 十六进制。每拍到达一个请求，体内周期可调。' : '按课件地址区间译码。访问状态控制 MREQ 和 R/W。',
       defaults: { mode:'array', chipBits:'24',chipWidth:'8',depthBits:'26',wordWidth:'16',order:'low',unit:'word',latency:'4',
@@ -835,18 +1166,21 @@
   }));
   let active = 'adder';
   let timer = null;
+  let showCla = true;
 
   function paint() {
     const experiment = experiments[active];
     const state = sessions[active];
-    const view = experiment.render(state.model, state.step);
+    const view = experiment.render(state.model, state.step, showCla);
     const total = state.model.total;
     $('title').textContent = experiment.label;
     $('description').textContent = experiment.description;
     $('reference').textContent = experiment.reference;
     const canvas = $('canvas');
+    const opened = Array.from(canvas.querySelectorAll('details[open]'), (item) => item.id);
     const previousScroll = Array.from(canvas.querySelectorAll('.scroll'), (item) => [item.scrollLeft, item.scrollTop]);
     canvas.innerHTML = view.visual;
+    for (const id of opened) if ($(id)) $(id).open = true;
     canvas.querySelectorAll('.scroll').forEach((item, index) => {
       if (item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight) return;
       item.tabIndex = 0;
@@ -854,10 +1188,11 @@
       [item.scrollLeft, item.scrollTop] = previousScroll[index] || [0, 0];
       const cursor = item.querySelector('[data-cursor]');
       if (!cursor || item.scrollWidth <= item.clientWidth) return;
-      const { left } = cursor.getBoundingClientRect();
+      const { left, right } = cursor.getBoundingClientRect();
       const bounds = item.getBoundingClientRect();
-      if (left < bounds.left + 15) item.scrollLeft += left - bounds.left - 15;
-      if (left > bounds.right - 24) item.scrollLeft += left - bounds.right + 24;
+      if (left < bounds.left + 12 || right > bounds.right - 12) {
+        item.scrollLeft += (left+right-bounds.left-bounds.right)/2;
+      }
     });
     $('equations').innerHTML = view.lines.map((line) => `<p class="formula-line">${escapeHtml(line)}</p>`).join('');
     $('metrics').innerHTML = view.metrics.map(([title, value, tone = '']) =>
@@ -874,6 +1209,9 @@
     $('message').textContent = state.error || (state.dirty ? '应用参数后开始新的模拟。' : '');
     $('presets').querySelectorAll('button').forEach((button, i) => {
       button.setAttribute('aria-pressed', String(!state.dirty && state.preset === i));
+    });
+    $('fields').querySelectorAll('[data-word-width]').forEach(button=>{
+      button.setAttribute('aria-pressed', String(button.dataset.wordWidth===state.draft.width));
     });
   }
 
@@ -899,11 +1237,12 @@
       } else if (kind === 'textarea') {
         control = `<textarea ${attrs} rows="2" maxlength="200" spellcheck="false">${value}</textarea>`;
       } else {
-        const limits = kind === 'number' ? `min="${options[0]}" max="${options[1]}" step="1"` : 'maxlength="24" autocomplete="off" spellcheck="false"';
+        const limits = kind === 'number' ? `min="${options[0]}" max="${options[1]}" step="1"` :
+          `maxlength="${active==='adder'?34:24}" autocomplete="off" spellcheck="false"`;
         control = `<input ${attrs} type="${kind}" value="${value}" ${limits}>`;
       }
       return `<label class="field ${kind === 'textarea' || name === 'mode' || name === 'method' ? 'wide' : ''}"><span>${label}</span>${control}</label>`;
-    }).join('');
+    }).join('')+(active==='adder'?'<div class="word-sizes wide" role="group" aria-label="快速设置位宽"><button class="btn preset" type="button" data-word-width="4">4 位</button><button class="btn preset" type="button" data-word-width="8">8 位</button></div>':'');
     showFields();
   }
 
@@ -980,6 +1319,35 @@
     event.preventDefault();
     loadValues(Object.fromEntries(new FormData($('inputs'))));
   });
+  $('fields').addEventListener('click',(event)=>{
+    const button=event.target.closest('[data-word-width]');
+    if(!button) return;
+    const input=$('field-width');
+    input.value=button.dataset.wordWidth;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    $('inputs').requestSubmit();
+  });
+  $('canvas').addEventListener('click',(event)=>{
+    if(event.target.closest('[data-toggle-cla]')) {
+      showCla=!showCla;
+      paint();
+      $('canvas').querySelector('[data-toggle-cla]').focus({preventScroll:true});
+      return;
+    }
+    if(event.target.closest('[data-find-cla]')) {
+      const {model,step}=sessions.adder;
+      const block=Math.max(0,claProgress(model,step)-1);
+      const canvas=$('canvas'),scroller=canvas.querySelector('.module-scroll');
+      const box=canvas.querySelector(`[data-cla-block="${block}"] [data-cla-box]`).getBoundingClientRect();
+      const view=scroller.getBoundingClientRect();
+      scroller.scrollLeft+=(box.left+box.right-view.left-view.right)/2;
+      return;
+    }
+    if(!event.target.closest('[data-replay-board]')) return;
+    pause();
+    paint();
+    $('canvas').querySelector('[data-replay-board]').focus({preventScroll:true});
+  });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });
   $('play').addEventListener('click', () => {
@@ -988,7 +1356,8 @@
       paint();
       return;
     }
-    timer = window.setInterval(() => move(1), 760);
+    const hardware=active==='adder'||active==='memory'&&!sessions.memory.model.decode;
+    timer = window.setInterval(() => move(1), hardware?1320:760);
     move(1);
   });
   $('reset').addEventListener('click', () => {

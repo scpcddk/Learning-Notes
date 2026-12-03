@@ -116,19 +116,12 @@
     .truth tr.covered td { color: var(--green); }
     .truth tr:last-child td { border-bottom: 0; }
     .truth .x, .port .quiet { color: #617589; }
-    .map { width: 100%; table-layout: fixed; margin: 0; border-spacing: 4px; }
-    .map th { text-align: center; font-family: var(--mono); color: var(--muted); }
-    .map th:first-child { width: 58px; }
-    .map td { position: relative; height: 56px; text-align: center; border: 1px solid #cddbea; border-radius: 7px; background: #fff; }
-    .map td.covered { color: var(--green); background: var(--green-soft); border-color: #9cccb7; }
-    .map td.selected { color: #124986; background: #dcecff; outline: 2px solid #3f7bc9; outline-offset: -2px; }
-    .map td.ring-left { border-left: 3px dashed #356aaa; }
-    .map td.ring-right { border-right: 3px dashed #356aaa; }
-    .map td.ring-top { border-top: 3px dashed #356aaa; }
-    .map td.ring-bottom { border-bottom: 3px dashed #356aaa; }
-    .map strong { display: block; font: 700 1.15rem var(--mono); }
-    .map small { display: block; font: .75rem var(--mono); color: var(--muted); }
-    .map .unknown { color: #5f6d86; }
+    .map-svg { display: block; width: 100%; max-width: 620px; }
+    .map-cell { fill: #fff; stroke: #cddbea; }
+    .map-circle { fill: currentColor; fill-opacity: .14; stroke: currentColor; stroke-width: 2.2; }
+    .map-circle.current { fill-opacity: .24; stroke-width: 3; }
+    .map-circle.map-wrapped { stroke-dasharray: 6 3; }
+    .map-term::before { content: ''; display: inline-block; width: .6em; height: .6em; margin-right: .4em; border-radius: 50%; background: var(--circle); }
     .route-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(94px, .8fr) minmax(70px, .62fr); gap: 11px; align-items: center; }
     .ports { display: grid; gap: 4px; }
     .port { display: grid; grid-template-columns: minmax(2.4rem, .65fr) minmax(0, 1fr) minmax(0, 1.9fr); gap: 7px; align-items: center; padding: 5px 8px; border: 1px solid var(--line); background: #fff; border-radius: 6px; font: .875rem var(--mono), system-ui; }
@@ -158,9 +151,25 @@
     .wave-wire.selected { stroke: var(--blue); stroke-width: 3; }
     .wave-wire.fixed { stroke: #187859; }
     .wave-guide { stroke: #d1dbe7; stroke-width: 1; stroke-dasharray: 3 4; }
+    .hazard-net { display: block; width: 100%; min-width: 500px; background: #f8fbff; border: 1px solid #cddbea; border-radius: 9px; }
+    .hazard-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+    .hazard-tools .legend { margin: 0; }
+    .hazard-net [data-hazard-signal], .wave-plot [data-hazard-signal], .wave-plot [data-hazard-step] { cursor: pointer; }
+    .hazard-net .hazard-wire, .hazard-net .hazard-gate { stroke: #8299ae; stroke-width: 2; }
+    .hazard-net .hazard-wire { fill: none; }
+    .hazard-net .hazard-gate { fill: #fff; }
+    .hazard-net .hazard-live { stroke: #266dc0; stroke-width: 3; }
+    .hazard-net .hazard-safe { stroke: #147a59; }
+    .hazard-net .hazard-cause { stroke: #b95b17; stroke-width: 3; animation: hazardPulse .8s ease-in-out infinite alternate; }
+    .hazard-net .hazard-focus { stroke: #7b4cbd; stroke-width: 3.5; stroke-dasharray: 4 3; }
+    .hazard-net .hazard-cause.hazard-focus { stroke: #b95b17; }
+    .wave-plot .wave-focus { stroke: #7b4cbd; stroke-width: 3.5; }
+    .wave-plot .wave-reference { opacity: .72; }
+    .wave-plot .glitch-band { fill: #f8af62; fill-opacity: .33; stroke: #bf641b; }
+    @keyframes hazardPulse { to { stroke-width: 5; stroke-opacity: .63; } }
+    @media (prefers-reduced-motion: reduce) { .hazard-net .hazard-cause { animation: none; } }
     @media (max-width: 850px) {
       .kmap-layout { grid-template-columns: minmax(90px, .5fr) minmax(0, 1fr); gap: 8px; }
-      .map th:first-child { width: 42px; font-size: .75rem; }
     }
     @media (max-width: 410px) {
       .kmap-layout { grid-template-columns: minmax(0, 1fr); }
@@ -355,32 +364,40 @@
     return { values, names, sop, target, required, primes, groups, rows, cols, rowWidth, colWidth, matrix, total: groups.length + 3 };
   }
 
-  function kmapGrid(model, step, used, current) {
-    const { matrix, rows, cols, rowWidth, colWidth, values, names } = model;
-    const rowName = names.length === 3 ? 'C' : names.slice(0, rowWidth).join('');
-    const colName = names.length === 3 ? 'AB' : names.slice(rowWidth).join('');
-    const wrapRows = current && rows.length === 4 && matrix[0].some((cell) => current.rows.includes(cell)) &&
-      matrix.at(-1).some((cell) => current.rows.includes(cell)) && !matrix[1].some((cell) => current.rows.includes(cell));
-    const wrapCols = current && cols.length === 4 && matrix.some((row) => current.rows.includes(row[0])) &&
-      matrix.some((row) => current.rows.includes(row.at(-1))) && !matrix.some((row) => current.rows.includes(row[1]));
-    const head = cols.map((col) => `<th scope="col">${binary(col, colWidth)}</th>`).join('');
-    const body = matrix.map((row, r) => {
-      const cells = row.map((number, c) => {
-        const selected = current?.rows.includes(number);
-        const classes = [ selected ? 'selected' : (used & (1 << number)) ? 'covered' : '', values[number] === 'X' ? 'unknown' : '' ];
-        if (selected && wrapRows && r === 0) classes.push('ring-top');
-        if (selected && wrapRows && r === rows.length - 1) classes.push('ring-bottom');
-        if (selected && wrapCols && c === 0) classes.push('ring-left');
-        if (selected && wrapCols && c === cols.length - 1) classes.push('ring-right');
-        return `<td class="${classes.join(' ')}"><small>m${number}</small><strong>${step ? values[number] : '·'}</strong></td>`;
-      }).join('');
-      return `<tr><th scope="row">${binary(rows[r], rowWidth)}</th>${cells}</tr>`;
+  const groupColors=['#2877bd','#b65a29','#7d49b1','#168065','#b54c73','#586e13'];
+  const groupColor=index=>groupColors[index%groupColors.length];
+
+  function kmapGrid(model,step,visible,current) {
+    const {matrix,rows,cols,rowWidth,colWidth,values,names}=model;
+    const left=64,top=40,w=84,h=55;
+    const rowName=names.length===3?'C':names.slice(0,rowWidth).join('');
+    const colName=names.length===3?'AB':names.slice(rowWidth).join('');
+    const text=(x,y,label,size)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}">${label}</text>`;
+    const runs=indices=>indices.reduce((out,index)=>{
+      const last=out.at(-1);
+      if(last&&index===last[1]+1) last[1]=index;
+      else out.push([index,index]);
+      return out;
+    },[]);
+    const cells=matrix.flatMap((row,r)=>row.map((m,c)=>({m,r,c,x:left+c*w,y:top+r*h})));
+    const rects=cells.map(({m,x,y})=>`<rect class="map-cell" data-minterm="${m}" x="${x}" y="${y}" width="${w}" height="${h}"></rect>`).join('');
+    let caption='';
+    const outlines=visible.map((group,i)=>{
+      const selected=cells.filter(({m})=>group.rows.includes(m));
+      const axes=key=>runs([...new Set(selected.map(cell=>cell[key]))].sort((a,b)=>a-b));
+      const r=axes('r'),c=axes('c'),wrap=r.length>1||c.length>1;
+      if(group===current) caption=[r.length>1?'上下环绕':'',c.length>1?'左右环绕':''].filter(Boolean).join('、');
+      const inset=3+i%4*1.5;
+      return `<g data-map-group="${i}" style="color:${groupColor(i)}"><title>${escapeHtml(group.expression)} · ${group.rows.map(n=>'m'+n).join(', ')}</title>`+
+        r.flatMap(([r0,r1])=>c.map(([c0,c1])=>`<rect class="map-circle${group===current?' current':''}${wrap?' map-wrapped':''}"
+          x="${left+c0*w+inset}" y="${top+r0*h+inset}" width="${(c1-c0+1)*w-2*inset}" height="${(r1-r0+1)*h-2*inset}" rx="9"></rect>`)).join('')+'</g>';
     }).join('');
-    const caption = [wrapRows ? '上下环绕' : '', wrapCols ? '左右环绕' : ''].filter(Boolean).join('、');
-    return {
-      grid: `<table class="map" aria-label="卡诺图"><thead><tr><th scope="col">${rowName} / ${colName}</th>${head}</tr></thead><tbody>${body}</tbody></table>`,
-      caption
-    };
+    const headers=text(32,25,rowName+' / '+colName,13)+cols.map((c,i)=>text(left+i*w+w/2,25,binary(c,colWidth),15)).join('')+
+      rows.map((r,i)=>text(31,top+i*h+32,binary(r,rowWidth),15)).join('');
+    const labels=cells.map(({m,x,y})=>text(x+w/2,y+20,'m'+m,12)+text(x+w/2,y+42,step?values[m]:'·',20)).join('');
+    const grid=`<svg class="map-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${left+cols.length*w+5} ${top+rows.length*h+5}"
+      role="img" aria-label="卡诺图与合并圈">${headers}${rects}${outlines}${labels}</svg>`;
+    return {grid,caption};
   }
 
   function renderKmap(model, step) {
@@ -391,14 +408,14 @@
     const used = visible.reduce((mask, group) => mask | group.mask, 0);
     const needed = range(values.length).filter((i) => required & (1 << i));
     const hits = needed.filter((i) => used & (1 << i)).length;
-    const mapped = kmapGrid(model, step, used, current);
+    const mapped = kmapGrid(model, step, visible, current);
     const labels = [ '读取真值表', '按格雷码填图', '找不能再扩大的圈' ];
     const title = completed ? '合并各项' : current ? `加入第 ${visible.length} 个圈` : labels[step];
     const rowHtml = values.map((value, i) => {
       const state = current?.rows.includes(i) ? 'selected' : used & (1 << i) ? 'covered' : '';
       return `<tr class="${state}"><td>m${i}</td><td>${binary(i, names.length)}</td><td class="${value === 'X' ? 'x' : ''}">${value}</td></tr>`;
     }).join('');
-    const termList = visible.map(({ expression }, index) => `<li class="${current && index === visible.length - 1 ? 'active' : 'good'}">${escapeHtml(expression)}</li>`).join('');
+    const termList = visible.map(({ expression }, index) => `<li class="map-term ${current && index === visible.length - 1 ? 'active' : 'good'}" style="--circle:${groupColor(index)}">${escapeHtml(expression)}</li>`).join('');
     const expression = visible.map((item) => item.expression).join(sop ? ' + ' : ' · ') || (sop ? '0' : '1');
     let lines;
     if (completed) {
@@ -420,7 +437,7 @@
       visual: stage(title, mapped.caption || `${sop ? 'SOP · 与或式' : 'POS · 或与式'} · ${names.length} 变量`) +
         `<div class="kmap-layout"><section><h3 class="subhead">真值表</h3><div class="scroll table-scroll" tabindex="0" aria-label="真值表"><table class="truth"><thead><tr><th scope="col">编号</th><th scope="col">${names.join('')}</th><th scope="col">F</th></tr></thead><tbody>${rowHtml}</tbody></table></div></section>` +
         `<section><h3 class="subhead">卡诺图 · 格雷码顺序</h3>${mapped.grid}${termList ? `<ul class="trail" aria-label="当前化简项">${termList}</ul>` : ''}</section></div>` +
-        '<p class="legend">蓝色为本步圈入，绿色为已覆盖，边缘虚线表示同一圈跨过边界。</p>',
+        '<p class="legend">每种颜色对应下方的一个化简项。同色虚线框是跨图边界的同一个圈。</p>',
       lines,
       metrics: [['指定格覆盖', `${hits} / ${needed.length}`], ['已选圈数', visible.length], ['输出表达式', completed ? expression : '待合并', completed ? 'good' : '']]
     };
@@ -635,7 +652,7 @@
       const out = delay('out', '或门延迟');
       gates.push(gate('nb', ['B'], invert, inv), gate('P', ['na', 'nb'], and, p), gate('Q', ['B', 'C'], and, q),
         gate('R', ['na', 'C'], and, p), gate('Y', ['P', 'Q'], or, out), gate('F', ['P', 'Q', 'R'], or, out));
-      trackIds = ['A', 'B', 'C', 'nb', 'P', 'Q', 'R', 'Y', 'F'];
+      trackIds = ['A', 'B', 'C', 'na', 'nb', 'P', 'Q', 'R', 'Y', 'F'];
     }
     const gateValue = (part, state) => part.op(part.inputs.map((id) => state[id]));
     function stable(word) {
@@ -668,7 +685,7 @@
       frames.push({ time, changes, planned, state: { ...state } });
     }
     const span = Math.max(1, frames.at(-1).time, ...gates.map((part) => part.dt));
-    return { staticZero, initial, expected, frames, trackIds, span, total: frames.length - 1 };
+    return { staticZero, initial, expected, frames, trackIds, gates, span, total: frames.length - 1 };
   }
 
   const signalNames = { A: 'A', B: 'B', C: 'C', na: 'A′', nb: 'B′', P: 'P=A′B′', Q: 'Q=BC', R: 'R=A′C', Y: 'Y 原式', F: 'Y 加 R' };
@@ -690,7 +707,58 @@
     return { edges, pulses, steady, rising: edges.filter(({ value }) => value === 1).length };
   }
 
-  function timingWaves(model, step) {
+  function hazardPaths(model,id,step) {
+    const time=model.frames[step].time;
+    const pulse=pulseState(model,id,model.total).pulses.find(({start,end})=>time!==null&&time>=start&&time<=end);
+    const nodes=new Set(),edges=new Set();
+    if(!pulse) return {nodes,edges};
+    function trace(id,arrival) {
+      nodes.add(id);
+      const gate=model.gates.find(part=>part.id===id);
+      const origin=model.frames.find(frame=>frame.planned.some(plan=>plan.id===id&&plan.arrival===arrival));
+      if(!gate||!origin) return;
+      for(const [input] of origin.changes) {
+        if(!gate.inputs.includes(input)) continue;
+        edges.add(input+':'+id);
+        trace(input,origin.time);
+      }
+    }
+    trace(id,pulse.start);
+    trace(id,pulse.end);
+    return {nodes,edges};
+  }
+
+  function hazardCircuit(model,step,consensus,selected) {
+    const frame=model.frames[step],id=consensus?'F':'Y',cause=hazardPaths(model,id,step);
+    const layout=model.staticZero?{A:[17,98,'A'],na:[218,41,'非门 A′'],Y:[513,91,'与门 Y']}:
+      {A:[17,36,'A'],B:[17,108,'B'],C:[17,186,'C'],na:[181,24,'非门 A′'],nb:[181,93,'非门 B′'],
+        P:[371,40,'与门 P'],Q:[371,111,'与门 Q'],R:[371,182,'与门 R'],[id]:[584,110,'或门 '+id]};
+    if(!consensus) delete layout.R;
+    const text=(x,y,label,size=13)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}">${label}</text>`;
+    const xs=(id)=>layout[id][0]+(id.length===1&&'ABC'.includes(id)?64:112);
+    const yc=(id)=>layout[id][1]+23;
+    const changing=new Set(frame.changes.map(([key])=>key));
+    const sameOutput=selected==='Y'||selected==='F';
+    const wires=model.gates.filter(gate=>layout[gate.id]).map(({id,inputs})=>inputs.map((source,i)=>{
+      const [x,y]=layout[id],destY=y+13+i*10,startX=xs(source),startY=yc(source);
+      const elbow=x-16-(inputs.length-i-1)*11;
+      const tone=cause.edges.has(source+':'+id)?'hazard-cause':selected===source||selected===id?'hazard-focus':
+        source==='R'?'hazard-safe':changing.has(source)?'hazard-live':'';
+      return `<path class="hazard-wire ${tone}" d="M${startX},${startY} H${elbow} V${destY} H${x}"></path>`;
+    }).join('')).join('');
+    const nodes=Object.entries(layout).map(([key,[x,y,name]])=>{
+      const gate=model.gates.find(part=>part.id===key),w=xs(key)-x;
+      const tone=cause.nodes.has(key)?'hazard-cause':changing.has(key)?'hazard-live':key==='R'?'hazard-safe':'';
+      const focus=selected===key||key===id&&sameOutput;
+      return `<g data-hazard-signal="${key}" role="button" tabindex="0" aria-label="${name}" aria-pressed="${focus}">
+        <rect class="hazard-gate ${tone} ${focus?'hazard-focus':''}" x="${x}" y="${y}" width="${w}" height="46" rx="8"></rect>
+        ${text(x+w/2,y+18,name)}${text(x+w/2,y+36,`${frame.state[key]}${gate?' · '+gate.dt+' ps':''}`,12)}</g>`;
+    }).join('');
+    return `<div class="scroll" aria-label="门级电路"><svg class="hazard-net" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 718 ${model.staticZero?161:247}"
+      role="group" aria-label="门级电路与毛刺路径">${wires}${nodes}</svg></div>`;
+  }
+
+  function timingWaves(model, step, consensus, selected) {
     const width = 750;
     const pitch = 37;
     const start = -model.span * 0.14;
@@ -706,20 +774,26 @@
       const high = 19 + lane * pitch;
       const y = (value) => high + (value ? 0 : 15);
       const trace = pulseState(model, id, step);
-      const pulse = ['Y', 'F'].includes(id) ? trace.pulses.map(({ start: from, end: to }) => `<rect x="${x(from)}" y="${high - 4}" width="${Math.max(2, x(to) - x(from))}" height="23" rx="2" fill="#ffe4c9"/>`).join('') : '';
+      const pulse = ['Y', 'F'].includes(id) ? trace.pulses.map(({ start: from, end: to }) => {
+        const i=model.frames.findIndex(frame=>frame.time===from);
+        return `<rect class="glitch-band${consensus&&id==='Y'?' wave-reference':''}" data-hazard-step="${i}" data-hazard-signal="${id}" role="button" tabindex="0"
+          aria-label="查看 ${id} 在 ${from} ps 的毛刺" x="${x(from)}" y="${high-4}" width="${Math.max(6,x(to)-x(from))}" height="23" rx="2"></rect>`;
+      }).join('') : '';
       const segments = trace.edges.map(({ time, value }) => `H${x(time)}V${y(value)}`).join('');
       const value = frame.state[id];
       const changed = frame.changes.some(([node]) => node === id);
-      return `<text x="5" y="${high + 11}" font-size="13">${signalNames[id]}</text><text x="88" y="${high + 11}" text-anchor="end" font-size="12">${value}</text>${pulse}
-        <path class="wave-wire ${id === 'F' ? 'fixed' : ''} ${changed ? 'selected' : ''}" d="M${x(start)},${y(model.initial[id])}${segments}H${observed}"/>
-        ${changed ? `<circle cx="${cursor}" cy="${y(value)}" r="3.5" fill="#195bbb" stroke="white" stroke-width="1"/>` : ''}`;
+      return `<g data-wave-signal="${id}"><g data-hazard-signal="${id}" role="button" tabindex="0" aria-label="定位 ${signalNames[id]}" aria-pressed="${selected===id}">
+        <text x="5" y="${high+11}" font-size="13">${signalNames[id]}</text><text x="88" y="${high+11}" text-anchor="end" font-size="12">${value}</text>
+        <path class="wave-wire ${id==='F'?'fixed':''} ${changed?'selected':''} ${selected===id?'wave-focus':''} ${consensus&&id==='Y'?'wave-reference':''}" d="M${x(start)},${y(model.initial[id])}${segments}H${observed}"/>
+        ${changed?`<circle cx="${cursor}" cy="${y(value)}" r="3.5" fill="#195bbb" stroke="white" stroke-width="1"/>`:''}</g>${pulse}</g>`;
     }).join('');
-    return `<div class="scroll" aria-label="信号波形"><svg class="wave-plot" viewBox="0 0 ${width} ${bottom + 24}" role="img" aria-label="逐事件更新的高低电平波形"><text x="${width - 26}" y="${bottom + 16}" font-size="12">ps</text>
+    return `<div class="scroll" aria-label="信号波形"><svg class="wave-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${bottom + 24}" role="group" aria-label="逐事件更新的高低电平波形"><text x="${width - 26}" y="${bottom + 16}" font-size="12">ps</text>
       ${ticks}<path class="wave-guide" d="M${cursor},8V${bottom}" stroke="#195bbb"/>${waves}</svg></div>`;
   }
 
-  function renderHazards(model, step) {
+  function renderHazards(model, step, view={}) {
     const { frames, initial, expected, staticZero, total } = model;
+    const consensus=!staticZero&&Boolean(view.consensus),selected=view.selectedSignal||'';
     const frame = frames[step];
     const original = pulseState(model, 'Y', step);
     const fixed = staticZero ? null : pulseState(model, 'F', step);
@@ -742,8 +816,10 @@
       else lines.push('本时刻没有新增事件。');
     }
     return {
-      visual: stage(step === 0 ? '输入切换前的稳态' : `t = ${ps(frame.time)}`, staticZero ? '原式 A·A′' : '原式与一致项并列') + timingWaves(model, step) +
-        '<p class="legend">蓝色标出本步翻转的信号，绿色显示加一致项后的输出，橙色标出偏离稳态的脉冲。</p>',
+      visual: stage(step===0?'输入切换前的稳态':`t = ${ps(frame.time)}`,staticZero?'原式 A·A′':consensus?'当前接线 · 加一致项':'当前接线 · 原式')+
+        `<div class="hazard-tools">${staticZero?'':`<button class="btn" type="button" data-consensus aria-pressed="${consensus}">${consensus?'移除冗余一致项':'添加冗余一致项'}</button>`}<p class="legend">点击门或波形可定位同一信号。点击橙色毛刺可回到它的起点。</p></div>`+
+        hazardCircuit(model,step,consensus,selected)+timingWaves(model,step,consensus,selected)+
+        '<p class="legend">橙色脉冲边框标出产生毛刺的实际路径。绿色波形用于比较加入一致项后的输出。</p>',
       lines,
       metrics: [summary(original, 'Y', '原式 Y'), ...(fixed ? [summary(fixed, 'F', '加一致项后')] : []), ['Y 的上升沿次数', original.rising]]
     };
@@ -841,7 +917,7 @@
   function paint() {
     const experiment = experiments[active];
     const state = sessions[active];
-    const view = experiment.render(state.model, state.step);
+    const view = experiment.render(state.model, state.step, state);
     const total = state.model.total;
     $('title').textContent = experiment.label;
     $('description').textContent = experiment.description;
@@ -975,6 +1051,33 @@
   $('inputs').addEventListener('submit', (event) => {
     event.preventDefault();
     loadValues(Object.fromEntries(new FormData($('inputs'))));
+  });
+  function selectHazard(target) {
+    if(active!=='hazards'||!target) return;
+    const state=sessions.hazards;
+    const canvas=$('canvas');
+    const toggle=target.closest('[data-consensus]');
+    const control=target.closest('[data-hazard-signal]');
+    if(!toggle&&!control) return;
+    pause();
+    if(toggle) {
+      state.consensus=!state.consensus;
+      if(!state.selectedSignal||['Y','F'].includes(state.selectedSignal)) state.selectedSignal=state.consensus?'F':'Y';
+    }
+    else {
+      state.selectedSignal=control.dataset.hazardSignal;
+      if(control.hasAttribute('data-hazard-step')&&!state.dirty) state.step=Number(control.dataset.hazardStep);
+    }
+    const inWave=control?.closest('.wave-plot');
+    paint();
+    if(toggle) canvas.querySelector('[data-consensus]')?.focus({preventScroll:true});
+    else canvas.querySelector(`${inWave?'.wave-plot':'.hazard-net'} [data-hazard-signal="${state.selectedSignal}"]`)?.focus({preventScroll:true});
+  }
+  $('canvas').addEventListener('click',event=>selectHazard(event.target));
+  $('canvas').addEventListener('keydown',event=>{
+    if(!['Enter',' '].includes(event.key)||!event.target.matches('svg [data-hazard-signal]')) return;
+    event.preventDefault();
+    selectHazard(event.target);
   });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });

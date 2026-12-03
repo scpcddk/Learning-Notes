@@ -138,6 +138,43 @@
     .call-stack span { padding: 4px 7px; font: .8125rem var(--mono), system-ui; background: var(--blue-soft); border: 1px solid #9bb9de; border-radius: 5px; }
     .row-card { margin-top: 6px; font: .85rem var(--mono),system-ui; }
     .row-card .live { color: var(--green); }
+    .mips-split { display: grid; grid-template-columns: minmax(0,1.27fr) minmax(0,1fr); gap: 8px; align-items: stretch; }
+    .mips-pane { min-width: 0; background: #0d1d2d; border: 1px solid #35536e; border-radius: 9px; }
+    .mips-svg { display: block; width: 100%; min-width: 290px; background: #0d1d2d; }
+    .mips-svg text { fill: #eff7ff; }
+    .mips-svg .mip-note { fill: #a7bed2; font-size: 12px; }
+    .mips-svg .mip-title { font-size: 17px; font-weight: 750; }
+    .mips-svg .mip-value { font-size: 14px; font-weight: 700; }
+    .mips-svg .mip-op { fill: #bfa8ff; }
+    .mips-svg .mip-pc { fill: #72edba; }
+    .mips-svg .mip-write { fill: #ffbe6d; }
+    .mip-box { fill: #152c43; stroke: #416586; stroke-width: 1; }
+    .mip-box.exec { fill: #204163; stroke: #71d4ff; stroke-width: 1.8; }
+    .mip-box.target { stroke: #72edba; stroke-width: 1.7; }
+    .mip-box.write { fill: #4c352a; stroke: #ffbe6d; stroke-width: 1.7; animation: mipsWrite .9s ease-out both; }
+    .mip-box.read { fill: #204163; stroke: #71d4ff; stroke-width: 1.7; }
+    .mip-box.freed { fill: #132536; stroke: #a5b9ca; stroke-dasharray: 4 4; opacity: .62; }
+    .mip-route { fill: none; stroke: var(--route,#72edba); stroke-width: 2.3; }
+    .mip-route.preview { stroke: #91a9c1; stroke-dasharray: 5 4; }
+    .mip-pulse { fill: none; stroke: var(--route,#72edba); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 7 93; animation: mipsFlow .9s linear infinite; }
+    .mips-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 9px 0; }
+    .mips-tools .legend { flex: 1 1 240px; margin: 0; }
+    .mips-listing summary { cursor: pointer; font-size: .875rem; }
+    .mips-listing .code-scroll { margin-top: 7px; }
+    :root[data-theme="dark"] .canvas:has(.mips-split) {
+      color-scheme: dark; filter: none; background: var(--surface);
+      --ink: inherit; --muted: inherit; --surface: inherit; --line: inherit;
+      --blue: inherit; --blue-soft: inherit; --green: inherit; --green-soft: inherit;
+    }
+    :root[data-theme="dark"] .canvas:has(.mips-split) :is(.block,.reg,.instruction-title,.line) {
+      background: var(--surface); color: var(--ink); border-color: var(--line);
+    }
+    :root[data-theme="dark"] .canvas:has(.mips-split) :is(.line.now,.reg.read) { background: var(--blue-soft); color: var(--ink); }
+    :root[data-theme="dark"] .canvas:has(.mips-split) :is(.line.target,.reg.write) { background: var(--green-soft); color: var(--green); }
+    @keyframes mipsFlow { to { stroke-dashoffset: -100; } }
+    @keyframes mipsWrite { from { filter: drop-shadow(0 0 5px #ffbe6d); } }
+    @media (max-width: 980px) { .mips-split { grid-template-columns: minmax(0,1fr); } }
+    @media (prefers-reduced-motion: reduce) { .mip-pulse,.mip-box.write { animation: none; } }
     @media (max-width: 555px) { .layout-pair { grid-template-columns: minmax(0,1fr); gap: 0; } }
   </style>
 <style data-lab-theme>
@@ -606,6 +643,120 @@
     return {item,result,regs,total:3};
   }
 
+  function mipText(x,y,text,style='mip-note',anchor='start') {
+    return `<text x="${x}" y="${y}" class="${style}" text-anchor="${anchor}">${escapeHtml(text)}</text>`;
+  }
+
+  function mipArrow(path,marker,preview=false) {
+    return `<path class="mip-route${preview?' preview':''}" d="${path}" marker-end="url(#${marker})"></path>`+
+      (preview?'':`<path class="mip-pulse" d="${path}" pathLength="100"></path>`);
+  }
+
+  function mipPanel(body,width,height,marker,label) {
+    return `<div class="mips-pane scroll" aria-label="${label}"><svg class="mips-svg" xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">
+      <defs><marker id="${marker}" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="context-stroke"></path></marker></defs>${body}</svg></div>`;
+  }
+
+  function flowPanel(code,labels,item,pc,target,preview=false) {
+    const set=new Map();
+    const address=item?.pc??pc;
+    for(const anchor of [address,target,pc]){
+      if(anchor===undefined) continue;
+      const index=code.findIndex(entry=>entry.pc===anchor);
+      if(index<0) set.set(anchor,{pc:anchor,text:'汇编未提供'});
+      else for(const entry of code.slice(Math.max(0,index-1),index+2))set.set(entry.pc,entry);
+    }
+    const sorted=[...set.values()].sort((a,b)=>a.pc-b.pc),rows=[];
+    for(const entry of sorted){
+      const prior=rows.at(-1);
+      if(prior&&entry.pc-prior.pc>4) rows.push({gap:true});
+      rows.push(entry);
+    }
+    const y=i=>76+36*i;
+    const rowAt=addr=>rows.findIndex(row=>row.pc===addr);
+    let svg=mipText(16,27,'汇编与控制流','mip-title')+mipText(16,51,`PC = ${hex(pc)}`,'mip-value mip-pc');
+    const from=rowAt(address),to=rowAt(target);
+    for(const [i,entry] of rows.entries()) {
+      const cy=y(i);
+      if(entry.gap) {svg+=mipText(64,cy+4,'⋯');continue;}
+      const executing=entry.pc===address,selected=entry.pc===pc,dest=entry.pc===target;
+      const symbol=labels.get(entry.pc)?.join(' / ');
+      const descriptive=symbol?`${symbol}: ${entry.text}`:entry.text;
+      const opcode=entry.name||'';
+      const index=descriptive.indexOf(opcode, symbol?symbol.length+2:0);
+      const shortened=descriptive.length>43?descriptive.slice(0,42)+'…':descriptive;
+      const syntax=opcode&&index>=0&&index<shortened.length?escapeHtml(shortened.slice(0,index))+
+        `<tspan class="mip-op">${escapeHtml(shortened.slice(index,index+opcode.length))}</tspan>`+
+        escapeHtml(shortened.slice(index+opcode.length)):escapeHtml(shortened);
+      svg+=`<g data-flow-row="${entry.pc}" data-pc="${selected}" data-executed="${executing}"><title>${escapeHtml(descriptive)}</title>
+        <rect x="49" y="${cy-15}" width="418" height="30" rx="5" class="mip-box ${executing?'exec':selected||dest?'target':''}"></rect>
+        ${mipText(59,cy+4,hex(entry.pc),'mip-note')}<text x="155" y="${cy+5}" font-size="11.5">${syntax}</text></g>`;
+      if(selected) svg+=mipText(12,cy+4,'PC','mip-value mip-pc')+
+        '<path class="mip-route" d="M34,'+cy+' H46" marker-end="url(#mips-flow-arrow)"></path>';
+    }
+    if(from>=0&&to>=0){
+      const a=y(from),b=y(to),back=target<address;
+      const path=from===to?`M467,${a-7} C533,${a-29} 533,${a+28} 467,${a+7}`:
+        `M467,${a} C550,${a} 550,${b} 470,${b}`;
+      const label=preview?'候选':back?'回跳':'跳转';
+      svg+=`<g data-flow-jump="" data-direction="${from===to?'self':back?'back':'forward'}" data-preview="${preview}">`+
+        mipArrow(path,'mips-flow-arrow',preview)+mipText(542,(a+b)/2+4,label,'mip-note','middle')+'</g>';
+    }
+    return mipPanel(svg,563,Math.max(178,y(rows.length-1)+28),'mips-flow-arrow','汇编与 PC 跳转');
+  }
+
+  function stackPanel(now,prior,base,{single=false}={}) {
+    const sp=now.values[29],old=prior.values[29],ra=now.values[31],item=now.item;
+    const allocated=sp<base,grew=sp<old,shrunk=sp>old;
+    const alignedWord=address=>address-address%4;
+    const access=now.error?null:now.access;
+    const inStack=access&&(item.fields.rs===29||access.address>=Math.min(sp,old)&&access.address<base);
+    const cells=new Set([alignedWord(base),alignedWord(old),alignedWord(sp)]);
+    const bottom=alignedWord(Math.min(sp,old));
+    for(const i of range(4)) if(bottom+4*i<base) cells.add(bottom+4*i);
+    if(inStack)cells.add(alignedWord(access.address));
+    const addresses=[...cells].sort((a,b)=>b-a), y=i=>129+40*i;
+    const addressY=value=>y(addresses.indexOf(alignedWord(value)));
+    let svg=mipText(15,26,'内存栈帧 · 地址向下递减','mip-title')+
+      mipText(15,52,`$sp = ${hex(sp)}`,'mip-value mip-pc')+mipText(180,52,`$ra = ${hex(ra)}`,now.change?.r===31?'mip-value mip-write':'mip-value');
+    const calls=now.callStack||[],call=calls.at(-1);
+    const label=single?(item?.name==='jal'?'jal 写入链接寄存器':'本条指令只更新控制流'):
+      grew?`分配 ${old-sp} B`:shrunk?`释放 ${sp-old} B`:now.change?.r===31&&access?'从内存恢复 $ra':
+        access?.store&&item.fields.rt===31&&inStack?'把 $ra 写入栈中':call?`深度 ${calls.length} · 返回 ${hex(call.returnTo)}`:'当前无待返回调用';
+    svg+=mipText(15,75,label,grew||shrunk||now.change?.r===31?'mip-value mip-write':'mip-note');
+    if(call||grew||shrunk) svg+=mipText(15,96,allocated?`当前栈占用 ${base-sp} B`:'栈顶已回到起始地址');
+    for(const [i,addr] of addresses.entries()) {
+      const cy=y(i),used=allocated&&addr>=alignedWord(sp)&&addr<base;
+      const freed=shrunk&&addr>=alignedWord(old)&&addr<alignedWord(sp)&&addr<base;
+      const touched=inStack&&alignedWord(access.address)===addr;
+      const mapped=range(4).some(j=>now.memory.has(addr+j));
+      const saved=now.stackSaves?.has(addr)&&(used||touched);
+      const owner=calls.findLast(entry=>entry.entrySp>addr);
+      const title=freed?'已释放':saved?'已保存 $ra':used?owner?`帧内字 · ${calls.indexOf(owner)+1}`:'已分配栈字':
+        addr===alignedWord(base)?'栈基准':'栈顶边界';
+      const tone=touched?access.store?'write':'read':freed?'freed':addr===alignedWord(sp)?'target':'';
+      svg+=`<g data-stack-slot="${addr}" data-ra-saved="${Boolean(saved)}" data-sp="${addr===alignedWord(sp)}" data-stack-freed="${freed}">
+        <rect x="71" y="${cy-16}" width="281" height="33" rx="5" class="mip-box ${tone}"></rect>
+        ${mipText(80,cy+4,hex(addr))}${mipText(181,cy+4,title)}${mipText(342,cy+4,mapped&&(used||freed||touched)?hex(packBytes(getBytes(now.memory,addr,4),false)):'—',saved?'mip-note mip-write':'mip-note','end')}</g>`;
+      if(i>0&&addresses[i-1]-addr>4)svg+=mipText(60,cy-19,'⋯','mip-note','end');
+    }
+    const newY=addressY(sp),oldY=addressY(old);
+    svg+=mipText(21,newY+4,'$sp','mip-value mip-pc')+`<path class="mip-route" d="M49,${newY} H68" marker-end="url(#mips-stack-arrow)"></path>`;
+    if(grew||shrunk) {
+      const delta=newY===oldY?(grew?8:-8):0;
+      svg+=`<g data-stack-motion="${grew?'push':'pop'}" style="--route:#ffbe6d">${mipArrow(`M14,${oldY-delta} V${newY+delta}`,'mips-stack-arrow')}</g>`;
+    }
+    return mipPanel(svg,365,y(addresses.length-1)+26,'mips-stack-arrow','栈帧与寄存器');
+  }
+
+  function flowWorkbench(code,labels,now,prior,base,{target,preview=false,single=false}={}) {
+    return `<div class="mips-tools"><p class="legend">蓝色行是本步执行的指令，绿色 PC 指向下一条。右侧以字节地址显示栈顶变化。</p>
+      <button type="button" class="btn" data-replay-flow>重播本步信号</button></div><div class="mips-split">${flowPanel(code,labels,now.item,now.pc,target,preview)}
+      ${stackPanel(now,prior,base,{single})}</div>`;
+  }
+
   function renderBranch({item,result,regs},step) {
     const done=step===3;
     const fields=item.fields;
@@ -618,6 +769,9 @@
       item.shape==='jump'?[['PC+4 高四位',binary(item.pc4>>>28,4),'read'],['26 位索引',binary(fields.index,26),'read'],['最低两位','00']]:
         [['来源寄存器',reg(fields.rs),'read'],['寄存器内容',hex(regs[fields.rs]),'read']];
     const titles=['获取当前指令','读取比较条件或跳转字段','形成候选地址','更新程序计数器'];
+    const prior={values:regs,memory:new Map(),pc:item.pc,item};
+    const now=done?result:prior;
+    const jump=step===2?target:done&&!result.error&&(!branch||result.condition==='分支成立')?result.pc:undefined;
     const lines=!step?[`当前指令地址 ${hex(item.pc)}。顺序地址是 ${hex(item.pc4)}。`]:step===1?
       [branch?`${conditions}，实际操作数为 ${hex(regs[fields.rs])} 与 ${hex(regs[fields.rt])}。`:
         item.shape==='jump'?'J 型编码只给出低 28 位中的第 27:2 位。':'jr 从寄存器读取完整目标地址。']:
@@ -625,7 +779,8 @@
         item.shape==='jump'?`拼接 [${binary(item.pc4>>>28,4)} | ${binary(fields.index,26)} | 00] = ${hex(target)}。`:`目标地址 = ${reg(fields.rs)} = ${hex(target)}。`]:
       [...result.lines,`下一 PC = ${hex(result.pc)}。`];
     return {
-      visual:stage(titles[step],'按字节编址 · 课件无延迟槽模型')+`<code class="instruction-title">${escapeHtml(item.text)}</code>`+regCards(boxes)+
+      visual:stage(titles[step],'按字节编址 · 课件无延迟槽模型')+
+        flowWorkbench([item],new Map(),now,prior,regs[29],{target:jump,preview:step===2,single:true})+regCards(boxes)+
         (step?`<div class="block"><h3>参与寻址的字段和值</h3>${regCards(components)}</div>`:''),
       lines,
       metrics:[['机器码',hex(item.word)],['PC 选择',done?result.error?'异常':result.condition:'待选择',done?result.error?'bad':'good':''],['$ra',done?hex(result.values[31]):'—']]
@@ -661,7 +816,8 @@
     const start=aligned(input.pc,'代码起始地址');
     const {code,labels,end}=parseProgram(input.asm,start);
     const listing=new Map(code.map((item)=>[item.pc,item]));
-    const first={values:initialRegisters(input.regs,0x7FFFFFFC),memory:initializeMemory(input.data,false),pc:start,callStack:[],reads:new Set(),lines:[]};
+    const first={values:initialRegisters(input.regs,0x7FFFFFFC),memory:initializeMemory(input.data,false),pc:start,
+      callStack:[],stackSaves:new Set(),reads:new Set(),lines:[]};
     const states=[first];
     for(let i=0;i<256;i++) {
       const prior=states.at(-1);
@@ -669,15 +825,22 @@
       const next=execute(item,prior);
       const callStack=prior.callStack.slice();
       if(!next.error && item.name==='jal') {
-        callStack.push({target:next.pc,returnTo:item.pc4});
+        callStack.push({target:next.pc,returnTo:item.pc4,entrySp:prior.values[29]});
         next.lines.push(`进入 ${labels.get(next.pc)?.[0] || hex(next.pc)}，记录调用返回点 ${hex(item.pc4)}。`);
       } else if(!next.error && item.name==='jr' && item.fields.rs===31 && callStack.length) {
         const caller=callStack.at(-1);
         if(caller.returnTo===next.pc) {callStack.pop();next.lines.push('返回地址与最近一次调用匹配。');}
         else next.lines.push(`返回地址与该调用记录的 ${hex(caller.returnTo)} 不同，检查栈中保存的 $ra。`);
       }
+      let stackSaves=prior.stackSaves;
+      if(!next.error&&next.access?.store){
+        const {address,size}=next.access;
+        stackSaves=new Set(stackSaves);
+        for(const saved of stackSaves) if(address<saved+4&&saved<address+size)stackSaves.delete(saved);
+        if(item.name==='sw'&&item.fields.rt===31) stackSaves.add(address);
+      }
       const stop=next.error?'执行异常':next.pc===end?'到达代码末尾':!listing.has(next.pc)?'下一 PC 超出本程序代码段':i===255?'达到 256 步演示上限':'';
-      states.push({...next,callStack,stop});
+      states.push({...next,callStack,stackSaves,stop});
       if(stop)break;
     }
     return {code,labels,states,end,total:states.length-1};
@@ -697,25 +860,19 @@
       const label=labels.get(entry.pc)?.join(' / ');
       return `<div class="line ${current?'now':next?'target':''}"${current?' data-cursor':''}><span class="address">${hex(entry.pc)}</span><span>${label?`${escapeHtml(label)}: `:''}${escapeHtml(entry.text)}</span><span class="machine">${hex(entry.word)}</span></div>`;
     }).join('');
-    const stackTop=u32(now.values[29]-now.values[29]%4);
     const oldTop=states[0].values[29];
     const access=now.access;
-    const stackCount=Math.min(6,Math.max(1,Math.ceil((oldTop-stackTop)/4)));
-    const entries=range(stackCount).map((i)=>{
-      const a=u32(stackTop+i*4);
-      const mapped=range(4).some((j)=>now.memory.has(a+j));
-      const viewed=access?.address>=a&&access?.address<a+4&&!now.error;
-      return [`${i?'': '$sp · '}${hex(a)}`,mapped?hex(packBytes(getBytes(now.memory,a,4),false)):'—',viewed?access.store?'write':'read':''];
-    });
+    const controlTransfer=item&&!now.error&&(item.shape==='jump'||item.shape==='jr'||item.shape==='branch'&&now.condition==='分支成立');
     const saved=now.callStack.length?now.callStack.map(({target,returnTo})=>`<span>${escapeHtml(labels.get(target)?.[0]||hex(target))} · 返回点 ${hex(returnTo)}</span>`).join(''):'<span>当前无待返回调用</span>';
     const lines=item?[...now.lines,`PC · ${hex(item.pc)} → ${hex(now.pc)}。`]:['从首条指令开始，按实际 PC 顺序执行。未初始化内存按零读取。'];
     if(step && prior.values[29]!==now.values[29]) lines.push(`$sp ${now.values[29]<prior.values[29]?'向低地址分配':'向高地址回收'}栈空间。`);
     if(now.stop)lines.push(`${now.stop}。`);
     return {
       visual:stage(step?now.stop||'执行一条指令':'程序与符号装载',`动态指令 ${step} / ${total}`)+
-        `<div class="scroll code-scroll" aria-label="代码段与当前 PC"><div class="listing">${rows}</div></div>`+
+        flowWorkbench(code,labels,now,prior,oldTop,{target:controlTransfer?now.pc:undefined})+
+        `<details class="block mips-listing" id="mips-listing"><summary>完整汇编与机器码</summary><div class="scroll code-scroll" aria-label="代码段与当前 PC"><div class="listing">${rows}</div></div></details>`+
         `<section class="block"><h3>寄存器 · 蓝色读，绿色写</h3>${regCards(showRegs)}</section>`+
-        `<section class="block"><h3>栈顶的字与调用返回点</h3>${regCards(entries)}<div class="call-stack">${saved}</div></section>`,
+        `<section class="block"><h3>调用返回点</h3><div class="call-stack">${saved}</div></section>`,
       lines,
       metrics:[['PC',hex(now.pc)],['$sp',hex(now.values[29])],['$ra',hex(now.values[31])],['$v0',i32(now.values[2])],['调用深度',now.callStack.length],
         ...(access?[['数据访问地址',hex(access.address),now.error?'bad':access.store?'good':'']]:[])]
@@ -830,8 +987,10 @@ done:`
     $('description').textContent = experiment.description;
     $('reference').textContent = experiment.reference;
     const canvas = $('canvas');
+    const listingOpen=canvas.querySelector('#mips-listing')?.open;
     const previousScroll = Array.from(canvas.querySelectorAll('.scroll'), (item) => [item.scrollLeft, item.scrollTop]);
     canvas.innerHTML = view.visual;
+    if(listingOpen&&$('mips-listing'))$('mips-listing').open=true;
     canvas.querySelectorAll('.scroll').forEach((item, index) => {
       if (item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight) return;
       item.tabIndex = 0;
@@ -966,6 +1125,12 @@ done:`
   $('inputs').addEventListener('submit', (event) => {
     event.preventDefault();
     loadValues(Object.fromEntries(new FormData($('inputs'))));
+  });
+  $('canvas').addEventListener('click',event=>{
+    if(!event.target.closest('[data-replay-flow]')) return;
+    pause();
+    paint();
+    $('canvas').querySelector('[data-replay-flow]')?.focus({preventScroll:true});
   });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });

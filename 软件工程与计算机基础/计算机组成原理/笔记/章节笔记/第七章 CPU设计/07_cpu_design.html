@@ -149,6 +149,116 @@
     .bar span:nth-child(2) { height:12px; border-radius:3px; background:#e5edf6; overflow:hidden; }
     .bar i { display:block; height:100%; background:#6397d8; }
     .bar b { font:650 .83rem var(--mono); white-space:nowrap; }
+    .hardware-scroll { padding: 2px 0 6px; border-radius: 10px; }
+    .hardware {
+      display: block; width: 100%; min-width: 790px;
+      --hw-ink: #eff8fc; --hw-dim: #a9c2d3; --hw-line: #4e6e86;
+      --hw-surface: #142d40; --hw-board: #0a1b29; --hw-grid: #253f52;
+      --hw-warn: #ffb570; --hw-warn-fill: #563425;
+      --hw-forward-ex: #ff705f; --hw-forward-wb: #ff9a89;
+      --hw-critical: #5eeccb; --hw-critical-fill: #123e3f;
+      background: var(--hw-board); border: 1px solid var(--hw-line); border-radius: 10px;
+      box-shadow: 0 5px 15px #07182426;
+    }
+    .canvas:has(.hardware) { padding: clamp(8px,1.3vw,17px); }
+    :root[data-theme="dark"] .canvas:has(.hardware) {
+      color-scheme: dark; filter: none; color: #e1eade; background-color: #16241d;
+      background-image: radial-gradient(#35493b 1px, transparent 1px);
+      --ink: #e1eade; --muted: #a3b6a7; --surface: #1e2b23; --line: #415447;
+    }
+    :root[data-theme="dark"] .canvas:has(.hardware) :is(.card,.pipe td) {
+      background: var(--surface); border-color: var(--line);
+    }
+    :root[data-theme="dark"] .canvas:has(.hardware) :is(.card.read,.pipe td.fwd) { background: #243b50; color: #b6d9ff; }
+    :root[data-theme="dark"] .canvas:has(.hardware) :is(.card.write,.pipe td.live) { background: #264638; color: #c5ead8; }
+    :root[data-theme="dark"] .canvas:has(.hardware) :is(.card.bad,.pipe td.flush,.pipe td.stall) { background: #4b3228; color: #ffd0b7; }
+    :root[data-theme="dark"] .hardware {
+      --hw-ink: #e9fbf3; --hw-dim: #a6c7b8; --hw-line: #547b6d;
+      --hw-surface: #152e28; --hw-board: #091d18; --hw-grid: #234034;
+      --hw-critical: #71ffd1; --hw-critical-fill: #164236;
+    }
+    .hardware text { fill: var(--hw-ink); font-weight: 600; }
+    .hardware .hw-caption { fill: var(--hw-dim); font-size: 12px; }
+    .hardware .hw-title { font-size: 17px; font-weight: 750; }
+    .hardware .hw-mnemonic { font-size: 14px; font-weight: 750; }
+    .hardware .hw-box,.hardware .hw-device,.hardware .hw-badge {
+      fill: var(--hw-surface); stroke: var(--hw-line); stroke-width: 1.4;
+    }
+    .hardware .hw-device { stroke-width: 1.45; }
+    .hardware .hw-wire,.hardware .hw-path,.hardware .hw-pulse {
+      fill: none; stroke: var(--hw-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .hardware .hw-instruction {
+      --packet: hsl(var(--hue) 95% 73%);
+      --packet-bg: color-mix(in srgb, var(--packet) 14%, var(--hw-surface));
+    }
+    .hardware .hw-instruction:is(.hw-box,.hw-badge),.hardware .hw-instruction > .hw-box {
+      stroke: var(--packet); stroke-width: 2; fill: var(--packet-bg);
+    }
+    .hardware .hw-instruction > .hw-device { stroke: var(--packet); }
+    .hardware .hw-instruction.hw-wire { stroke: var(--packet); stroke-width: 3; }
+    .hardware .hw-instruction > .hw-mnemonic,.hardware .hw-mnemonic.hw-instruction { fill: var(--packet); }
+    .hardware .hw-module > .hw-head { fill: var(--hw-grid); }
+    .hardware .hw-module.hw-instruction > .hw-head { fill: var(--packet); }
+    .hardware .hw-module.hw-instruction > .hw-title { fill: var(--hw-board); }
+    .hardware .hw-module.hw-instruction > .hw-chip { fill: var(--packet-bg); stroke: var(--packet); }
+    .hardware .hw-latch-cell.hw-instruction > .hw-box { filter: drop-shadow(0 0 4px var(--packet)); }
+    .hardware .hw-pin { fill: var(--hw-line); }
+    .hardware .hw-instruction .hw-pin { fill: var(--packet); }
+    .hardware .hw-bus { stroke: var(--hw-grid); stroke-width: 12; }
+    .hardware .hw-transfer { --signal: var(--packet); }
+    .hardware .hw-transfer > .hw-path { stroke: var(--packet); stroke-width: 3.5; }
+    .hardware .hw-motion { pointer-events: none; }
+    .hardware .hw-packet-core {
+      fill: var(--hw-ink); stroke: var(--signal); stroke-width: 2.5;
+      filter: drop-shadow(0 0 6px var(--signal));
+    }
+    .hardware .hw-packet-tail { fill: var(--signal); opacity: .35; }
+    .hardware .hw-clock-live { stroke: var(--hw-critical); filter: drop-shadow(0 0 4px var(--hw-critical)); }
+    .hardware .hw-clock-arm { animation: hw-edge .73s ease-out both; }
+    .hardware .hw-ruler { stroke: var(--hw-line); stroke-width: 1; }
+    .hardware .hw-ruler-fill { stroke: var(--hw-critical); stroke-width: 4; }
+    .hardware .hw-gauge { fill: var(--hw-critical-fill); stroke: var(--hw-critical); }
+    .hardware .hw-total { font-size: 26px; font-weight: 750; fill: var(--hw-critical); }
+    .hardware .hw-block-grid { fill: var(--hw-dim); fill-opacity: .4; }
+    .hardware .hw-held,.hardware .hw-squashed { stroke-dasharray: 5 3; }
+    .hardware .hw-control { stroke-dasharray: 5 5; opacity: .55; }
+    .hardware .hw-control.active { opacity: 1; stroke: var(--hw-warn); stroke-width: 3; filter: drop-shadow(0 0 3px var(--hw-warn)); }
+    .hardware .hw-warning { fill: var(--hw-warn-fill); stroke: var(--hw-warn); stroke-width: 1.5; }
+    .hardware .hw-warning-text { fill: var(--hw-warn); font-size: 13px; }
+    .hardware .hw-bubble { stroke-dasharray: 5 3; animation: hw-bubble 1.15s ease-in-out infinite alternate; }
+    .hardware .hw-bubble-track { stroke: var(--signal); stroke-dasharray: 3 4; }
+    .hardware .hw-forward { --signal: var(--hw-forward-ex); }
+    .hardware .hw-forward.mem-wb { --signal: var(--hw-forward-wb); }
+    .hardware .hw-forward .hw-path { stroke: var(--signal); stroke-width: 3; filter: drop-shadow(0 0 5px var(--signal)); }
+    .hardware .hw-forward text { fill: var(--signal); font-size: 12px; }
+    .hardware .hw-critical { --signal: var(--hw-critical); }
+    .hardware .hw-critical .hw-path { stroke: var(--signal); stroke-width: 3.4; filter: drop-shadow(0 0 3px var(--signal)); }
+    .hardware .hw-pulse { stroke: var(--signal); stroke-width: 5; stroke-dasharray: 8 92; animation: hw-pulse 1.1s linear infinite; }
+    .hardware .hw-reached .hw-path { stroke: var(--hw-dim); stroke-width: 2.6; }
+    .hardware .hw-critical > :is(.hw-box,.hw-badge) { stroke: var(--signal); fill: var(--hw-critical-fill); }
+    .hardware .hw-now > .hw-box { stroke-width: 3; }
+    .hardware .hw-latch-pillar { fill: var(--hw-grid); stroke: var(--hw-dim); stroke-width: 2.5; }
+    .hardware .hw-latch-control { fill: var(--hw-board); stroke: var(--hw-dim); stroke-width: 1.3; }
+    .hardware .hw-control-word { stroke-dasharray: 5 4; }
+    .hardware .hw-fsm-node { fill: var(--hw-surface); stroke: var(--hw-dim); stroke-width: 1.6; }
+    .hardware .hw-fsm-node.hw-current { fill: var(--hw-critical-fill); stroke: var(--hw-critical); stroke-width: 3; }
+    .hardware .hw-latched { stroke: var(--hw-critical); stroke-width: 3; fill: var(--hw-critical-fill); filter: drop-shadow(0 0 4px var(--hw-critical)); }
+    .hardware .hw-enable { stroke-dasharray: 4 4; opacity: .53; }
+    .hardware .hw-enable.active { opacity: 1; stroke: var(--hw-critical); stroke-width: 2.5; }
+    .hardware .hw-not-yet .hw-badge { opacity: .6; }
+    @keyframes hw-pulse { to { stroke-dashoffset: -100; } }
+    @keyframes hw-bubble { from { stroke-width: 1.5; } to { stroke-width: 3.3; } }
+    @keyframes hw-edge { from {opacity: 1;} to {opacity: .32;} }
+    @media (prefers-reduced-motion: reduce) {
+      .hardware .hw-motion { display: none; }
+      .hardware .hw-pulse,.hardware .hw-bubble,.hardware .hw-clock-arm { animation: none; }
+    }
+    .hardware-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; margin-bottom: 7px; }
+    .hardware-tools .btn { min-height: 31px; padding: 4px 9px; font-size: .8rem; }
+    .hardware-note { margin: 0; color: var(--muted); font-size: .82rem; }
+    .cycle-details { margin: 7px 0; color: var(--muted); font-size: .86rem; }
+    .cycle-details summary { cursor: pointer; }
     @media (max-width:570px) { .cards { grid-template-columns:repeat(auto-fit,minmax(85px,1fr)); } }
   </style>
 <style data-lab-theme>
@@ -431,7 +541,7 @@
       ['RegDst',303,267,82,46,p>=2?String(item.control.RegDst):'',item.destination!==null?2:8],
       ['寄存器堆',407,168,116,79,p>=2?`${reg(item.rs)} / ${reg(item.rt)}`:'',2],
       ['符号扩展',424,300,110,42,p>=2&&(item.mem||branches)?String(item.imm):'',item.mem||branches?2:8],
-      ['ALUSrc',595,223,72,43,p>=2?String(item.control.ALUSrc):'',3],['ALU',728,176,83,68,p>=3?hex(calc.output):'',3],
+      ['ALUSrc',622,214,72,43,p>=2?String(item.control.ALUSrc):'',3],['ALU',728,176,83,68,p>=3?hex(calc.output):'',3],
       ['数据存储器',882,166,114,85,p>=4&&item.mem?(trace.error?'未对齐':item.kind==='load'?hex(mem.read):`写 ${hex(calc.b)}`):'',item.mem?4:8],
       ['MemtoReg',1044,197,96,47,p>=5?String(item.control.MemtoReg):'',item.destination!==null?5:8],
       ['PC+4',156,23,89,47,p>=1?hex(item.pc4):'',1],['分支目标',729,23,100,47,p>=3&&branches?hex(item.target):'',branches?3:8],
@@ -442,9 +552,9 @@
       ['M257,47V36H729',branches?3:9],['M829,48H928V62H1038',choose?5:9],
       ['M1138,46H1161V8H48V177',5],['M237,187H272V107H300',2,'ctrl'],
       ['M237,205H407',2],['M265,205V285H303',item.destination!==null?2:9],['M385,289H397V232H407',item.destination!==null?5:9],
-      ['M273,205V323H424',item.mem||branches?2:9],['M534,321H564V250H595',item.mem?3:9],
-      ['M546,321H685V59H729',branches?3:9],['M523,188H728',3],['M523,229H581V235H595',item.mem?9:3],
-      ['M554,229V278H865V230H882',item.kind==='store'?4:9],['M667,244H697V227H728',3],
+      ['M273,205V323H424',item.mem||branches?2:9],['M534,321H575V245H622',item.mem?3:9],
+      ['M546,321H705V59H729',branches?3:9],['M523,188H728',3],['M523,229H622',item.mem?9:3],
+      ['M554,229V278H865V230H882',item.kind==='store'?4:9],['M694,235H713V227H728',3],
       ['M811,206H882',item.mem?4:9],['M832,206V285H1018V233H1044',item.kind==='alu'?5:9],
       ['M996,205H1044',item.kind==='load'?5:9],['M1140,223H1164V366H392V220H407',item.destination!==null?5:9],
       ['M779,176V105H839',branches?5:9,'ctrl'],['M977,104H1093V71',branches?5:9,'ctrl'],
@@ -452,8 +562,8 @@
     ];
     const paths=nets.map(([d,when,style=''])=>`<path class="net ${style} ${p>=when?p===6?'hot':'on':''}" d="${d}"/>`).join('');
     const boxes=words.map(([name,x,y,w,h,value,when])=>`<g><rect class="unit ${p>=when?p===6?'hot':'on':''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text class="node-label" x="${x+w/2}" y="${y+21}" text-anchor="middle">${name}</text><text class="node-value" x="${x+w/2}" y="${y+39}" text-anchor="middle">${escapeHtml(value)}</text></g>`).join('');
-    const buses=`<text x="565" y="179" font-size="12">RD1</text><text x="538" y="222" font-size="12">RD2</text><text x="636" y="274" font-size="12">${p>=2&&item.kind==='store'?'WriteData · '+hex(calc.b):'写数据支路'}</text><text x="746" y="358" font-size="12">${p>=5&&item.destination!==null&&!trace.error?'Result · '+hex(result):'写回总线'}</text>`;
-    return `<div class="scroll" aria-label="单周期 CPU 数据通路"><svg class="diagram" viewBox="0 0 1180 380" role="img" aria-label="取指、寄存器、ALU、数据内存和写回的通路">${paths}${boxes}${buses}</svg></div>`;
+    const buses=`<text x="565" y="179" font-size="12">RD1</text><text x="538" y="222" font-size="12">RD2</text><text x="398" y="266" font-size="12">写寄存器</text><text x="636" y="274" font-size="12">${p>=2&&item.kind==='store'?'WriteData · '+hex(calc.b):'写数据支路'}</text><text x="746" y="388" font-size="12">${p>=5&&item.destination!==null&&!trace.error?'写回总线 · '+hex(result):'写回总线'}</text>`;
+    return `<div class="scroll" aria-label="单周期 CPU 数据通路"><svg class="diagram" viewBox="0 0 1180 404" role="img" aria-label="取指、寄存器、ALU、数据内存和写回的通路">${paths}${boxes}${buses}</svg></div>`;
   }
 
   function renderSingle(model,step){
@@ -497,8 +607,8 @@
         MR:error?{}:{MDR:mem.read},MW:{},EX:error?{}:{ALUOut:calc.output},BR:{},LM:{},WR:{}};
       const signals={IF:[['IorD',0],['IRWrite',1],['ALUSrcA','PC'],['ALUSrcB','4'],['PCWrite',1]],
         ID:item.kind==='branch'?[['ALUSrcA','PC'],['ALUSrcB','偏移×4']]:[['读寄存器','rs、rt']],
-        EA:[['ALUSrcA','A'],['ALUSrcB','SignImm'],['ALUControl','ADD']],MR:[['IorD',1],['读到','MDR']],MW:[['IorD',1],['MemWrite',1]],
-        EX:[['ALUSrcA','A'],['ALUSrcB','B'],['ALUControl',item.control.ALUControl]],BR:[['Branch',1],['Zero',calc.zero],['PCEn',Number(calc.taken)],['PCSrc','暂存 ALUOut']],
+        EA:[['ALUSrcA','A'],['ALUSrcB','SignImm'],['ALUControl','ADD']],MR:[['IorD',1],['读到',error?'异常':'MDR']],MW:[['IorD',1],['MemWrite',Number(!error)]],
+        EX:[['ALUSrcA','A'],['ALUSrcB','B'],['ALUControl',item.control.ALUControl]],BR:[['ALUSrcA','A'],['ALUSrcB','B'],['ALUControl','SUB'],['Branch',1],['Zero',calc.zero],['PCEn',Number(calc.taken)],['PCSrc','暂存 ALUOut']],
         LM:[['MemtoReg',1],['RegDst',0],['RegWrite',1]],WR:[['MemtoReg',0],['RegDst',1],['RegWrite',1]]};
       const text={
         IF:[`同一个 ALU 完成 ${hex(item.pc)} + 4 = ${hex(item.pc4)}。`, `共享内存用原 PC 取指，IR ← ${hex(item.word)}。`],
@@ -517,12 +627,14 @@
       for(const [i,code] of sequence.entries()){
         const aborted=code===abortAt;
         const done=i===sequence.length-1||aborted;
+        const pcBefore=pc;
         if(code==='IF')pc=item.pc4;
         else if(code==='BR'||aborted)pc=trace.actualPc;
         internal={...internal,...updates[code]};
         const values=done&&!aborted?trace.newValues:trace.values;
         if(done&&!aborted)count++;
-        frames.push({item,index,pc,code,i,sequence,internal,updated:Object.keys(updates[code]),count,values,controls:signals[code],
+        const alu=code==='IF'?item.pc4:code==='ID'&&item.kind==='branch'?item.target:['EA','EX','BR'].includes(code)?calc.output:null;
+        frames.push({item,index,pc,pcBefore,alu,code,i,sequence,internal,updated:Object.keys(updates[code]),count,values,controls:signals[code],
           write:done&&!aborted?item.destination:null,lines:text[code],stop:done?trace.stop:'',aborted});
         if(aborted)break;
       }
@@ -530,17 +642,115 @@
     return {frames,total:frames.length-1};
   }
 
+  const fsmState={IF:0,ID:1,EA:2,EX:2,BR:2,MR:3,MW:3,LM:4,WR:4};
+
+  function multiDrawing(f,step) {
+    const control=Object.fromEntries(f.controls), code=f.code;
+    const memActive=['IF','MR','MW'].includes(code)&&!f.aborted;
+    const hasAlu=f.alu!==null&&f.alu!==undefined;
+    const pcWrite=control.PCWrite===1||control.PCEn===1;
+    const memWrite=control.MemWrite===1&&!f.aborted;
+    const regWrite=control.RegWrite===1&&f.write!=null&&f.write!==0;
+    const shown=value=>value===undefined||value===null?'—':hex(value);
+    const height=568, register=(name,x,y,w,h)=>device(name,x,y,w,h,name,shown(f.internal[name]),f.updated.includes(name),'data-multi-register');
+    function device(id,x,y,w,h,label,value='',live=false,attribute='data-multi-device') {
+      const titleY=y+(value?(h<50?16:21):h/2+5);
+      return `<g ${attribute}="${id}" data-latched="${live}">`+
+        hwRect(x,y,w,h,`hw-device${live?' hw-latched':''}`)+
+        hwText(x+w/2,titleY,label,'hw-mnemonic')+
+        (value?hwText(x+w/2,y+h-(h<50?8:12),value):'')+'</g>';
+    }
+    function wire(path,active=false,pulse=false,name='') {
+      if(!active) return hwLine(path);
+      return `<g class="hw-critical"${name?` data-multi-route="${name}"`:''}>`+
+        hwLine(path,'hw-path')+(pulse?signalPacket(path,700,'indefinite'):'')+'</g>';
+    }
+    const state=fsmState[code],nextCode=f.aborted?'':f.sequence?.[f.i+1]||'IF',next=fsmState[nextCode];
+    const stateX=[115,318,521,724,927],names=['取指','译码','执行','访存','写回'];
+    let fsm=hwRect(19,13,1036,114,'hw-box',8)+hwText(34,34,'控制单元 · FSM','hw-title','start')+
+      hwText(1034,34,`CLK · 第 ${step} 拍`,'hw-title','end');
+    for(let i=0;i<stateX.length-1;i++) {
+      fsm+=wire(`M${stateX[i]+20},62 H${stateX[i+1]-20}`,state===i&&next===i+1,false);
+      fsm+=hwLine(`M${stateX[i+1]-28},58 l8,4 l-8,4`);
+    }
+    if(state!==undefined&&next!==undefined&&next!==state+1) {
+      const direction=Math.sign(next-state);
+      fsm+=wire(`M${stateX[state]+direction*15},48 Q${(stateX[state]+stateX[next])/2},14 ${stateX[next]-direction*15},48`,true);
+    }
+    for(const [i,x] of stateX.entries()) {
+      fsm+=`<g data-fsm="S${i}" data-current="${state===i}"><circle cx="${x}" cy="62" r="19" class="hw-fsm-node${state===i?' hw-current':''}"></circle>`+
+        hwText(x,67,`S${i}`,'hw-mnemonic')+hwText(x,97,names[i])+'</g>';
+    }
+    fsm+=hwText(537,117,code?`${microNames[code]}  →  ${nextCode?microNames[nextCode]:'异常停止'}`:'等待取指');
+    const enables=[
+      ['PCWrite',82,194,pcWrite,control.PCWrite===1?'PCWrite=1':pcWrite?'PCWrite=0 · PCEn=1':'PCWrite=0'],
+      ['MemWrite',329,190,memWrite,`MemWrite=${Number(memWrite)}`],
+      ['IRWrite',490,181,control.IRWrite===1,`IRWrite=${control.IRWrite||0}`],
+      ['RegWrite',668,198,regWrite,`RegWrite=${Number(regWrite)}`]
+    ].map(([name,x,y,live,label])=>`<g data-enable="${name}" data-active="${live}">`+
+      hwLine(`M${x},127 V${y}`,`hw-wire hw-enable${live?' active':''}`)+
+      hwText(x+5,146,label,live?'hw-mnemonic':'hw-caption','start')+'</g>').join('');
+
+    const routes=[
+      ['M138,220 H163 V207 H173',code==='IF',true,'pc-memory'],
+      ['M870,491 H818 V540 H155 V251 H173',memActive&&code!=='IF',true,'aluout-memory'],
+      ['M235,231 H258',memActive,false],
+      ['M412,211 H444',code==='IF',true,'memory-ir'],
+      ['M428,211 V296 H444',code==='MR'&&memActive,true,'memory-mdr'],
+      ['M562,209 H595',code==='ID',true,'ir-decode'],
+      ['M577,209 V391 H590',code==='EA'||code==='ID'&&hasAlu,false],
+      ['M734,224 H749 V215 H762',code==='ID',true,'read-a'],
+      ['M734,271 H750 V297 H762',code==='ID',true,'read-b'],
+      ['M867,297 H881 V350 H245 V266 H258',memWrite,true,'b-memory'],
+      ['M148,220 V166 H890 V206 H903',control.ALUSrcA==='PC',true,'pc-alu'],
+      ['M867,215 H883 V239 H903',control.ALUSrcA==='A',true,'a-alu'],
+      ['M867,297 H879 V288 H903',control.ALUSrcB==='B',true,'b-alu'],
+      ['M867,420 H897 V315 H903',control.ALUSrcB==='4',true,'four-alu'],
+      ['M716,390 H747 V342 H903',control.ALUSrcB==='SignImm',true,'imm-alu'],
+      ['M650,413 V440',control.ALUSrcB==='偏移×4',false],
+      ['M716,461 H841 V370 H903',control.ALUSrcB==='偏移×4',true,'shift-alu'],
+      ['M975,224 H980 V250 H993',hasAlu,false],['M975,331 H982 V313 H993',hasAlu,false],
+      ['M1048,282 H1060 V491 H997',f.updated.includes('ALUOut'),true,'alu-latch'],
+      ['M1048,282 H1060 V555 H284 V466 H256',code==='IF',true,'alu-pc'],
+      ['M818,491 H782 V508 H269 V498 H256',code==='BR'&&pcWrite,true,'branch-pc'],
+      ['M174,476 H14 V231 H28',pcWrite,true,'pc-write'],
+      ['M501,331 V418 H527 V447 H556',code==='LM',true,'mdr-writeback'],
+      ['M870,491 H786 V482 H556',code==='WR',true,'alu-writeback'],
+      ['M444,468 H426 V522 H750 V303 H734',regWrite,true,'register-writeback']
+    ];
+    const data=routes.filter(([,active])=>!active).concat(routes.filter(([,active])=>active)).map(args=>wire(...args)).join('');
+    const units=device('PC',28,194,110,55,'PC',shown(f.pc),pcWrite)+
+      device('IorD',173,186,62,90,'IorD',memActive?`选 ${control.IorD}`:'0 / 1')+
+      hwText(166,204,'0','hw-caption','end')+hwText(166,248,'1','hw-caption','end')+
+      device('memory',258,190,154,92,'Instr / Data Memory',memActive?shown(code==='IF'?f.pcBefore:f.internal.ALUOut):'统一存储器',memActive)+
+      hwText(262,298,'写数据端口 · B','hw-caption','start')+
+      register('IR',444,181,118,58)+register('MDR',444,262,118,69)+
+      device('RegFile',595,198,139,117,'RegFile',regWrite?reg(f.write):code==='ID'?'读 rs / rt':'寄存器堆',regWrite)+
+      register('A',762,189,105,53)+register('B',762,270,105,55)+
+      device('ALUSrcA',903,191,72,66,'ALUSrcA',control.ALUSrcA||'PC / A')+
+      device('ALUSrcB',903,270,72,119,'ALUSrcB',control.ALUSrcB||'4 选 1')+
+      hwText(895,285,'00 B','hw-caption','end')+hwText(895,312,'01  4','hw-caption','end')+
+      hwText(895,339,'10 Imm','hw-caption','end')+hwText(895,367,'11  <<2','hw-caption','end')+
+      device('SignImm',590,367,126,46,'SignImm',code==='EA'||code==='ID'&&hasAlu?String(f.item.imm):'符号扩展')+
+      device('Shift',590,440,126,43,'SignImm << 2',code==='ID'&&hasAlu?String(f.item.imm*4):'左移两位')+
+      device('constant',811,403,56,38,'4')+
+      `<g data-multi-device="ALU"><path class="hw-device${hasAlu?' hw-latched':''}" d="M993,230 L1048,253 V311 L993,335 V299 L1005,282 L993,265 Z"></path>`+
+      hwText(1026,283,'ALU','hw-mnemonic')+hwText(1017,353,shown(f.alu))+'</g>'+
+      register('ALUOut',870,463,127,55)+
+      device('PCSrc',174,438,82,81,'PCSrc',pcWrite?(code==='IF'?'新 ALU 值':'暂存 ALUOut'):'选择下一 PC')+
+      device('MemtoReg',444,424,112,76,'MemtoReg',regWrite?(code==='LM'?'MDR':'ALUOut'):'写回选择')+
+      hwText(25,554,'PC 回路','hw-caption','start')+hwText(373,536,'写回寄存器堆','hw-caption','start')+
+      hwText(904,548,'ALU 结果回路','hw-caption','start');
+    return hardwareTools('虚线为控制使能。亮边表示本拍锁存或写入，寄存器内显示拍末值。',step>0)+
+      `<div class="scroll hardware-scroll" aria-label="多周期 CPU 数据通路，可横向滚动"><svg class="hardware" viewBox="0 0 1074 ${height}" role="img" aria-label="共享 ALU、统一存储器与多周期控制 FSM">`+
+      hardwareBackdrop('multi-grid',height)+fsm+enables+data+units+'</svg></div>';
+  }
+
   function renderMulti(model,step){
     const f=model.frames[step];
-    const machine=f.sequence?`<div class="flow">${f.sequence.map((state,index)=>`<span class="${index===f.i?'on':index<f.i?'old':''}">${microNames[state]}</span>`).join('')}</div>`:'';
-    const usedMem=['IF','MR','MW'].includes(f.code);
-    const usedAlu=['IF','EA','EX','BR'].includes(f.code)||(f.code==='ID'&&f.item.kind==='branch');
-    const shared=cards([['PC 寄存器',hex(f.pc),f.code==='IF'||f.code==='BR'?'read':''],
-      ['同一个 ALU',usedAlu?microNames[f.code]:'本拍空闲',usedAlu?'read':''],['同一组存储器',usedMem?f.code==='IF'?'取指地址来自 PC':'访存地址来自 ALUOut':'本拍空闲',usedMem?'read':'']]);
-    const contents=cards(Object.entries(f.internal).map(([key,value])=>[key,value===null?'—':hex(value),f.updated.includes(key)?'write':'']));
     const signals=cards(f.controls.map(([key,value])=>[key,value,'read']));
     return {visual:stage(step?microNames[f.code]:'控制器等待取指',`时钟第 ${step} 拍`)+
-      (f.item?codeLine(f.item.text):'')+shared+machine+block('跨拍保存的内部寄存器',contents)+(f.controls.length?block('本拍控制',signals):'')+
+      (f.item?codeLine(f.item.text):'')+multiDrawing(f,step)+(f.controls.length?block('本拍控制',signals):'')+
       block('体系结构寄存器',architecturalCards(f.values,f.code==='ID'?f.item.sources:[],f.write??null)),
       lines:[...f.lines,...(f.stop?[f.stop]:[])],metrics:[['当前 PC',hex(f.pc)],['本拍状态',step?f.code:'等待'],['已完成指令',f.count],['到现在的 CPI',f.count?fmt(step/f.count):'—'],['执行结果',f.aborted?'异常停止':'正常',f.aborted?'bad':'']]};
   }
@@ -556,16 +766,18 @@
     let ifId=null,idEx=null,exMem=null,memWb=null;
     let uid=0,retired=0,stalls=0,structural=0,flushed=0,redirects=0;
     let stopped='',bubble=false;
-    const frames=[{cycle:0,lanes:[],latches:[],regs,fetchPC,retired,stalls,structural,flushed,redirects,lines:['五个阶段为空，下一拍开始取指。'],memory:null,write:null,stop:''}];
+    const frames=[{cycle:0,lanes:[],incoming:[null,null,null,null],latches:[null,null,null,null],bypasses:[],hazard:null,bubble:false,
+      regs,fetchPC,retired,stalls,structural,flushed,redirects,lines:['五个阶段为空，下一拍开始取指。'],memory:null,write:null,stop:''}];
     const slot=(packet,tone='',note='')=>({packet,tone,note});
     const fetch=(pc)=>{const item=config.listing.get(pc);return item?{item,id:++uid}:null;};
     const canWrite=(packet)=>packet&&packet.item.destination!==null&&packet.item.destination!==0;
     const dest=(packet)=>canWrite(packet)?packet.item.destination:null;
     for(let cycle=1;cycle<=160;cycle++){
+      const incoming=[ifId,idEx,exMem,memWb], enteringBubble=bubble;
       const lanes=[slot(null),slot(ifId),slot(idEx,bubble?'stall':'',bubble?'气泡':''),slot(exMem),slot(memWb)];
-      const lines=[];
+      const lines=[],bypasses=[];
       let nextIf=null,nextId=null,nextEx=null,nextWb=null;
-      let write=null,memory=null,newBubble=false;
+      let write=null,memory=null,newBubble=false,hazard=null;
       if(memWb){
         retired++;
         if(canWrite(memWb)){
@@ -598,13 +810,19 @@
       if(idEx&&!stopped&&!redirect){
         const a=idEx.item.rs,b=idEx.item.rt;
         const forwarded=new Set();
-        const read=(r,baseline)=>{
+        const read=(r,baseline,operand)=>{
           if(!forward||!r)return baseline;
-          if(dest(exMem)===r&&exMem.item.kind==='alu'){forwarded.add(`${reg(r)} 从 EX/MEM 前递`);return exMem.calc.output;}
-          if(dest(memWb)===r){forwarded.add(`${reg(r)} 从 MEM/WB 前递`);return memWb.value;}
+          const fromEX=dest(exMem)===r&&exMem.item.kind==='alu';
+          if(fromEX||dest(memWb)===r){
+            const source=fromEX?'EX/MEM':'MEM/WB';
+            const value=fromEX?exMem.calc.output:memWb.value;
+            bypasses.push({source,operand,register:r,value});
+            forwarded.add(`${reg(r)} 从 ${source} 前递`);
+            return value;
+          }
           return baseline;
         };
-        const calc=compute(idEx.item,read(a,idEx.a),idEx.item.kind==='load'?idEx.b:read(b,idEx.b));
+        const calc=compute(idEx.item,read(a,idEx.a,'A'),idEx.item.kind==='load'?idEx.b:read(b,idEx.b,'B'));
         if(forwarded.size){const notes=[...forwarded];lanes[2]=slot(idEx,'fwd',notes.join(' · '));lines.push(`EX · I${idEx.id} ${notes.join('，')}。`);}
         if(calc.error){stopped=calc.error;lanes[2]=slot(idEx,'flush','算术异常');lines.push(calc.error);}
         else{
@@ -631,7 +849,8 @@
           ifId&&dest(packet)!==null&&ifId.item.sources.includes(dest(packet)));
         if(conflicts.length){
           stalls++;
-          const name=reg(dest(conflicts[0]));
+          const register=dest(conflicts[0]),name=reg(register);
+          hazard={kind:forward?'load-use':'待写回',register};
           lanes[1]=slot(ifId,'stall',`${forward?'load-use':'等待写回'} · ${name}`);
           lanes[0]=slot(null,'stall','冻结取指');
           nextIf=ifId;newBubble=true;
@@ -650,10 +869,196 @@
       const idle=!ifId&&!idEx&&!exMem&&!memWb;
       const stop=idle?(stopped||(fetchPC===config.end?'流水线排空':'取指 PC 离开演示代码')):cycle===160?'达到演示的 160 拍上限':'';
       if(!lines.length)lines.push('有效指令沿流水级推进。控制位、编号和数据一起进入下一级。');
-      frames.push({cycle,lanes,latches:[ifId,idEx,exMem,memWb],regs,data,fetchPC,retired,stalls,structural,flushed,redirects,lines,memory,write,stop,issue:stopped});
+      frames.push({cycle,lanes,incoming,latches:[ifId,idEx,exMem,memWb],bypasses,hazard,bubble:enteringBubble,
+        regs,data,fetchPC,retired,stalls,structural,flushed,redirects,lines,memory,write,stop,issue:stopped});
       if(stop)break;
     }
     return {frames,period,forward,samePort,resolution,total:frames.length-1};
+  }
+
+  const pipeColumns=[18,234,450,666,882];
+  const latchNames=['IF/ID','ID/EX','EX/MEM','MEM/WB'];
+  const pipeLabels=['取指','译码','执行','访存','写回'];
+
+  function packetAttrs(cls,packet,held=false) {
+    const classes=`${cls}${held?' hw-held':''}${packet?' hw-instruction':''}`;
+    return `class="${classes}"`+(packet?` style="--hue:${(206+(packet.id-1)*137.508)%360}" data-instruction="${packet.id}"`:'');
+  }
+
+  function hwText(x,y,value,cls='hw-caption',anchor='middle') {
+    return `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${escapeHtml(value)}</text>`;
+  }
+
+  function hwRect(x,y,w,h,cls='hw-device',r=6) {
+    return `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"></rect>`;
+  }
+
+  function hwLine(d,cls='hw-wire',packet=null,held=false) {
+    return `<path ${packetAttrs(cls,packet,held)} d="${d}"></path>`;
+  }
+
+  function hardwareBackdrop(id,height) {
+    return `<defs><pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0,20 V0 H20" fill="none" stroke="var(--hw-grid)" stroke-width="1"></path>
+      <circle cx="0" cy="0" r="1.5" fill="var(--hw-line)"></circle>
+      </pattern></defs><rect x="0" y="0" width="1074" height="${height}" fill="url(#${id})" opacity=".48"></rect>`;
+  }
+
+  function signalPacket(path,duration,repeat='1',delay=0) {
+    return `<g class="hw-motion" aria-hidden="true"><circle class="hw-packet-tail" r="10"></circle>
+      <circle class="hw-packet-core" r="4.4"></circle>
+      <animateMotion path="${path}" begin="${delay}ms" dur="${duration}ms" repeatCount="${repeat}" fill="remove"></animateMotion>
+      ${delay?`<set attributeName="visibility" to="hidden" begin="0ms" dur="${delay}ms"></set>`:''}
+      </g>`;
+  }
+
+  function hardwareTools(hint,canReplay) {
+    return `<div class="hardware-tools"><p class="hardware-note">${hint}</p>
+      <button type="button" class="btn" data-replay-hardware${canReplay?'':' disabled'}>重播本拍信号</button></div>`;
+  }
+
+  function pipeDevice(x,y,w,h,label) {
+    const mem=['IMem','DMem','RegFile','RF'].includes(label);
+    const dot = (px,py) => `<circle class="hw-pin" cx="${px}" cy="${py}" r="2.4"></circle>`;
+    const cells=mem?range(9).map(i=>hwRect(x+7+Math.floor(i/3)*4,y+h/2-7+(i%3)*4,2.6,2.6,'hw-block-grid',0)).join(''):'';
+    return hwRect(x,y,w,h)+dot(x,y+h/2)+dot(x+w,y+h/2)+cells+
+      hwText(x+w/2+(mem?7:0),y+h/2+5,label,'hw-mnemonic');
+  }
+
+  function stageHardware(index,x,frame) {
+    const packet=frame.lanes[index]?.packet;
+    const route=(d,live=Boolean(packet))=>hwLine(d,'hw-wire',live?packet:null);
+    switch(index){
+      case 0:
+        return pipeDevice(x+12,223,48,49,'PC')+route(`M${x+60},248 H${x+76}`)+
+          pipeDevice(x+76,223,83,49,'IMem')+route(`M${x+159},248 H${x+172}`)+
+          route(`M${x+68},248 V310 H${x+77} M${x+151},310 V334 H${x+6} V248 H${x+12}`)+
+          pipeDevice(x+77,293,74,34,'PC + 4')+hwText(x+86,358,'下次 '+hex(frame.fetchPC));
+      case 1:
+        return pipeDevice(x+18,215,104,68,'RegFile')+
+          route(`M${x},248 H${x+18} M${x+122},235 H${x+172} M${x+122},267 H${x+172}`)+
+          hwText(x+149,226,'A')+hwText(x+149,259,'B')+
+          pipeDevice(x+40,300,102,33,'SignImm')+route(`M${x+10},248 V316 H${x+40} M${x+142},316 H${x+162} V277 H${x+172}`)+
+          pipeDevice(x+23,349,119,27,'主译码器')+
+          route(`M${x+10},316 V362 H${x+23}`)+hwLine(`M${x+83},376 V394`,'hw-wire hw-control-word',frame.latches[1]);
+      case 2:
+        return `<path class="hw-device" d="M${x+15},213 L${x+53},222 V244 L${x+15},253 Z"></path>`+
+          `<path class="hw-device" d="M${x+15},261 L${x+53},270 V292 L${x+15},301 Z"></path>`+
+          hwText(x+13,207,'ForwardAE','hw-caption','start')+hwText(x+13,258,'ForwardBE','hw-caption','start')+
+          hwText(x+33,238,'A','hw-mnemonic')+hwText(x+33,285,'B','hw-mnemonic')+
+          route(`M${x},235 H${x+8} V234 H${x+15} M${x},267 H${x+7} V281 H${x+15} M${x+53},233 H${x+77}`)+
+          `<path class="hw-device" d="M${x+77},208 L${x+147},227 V276 L${x+77},299 V267 L${x+90},254 L${x+77},241 Z"></path>`+
+          hwText(x+115,258,'ALU','hw-mnemonic')+route(`M${x+147},248 H${x+172}`)+
+          pipeDevice(x+62,311,71,34,'ALUSrc')+
+          route(`M${x+53},280 H${x+57} V320 H${x+62}`,Boolean(packet&&!packet.item.mem))+
+          route(`M${x},277 H${x+6} V337 H${x+62}`,Boolean(packet?.item.mem))+
+          route(`M${x+97},311 V305 H${x+70} V282 H${x+77}`)+
+          route(`M${x+57},298 H${x+68} V349 H${x+166} V267 H${x+172}`,packet?.item.kind==='store')+
+          hwLaneControl(x,packet,2)+hwLine(`M${x+115},394 V303`,'hw-wire hw-control-word',packet);
+      case 3:
+        return pipeDevice(x+25,215,122,68,'DMem')+
+          route(`M${x},248 H${x+25} M${x+147},249 H${x+172}`,Boolean(frame.memory))+
+          route(`M${x+9},248 V321 H${x+167} V267 H${x+172}`,Boolean(packet&&!packet.item.mem))+
+          hwText(x+86,304,frame.memory?`${frame.memory.write?'写':'读'} ${hex(frame.memory.address)}`:'ALU 值可旁通')+
+          hwLaneControl(x,packet,3)+hwLine(`M${x+111},394 V284`,'hw-wire hw-control-word',packet);
+      default:
+        return pipeDevice(x+30,222,119,61,'MemtoReg')+
+          route(`M${x},248 H${x+30} M${x},267 H${x+30} M${x+149},250 H${x+172}`,Boolean(frame.write))+
+          hwText(x+86,316,frame.write?`${reg(frame.write.r)} ← ${hex(frame.write.value)}`:'返回 ID 的 RegFile')+
+          hwLaneControl(x,packet,4)+hwLine(`M${x+89},394 V284`,'hw-wire hw-control-word',packet);
+    }
+  }
+
+  function hwLaneControl(x,packet,index) {
+    const type=['','','EX','MEM','WB'][index],control=packet?.item.control;
+    const bits=!control?'—':index===2?`${control.ALUControl} · Src=${control.ALUSrc}`:
+      index===3?`RD=${Number(packet.item.kind==='load')} WR=${control.MemWrite}`:`RegWrite=${control.RegWrite}`;
+    return hwRect(x+12,354,148,24,'hw-badge')+hwText(x+86,370,`${type} · ${bits}`);
+  }
+
+  function pipelineDrawing(frame){
+    const hazard=frame.hazard;
+    const focusStage=hazard?1:frame.bypasses.length||frame.bubble?2:-1;
+    const modules=pipeColumns.map((x,i)=>{
+      const lane=frame.lanes[i], packet=lane?.packet;
+      const caution=lane?.tone==='flush'||lane?.tone==='stall';
+      const caption=packet?`I${packet.id} · ${packet.item.name}`:lane?.note==='气泡'?'NOP / Bubble':lane?.note||'空闲';
+      return `<g ${packetAttrs('hw-module',packet,caution)} data-stage="${pipeStages[i]}"${focusStage===i?' data-cursor=""':''}><title>${escapeHtml(packet?.item.text||caption)}</title>`+
+        hwRect(x,115,172,307,'hw-box',9)+hwRect(x+2,117,168,34,'hw-head',6)+hwText(x+12,141,`${pipeStages[i]}  ${pipeLabels[i]}`,'hw-title','start')+
+        hwRect(x+11,160,150,32,caution?'hw-warning':'hw-device hw-chip')+
+        hwText(x+86,178,caption,caution?'hw-warning-text':'hw-mnemonic')+stageHardware(i,x,frame)+'</g>';
+    }).join('');
+    const latches=latchNames.map((name,i)=>{
+      const x=pipeColumns[i]+176, mid=x+18;
+      const input=frame.incoming[i], output=frame.latches[i], held=i===0&&Boolean(hazard);
+      const cell=(packet,y,label,bubble)=>`<g ${packetAttrs('hw-latch-cell',packet,held)} data-latch-state="${label}">`+
+        hwRect(x,y,36,73,bubble?'hw-warning hw-bubble':'hw-box',4)+
+        hwText(mid,y+16,label)+hwText(mid,y+37,packet?`I${packet.id}`:bubble?'NOP':'—',bubble?'hw-warning-text':'hw-mnemonic')+
+        hwText(mid,y+55,packet?.item.name??(bubble?'气泡':''))+'</g>';
+      const dataRows=[[248],[235,267,277],[248,267],[248,267]][i];
+      const dataPins=dataRows.map(y=>hwLine(`M${x-4},${y} H${mid}`,'hw-wire',output,held)+
+        hwLine(`M${mid},${y} H${pipeColumns[i+1]}`,'hw-wire',input,held)).join('');
+      const bits=['V','E/M/W','M/W','W'][i];
+      const c=output?.item.control;
+      const controlDescription=i===0?`Valid=${Number(Boolean(output))} · 控制字由 ID 生成`:i===1&&hazard?'ID/EX 控制位清零':
+        c?`I${output.id} · ALUControl=${c.ALUControl} · ALUSrc=${c.ALUSrc} · RegWrite=${c.RegWrite} · MemWrite=${c.MemWrite}`:'等待控制字';
+      return `<g data-latch="${name}">`+hwText(mid,106,name)+hwRect(x,113,36,309,'hw-latch-pillar',4)+
+        cell(input,126,'拍内',i===1&&frame.bubble)+cell(output,286,'拍末',i===1&&hazard)+dataPins+
+        `<g ${packetAttrs('hw-latch-cell',output,held)} data-latch-control="${name}"><title>${escapeHtml(controlDescription)}</title>`+
+          hwRect(x+2,383,32,33,'hw-box hw-latch-control',3)+
+          hwLine(`M${x-4},394 H${mid}`,'hw-wire hw-control-word',output)+
+          hwLine(`M${mid},394 H${pipeColumns[i+1]}`,'hw-wire hw-control-word',input)+
+          hwText(mid,412,i===1&&hazard?'0':bits,i===1&&hazard?'hw-warning-text':'hw-caption')+'</g></g>';
+    }).join('');
+    const ctrlY=394;
+    const controlBus=pipeColumns.map((x,i)=>{
+      const packet=i<2?frame.latches[i]:frame.incoming[i-1];
+      const start=i===0?x+86:i===1?x+83:x;
+      return `<g data-control-bus="${pipeStages[i]}">`+
+        hwLine(`M${start},${ctrlY} H${x+172}`,'hw-wire hw-control-word',packet,i===0&&Boolean(hazard))+
+        (i===1?hwLine('M234,394 H246 V374 H257','hw-wire hw-control-word',frame.incoming[0]):'')+
+        (i===1?hwText(x+8,412,'控制字：EX / MEM / WB','hw-caption','start'):'')+'</g>';
+    }).join('');
+    const controlClass=hazard?'hw-wire hw-control active':'hw-wire hw-control';
+    const control=hwLine('M54,480 V451 H9 V248 H30',controlClass)+hwLine('M249,480 V452 H212 V422',controlClass)+
+      `<g data-hazard-unit="" data-active="${Boolean(hazard)}">`+hwRect(22,480,333,64,hazard?'hw-warning':'hw-box')+
+      hwText(38,502,'冒险检测单元 · Hazard Unit','hw-mnemonic','start')+
+      hwText(38,524,hazard?`${hazard.kind} · ${reg(hazard.register)} · 插入 NOP`:'比较源寄存器与流水级目的寄存器',hazard?'hw-warning-text':'hw-caption','start')+'</g>'+
+      hwText(22,444,hazard?'PCWrite = 0':'PCWrite',hazard?'hw-warning-text':'hw-caption','start')+
+      hwText(221,444,hazard?'IF/IDWrite = 0':'IF/IDWrite',hazard?'hw-warning-text':'hw-caption','start')+
+      (hazard?hwText(428,468,'NOP / Bubble','hw-warning-text'):'');
+    const clockPath='M765,61 H788 V37 H825 V61 H862 V37 H899 V61 H936 V37 H973 V61 H1010 V37 H1051';
+    const clock=hwText(652,53,`CLK · 第 ${frame.cycle} 拍`,'hw-title','start')+hwLine(clockPath,'hw-wire')+
+      (frame.cycle?hwLine('M936,62 V36 H973','hw-wire hw-clock-live hw-clock-arm')+
+       '<circle cx="936" cy="37" r="4.2" fill="var(--hw-critical)"></circle>':'');
+    const transfers=frame.latches.map((packet,i)=>{
+      if(!packet||frame.lanes[i]?.packet?.id!==packet.id||(i===0&&hazard))return '';
+      const start=pipeColumns[i]+151,end=pipeColumns[i]+194;
+      const y=i===1?235:248;
+      const path=`M${start},${y} H${end-6} Q${end},${y} ${end},${y+6} V286`;
+      return `<g ${packetAttrs('hw-transfer',packet)} data-transfer="${latchNames[i]}">`+
+        hwLine(path,'hw-path')+signalPacket(path,490,'1',70+i*35)+'</g>';
+    }).join('');
+    const bubble=hazard?`<g class="hw-warning-text" style="--signal:var(--hw-warn)">`+
+      hwLine('M355,513 H428 V360','hw-wire hw-bubble-track')+signalPacket('M355,513 H428 V359',560,'1',140)+'</g>':'';
+    const forwards=frame.bypasses.map(({source,operand,register,value})=>{
+      const ex=source==='EX/MEM', from=ex?662:878, y=operand==='A'?234:281;
+      const track=(ex?445:501)+(operand==='A'?0:23);
+      const path=`M${from},248 C${from+25},248 ${from+16},${track} ${from-20},${track} H502 Q460,${track} 460,${track-34} V${y} H465`;
+      return `<g class="hw-forward ${ex?'ex-mem':'mem-wb'}" data-source="${source}" data-operand="${operand}">`+
+        `<title>${source} → Forward${operand}E · ${reg(register)} = ${hex(value)}</title>`+
+        hwLine(path,'hw-path')+`<path class="hw-pulse" pathLength="100" d="${path}"></path>`+
+        signalPacket(path,ex?670:740,'indefinite')+
+        `<path d="M458,${y-4} L465,${y} L458,${y+4}" fill="none" stroke="var(--signal)" stroke-width="2"></path>`+
+        hwText(ex?505:582,track-7,`${source} → Forward${operand}E  ${reg(register)} = ${hex(value)}`,'hw-caption','start')+'</g>';
+    }).join('');
+    const wb=frame.lanes[4]?.packet,wbPath='M1031,250 H1064 V84 H232 V252 H252';
+    const writeback=hwLine(wbPath,'hw-wire',frame.write?wb:null)+
+      hwText(245,76,'写回总线 → ID 寄存器堆','hw-caption','start');
+    return hardwareTools('IF/ID 传递有效位，ID 之后的虚线传递控制字。红色旁路把运算值送回 EX。',frame.cycle>0)+
+      `<div class="scroll hardware-scroll" aria-label="五级流水线图，可横向滚动"><svg class="hardware" viewBox="0 0 1074 559" role="img" aria-label="第 ${frame.cycle} 拍五级流水线数据通路">`+
+      hardwareBackdrop('pipeline-grid',559)+
+      `${modules}${latches}${controlBus}${writeback}${control}${clock}${transfers}${bubble}${forwards}</svg></div>`;
   }
 
   function renderPipeline(model,step){
@@ -662,18 +1067,21 @@
     const tableHtml=visible.length?visible.map(({cycle,lanes})=>`<tr class="${cycle===step?'active':''}"><th scope="row">${cycle}</th>${lanes.map(({packet,tone,note})=>
       `<td class="${tone||(!packet?'empty':'')}"><strong>${packet?`I${packet.id} · ${packet.item.name}`:note||'—'}</strong>${packet?`<small>${escapeHtml(note||hex(packet.item.pc))}</small>`:''}</td>`).join('')}</tr>`).join(''):
       `<tr><th scope="row">0</th>${pipeStages.map(()=>'<td class="empty">—</td>').join('')}</tr>`;
-    const names=['IF/ID','ID/EX','EX/MEM','MEM/WB'];
     const details=(packet,i)=>!packet?'空':i===0?`I${packet.id} · ${hex(packet.item.word)}`:i===1?`I${packet.id} · A=${hex(packet.a)} · B=${hex(packet.b)}`:
       i===2?`I${packet.id} · ALU=${hex(packet.calc.output)} · RW=${packet.item.control.RegWrite}`:
         `I${packet.id} · ${packet.item.destination===null?'无写回':`${reg(packet.item.destination)}=${hex(packet.value)}`} · RW=${packet.item.control.RegWrite}`;
-    const latches=cards(names.map((name,i)=>[name,details(f.latches[i],i),f.latches[i]?'read':'']));
+    const latches=cards(latchNames.map((name,i)=>[name,i===1&&f.hazard?'NOP · 控制信号清零':details(f.latches[i],i),f.latches[i]?'read':'']));
+    const bypasses=f.bypasses.length?cards(f.bypasses.map(({source,operand,register,value})=>
+      [`${source} → MUX ${operand}`,`${reg(register)} = ${hex(value)}`,'read'])):'';
     const executing=f.lanes[2]?.packet?.item;
     const cpuState=architecturalCards(f.regs,executing?.sources??[],f.write?.r??null);
     const activity=f.memory?cards([['数据地址',hex(f.memory.address)],['MEM 传输',hex(f.memory.value),f.memory.write?'write':'read']]):'';
     const extra=step&&f.stop==='流水线排空'&&f.retired?step-f.retired-4:null;
     return {visual:stage(step?`周期 ${step}${f.stop?` · ${f.stop}`:''}`:'流水线等待首条指令',`分支在 ${model.resolution.toUpperCase()} 判定 · ${model.forward?'开启':'关闭'}前递`)+
-      `<div class="scroll" aria-label="五级流水线占用"><table class="pipe"><thead><tr><th scope="col">周期</th>${pipeStages.map((s)=>`<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>${tableHtml}</tbody></table></div>`+
-      '<p class="legend">每行是一拍内实际占用。蓝色标出前递或读取，橙色标出停顿或冲刷，绿色标出写入或完成。</p>'+
+      pipelineDrawing(f)+
+      '<p class="legend">颜色随指令编号移动。锁存条上半部是本拍读取的值，下半部是本拍结束时锁存的值。返回 EX 的暖色弧线表示前递。</p>'+
+      bypasses+
+      `<details class="cycle-details" id="pipeline-history"><summary>最近周期占用</summary><div class="scroll" aria-label="五级流水线占用"><table class="pipe"><thead><tr><th scope="col">周期</th>${pipeStages.map((s)=>`<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>${tableHtml}</tbody></table></div></details>`+
       block('本拍结束的流水寄存器',latches)+block('体系结构状态',cpuState)+(activity?block('本拍访存',activity):''),
       lines:[...f.lines,...(f.stop?[f.stop+'。']:[])],metrics:[['下次取指 PC',hex(f.fetchPC)],['完成指令',f.retired],['数据停顿 / 端口等待',`${f.stalls} / ${f.structural}`],
         ['重定向 / 冲刷条数',`${f.redirects} / ${f.flushed}`],['实测 CPI',f.retired?fmt(step/f.retired):'—'],
@@ -691,9 +1099,7 @@
       const join=issue+Math.max(left,right);
       const finish=join+d.alu+d.dm+d.mux+d.setup;
       if(finish===0)throw new Error('至少需要一项正的路径延迟。');
-      const stages=[['PC 输出',d.pcq],['指令存储器输出',issue],['寄存器读 RD1',issue+left],['符号扩展与 ALUSrc',issue+right],
-        ['ALU 输出',join+d.alu],['数据存储器读出',join+d.alu+d.dm],['MemtoReg 之后',finish-d.setup],['满足建立时间',finish]];
-      return {path:true,d,count,issue,left,right,join,finish,stages,total:7};
+      return {path:true,d,count,issue,left,right,join,finish,total:7};
     }
     function positive(text,label,max){
       const value=/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text.trim())?Number(text):NaN;
@@ -724,12 +1130,83 @@
       `<span aria-hidden="true">${visible?`<i style="width:${100*value/peak}%"></i>`:''}</span><b>${visible?`${fmt(value,7)} ${unit}`:'待算'}</b></div>`).join('')}</div>`;
   }
 
+  function timingDrawing(model,step) {
+    const {d,issue,left,right,join,finish}=model;
+    const registerPath=left>=right, immediatePath=right>=left;
+    const elapsed=[0,d.pcq,issue,join,join+d.alu,join+d.alu+d.dm,finish-d.setup,finish][step];
+    const device=(title,x,y,delay,arrival,beat,critical=true)=>{
+      const reached=step>=beat;
+      const classes=[reached?(critical?'hw-critical':'hw-reached'):'hw-not-yet',step===beat?'hw-now':''].join(' ');
+      return `<g class="${classes}" data-device="${title}" data-delay="${delay}"${critical?' data-critical="true"':''}${step===beat&&critical?' data-cursor=""':''}>`+
+        hwRect(x,y,104,82,'hw-box',8)+hwText(x+52,y+25,title,'hw-title')+
+        hwRect(x+8,y+34,88,24,'hw-badge',12)+hwText(x+52,y+50,`+${delay} ps`,'hw-caption')+
+        hwText(x+52,y+73,reached?`${arrival} ps 到达`:'等待信号')+'</g>';
+    };
+    const route=(path,beat,critical=true)=>{
+      const kind=step<beat?'hw-not-yet':critical?'hw-critical':'hw-reached';
+      return `<g class="${kind}">${hwLine(path,'hw-path')}`+
+        (step===beat&&critical?`<path class="hw-pulse" d="${path}" pathLength="100"></path>`:'')+'</g>';
+    };
+    const title=step>=3?left===right?'两条 ALU 输入支路同时到达':registerPath?'寄存器读支路较晚':'立即数支路较晚':'等待比较 ALU 输入稳定时刻';
+    const paths=[
+      route('M6,155 H20',1),route('M124,155 H148',2),
+      route('M252,155 H267',2),route('M267,155 V115 H286',3,registerPath),
+      route('M267,155 V262 H286',3,immediatePath),
+      route('M390,115 H514 V137 H535',3,registerPath),
+      route('M390,262 H407',3,immediatePath),route('M511,262 H522 V175 H535',3,immediatePath),
+      route('M639,155 H663',5),route('M767,155 H791',6),
+      route('M895,155 H919',7),route('M1023,155 H1053',7)
+    ].join('');
+    const motion=[
+      [],
+      [['M6,155 H124']],
+      [['M124,155 H252']],
+      [['M252,155 H267 V115 H514 V137 H535',registerPath,left],
+       ['M252,155 H267 V262 H522 V175 H535',immediatePath,right]],
+      [['M535,155 H639']],
+      [['M639,155 H767']],
+      [['M767,155 H895']],
+      [['M895,155 H1053']]
+    ][step].map(([path,critical=true,time=null])=>
+      `<g class="hw-critical"${critical?'':' style="--signal:var(--hw-dim)"'}>`+
+      signalPacket(path,time===null?590:260+340*time/Math.max(1,left,right),'1',60)+'</g>').join('');
+    const rulerX=24,rulerWidth=1026,marker=rulerX+rulerWidth*elapsed/finish;
+    const ticks=range(5).map(i=>{
+      const x=rulerX+rulerWidth*i/4;
+      return hwLine(`M${x},373 V384`,'hw-wire hw-ruler')+
+        hwText(x,403,`${fmt(finish*i/4,2)} ps`,'hw-caption',i===0?'start':i===4?'end':'middle');
+    }).join('');
+    const ruler=hwText(rulerX,354,'从 PC 发射沿计时','hw-caption','start')+
+      hwLine(`M${rulerX},374 H${rulerX+rulerWidth}`,'hw-wire hw-ruler')+ticks+
+      hwLine(`M${rulerX},374 H${marker}`,'hw-wire hw-ruler-fill')+
+      `<circle cx="${marker}" cy="374" r="6" fill="var(--hw-critical)"></circle>`;
+    return hardwareTools('信号亮点沿当前连线推进，时间尺显示累计延迟。',step>0)+
+      `<div class="scroll hardware-scroll" aria-label="lw 关键路径图，可横向滚动"><svg class="hardware" viewBox="0 0 1074 426" role="img" aria-label="lw 从 PC 到寄存器写入端的延迟路径">`+
+      hardwareBackdrop('timing-grid',426)+
+      hwText(20,30,'lw · 单周期数据通路','hw-title','start')+
+      hwText(20,53,title,'hw-caption','start')+
+      hwRect(894,15,156,55,'hw-gauge',8)+hwText(1038,45,`${elapsed} ps`,'hw-total','end')+
+      hwText(906,62,step===7?'周期时延':'累计到达时间','hw-caption','start')+
+      paths+
+      `<circle cx="267" cy="155" r="4" fill="var(--hw-line)"></circle>`+
+      device('PC',20,114,d.pcq,d.pcq,1)+
+      device('IMem',148,114,d.im,issue,2)+
+      device('RegFile',286,74,d.rf,issue+left,3,registerPath)+
+      device('SignExt',286,221,d.sext,issue+d.sext,3,immediatePath)+
+      device('ALUSrc',407,221,d.mux,issue+right,3,immediatePath)+
+      device('ALU',535,114,d.alu,join+d.alu,4)+
+      device('DMem',663,114,d.dm,join+d.alu+d.dm,5)+
+      device('MemtoReg',791,114,d.mux,finish-d.setup,6)+
+      device('RFWrite',919,114,d.setup,finish,7)+
+      hwText(540,219,step>=3?`两路齐备 ${join} ps`:'ALU 等两路输入','hw-caption','start')+
+      hwText(338,181,'RD1 · 读取基址')+hwText(397,323,'立即数 · 符号扩展与选择')+motion+ruler+
+      '</svg></div>';
+  }
+
   function renderPerformance(model,step){
     if(model.path){
-      const {d,count,left,right,issue,join,finish,stages,total}=model;
+      const {d,count,left,right,issue,join,finish,total}=model;
       const labels=['设置部件延迟','PC 输出','指令读出','等待两路 ALU 输入','ALU 算有效地址','读数据内存','MUX 选择内存读值','满足寄存器建立时间'];
-      const progress=[0,1,2,4,5,6,7,8][step];
-      const rows=stages.map(([label,value],i)=>[label,value,i<progress,i>=([0,0,1,2,4,5,6,7][step])&&i<progress,'ps']);
       const equations=[['目标是从 PC 发射沿追到寄存器写回端。并行支路需要等较晚的一路。'],
         [`PC 在 ${d.pcq} ps 输出有效地址。`], [`取指完成于 ${d.pcq} + ${d.im} = ${issue} ps。`],
         [`并行支路 · 寄存器读 ${left} ps，符号扩展与 MUX ${d.sext}+${d.mux}=${right} ps。`,
@@ -739,8 +1216,8 @@
         [`写回 MUX 串行再花 ${d.mux} ps，其输出在 ${finish-d.setup} ps 稳定。`],
         [`T_lw = ${finish-d.setup} + ${d.setup} = ${finish} ps。`,
           `按课件取 CPI=1，${count.toLocaleString('en-US')} × ${finish} ps = ${fmt(count*finish*1e-12,10)} s。`]];
-      return {visual:stage(labels[step],'lw · 从 PC 到写回端')+perfBars(rows,finish)+
-        '<p class="legend">横条从同一发射沿计时。两条 ALU 输入并行准备，计较晚的到达时刻。</p>',
+      return {visual:stage(labels[step],'lw · 从 PC 到写回端')+timingDrawing(model,step)+
+        '<p class="legend">发光连线表示当前已推进的关键路径。气泡为器件本身的延迟，节点下方标注从 PC 发射沿计时的稳定时刻。</p>',
         lines:equations[step],metrics:[['较慢输入',step>=3?left===right?'同时到达':left>right?'寄存器读':'立即数支路':'待比较'],
           ['lw 路径时延',step===total?`${finish} ps`:'待完成',step===total?'good':''],['路径频率上界',step===total?`${fmt(1000/finish)} GHz`:'—'],
           ['假设 CPI=1 的 CPU 时间',step===total?`${fmt(count*finish*1e-12,10)} s`:'—']]};
@@ -832,7 +1309,9 @@
     $('reference').textContent = experiment.reference;
     const canvas = $('canvas');
     const previousScroll = Array.from(canvas.querySelectorAll('.scroll'), (item) => [item.scrollLeft, item.scrollTop]);
+    const historyOpen=canvas.querySelector('#pipeline-history')?.open;
     canvas.innerHTML = view.visual;
+    if(historyOpen && canvas.querySelector('#pipeline-history')) canvas.querySelector('#pipeline-history').open=true;
     canvas.querySelectorAll('.scroll').forEach((item, index) => {
       if (item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight) return;
       item.tabIndex = 0;
@@ -843,7 +1322,9 @@
       const { left, right, top, bottom } = cursor.getBoundingClientRect();
       const bounds = item.getBoundingClientRect();
       if (item.scrollWidth > item.clientWidth && left < bounds.left) item.scrollLeft += left - bounds.left;
-      if (item.scrollWidth > item.clientWidth && right < bounds.right + 120 && right > bounds.right) item.scrollLeft += right - bounds.right + 8;
+      if (item.scrollWidth > item.clientWidth && right > bounds.right && (item.classList.contains('hardware-scroll') || right < bounds.right + 120)) {
+        item.scrollLeft += right - bounds.right + 8;
+      }
       if (top < bounds.top) item.scrollTop += top - bounds.top;
       if (bottom > bounds.bottom) item.scrollTop += bottom - bounds.bottom + 3;
     });
@@ -967,6 +1448,12 @@
   $('inputs').addEventListener('submit', (event) => {
     event.preventDefault();
     loadValues(Object.fromEntries(new FormData($('inputs'))));
+  });
+  $('canvas').addEventListener('click', (event) => {
+    if (!event.target.closest('[data-replay-hardware]')) return;
+    pause();
+    paint();
+    $('canvas').querySelector('[data-replay-hardware]')?.focus({preventScroll:true});
   });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });

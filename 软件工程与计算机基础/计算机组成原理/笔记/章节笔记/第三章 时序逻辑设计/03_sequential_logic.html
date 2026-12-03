@@ -144,6 +144,19 @@
     .compare { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
     .compare span { padding: 4px 8px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: .8125rem; }
     .compare b { font-family: var(--mono); }
+    .fsm-diagram { display: block; width: 100%; min-width: 480px; border: 1px solid #c5d6e8; background: #f9fcff; border-radius: 8px; }
+    .fsm-node { fill: #edf4fb; stroke: #6686a7; stroke-width: 2; }
+    .fsm-node.current { fill: #dcf6ec; stroke: #087455; stroke-width: 3; filter: drop-shadow(0 0 5px #41bf9495); }
+    .fsm-arc { fill: none; stroke: #637d99; stroke-width: 1.6; }
+    .fsm-arc.preview { stroke: #2568ac; stroke-width: 2.5; stroke-dasharray: 4 4; }
+    .fsm-arc.sampled { stroke: #117857; stroke-width: 3; }
+    .fsm-pulse { fill: none; stroke: #35c494; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 8 92; animation: fsmPulse .85s linear infinite; }
+    .fsm-label { paint-order: stroke; stroke: #f9fcff; stroke-width: 4px; stroke-linejoin: round; }
+    .fsm-diagram [data-fsm-sample], .fsm-tick { cursor: pointer; }
+    .fsm-tick { fill: transparent; }
+    .fsm-tick:focus-visible { fill: #5c9be029; }
+    @keyframes fsmPulse { to { stroke-dashoffset: -100; } }
+    @media (prefers-reduced-motion: reduce) { .fsm-pulse { animation: none; stroke-width: 2; } }
   </style>
 <style data-lab-theme>
 :root[data-theme="dark"] {
@@ -273,7 +286,7 @@
     return `<div class="stage"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;
   }
 
-  function digitalWave(frames, signals, index) {
+  function digitalWave(frames, signals, index, interactive=false) {
     const width = Math.max(660, 124 + frames.length * 28);
     const height = 36 * signals.length + 34;
     const x = (step) => 106 + step * (width - 120) / frames.length;
@@ -289,9 +302,11 @@
       }).join('');
       return `<text x="6" y="${middle + 4}" font-size="13">${name}</text><text x="91" y="${middle + 4}" text-anchor="end" font-size="12">${frames[index].signals[key]}</text>${paths}`;
     }).join('');
-    return `<div class="scroll" aria-label="逐步信号波形"><svg class="diagram" style="min-width:${Math.min(width, 505) + Math.max(0, width - 660)}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="按观察点绘制的输入与状态波形">
+    const targets=interactive?frames.map((frame,i)=>`<rect class="fsm-tick" x="${x(i)}" y="6" width="${x(i+1)-x(i)}" height="${height-9}"
+      role="button" tabindex="0" aria-label="观察点 ${i} · ${frame.kind==='edge'?'上升沿':frame.kind==='input'?'输入到达':'初态'}" data-fsm-sample="${i}"></rect>`).join(''):'';
+    return `<div class="scroll" aria-label="逐步信号波形"><svg class="diagram" xmlns="http://www.w3.org/2000/svg" style="min-width:${Math.min(width, 505) + Math.max(0, width - 660)}px" viewBox="0 0 ${width} ${height}" role="${interactive?'group':'img'}" aria-label="按观察点绘制的输入与状态波形">
       <rect x="${x(index)}" y="5" width="${x(index + 1) - x(index)}" height="${height - 29}" fill="#e2edfc"/>
-      ${guides}<path data-cursor class="signal-cursor" d="M${x(index)},5V${height - 24}"/>${tracks}</svg></div>`;
+      ${guides}<path data-cursor="" data-wave-step="${index}" class="signal-cursor" d="M${x(index)},5V${height - 24}"/>${tracks}${targets}</svg></div>`;
   }
 
   function memoryModel(input) {
@@ -357,6 +372,7 @@
     };
   }
   const trafficLights = [['G', 'R'], ['Y', 'R'], ['R', 'G'], ['R', 'Y']];
+  const trafficCodes={G:'00',Y:'01',R:'10'};
   const colorName = { G: '绿', Y: '黄', R: '红' };
   const vendingCredit = [0, 5, 10, 15, 20];
   const fsmBanks = {
@@ -365,6 +381,14 @@
       { name: 'Mealy · 输出由状态与当前输入决定', labels: ['最近不是 0', '最近采到 0'] }],
     vending: [{ name: '售糖机状态寄存器', labels: ['余额 0', '余额 5', '余额 10', '出货 · 15', '出货 · 20'] }]
   };
+  function nextFsm(mode,bank,s,word) {
+    if(mode==='traffic'){
+      const [ta,tb]=[...word].map(Number);
+      return s===0?(ta?0:1):s===1?2:s===2?(tb?2:3):0;
+    }
+    if(mode==='detect') return bank===1?Number(word==='0'):word==='1'?(s===1?2:0):1;
+    return s>=3?s-3:(vendingCredit[s]+Number(word))/5;
+  }
 
   function fsmModel(input) {
     const { mode, encoding } = input;
@@ -376,22 +400,19 @@
     let count = 0;
     const frames = [{ kind: 'initial', state, from: state, to: state, count: 0, events: [], word: '' }];
     for (const [index, word] of words.entries()) {
-      let to, events, hit = false;
+      const to=state.map((s,bank)=>nextFsm(mode,bank,s,word));
+      let events, hit = false;
       if (mode === 'traffic') {
         const [ta, tb] = [...word].map(Number);
         const s = state[0];
-        to = [s === 0 ? (ta ? 0 : 1) : s === 1 ? 2 : s === 2 ? (tb ? 2 : 3) : 0];
         events = [s === 0 ? `TA=${ta}` : s === 2 ? `TB=${tb}` : '黄灯经过一拍'];
       } else if (mode === 'detect') {
         const x = Number(word);
-        to = [x ? (state[0] === 1 ? 2 : 0) : 1, x ? 0 : 1];
         hit = state[1] === 1 && x === 1;
         events = [`X=${x}`, `X=${x} · Y=${Number(hit)}`];
       } else {
         const s = state[0];
         const coin = Number(word);
-        const credit = vendingCredit[s];
-        to = [s >= 3 ? s - 3 : (credit + coin) / 5];
         hit = s < 3 && to[0] >= 3;
         events = [s >= 3 ? '出货扣除 15' : coin ? `接收 ${coin} 美分` : '没有投币'];
       }
@@ -408,15 +429,84 @@
     return encoding === 'onehot' ? binary(2 ** index, count) : binary(index, Math.ceil(Math.log2(count)));
   }
 
-  function bankView(bank, frame, bankIndex, encoding) {
-    const from = frame.from[bankIndex];
-    const to = frame.to[bankIndex];
-    const describe = (index) => `S${index} · ${stateCode(index, bank.labels.length, encoding)}`;
-    const all = bank.labels.map((label, index) => `<div class="node ${index === from ? 'from' : ''} ${index === to && frame.kind === 'edge' ? 'to' : ''}"><strong>${describe(index)}</strong><span>${label}</span></div>`).join('');
-    const triplet = frame.kind === 'initial' ? '' : `<div class="transition">
-      <div class="old">原状态<strong>${describe(from)}</strong></div><div class="edge">${frame.kind === 'edge' ? 'CLK ↑ 更新' : '下一状态组合逻辑'}<strong>${escapeHtml(frame.events[bankIndex])}</strong></div>
-      <div class="new">${frame.kind === 'edge' ? '已写入状态' : '待写入状态'}<strong>${describe(to)}</strong></div></div>`;
-    return `<section class="state-bank"><h3>${bank.name}</h3><div class="nodes">${all}</div>${triplet}</section>`;
+  const fsmPositions={
+    2:[[194,153],[476,153]],3:[[129,191],[334,93],[537,191]],
+    4:[[160,104],[511,104],[511,236],[160,236]],5:[[105,177],[218,87],[451,87],[564,177],[334,275]]
+  };
+  const fsmInputs={traffic:['00','01','10','11'],detect:['0','1'],vending:['0','5','10']};
+
+  function fsmCondition(mode,bank,state,word) {
+    if(mode==='traffic') return state%2?'1 拍':state===0?`TA=${word[0]}`:`TB=${word[1]}`;
+    if(mode==='detect') return bank?`X=${word} / Y=${Number(state===1&&word==='1')}`:`X=${word}`;
+    return state>=3?'结算 −15':word+'¢';
+  }
+
+  function fsmGraph(model,bankIndex,step) {
+    const {mode,encoding,frames}=model,frame=frames[step],bank=fsmBanks[mode][bankIndex];
+    const count=bank.labels.length,positions=fsmPositions[count],radius=30;
+    const arrow='fsm-arrow-'+bankIndex;
+    const text=(x,y,value,scale,extra='')=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${scale}" class="${extra}">${escapeHtml(value)}</text>`;
+    let arcs='';
+    for(const [from,[ax,ay]] of positions.entries()){
+      const transitions=new Map();
+      for(const word of fsmInputs[mode]){
+        const to=nextFsm(mode,bankIndex,from,word);
+        if(!transitions.has(to))transitions.set(to,new Set());
+        transitions.get(to).add(fsmCondition(mode,bankIndex,from,word));
+      }
+      for(const [to,conditions] of transitions){
+        const [bx,by]=positions[to];
+        let d,lx,ly;
+        if(from===to&&mode==='traffic'&&from===2){
+          d=`M${ax+21},${ay-21} C${ax+75},${ay-51} ${ax+75},${ay+51} ${ax+21},${ay+21}`;
+          lx=ax+78;ly=ay+4;
+        }else if(from===to){
+          d=`M${ax-21},${ay-21} C${ax-61},${ay-76} ${ax+61},${ay-76} ${ax+21},${ay-21}`;
+          lx=ax;ly=ay-69;
+        }else{
+          const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy);
+          const cx=(ax+bx)/2-33*dy/len,cy=(ay+by)/2+33*dx/len;
+          const a=Math.hypot(cx-ax,cy-ay),b=Math.hypot(cx-bx,cy-by);
+          d=`M${ax+(cx-ax)*radius/a},${ay+(cy-ay)*radius/a} Q${cx},${cy} ${bx+(cx-bx)*(radius+3)/b},${by+(cy-by)*(radius+3)/b}`;
+          lx=(ax+2*cx+bx)/4-10*dy/len;ly=(ay+2*cy+by)/4+10*dx/len;
+        }
+        const chosen=step>0&&from===frame.from[bankIndex]&&to===frame.to[bankIndex];
+        const edge=chosen&&frame.kind==='edge',pending=chosen&&frame.kind==='input';
+        const matches=frames.map((item,i)=>item.kind==='edge'&&item.from[bankIndex]===from&&item.to[bankIndex]===to?i:-1).filter(i=>i>=0);
+        const jump=matches.find(i=>i>step)??matches[0];
+        const label=[...conditions].join('、');
+        arcs+=`<g data-fsm-from="${from}" data-fsm-to="${to}" data-sampled="${edge}" ${jump===undefined?'':`data-fsm-sample="${jump}" role="button" tabindex="0" aria-label="S${from} 到 S${to} · ${escapeHtml(label)}"`}>
+          <path class="fsm-arc${edge?' sampled':pending?' preview':''}" d="${d}" marker-end="url(#${arrow})"></path>
+          ${edge?`<path class="fsm-pulse" pathLength="100" d="${d}"></path>`:''}${text(lx,ly,label,13,'fsm-label')}</g>`;
+      }
+    }
+    const nodes=positions.map(([x,y],i)=>{
+      const output=mode==='traffic'?trafficLights[i].map(color=>colorName[color]).join(' / '):mode==='vending'?`${vendingCredit[i]}¢ · Y=${Number(i>=3)}`:bankIndex?'Y 见边':`Y=${Number(i===2)}`;
+      const live=i===frame.state[bankIndex];
+      return `<g data-fsm-state="${i}" data-current="${live}"><title>${bank.labels[i]} · ${stateCode(i,count,encoding)}</title>
+        <circle class="fsm-node${live?' current':''}" cx="${x}" cy="${y}" r="${radius}"></circle>
+        ${text(x,y-2,'S'+i,17)}${text(x,y+15,output,11)}</g>`;
+    }).join('');
+    const height=count===5?321:count===4?277:235;
+    return `<section class="state-bank"><h3>${bank.name}</h3><div class="scroll" aria-label="${bank.name} 状态图">
+      <svg class="fsm-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 666 ${height}" role="group" aria-label="${bank.name} 的状态转移">
+      <defs><marker id="${arrow}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="#52728d"></path></marker></defs>${arcs}${nodes}</svg></div></section>`;
+  }
+
+  function fsmWaves(model,step) {
+    const {mode,frames}=model;
+    const tracks=mode==='traffic'?[['a','TA'],['b','TB'],['la1','LA[1]',true],['la0','LA[0]',true],['lb1','LB[1]',true],['lb0','LB[0]',true]]:
+      mode==='detect'?[['input','X'],['moore','Moore Y',true],['mealy','Mealy Y',true]]:
+      [['five','投入 5¢'],['ten','投入 10¢'],['vend','出货 Y',true]];
+    const sampled=frames.map(frame=>{
+      const state=frame.state[0],word=frame.word;
+      const [la,lb]=(trafficLights[state]||trafficLights[0]).map(color=>trafficCodes[color]);
+      return {...frame,signals:{clk:Number(frame.kind==='edge'),a:Number(word[0]||0),b:Number(word[1]||0),input:Number(word==='1'),
+        la1:Number(la[0]),la0:Number(la[1]),lb1:Number(lb[0]),lb0:Number(lb[1]),moore:Number(state===2),mealy:Number(frame.state[1]===1&&word==='1'),
+        five:Number(word==='5'),ten:Number(word==='10'),vend:Number(state>=3)}};
+    });
+    return digitalWave(sampled,[['clk','CLK'],...tracks],step,true);
   }
 
   function renderFsm(model, step) {
@@ -427,7 +517,7 @@
     let extra = '', lines, metrics;
     if (mode === 'traffic') {
       const lights = trafficLights[state];
-      const code = { G: '00', Y: '01', R: '10' };
+      const code = trafficCodes;
       extra = `<div class="light-board" aria-label="当前灯色">${lights.map((color, i) => `<span class="light-box"><i class="lamp ${color}" aria-hidden="true"></i>${i ? 'B' : 'A'} 方向 · ${colorName[color]} · ${code[color]}</span>`).join('')}</div>`;
       lines = step ? [`由 S${frame.from[0]} 及 ${frame.events[0]} 得到 S⁺ = S${frame.to[0]}。${inputPhase ? '时钟沿尚未到达。' : '状态寄存器已更新。'}`,
         `Moore 输出由当前寄存器 S${state} 决定，L_A=${code[lights[0]]}，L_B=${code[lights[1]]}。`] : ['复位装入 S0，A 方向绿灯，B 方向红灯。'];
@@ -451,12 +541,12 @@
         inputPhase ? '本步计算下一状态，寄存器等待上升沿。' : output ? '进入出货状态，Y=1。余额将在下一沿结算。' : `记录余额 ${toCredit}，目前 Y=0。`];
       metrics = [['状态内金额', `${credit} 美分`], ['出货 Y', output, output ? 'good' : ''], ['已出货', `${frame.count} 个`]];
     }
-    const banks = fsmBanks[mode].map((bank, index) => bankView(bank, frame, index, encoding)).join('');
+    const banks = fsmBanks[mode].map((_,index)=>fsmGraph(model,index,step)).join('');
     const done = Math.floor(step / 2);
     const trail = words.map((word, i) => `<li class="${i < done ? 'good' : ''} ${step && frame.index === i ? 'active' : ''}">${escapeHtml(word)}</li>`).join('');
     return {
       visual: stage(!step ? '复位初态' : inputPhase ? `输入 ${frame.word} 到达` : '时钟上升沿写入状态', encoding === 'onehot' ? '独热编码' : '二进制编码') +
-        `<div class="state-banks">${banks}</div>${extra}<ul class="trail" aria-label="输入序列">${trail}</ul>`,
+        `<div class="state-banks">${banks}</div>${extra}${fsmWaves(model,step)}<p class="legend">蓝色虚线是待采样转移，绿色脉冲只在上升沿出现。点击弧线或波形采样格可跳到对应时刻。</p><ul class="trail" aria-label="输入序列">${trail}</ul>`,
       lines,
       metrics
     };
@@ -592,7 +682,7 @@
       return `<text x="8" y="${y + 14}">任务 ${job.id}${copies > 1 ? ` · ${job.lane} 组` : ''}</text>${segments}${job.until <= now ? `<text x="${x(job.until) + 5}" y="${y + 14}">✓</text>` : ''}`;
     }).join('');
     return `<div class="scroll gantt-scroll" aria-label="流水线任务占用时间表"><svg class="diagram gantt" viewBox="0 0 ${width} ${height}" role="img" aria-label="每个任务各阶段的开始和完成时间">
-      ${grid}<text x="795" y="16">${unit}</text>${jobsMarkup}<path data-cursor class="signal-cursor" d="M${x(now)},22V${height - 15}"/></svg></div>`;
+      ${grid}<text x="795" y="16">${unit}</text>${jobsMarkup}<path data-cursor="" class="signal-cursor" d="M${x(now)},22V${height - 15}"/></svg></div>`;
   }
 
   function renderPipeline(model, step) {
@@ -843,6 +933,22 @@
   $('inputs').addEventListener('submit', (event) => {
     event.preventDefault();
     loadValues(Object.fromEntries(new FormData($('inputs'))));
+  });
+  function jumpFsm(target) {
+    const sample=target.closest('[data-fsm-sample]');
+    if(active!=='fsm'||!sample||sessions.fsm.dirty) return;
+    const step=Number(sample.dataset.fsmSample),wave=sample.classList.contains('fsm-tick');
+    const selector=wave?`.fsm-tick[data-fsm-sample="${step}"]`:
+      `[data-fsm-from="${sample.dataset.fsmFrom}"][data-fsm-to="${sample.dataset.fsmTo}"][data-fsm-sample]`;
+    pause();
+    move(step-sessions.fsm.step);
+    $('canvas').querySelector(selector)?.focus({preventScroll:true});
+  }
+  $('canvas').addEventListener('click',event=>jumpFsm(event.target));
+  $('canvas').addEventListener('keydown',event=>{
+    if(!['Enter',' '].includes(event.key)||!event.target.matches('[data-fsm-sample]')) return;
+    event.preventDefault();
+    jumpFsm(event.target);
   });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });

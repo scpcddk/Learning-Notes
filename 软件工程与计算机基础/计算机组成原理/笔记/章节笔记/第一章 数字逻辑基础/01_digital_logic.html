@@ -1,131 +1,178 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="lab-summary" content="换算进制与补码，沿 CMOS 上拉和下拉网络追踪门输出。">
-  <title>数字逻辑基础 · 计算机组成原理</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --ink: #172535;
-      --muted: #526476;
-      --paper: #eef3f7;
-      --surface: #fff;
-      --line: #d7e0e8;
-      --blue: #195bbb;
-      --blue-soft: #e8f1ff;
-      --green: #14664f;
-      --green-soft: #e3f4ed;
-      --orange: #984217;
-      --orange-soft: #fff0df;
-      --mono: Consolas, 'Cascadia Mono', monospace;
-      font-family: 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
-    button, input, select, textarea { font: inherit; }
-    button { cursor: pointer; }
-    button:disabled { opacity: .45; cursor: default; }
-    :focus-visible { outline: 3px solid #2c7de8; outline-offset: 3px; }
-    h1, h2, h3, p { margin: 0; }
-    .wrap { width: min(1456px, 100% - 48px); margin-inline: auto; }
-    .masthead { background: #14263c; color: #fff; padding: 26px 0 0; }
-    .masthead .course { font-size: .875rem; color: #adc2db; letter-spacing: .07em; }
-    h1 { font-size: clamp(1.9rem, 4vw, 2.65rem); font-weight: 750; margin: 4px 0 19px; line-height: 1.2; }
-    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-    .tabs button { border: 1px solid transparent; padding: 12px 17px; background: transparent; color: #d1e1f2; font-size: .9375rem; font-weight: 650; border-radius: 10px 10px 0 0; }
-    .tabs button:not([aria-selected=true]):hover { background: #253b55; color: #fff; }
-    .tabs button[aria-selected=true] { background: var(--paper); color: #174d97; }
-    .layout { display: grid; grid-template-columns: 292px minmax(0, 1fr); align-items: start; gap: 18px; padding: 22px 0 32px; }
-    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
-    aside { padding: 16px; }
-    aside h2, aside h3 { font-size: .9375rem; }
-    aside section + section, aside form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
-    .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
-    .btn { border: 1px solid #c5d1de; background: #fff; color: var(--ink); border-radius: 7px; padding: 7px 10px; min-height: 38px; font-size: .875rem; font-weight: 650; }
-    .btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
-    .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .primary:hover:not(:disabled) { background: #144990; color: #fff; }
-    .presets { display: grid; gap: 6px; margin-top: 8px; }
-    .preset { display: flex; align-items: center; justify-content: space-between; gap: 7px; text-align: left; }
-    .preset[aria-pressed=true] { border-color: #85a8db; background: var(--blue-soft); color: #18477f; }
-    .source { color: var(--muted); font: .75rem var(--mono); flex-shrink: 0; }
-    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; margin: 9px 0 10px; }
-    .field { display: grid; gap: 4px; align-content: start; font-size: .875rem; font-weight: 600; }
-    .wide { grid-column: 1 / -1; }
-    input, select, textarea { width: 100%; padding: 7px 8px; border: 1px solid #c5d1de; background: #f8fafc; border-radius: 7px; color: var(--ink); font-size: .875rem; }
-    input, textarea { font-family: var(--mono); }
-    textarea { resize: vertical; min-height: 3.1rem; }
-    .hint, .message { font-size: .8125rem; line-height: 1.5; margin-bottom: 9px; color: var(--muted); }
-    .message { color: var(--orange); margin: 8px 0 0; }
-    .message:empty { display: none; }
-    .workbench { padding: clamp(14px, 2.2vw, 25px); }
-    .workhead { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 10px; }
-    .workhead h2 { font-size: 1.42rem; line-height: 1.35; }
-    .workhead p { font-size: .9375rem; color: var(--muted); margin-top: 4px; }
-    .progress { display: flex; align-items: center; gap: 8px; color: var(--muted); font: .875rem var(--mono); white-space: nowrap; padding-top: 5px; }
-    progress { width: 90px; height: 8px; accent-color: var(--blue); }
-    .canvas { margin: 17px 0 14px; background-color: #f6f9fc; background-image: radial-gradient(#d7e2ef 1px, transparent 1px); background-size: 14px 14px; border: 1px solid var(--line); border-radius: 10px; padding: clamp(11px, 2vw, 20px); min-height: 245px; }
-    .stage { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 5px 12px; margin-bottom: 13px; }
-    .stage strong { font-size: 1.05rem; }
-    .stage span, .legend { color: var(--muted); font-size: .8125rem; }
-    .legend { margin-top: 11px; }
-    .scroll { max-width: 100%; overflow: auto; }
-    table { border-collapse: separate; border-spacing: 4px; font-size: .875rem; }
-    th { text-align: left; font-weight: 650; }
-    .bits { min-width: 100%; }
-    .bits th:first-child { width: 112px; min-width: 86px; padding-right: 6px; white-space: nowrap; }
-    .bits td, .bits th.bit-label { min-width: 34px; text-align: center; font-family: var(--mono); }
-    .bits th.bit-label { color: var(--muted); font-size: .8125rem; }
-    .bits td { font-size: 1.05rem; height: 37px; border-radius: 6px; border: 1px solid #d9e4f0; background: #fff; }
-    .bits td.dim { color: #586a7c; background: #edf2f8; }
-    .bits td.sign { border-color: #b5bbde; }
-    .bits td.done { color: var(--green); background: var(--green-soft); border-color: #a2d0bd; }
-    .bits td.active { color: #124986; background: #d9eaff; border-color: #518bd2; box-shadow: inset 0 0 0 1px #518bd2; font-weight: 750; }
-    .bits td.warn { color: var(--orange); background: var(--orange-soft); border-color: #c59173; }
-    .bits td.weight { font-size: .875rem; white-space: nowrap; padding-inline: 4px; }
-    .equations { padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: #f9fbfd; }
-    .equations h3 { font-size: .9375rem; margin-bottom: 5px; }
-    .formula-line { font-family: var(--mono), system-ui; font-size: .9375rem; overflow-wrap: anywhere; padding: 3px 0; }
-    .metrics { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
-    .metric { border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; min-width: 110px; background: #fff; }
-    .metric span { display: block; font-size: .8125rem; color: var(--muted); }
-    .metric strong { display: block; font: 650 1rem var(--mono), system-ui; margin-top: 4px; overflow-wrap: anywhere; }
-    .metric.good { background: var(--green-soft); border-color: #add6c5; color: var(--green); }
-    .metric.bad { background: var(--orange-soft); border-color: #e6bca2; color: var(--orange); }
-    .trail { list-style: none; display: flex; flex-wrap: wrap; padding: 0; margin: 11px 0 0; gap: 5px; }
-    .trail li { padding: 3px 8px; background: #fff; border: 1px solid var(--line); color: var(--muted); border-radius: 5px; font: .8125rem var(--mono), system-ui; }
-    .trail li.good { background: var(--green-soft); color: var(--green); }
-    .trail li.bad { background: var(--orange-soft); color: var(--orange); }
-    .trail li.active { outline: 2px solid #518bd2; outline-offset: -1px; }
-    .voltage-plot, .circuit-plot { display: block; width: 100%; max-height: 320px; }
-    .voltage-plot { min-width: 480px; }
-    .circuit-plot { min-width: 365px; }
-    svg text { fill: var(--ink); font-family: var(--mono), system-ui; }
-    .trace { fill: none; stroke: #8294aa; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .trace.high { stroke: #167f61; stroke-width: 3; }
-    .trace.low { stroke: #2165bd; stroke-width: 3; }
-    .trace.open { stroke: #9b6c50; stroke-dasharray: 4 4; }
-    .chip { fill: #fff; stroke: #b8c9dc; }
-    .chip.high { fill: #dff5ea; stroke: #167f61; }
-    .chip.low { fill: #e8f1ff; stroke: #2165bd; }
-    .footer { font-size: .8125rem; color: var(--muted); margin-top: 13px; }
-    @media (max-width: 860px) {
-      .wrap { width: calc(100% - 28px); }
-      .layout { grid-template-columns: 242px minmax(0, 1fr); gap: 12px; }
-      aside { padding: 12px; }
-    }
-    @media (max-width: 640px) {
-      .layout { grid-template-columns: minmax(0, 1fr); padding-top: 13px; }
-      .tabs button { padding: 8px 9px; font-size: .875rem; }
-      .masthead { padding-top: 18px; }
-      .toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .toolbar .btn { padding-inline: 3px; }
-      .presets { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
-      .preset { flex-wrap: wrap; gap: 0 7px; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-summary" content="点击 CMOS 输入观察充放电，再逐位翻转寄存器、追踪进位并判定补码溢出。">
+<meta name="lab-tags" content="CMOS 上拉与下拉,二进制寄存器,补码与进位">
+<title>数字逻辑基础 · 计算机组成原理</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #edf4f1; --panel: #fff; --fg: #17332c; --dim: #4d665d;
+  --edge: #cbdcd4; --board: #f4faf7; --trace: #678477;
+  --up: #08765a; --up-hot: #069568; --up-fill: #dff4e9;
+  --down: #a14616; --down-hot: #d45e14; --down-fill: #ffecdb;
+  --bit: #205998; --bit-fill: #e6efff;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131f1a; --panel: #1b2a23; --fg: #e3f1e8; --dim: #a9c3b6;
+  --edge: #395449; --board: #16251e; --trace: #92aa9d;
+  --up: #82e8bf; --up-hot: #5df6be; --up-fill: #1c4737;
+  --down: #ffc18e; --down-hot: #ffa554; --down-fill: #4a3027;
+  --bit: #a3c9ff; --bit-fill: #223b53;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--bit); outline-offset: 2px; }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+.wrap { width: min(1510px, calc(100% - 34px)); margin-inline: auto; }
+.top { background: #16362c; color: #edf9f0; }
+.top .eyebrow { padding-top: 19px; color: #badbcb; font-size: .84rem; }
+h1 { font-size: clamp(1.65rem, 3vw, 2.55rem); padding-bottom: 13px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.tabs button { padding: 10px 14px; border: 1px solid transparent; border-radius: 9px 9px 0 0; background: transparent; color: #dceee4; font-weight: 650; }
+.tabs button:hover { border-color: #759a8a; }
+.tabs button[aria-selected=true] { background: var(--bg); color: var(--fg); }
+.layout { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 14px; padding-block: 14px 24px; align-items: start; }
+.panel { min-width: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 14px; }
+.controls { display: grid; gap: 13px; }
+.controls section + section, .controls > .parameters { border-top: 1px solid var(--edge); padding-top: 11px; }
+.controls h2, .controls h3 { font-size: .94rem; margin-bottom: 6px; }
+.controls details > summary { cursor: pointer; font-size: .94rem; font-weight: 700; }
+.controls details[open] > summary { margin-bottom: 6px; }
+.toolbar, .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.control, select, textarea, input { border: 1px solid var(--edge); border-radius: 6px; background: var(--board); padding: 7px 8px; font-size: .87rem; }
+.control { min-height: 36px; font-weight: 650; }
+.control:hover:not(:disabled), .control[aria-pressed=true] { border-color: var(--up); background: var(--up-fill); }
+.control.primary { background: var(--up-fill); border-color: var(--up); color: var(--up); }
+label { display: grid; gap: 4px; font-size: .84rem; font-weight: 650; }
+input, textarea, select { width: 100%; min-width: 0; }
+.wide { grid-column: 1 / -1; }
+textarea { resize: vertical; min-height: 50px; }
+.presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 106px), 1fr)); gap: 5px; }
+.preset { display: grid; align-content: start; text-align: left; line-height: 1.3; }
+.preset small { color: var(--dim); font-weight: 400; font-size: .74rem; margin-top: 3px; }
+.hint, .source { color: var(--dim); font-size: .8rem; }
+.hint { margin: 6px 0 8px; }
+.error { color: var(--down); font-size: .81rem; margin-top: 4px; }
+.work { padding: clamp(10px, 1.5vw, 19px); }
+.workhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
+.workhead h2 { font-size: clamp(1.12rem, 2vw, 1.48rem); }
+.status { display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: .83rem; }
+progress { accent-color: var(--up); width: min(95px, 23vw); height: 8px; }
+.scope { border: 1px solid var(--edge); border-radius: 9px; min-width: 0; background: var(--board); padding: clamp(8px, 1.35vw, 16px); }
+.summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; padding-bottom: 7px; }
+.summary p { color: var(--dim); font-size: .88rem; }
+.circuit-frame { position: relative; min-width: 0; background-image: radial-gradient(var(--edge) 1px, transparent 1px); background-size: 17px 17px; border-radius: 7px; }
+.schematic { display: block; width: 100%; max-height: 660px; min-height: 0; }
+.schematic text { fill: var(--fg); font: 700 15px var(--mono), system-ui; }
+.schematic .caption { fill: var(--dim); font-size: 13px; }
+.schematic .headline { font-size: 20px; }
+.schematic .terminal { fill: var(--panel); stroke: var(--trace); stroke-width: 2; }
+.schematic .joint { fill: var(--trace); }
+.schematic .wire, .schematic .symbol { fill: none; stroke: var(--trace); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.schematic .pun, .schematic .pdn { fill: var(--up-fill); fill-opacity: .55; stroke: var(--edge); }
+.schematic .pdn { fill: var(--down-fill); }
+.schematic .transistor.off { opacity: .25; }
+.schematic .transistor.p.on .channel { stroke: var(--up-hot); filter: drop-shadow(0 0 4px var(--up-hot)); stroke-width: 5; }
+.schematic .transistor.n.on .channel { stroke: var(--down-hot); filter: drop-shadow(0 0 4px var(--down-hot)); stroke-width: 5; }
+.schematic .pin { cursor: pointer; outline: none; }
+.schematic .pin rect { fill: var(--panel); stroke: var(--trace); stroke-width: 1.8; }
+.schematic .pin[aria-pressed=true] rect { fill: var(--bit-fill); stroke: var(--bit); }
+.schematic .pin:hover rect, .schematic .pin:focus-visible rect { stroke: var(--bit); stroke-width: 3; }
+.schematic .power-glow, .schematic .current { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.schematic .power-glow { stroke-width: 4.8; opacity: .6; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.schematic .pull-up { stroke: var(--up-hot); }
+.schematic .pull-down { stroke: var(--down-hot); }
+.schematic .current { stroke-width: 7; stroke-dasharray: 9 91; filter: drop-shadow(0 0 3px currentColor); animation: flow 1.5s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -100; } }
+.hud { background: var(--panel); border: 1px solid var(--edge); padding: 8px; border-radius: 7px; }
+.hud h3 { font-size: .84rem; margin-bottom: 4px; }
+.switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 3px; }
+.switch { display: flex; justify-content: space-between; align-items: center; gap: 4px; border-radius: 4px; background: var(--board); padding: 3px 5px; font: .78rem var(--mono), system-ui; }
+.switch.on.p { background: var(--up-fill); color: var(--up); }
+.switch.on.n { background: var(--down-fill); color: var(--down); }
+.switch svg { width: 27px; height: 11px; flex: none; }
+@media (min-width: 1240px) {
+  .circuit-frame { padding-right: 140px; }
+  .hud { position: absolute; width: 134px; top: 10px; right: 0; }
+  .switches { grid-template-columns: 1fr; }
+}
+.truth { border-collapse: collapse; margin-top: 6px; width: 100%; font-size: .86rem; }
+.truth th, .truth td { text-align: center; padding: 1px 4px; border-bottom: 1px solid var(--edge); font-family: var(--mono), system-ui; }
+.truth tr.active td { background: var(--bit-fill); color: var(--bit); font-weight: 700; }
+.truth .control { min-height: 26px; padding: 2px 8px; font: inherit; }
+.truth-block { margin-top: 9px; }
+.truth-block > summary { cursor: pointer; font-weight: 650; font-size: .87rem; color: var(--dim); }
+.pin-controls { display: flex; gap: 5px; margin-top: 7px; }
+.pin-controls button { flex: 1; }
+.source { margin-top: 9px; }
+.region-title { display: flex; flex-wrap: wrap; gap: 3px 8px; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+.region-title h3 { font-size: .91rem; }
+.region-title span { color: var(--dim); font: .79rem var(--mono), system-ui; }
+.board-row + .board-row { margin-top: 10px; }
+.cells { display: grid; grid-template-columns: repeat(var(--word), minmax(0, 1fr)); gap: clamp(2px, .75vw, 10px); }
+.bit-slot { display: grid; gap: 3px; text-align: center; min-width: 0; }
+.bit-slot small { font: 600 clamp(.63rem, 1.5vw, .85rem) var(--mono); color: var(--dim); }
+.bit-unit { display: grid; place-items: center; position: relative; min-height: clamp(38px, 6vw, 69px); width: 100%;
+  padding: 0; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); font: 750 clamp(1.15rem, 3vw, 2.15rem) var(--mono); }
+.bit-unit.sign { border-style: dashed; }
+.bit-unit.one { background: var(--bit-fill); color: var(--bit); }
+.bit-unit.todo { color: var(--dim); }
+button.bit-unit:hover { border-color: var(--bit); }
+.bit-unit.active { border-color: var(--up); outline: 2px solid var(--up); outline-offset: -3px; box-shadow: inset 0 -5px var(--up-fill); }
+.bit-unit.flip { border-color: var(--down); outline-color: var(--down); animation: flip .4s ease-out; }
+@keyframes flip { 25% { transform: rotateX(55deg); background: var(--down-fill); } }
+.carry-board { padding: 7px 0; }
+.carry-cell { font: 650 clamp(.61rem,1.4vw,.85rem)/1.25 var(--mono); color: var(--dim); text-align: center; min-width: 0; padding: 3px 0; border-bottom: 2px solid var(--edge); }
+.carry-cell.on { color: var(--up); border-color: var(--up); background: var(--up-fill); }
+.carry-cell.signal { animation: carry-pulse .66s ease-out; }
+@keyframes carry-pulse {
+  from { transform: translateX(min(12px, 3vw)); box-shadow: 0 0 14px var(--up-hot); }
+  to { transform: translateX(0); box-shadow: none; }
+}
+.flags { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.flag { min-width: 0; padding: 6px 8px; background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; }
+.flag small { display: block; color: var(--dim); font-size: .74rem; }
+.flag strong { font: 700 .88rem var(--mono), system-ui; overflow-wrap: anywhere; }
+.lamp { display: inline-block; margin-right: 6px; width: 9px; height: 9px; background: var(--edge); border-radius: 50%; }
+.flag.on .lamp { background: var(--up-hot); box-shadow: 0 0 8px var(--up-hot); }
+.flag.alert { background: var(--down-fill); }
+.flag.alert .lamp { background: var(--down-hot); box-shadow: 0 0 10px var(--down-hot); }
+.evidence { min-height: 42px; margin-top: 9px; font: .87rem/1.6 var(--mono), system-ui; overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .controls section + section, .controls > .parameters { border: 0; padding: 0; }
+  .controls > :first-child, .controls > :has(details[open]), .controls > details[open] { grid-column: 1 / -1; }
+  .toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .scope { padding: 7px; }
+}
+@media (max-width: 450px) {
+  .wrap { width: calc(100% - 18px); }
+  .layout { gap: 8px; }
+  .controls { gap: 9px; }
+  .control { padding-inline: 5px; }
+  .panel { padding: 8px; }
+  .pin-controls { margin-top: 6px; }
+  .schematic text { font-size: 19px; }
+  .schematic .caption { font-size: 16px; }
+  .schematic .headline { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .schematic .current,.bit-unit.flip,.carry-cell.signal { animation: none; }
+}
+</style>
 <style data-lab-theme>
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -181,691 +228,629 @@
 </script>
 </head>
 <body>
-  <header class="masthead">
-    <div class="wrap">
-      <p class="course">计算机组成原理 / 第一章</p>
-      <h1>数字逻辑基础</h1>
-      <nav class="tabs" id="tabs" role="tablist" aria-label="实验"></nav>
-    </div>
-  </header>
-  <main class="wrap layout" id="workbench" role="tabpanel">
-    <aside class="panel" aria-label="实验控制">
-      <section aria-labelledby="steps-title">
-        <h2 id="steps-title">步进控制</h2>
-        <div class="toolbar">
-          <button type="button" class="btn" id="back">单步后退</button>
-          <button type="button" class="btn primary" id="next">单步前进</button>
-          <button type="button" class="btn" id="play" aria-pressed="false">自动播放</button>
-          <button type="button" class="btn" id="reset">重置</button>
-        </div>
-      </section>
-      <section aria-labelledby="presets-title">
-        <h3 id="presets-title">一键加载预设</h3>
+<header class="top"><div class="wrap">
+  <p class="eyebrow">计算机组成原理 · 第一章</p>
+  <h1>数字逻辑基础</h1>
+  <nav class="tabs" role="tablist" aria-label="数字逻辑实验">
+    <button id="tab-cmos" type="button" role="tab" aria-controls="experiment" aria-selected="true" data-mode="cmos">CMOS 晶体管网络</button>
+    <button id="tab-bits" type="button" role="tab" aria-controls="experiment" aria-selected="false" tabindex="-1" data-mode="bits">寄存器与补码运算</button>
+  </nav>
+</div></header>
+<main class="layout wrap" id="experiment" role="tabpanel" aria-labelledby="tab-cmos">
+  <aside class="controls panel" aria-label="实验控制">
+    <section>
+      <h2>步进控制</h2>
+      <div class="toolbar">
+        <button class="control" id="previous" type="button">单步后退</button>
+        <button class="control primary" id="next" type="button">单步前进</button>
+        <button class="control" id="play" type="button" aria-pressed="false">自动播放</button>
+        <button class="control" id="reset" type="button">重置</button>
+      </div>
+    </section>
+    <section>
+      <details id="preset-disclosure" open>
+        <summary>课件与边界预设</summary>
         <div class="presets" id="presets"></div>
-      </section>
-      <form id="inputs" novalidate>
-        <h3>自定义输入</h3>
-        <div class="fields" id="fields"></div>
-        <p class="hint" id="field-hint"></p>
-        <button class="btn" type="submit">应用参数</button>
-        <p class="message" id="message" role="status"></p>
-      </form>
-    </aside>
-    <article class="panel workbench">
-      <header class="workhead">
-        <div><h2 id="title"></h2><p id="description"></p></div>
-        <div class="progress"><progress id="progress" aria-label="模拟进度"></progress><span id="step-count"></span></div>
-      </header>
-      <div class="canvas" id="canvas"></div>
-      <section class="equations" aria-labelledby="equations-title">
-        <h3 id="equations-title">本步计算</h3>
-        <div id="equations" aria-live="polite"></div>
-        <div class="metrics" id="metrics"></div>
-      </section>
-      <p class="footer" id="reference"></p>
-    </article>
-  </main>
-  <script>
-  'use strict';
+      </details>
+    </section>
+    <details class="parameters" id="parameter-disclosure" open>
+    <summary id="parameter-title">门电路与输入</summary>
+    <form id="cmos-form">
+      <label>门电路
+        <select id="gate">
+          <option value="NOT">反相器 · NOT</option>
+          <option value="NAND">二输入与非门 · NAND2</option>
+          <option value="NOR">二输入或非门 · NOR2</option>
+          <option value="AOI" selected>复合门 · Y = ¬(A·B + C)</option>
+        </select>
+      </label>
+      <div class="pin-controls" id="pin-controls" aria-label="输入引脚"></div>
+      <label>输入向量序列
+        <textarea id="vectors" rows="2" maxlength="100" spellcheck="false"></textarea>
+      </label>
+      <p class="hint" id="vector-hint"></p>
+      <button class="control" type="submit">应用序列</button>
+    </form>
+    <form id="bits-form" hidden>
+      <div class="inputs">
+        <label>字长
+          <select id="width"><option value="4">4 位</option><option value="8" selected>8 位</option></select>
+        </label>
+        <label>操作
+          <select id="operation"><option value="inspect">编码换算</option><option value="encode">负数求补码</option><option value="add">A + B</option><option value="sub">A − B</option></select>
+        </label>
+        <label><span id="a-label">寄存器 A</span><input id="a" type="text" maxlength="16" spellcheck="false"></label>
+        <label id="b-field" hidden>寄存器 B<input id="b" type="text" maxlength="16" spellcheck="false"></label>
+      </div>
+      <p class="hint" id="bits-hint"></p>
+      <button class="control" type="submit">应用数值</button>
+    </form>
+    </details>
+    <p class="error" id="error" role="status" hidden></p>
+  </aside>
+  <article class="work panel">
+    <header class="workhead">
+      <h2 id="title"></h2>
+      <div class="status"><progress id="progress" aria-label="模拟进度"></progress><span id="step"></span></div>
+    </header>
+    <div id="view" class="scope"></div>
+    <p class="evidence" id="evidence" aria-live="polite"></p>
+    <p class="source" id="source"></p>
+  </article>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const pins = ['A', 'B', 'C'];
+const range = (n) => Array.from({ length: n }, (_, index) => index);
+const bin = (value, width) => value.toString(2).padStart(width, '0');
+const hex = (value, width) => `0x${value.toString(16).toUpperCase().padStart(width / 4, '0')}`;
+const signed = (value, width) => value >= 2 ** (width - 1) ? value - 2 ** width : value;
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const series = (...parts) => ({ mode: 'series', parts });
+const parallel = (...parts) => ({ mode: 'parallel', parts });
+const gates = {
+  NOT: { size: 1, name: '反相器', formula: 'Y = ¬A', up: 'A', down: 'A', low: 'A = 1', high: 'A = 0' },
+  NAND: { size: 2, name: '与非门', formula: 'Y = ¬(A·B)', up: parallel('A', 'B'), down: series('A', 'B'),
+    low: 'A = B = 1', high: 'A = 0 或 B = 0' },
+  NOR: { size: 2, name: '或非门', formula: 'Y = ¬(A + B)', up: series('A', 'B'), down: parallel('A', 'B'),
+    low: 'A = 1 或 B = 1', high: 'A = B = 0' },
+  AOI: { size: 3, name: '复合门', formula: 'Y = ¬(A·B + C)', up: series(parallel('A', 'B'), 'C'), down: parallel(series('A', 'B'), 'C'),
+    low: 'A·B = 1 或 C = 1', high: 'C = 0 且 A、B 至少有一个为 0' }
+};
+const gatePresets = [
+  ['反相器 A 切换', '课件 p.145–146', 'NOT', ['0','1']],
+  ['NAND2 四组输入', '课件 p.147', 'NAND', ['00','01','10','11']],
+  ['NOR2 四组输入', '课件 p.149', 'NOR', ['00','01','10','11']],
+  ['复合门双支路', '对偶网络练习', 'AOI', ['000','110','111','101','100','001','010','011']]
+];
+const bitPresets = [
+  ['+6 + 6', '课件 p.99 · 正溢出', 4, 'add', 6, 6],
+  ['+6 − 4', '课件 p.108 · 减法', 4, 'sub', 6, 4],
+  ['−35 编码', '笔记题 1', 8, 'encode', 35, 0],
+  ['−128 编码', '8 位边界 · 原码无表示', 8, 'encode', 128, 0],
+  ['+127 + 1', '8 位边界 · 正溢出', 8, 'add', 127, 1],
+  ['−128 − 1', '8 位边界 · 负溢出', 8, 'sub', 128, 1],
+  ['−1 + 1', '8 位边界 · 进位而无溢出', 8, 'add', 255, 1]
+];
 
-  const $ = (id) => document.getElementById(id);
-  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[char]);
-  const bits = (number, width) => number.toString(2).padStart(width, '0');
-  const bit = (number, i) => Math.floor(number / 2 ** i) % 2;
-  const fmt = (value) => String(Number(value.toFixed(10)));
-  const voltage = (millivolts) => `${fmt(millivolts / 1000)} V`;
-  const range = (count) => Array.from({ length: count }, (_, i) => i);
-  const unsigned = (value, modulus) => ((value % modulus) + modulus) % modulus;
-  const signed = (value, modulus) => value >= modulus / 2 ? value - modulus : value;
+function transistorOn(type, pin, vector) {
+  return Number(vector[pins.indexOf(pin)]) === Number(type === 'n');
+}
 
-  function integer(raw, min, max, name) {
-    const text = String(raw).trim();
-    const value = /^[+-]?\d+$/.test(text) ? Number(text) : NaN;
-    if (!Number.isSafeInteger(value) || value < min || value > max) {
-      throw new Error(`${name}须为 ${min} 到 ${max} 之间的整数。`);
+function connected(network, type, vector) {
+  if (typeof network === 'string') return transistorOn(type, network, vector);
+  const states = network.parts.map(part => connected(part, type, vector));
+  return network.mode === 'series' ? states.every(Boolean) : states.some(Boolean);
+}
+
+function line(points) {
+  return points.map(([x, y]) => `L${x},${y}`).join(' ');
+}
+
+function wire(points) {
+  const [x, y] = points[0];
+  return `<path class="wire" d="M${x},${y} ${line(points.slice(1))}"></path>`;
+}
+
+function joint(x, y) {
+  return `<circle class="joint" cx="${x}" cy="${y}" r="4"></circle>`;
+}
+
+function device(pin, type, vector, x, y0, y1, phase, switches) {
+  const y = (y0 + y1) / 2;
+  const active = transistorOn(type, pin, vector);
+  const state = phase === 0 ? 'pending' : active ? 'on' : 'off';
+  const name = (type === 'p' ? 'P' : 'N') + pin;
+  const bubble = type === 'p' ? `<circle class="symbol" cx="${x-18}" cy="${y}" r="6"></circle>` : '';
+  switches.push({ name, type, state });
+  const svg = wire([[x,y0],[x,y-19]]) + wire([[x,y+19],[x,y1]]) +
+    `<g class="transistor ${type} ${state}" data-device="${name}">` +
+    `<path class="symbol channel" d="M${x},${y-19} V${y+19}"></path>` +
+    `<path class="symbol" d="M${x-12},${y-13} V${y+13} M${x-43},${y} H${type === 'p' ? x-24 : x-12}"></path>${bubble}` +
+    `<circle class="terminal" cx="${x-43}" cy="${y}" r="3"></circle>` +
+    `<text x="${x-53}" y="${y+5}" text-anchor="end">${pin}</text>` +
+    `<text class="caption" x="${x+15}" y="${y+5}">${name}</text></g>`;
+  return { svg, paths: active ? [`L${x},${y1}`] : [] };
+}
+
+function circuitNetwork(tree, type, vector, x, y0, y1, phase, switches) {
+  if (typeof tree === 'string') return device(tree, type, vector, x, y0, y1, phase, switches);
+  if (tree.mode === 'series') {
+    const height = (y1-y0) / tree.parts.length;
+    const children = tree.parts.map((part, i) =>
+      circuitNetwork(part, type, vector, x, y0+i*height, y0+(i+1)*height, phase, switches));
+    return { svg: children.map(child => child.svg).join(''),
+      paths: children.reduce((paths, child) => paths.flatMap(a => child.paths.map(b => a + ' ' + b)), ['']) };
+  }
+  const split = y0 + 13;
+  const merge = y1 - 13;
+  let svg = joint(x, split) + joint(x, merge);
+  const paths = [];
+  for (const [i, part] of tree.parts.entries()) {
+    const column = x + (i - .5) * 176;
+    const entry = [[x,y0],[x,split],[column,split]];
+    const exit = [[column,merge],[x,merge],[x,y1]];
+    const child = circuitNetwork(part, type, vector, column, split, merge, phase, switches);
+    svg += wire(entry) + child.svg + wire(exit);
+    paths.push(...child.paths.map(path => `${line(entry.slice(1))} ${path} ${line(exit.slice(1))}`));
+  }
+  return { svg, paths };
+}
+
+function switchHud(switches) {
+  const icon = (state) => `<svg viewBox="0 0 28 12" aria-hidden="true"><path d="M1,9 H7 L20,${state === 'on' ? 9 : 2} M20,9 H27" fill="none" stroke="currentColor" stroke-width="1.6"></path><circle cx="7" cy="9" r="1.6" fill="currentColor"></circle><circle cx="20" cy="9" r="1.6" fill="currentColor"></circle></svg>`;
+  return `<aside class="hud" aria-label="晶体管等效开关"><h3>等效开关</h3><div class="switches">` +
+    switches.map(({ name, type, state }) => `<div class="switch ${state} ${type}"><b>${name}</b>${icon(state)}<span>${{on:'导通',off:'截止',pending:'待定'}[state]}</span></div>`).join('') +
+    '</div></aside>';
+}
+
+function drawCircuit(gate, vector, phase) {
+  const switches = [];
+  const up = circuitNetwork(gate.up, 'p', vector, 388, 69, 278, phase, switches);
+  const down = circuitNetwork(gate.down, 'n', vector, 388, 307, 514, phase, switches);
+  const output = Number(up.paths.length > 0);
+  const x = 388;
+  const source = output ? `M${x},49 L${x},69` : `M584,292 L${x},292 L${x},307`;
+  const target = output ? `L${x},292 L584,292` : `L${x},533`;
+  const className = output ? 'pull-up' : 'pull-down';
+  const flow = phase < 2 ? '' : (output ? up.paths : down.paths).map(path => {
+    const route = `${source} ${path} ${target}`;
+    return `<path class="power-glow ${className}" d="${route}"></path><path class="current ${className}" pathLength="100" d="${route}"></path>`;
+  }).join('');
+  const inputs = [...vector].map((bit, i) => {
+    const pin = pins[i], y = 96 + i * 63;
+    return `<g class="pin" role="button" tabindex="0" data-pin="${pin}" aria-label="输入 ${pin}，当前为 ${bit}，按下翻转" aria-pressed="${bit === '1'}">
+      <rect x="20" y="${y}" width="108" height="45" rx="8"></rect>
+      <text x="35" y="${y+29}">${pin}</text><text class="headline" x="87" y="${y+30}">${bit}</text>
+      <path class="wire" d="M128,${y+22} H148"></path><circle class="terminal" cx="151" cy="${y+22}" r="4"></circle>
+    </g>`;
+  }).join('');
+  return `<div class="circuit-frame"><svg class="schematic" viewBox="0 0 634 574" role="group" aria-label="${gate.name}电路图">
+    <rect class="pun" x="195" y="62" width="325" height="215" rx="10"></rect>
+    <rect class="pdn" x="195" y="308" width="325" height="215" rx="10"></rect>
+    <text class="headline" x="207" y="88">PUN</text><text class="caption" x="207" y="108">PMOS</text>
+    <text class="headline" x="207" y="333">PDN</text><text class="caption" x="207" y="353">NMOS</text>
+    <text class="caption" x="20" y="76">输入引脚</text>${inputs}
+    <text class="headline" x="${x}" y="29" text-anchor="middle">VDD · 逻辑 1</text>
+    <path class="wire" d="M${x-46},49 H${x+46} M${x},49 V69"></path>${joint(x,49)}
+    ${up.svg}${down.svg}
+    ${wire([[x,278],[x,307]])}${wire([[x,292],[584,292]])}${joint(x,292)}
+    <circle class="terminal" cx="586" cy="292" r="5"></circle>
+    <text class="headline" x="538" y="274">Y = ${phase === 2 ? output : '—'}</text>
+    <path class="wire" d="M${x},514 V533 M${x-17},533 H${x+17} M${x-11},539 H${x+11} M${x-5},545 H${x+5}"></path>
+    <text class="headline" x="${x}" y="569" text-anchor="middle">GND · 逻辑 0</text>
+    ${flow}
+    </svg>${switchHud(switches)}</div>`;
+}
+
+function truthTable(gate, vector) {
+  const active = pins.slice(0, gate.size);
+  const rows = range(2 ** gate.size).map(n => {
+    const row = bin(n, gate.size);
+    const y = Number(connected(gate.up, 'p', row));
+    return `<tr class="${row === vector ? 'active' : ''}"><td><button class="control" type="button" data-vector="${row}" aria-label="施加输入 ${row}" aria-pressed="${row === vector}">${row}</button></td>` +
+      [...row].map(bit => `<td>${bit}</td>`).join('') + `<td>${y}</td></tr>`;
+  }).join('');
+  return `<table class="truth"><thead><tr><th scope="col">施加</th>${active.map(pin => `<th scope="col">${pin}</th>`).join('')}<th scope="col">Y</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+const isSet = (value, bit) => (value >> bit) & 1;
+
+function bitTrace(width, operation, a, b) {
+  const encode = operation === 'encode';
+  const subtract = operation === 'sub';
+  const invert = encode || subtract;
+  const mask = 2 ** width - 1;
+  const left = encode ? 0 : a;
+  const source = encode ? a : b;
+  const carries = [Number(invert)];
+  const frames = [{ stage: 'start', input: source, result: 0, count: 0, bit: -1 }];
+  if (operation === 'inspect') return { frames, carries };
+  let input = source;
+  if (invert) {
+    for (const bit of range(width)) {
+      input ^= 1 << bit;
+      frames.push({ stage: 'flip', input, result: 0, count: 0, bit });
     }
-    return value;
   }
-
-  function decimalUnits(raw, units, name, limit = 24) {
-    const text = String(raw).trim();
-    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) || text.length > limit) {
-      throw new Error(`${name}须为十进制数。`);
-    }
-    const negative = text.startsWith('-');
-    const [whole, fraction = ''] = text.replace(/^[+-]/, '').split('.');
-    const denominator = 10n ** BigInt(fraction.length);
-    const numerator = BigInt((whole || '0') + fraction) * BigInt(units);
-    if (numerator % denominator) throw new Error(`${name}无法在当前精度下精确表示。`);
-    const value = Number(numerator / denominator);
-    if (!Number.isSafeInteger(value)) throw new Error(`${name}超出支持范围。`);
-    return negative ? -value : value;
+  let result = 0;
+  for (const bit of range(width)) {
+    const sum = isSet(left, bit) + isSet(input, bit) + carries[bit];
+    result |= (sum & 1) << bit;
+    carries.push(sum >= 2 ? 1 : 0);
+    frames.push({ stage: 'add', input, result, count: bit + 1, bit });
   }
+  const ideal = encode ? -a : signed(a, width) + (subtract ? -1 : 1) * signed(b, width);
+  const overflow = Boolean(carries[width - 1] ^ carries[width]);
+  frames.push({ stage: 'finish', input, result: result & mask, count: width, bit: -1, ideal, overflow });
+  return { frames, carries };
+}
 
-  function cell(content, className = '') {
-    return `<td class="${className}">${escapeHtml(content)}</td>`;
+function readWord(text, width, magnitude = false) {
+  const value = text.trim();
+  const raw = /^0(?:b[01]+|x[\da-f]+)$/i.test(value);
+  if (!raw && !/^[+-]?\d+$/.test(value)) throw new Error('请输入十进制整数，或以 0b、0x 开头的位串。');
+  const n = Number(value);
+  const limit = 2 ** width;
+  if (raw || magnitude) {
+    if (Math.abs(n) >= limit) throw new Error(`数值超出 ${width} 位容量。`);
+    return Math.abs(n);
   }
+  if (n < -limit / 2 || n >= limit / 2) throw new Error(`补码十进制范围为 ${-limit/2} ～ ${limit/2-1}。可用 0x 输入原始位串。`);
+  return (n + limit) % limit;
+}
 
-  function bitTable(columns, rows) {
-    return `<div class="scroll" aria-label="位运算网格"><table class="bits"><thead><tr><th scope="col">位位置</th>${columns.map((label) => `<th scope="col" class="bit-label">${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rows.map(([label, cells]) => `<tr><th scope="row">${escapeHtml(label)}</th>${cells.join('')}</tr>`).join('')}</tbody></table></div>`;
+function registerRow(title, value, width, options = {}) {
+  const { editable, sign = true, count = width, current = -1, flip = false, weights = true, detail = '' } = options;
+  const cells = range(width).reverse().map(bit => {
+    const signBit = sign && bit === width - 1;
+    const weight = (signBit ? -1 : 1) * 2 ** bit;
+    const digit = bit < count ? isSet(value, bit) : '·';
+    const classes = `bit-unit${signBit ? ' sign' : ''}${digit === 1 ? ' one' : ''}${digit === '·' ? ' todo' : ''}${current === bit ? (flip ? ' active flip' : ' active') : ''}`;
+    const cell = editable ? `<button class="${classes}" type="button" data-register="${editable}" data-bit="${bit}"
+      aria-pressed="${digit === 1}" aria-label="${title}第 ${bit} 位，位权 ${weight}，当前为 ${digit}">${digit}</button>` :
+      `<span class="${classes}" aria-label="第 ${bit} 位 ${digit}">${digit}</span>`;
+    return `<div class="bit-slot">${weights ? `<small>${weight}</small>` : ''}${cell}</div>`;
+  }).join('');
+  return `<section class="board-row"><div class="region-title"><h3>${title}</h3><span>${esc(detail)}</span></div><div class="cells">${cells}</div></section>`;
+}
+
+function wordLabel(value, width, magnitude = false) {
+  return magnitude ? `目标 ${-value} · 幅值 ${hex(value,width)}` :
+    `${signed(value,width)} 补码 · ${value} 无符号 · ${hex(value,width)}`;
+}
+
+function carryBoard(width, count, carries, wave) {
+  const cells = range(width).reverse().map(bit => {
+    const shown = bit < count;
+    return `<span class="carry-cell${shown && carries[bit + 1] ? ' on' : ''}${wave && bit === count-1 ? ' signal' : ''}">
+      C${bit+1} ${shown ? carries[bit+1] : '·'} ${bit ? '←' : ''}</span>`;
+  }).join('');
+  return `<div class="carry-board"><div class="region-title"><h3>进位链 ←</h3><span>C0 = ${carries[0]}</span></div><div class="cells">${cells}</div></div>`;
+}
+
+function showFlags(width, carries, frame, encode) {
+  const flag = (label, value, on, alert = false) => `<div class="flag${on ? ' on' : ''}${alert ? ' alert' : ''}"><small>${label}</small><strong><span class="lamp" aria-hidden="true"></span>${value}</strong></div>`;
+  const sign = frame.count >= width - 1 ? carries[width-1] : null;
+  const out = frame.count === width ? carries[width] : null;
+  const done = frame.stage === 'finish';
+  const valid = frame.ideal >= -(2 ** (width-1));
+  const end = encode ? (valid ? '范围内' : '超出范围') : frame.overflow ? (frame.ideal > 0 ? '1 · 正溢出' : '1 · 负溢出') : '0 · 正常';
+  return `<div class="flags">${flag('进入符号位 Csign',sign ?? '待定',sign===1)}${flag('最高位进位 Cout',out ?? '待定',out===1)}${
+    flag(encode ? '编码范围' : '溢出 V', done ? end : '待判定', done && (encode ? valid : !frame.overflow),
+      done && (encode ? !valid : frame.overflow))}</div>`;
+}
+
+function renderBits(state) {
+  const { width, operation, a, b, trace, cursor } = state;
+  const { frames, carries } = trace;
+  const frame = frames[cursor];
+  const encode = operation === 'encode';
+  const subtract = operation === 'sub';
+  const invert = encode || subtract;
+  const inspect = operation === 'inspect';
+  const sourceName = encode ? '幅值 |A|' : '寄存器 A';
+  const action = { start: inspect ? '点击位格，按不同规则解释同一位串' : '装入原始位串', flip: `反转第 ${frame.bit} 位`,
+    add: `第 ${frame.bit} 位全加器`, finish: encode ? '编码结果与范围' : '锁存结果与判定溢出' }[frame.stage];
+  let html = `<div style="--word:${width}"><div class="summary"><strong>${action}</strong><p>${width} 位 · 低位在右</p></div>`;
+  html += registerRow(sourceName, a, width, { editable: 'a', sign: !encode, detail: wordLabel(a, width, encode) });
+  const max = 2 ** (width - 1) - 1;
+  if (encode && a <= max) {
+    const original = a ? a + max + 1 : 0;
+    html += registerRow('原码', original, width, { weights: false, detail: '符号位 | 幅值位' });
   }
-
-  function stage(title, detail = '') {
-    return `<div class="stage"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;
+  if (!encode && !inspect) html += registerRow('寄存器 B', b, width, { editable: 'b', detail: wordLabel(b,width) });
+  if (invert) {
+    html += registerRow(encode ? '取反工作寄存器' : '送入加法器的 B 端', frame.input, width,
+      { weights: false, current: frame.stage === 'flip' ? frame.bit : -1, flip: frame.stage === 'flip',
+        detail: frame.stage === 'start' ? '等待逐位取反' : hex(frame.input,width) });
   }
-
-  const encodings = {
-    unsigned: '无符号', magnitude: '原码', ones: '反码', twos: '补码'
-  };
-
-  function encodeModel(input) {
-    const width = integer(input.width, 2, 16, '总位宽');
-    const frac = integer(input.frac, 0, width - 1, '小数位数');
-    const unit = 2 ** frac;
-    const modulus = 2 ** width;
-    const half = modulus / 2;
-    const { code, direction } = input;
-    const min = code === 'unsigned' ? 0 : code === 'twos' ? -half : 1 - half;
-    const max = code === 'unsigned' ? modulus - 1 : half - 1;
-    let raw;
-    let rule;
-    if (direction === 'decode') {
-      const binary = input.value.trim().replace(/^0b/i, '').replace(/[ _]/g, '');
-      const parts = binary.split('.');
-      if (!/^[01]+(?:\.[01]+)?$/.test(binary) || parts.join('').length !== width ||
-          (parts.length === 2 && parts[1].length !== frac)) {
-        throw new Error(`请输入 ${width} 个二进制位，小数点若写出，右侧应为 ${frac} 位。`);
-      }
-      raw = parseInt(parts.join(''), 2);
-      rule = `${encodings[code]}解码 · 按从高位到低位的顺序累加贡献`;
-    } else {
-      const value = decimalUnits(input.value, unit, '输入数值');
-      if (value < min || value > max) throw new Error(`可表示范围为 [${min / unit}, ${max / unit}]。`);
-      const negativeZero = Object.is(value, -0);
-      if (value < 0 || (negativeZero && (code === 'magnitude' || code === 'ones'))) {
-        if (code === 'magnitude') {
-          raw = half - value;
-          rule = `符号位置 1，低 ${width - 1} 位保存绝对值的二进制编码`;
-        } else if (code === 'ones') {
-          raw = modulus - 1 + value;
-          rule = `把绝对值的 ${width} 位编码逐位取反`;
-        } else {
-          raw = modulus + value;
-          rule = `换算为整数单位 ${value}，按模 2^${width} 得到编码 ${raw}`;
-        }
-      } else {
-        raw = Math.abs(value);
-        rule = `整数编码 = 数值 × 2^${frac} = ${raw}`;
-      }
-    }
-    const word = bits(raw, width);
-    const negative = code !== 'unsigned' && raw >= half;
-    const weights = range(width).map((index) => {
-      const magnitude = 2 ** (width - index - 1);
-      if (index === 0 && code !== 'unsigned') {
-        return { twos: -half, ones: 1 - half, magnitude: 0 }[code];
-      }
-      return code === 'magnitude' && negative ? -magnitude : magnitude;
-    });
-    const terms = weights.map((weight, i) => weight * Number(word[i]));
-    const result = terms.reduce((sum, term) => sum + term, 0) / unit;
-    const displayed = result === 0 && negative ? '−0' : String(result);
-    const fixedWord = frac ? `${word.slice(0, -frac)}.${word.slice(-frac)}` : word;
-    return { width, frac, unit, code, direction, min, max, word, fixedWord, weights, terms, rule, displayed, total: width };
+  if (!inspect) {
+    html += '<section class="board-row">' + carryBoard(width, frame.count, carries, frame.stage === 'add') + '</section>';
+    html += registerRow('结果寄存器', frame.result, width, { count: frame.count, current: frame.stage === 'add' ? frame.bit : -1,
+      weights: false, detail: frame.count === width ? wordLabel(frame.result,width) : `${frame.count} / ${width} 位完成` });
+    html += showFlags(width, carries, frame, encode);
   }
-
-  function renderEncoding(model, step) {
-    const { width, frac, unit, code, direction, min, max, word, fixedWord, weights, terms, rule, displayed } = model;
-    const current = step - 1;
-    const positions = range(width).map((index) => width - index - 1);
-    const columns = positions.map((position) => `b${position}${frac && position === frac ? ' ·' : ''}`);
-    const phase = step === 0 ? '准备位串' : `处理 b${positions[current]}${current === 0 && code !== 'unsigned' ? '（符号位）' : ''}`;
-    const polarity = current === 0 && code === 'magnitude' ? `原码符号位为 ${word[0]}，决定其余位贡献的正负。` : '';
-    const rows = [
-      ['二进制位', positions.map((_, i) => cell(direction === 'decode' || i < step ? word[i] : '·', i === current ? 'active' : i < step ? 'done' : 'dim'))],
-      ['计算系数', weights.map((weight, i) => cell(i === 0 && code === 'magnitude' ? '符号' : weight / unit, `weight ${i === current ? 'active' : ''}`))],
-      ['本位贡献', terms.map((term, i) => cell(i < step ? term / unit : '·', i === current ? 'active' : i < step ? 'done' : 'dim'))]
-    ];
-    const sum = terms.slice(0, step).reduce((total, item) => total + item, 0) / unit;
-    return {
-      visual: stage(phase, `${width} 位 · ${encodings[code]} · 小数 ${frac} 位`) + bitTable(columns, rows) +
-        `<p class="legend"> b${width - 1} 是最高位。${frac ? '列名中的点标出二进制小数点。' : '整数的小数点位于最低位之后。'}</p>`,
-      lines: step === 0 ? [rule, `量化间距 2^(${frac ? -frac : 0}) = ${1 / unit}`] : [
-        polarity || `b${positions[current]} × 当前计算系数 = ${word[current]} × (${weights[current] / unit}) = ${terms[current] / unit}`,
-        `已处理贡献之和 = ${sum}${step === width ? `，解码结果 ${displayed}` : ''}`
-      ],
-      metrics: [['可表示范围', `[${min / unit}, ${max / unit}]`], ['已处理位数', `${step} / ${width}`],
-        ['当前合计', sum], ['最终位串', step === width ? fixedWord : '待完成', step === width ? 'good' : '']]
-    };
+  let evidence;
+  if (inspect) {
+    evidence = `${bin(a,width)}₂ = ${hex(a,width)}。符号位权为 ${-(max+1)}，补码十进制值为 ${signed(a,width)}。`;
+  } else if (frame.stage === 'start') {
+    evidence = encode ? (a > max ? `−${a} 超出 ${width} 位原码范围。用无符号幅值 ${bin(a,width)} 取反后加 1。` :
+      `取出原码的幅值 ${bin(a,width)}。对整排幅值位取反，再加 1。`) :
+      subtract ? '减法使用 A + (~B) + 1。先逐位反转 B，再让 C0 = 1 进入最低位。' :
+      '从最低位开始计算 A + B。初始进位 C0 = 0。';
+  } else if (frame.stage === 'flip') {
+    const before = isSet(encode ? a : b, frame.bit);
+    evidence = `第 ${frame.bit} 位：${before} → ${1-before}。${frame.bit === width-1 ? '取反完成，下一拍从最低位加 1。' : '逐格保留已翻转的位。'}`;
+  } else if (frame.stage === 'add') {
+    const i = frame.bit;
+    const left = isSet(encode ? 0 : a, i), right = isSet(frame.input, i);
+    evidence = `第 ${i} 位：${left} + ${right} + C${i}(${carries[i]}) → S${i} = ${isSet(frame.result,i)}，C${i+1} = ${carries[i+1]}。`;
+  } else if (encode) {
+    evidence = `取反 + 1 得到 ${bin(frame.result,width)}。目标值 ${frame.ideal}，${width} 位补码范围 [${-(max+1)}, ${max}]。`;
+  } else {
+    evidence = `V = Csign ⊕ Cout = ${carries[width-1]} ⊕ ${carries[width]} = ${Number(frame.overflow)}。数学结果 ${frame.ideal}，写回补码 ${signed(frame.result,width)}。`;
+    if (subtract) evidence += carries[width] ? ' 无符号减法未借位。' : ' 无符号减法发生借位。';
   }
+  return { html: html + '</div>', evidence };
+}
+const state = {
+  cmos: { key: 'AOI', vectors: gatePresets[3][3].slice(), cursor: 2, preset: 3 },
+  bits: { width: 8, operation: 'add', a: 127, b: 1, trace: bitTrace(8,'add',127,1), cursor: 0, preset: 4 }
+};
+let mode = 'cmos';
+let timer = null;
+let truthOpen = false;
 
-  function arithmeticModel(input) {
-    const width = integer(input.width, 2, 32, '位宽');
-    const modulus = 2 ** width;
-    const subtract = input.op === 'sub';
-    function operand(raw, name) {
-      const text = raw.trim();
-      if (/^0b[01]+$/i.test(text)) {
-        if (text.length - 2 > width) throw new Error(`${name} 的二进制位串超过 ${width} 位。`);
-        return parseInt(text.slice(2), 2);
-      }
-      return unsigned(integer(text, -modulus / 2, modulus / 2 - 1, name), modulus);
-    }
-    const a = operand(input.a, 'A');
-    const b = operand(input.b, 'B');
-    const second = subtract ? modulus - 1 - b : b;
-    const carry = [Number(subtract)];
-    const results = range(width).map((i) => {
-      const sum = bit(a, i) + bit(second, i) + carry[i];
-      carry.push(Math.floor(sum / 2));
-      return sum % 2;
-    });
-    const raw = results.reduce((acc, value, i) => acc + value * 2 ** i, 0);
-    const signedResult = signed(raw, modulus);
-    const realSigned = signed(a, modulus) + (subtract ? -1 : 1) * signed(b, modulus);
-    const realUnsigned = a + (subtract ? -1 : 1) * b;
-    const overflow = carry[width - 1] !== carry[width];
-    const unsignedOut = carry[width] !== Number(subtract);
-    return { width, modulus, subtract, a, b, second, carry, results, raw, signedResult, realSigned, realUnsigned, overflow, unsignedOut, total: width + 1 };
+function stop() {
+  if (timer !== null) clearInterval(timer);
+  timer = null;
+}
+
+function error(message = '') {
+  $('error').textContent = message;
+  $('error').hidden = !message;
+}
+
+function length() {
+  const current = state[mode];
+  return mode === 'cmos' ? current.vectors.length * 3 : current.trace.frames.length;
+}
+
+function position(current) {
+  return { vector: current.vectors[Math.floor(current.cursor / 3)], phase: current.cursor % 3 };
+}
+
+function showCmos(current) {
+  const { vector, phase } = position(current);
+  const gate = gates[current.key];
+  const result = Number(connected(gate.up, 'p', vector));
+  const heading = ['施加输入向量', '判断晶体管通断', result ? 'VDD 为输出充电' : '输出向 GND 放电'][phase];
+  const detail = ['同名栅极端子接收同一个输入引脚的逻辑电平。',
+    `PMOS 遇 0 导通，NMOS 遇 1 导通。完整通路判定条件：上拉 ${gate.high}，下拉 ${gate.low}。`,
+    `${gate.formula} = ${result}。流光表示切换时的${result ? '充电' : '放电'}方向。理想 CMOS 稳态下没有持续贯通电流。`][phase];
+  const details = `<details class="truth-block" id="truth"${truthOpen ? ' open' : ''}><summary>真值表 · 选择一组输入</summary>${truthTable(gate,vector)}</details>`;
+  $('pin-controls').innerHTML = [...vector].map((bit, i) =>
+    `<button class="control" type="button" data-pin="${pins[i]}" aria-pressed="${bit === '1'}">${pins[i]} = ${bit}</button>`).join('');
+  return { html: `<div class="summary"><strong>${heading}</strong><p>${gate.formula} · 向量 ${Math.floor(current.cursor/3)+1} / ${current.vectors.length}</p></div>` +
+    drawCircuit(gate,vector,phase) + details, evidence: detail };
+}
+
+function render() {
+  const current = state[mode];
+  const result = mode === 'cmos' ? showCmos(current) : renderBits(current);
+  $('title').textContent = mode === 'cmos' ? `${gates[current.key].name} · CMOS` : '补码寄存器与全加器';
+  $('view').innerHTML = result.html;
+  $('evidence').textContent = result.evidence;
+  $('source').textContent = mode === 'cmos' ?
+    '课件第 138–150 页与章节笔记第六节。复合门按静态 CMOS 对偶关系构造。' :
+    '课件第 92–108 页与章节笔记题 1。进位链从最低位向符号位传播。';
+  $('progress').max = length();
+  $('progress').value = current.cursor + 1;
+  $('step').textContent = `${current.cursor + 1} / ${length()}`;
+  $('previous').disabled = current.cursor === 0;
+  $('next').disabled = current.cursor + 1 === length();
+  $('play').disabled = length() === 1;
+  $('play').textContent = timer === null ? '自动播放' : '暂停';
+  $('play').setAttribute('aria-pressed', String(timer !== null));
+}
+
+function syncControls() {
+  const current = state[mode];
+  $('cmos-form').hidden = mode !== 'cmos';
+  $('bits-form').hidden = mode !== 'bits';
+  $('parameter-title').textContent = mode === 'cmos' ? '门电路与输入' : '字长与操作数';
+  if (mode === 'cmos') {
+    $('gate').value = current.key;
+    $('vectors').value = current.vectors.join(', ');
+    const size = gates[current.key].size;
+    $('vector-hint').textContent = `每组 ${size} 位（${pins.slice(0,size).join('、')}），用空格或逗号分隔。`;
+  } else {
+    const { width, operation, a, b } = current;
+    $('width').value = width;
+    $('operation').value = operation;
+    $('a-label').textContent = operation === 'encode' ? '待编码负数' : '寄存器 A';
+    $('a').value = operation === 'encode' ? String(-a) : String(signed(a,width));
+    $('b').value = String(signed(b,width));
+    $('b-field').hidden = operation !== 'add' && operation !== 'sub';
+    $('bits-hint').textContent = operation === 'encode' ? '输入负十进制整数，或用 0b / 0x 输入幅值。位格中的符号取决于当前运算。' :
+      '十进制按补码解释。可用 0b / 0x 输入原始位串。切换到 4 位时保留低 4 位。';
   }
+  const presets = mode === 'cmos' ? gatePresets : bitPresets;
+  $('presets').innerHTML = presets.map(([title,note], i) => `<button type="button" class="control preset" data-preset="${i}"
+    aria-pressed="${current.preset === i}"><span>${title}</span><small>${note}</small></button>`).join('');
+}
 
-  function renderArithmetic(model, step) {
-    const { width, modulus, subtract, a, b, second, carry, results, raw, signedResult, realSigned, realUnsigned, overflow, unsignedOut, total } = model;
-    const complete = step === total;
-    const finishedBits = Math.min(step, width);
-    const current = step > 0 && !complete ? step - 1 : -1;
-    const indices = range(width).reverse();
-    const paint = (i, known = true) => i === current ? 'active' : known ? (i === width - 1 ? 'sign' : '') : 'dim';
-    const columns = [`C${width}`, ...indices.map((i) => i === width - 1 ? `b${i}·符号` : `b${i}`)];
-    const rows = [
-      ['输入进位 Cᵢ', [cell(finishedBits === width ? carry[width] : '·', complete ? 'active' : 'dim'), ...indices.map((i) => cell(i <= finishedBits ? carry[i] : '·', paint(i, i <= finishedBits)))]],
-      ['A', [cell('·', 'dim'), ...indices.map((i) => cell(bit(a, i), paint(i)))]],
-      ['B', [cell('·', 'dim'), ...indices.map((i) => cell(bit(b, i), subtract ? 'dim' : paint(i)))]]
-    ];
-    if (subtract) rows.push(['~B', [cell('·', 'dim'), ...indices.map((i) => cell(bit(second, i), paint(i)))]]);
-    rows.push(['结果 R', [cell(complete ? '舍弃' : '·', complete ? 'warn' : 'dim'), ...indices.map((i) => cell(i < finishedBits ? results[i] : '·', i === current ? 'active' : i < finishedBits ? 'done' : 'dim'))]]);
-    let lines;
-    if (complete) {
-      lines = [
-        `R = ${bits(raw, width)} · 保留低 ${width} 位 · 舍弃 C${width} = ${carry[width]}`,
-        `V = C${width - 1} XOR C${width} = ${carry[width - 1]} XOR ${carry[width]} = ${Number(overflow)}`,
-        `按补码读 R = ${signedResult}，数学结果 = ${realSigned}。按无符号读 R = ${raw}，数学结果 = ${realUnsigned}。`
-      ];
-    } else if (current >= 0) {
-      const sum = bit(a, current) + bit(second, current) + carry[current];
-      lines = [
-        `第 ${current} 位 · Aᵢ + ${subtract ? '~Bᵢ' : 'Bᵢ'} + Cᵢ = ${bit(a, current)} + ${bit(second, current)} + ${carry[current]} = ${sum}`,
-        `Rᵢ = ${sum} mod 2 = ${results[current]}，C${current + 1} = ⌊${sum}/2⌋ = ${carry[current + 1]}`
-      ];
-    } else {
-      lines = [
-        `${signed(a, modulus)} ${subtract ? '−' : '+'} ${signed(b, modulus)} · ${width} 位补码整数`,
-        subtract ? 'A − B = A + ~B + 1。复用加法器时，置初始进位 C0 = 1。' : '从最低位开始相加，初始进位 C0 = 0。'
-      ];
-    }
-    return {
-      visual: stage(complete ? '检查进位与溢出' : current >= 0 ? `计算 b${current}` : '装载操作数', '从最低位算到符号位') + bitTable(columns, rows) +
-        '<p class="legend">蓝色标出当前列，绿色标出已写入的结果位。</p>',
-      lines,
-      metrics: [['补码范围', `[${-modulus / 2}, ${modulus / 2 - 1}]`], ['补码结果', complete ? signedResult : '待完成'],
-        ['有符号溢出 V', complete ? `${Number(overflow)} · ${overflow ? '溢出' : '正常'}` : '待判定', complete ? overflow ? 'bad' : 'good' : ''],
-        [subtract ? '无符号借位' : '无符号进位', complete ? Number(unsignedOut) : '待判定', complete ? unsignedOut ? 'bad' : 'good' : '']]
-    };
-  }
+function setGate(key, vectors, preset = -1, cursor = 2) {
+  stop();
+  Object.assign(state.cmos, { key, vectors, cursor, preset });
+  error();
+  syncControls();
+  render();
+}
 
-  function levelModel(input) {
-    function readVoltage(value, name) {
-      const number = decimalUnits(value, 1000, name);
-      if (number < 0 || number > 12000) throw new Error(`${name}须在 0 到 12 V 之间。`);
-      return number;
-    }
-    const vol = readVoltage(input.vol, 'VOL');
-    const voh = readVoltage(input.voh, 'VOH');
-    const vil = readVoltage(input.vil, 'VIL');
-    const vih = readVoltage(input.vih, 'VIH');
-    if (vol >= voh || vil >= vih) throw new Error('请满足 VOL < VOH 且 VIL < VIH。');
-    const parts = input.probes.trim().split(/[\s,，]+/);
-    if (!input.probes.trim() || parts.length > 24) throw new Error('请输入 1 到 24 个探测电压。');
-    const probes = parts.map((part, i) => {
-      const mv = readVoltage(part, `第 ${i + 1} 个探测电压`);
-      return { mv, value: mv <= vil ? '0' : mv >= vih ? '1' : '?' };
-    });
-    const max = Math.max(1000, Math.ceil(Math.max(voh, vih, ...probes.map(({ mv }) => mv)) / 1000) * 1000);
-    return { vol, voh, vil, vih, probes, max, low: vil - vol, high: voh - vih, total: probes.length + 2 };
-  }
+function setBits(width, operation, a, b, preset = -1) {
+  stop();
+  Object.assign(state.bits, { width, operation, a, b, trace: bitTrace(width,operation,a,b), cursor: 0, preset });
+  error();
+  syncControls();
+  render();
+}
 
-  function levelPlot(model, step, probe) {
-    const { vol, voh, vil, vih, max, low, high } = model;
-    const x = (mv) => 122 + mv / max * 518;
-    function band(y, lowEnd, highStart) {
-      return `<rect x="122" y="${y}" width="518" height="28" rx="4" fill="#e5eaf1"/>
-        <rect x="122" y="${y}" width="${x(lowEnd) - 122}" height="28" fill="#dbeafe"/>
-        <rect x="${x(highStart)}" y="${y}" width="${640 - x(highStart)}" height="28" fill="#ccebdd"/>
-        <path d="M${x(lowEnd)},${y - 4}v36 M${x(highStart)},${y - 4}v36" fill="none" stroke="#4e6076"/>`;
-    }
-    function thresholdLabels(y, lo, hi, loName, hiName) {
-      const close = x(hi) - x(lo) < 83;
-      return `<text x="${x(lo)}" y="${y}" text-anchor="end" dx="-4">${loName} ${fmt(lo / 1000)}</text>
-        <text x="${x(hi)}" y="${y + (close ? 13 : 0)}" text-anchor="end" dx="-4">${hiName} ${fmt(hi / 1000)}</text>`;
-    }
-    function margin(a, b, delta, y, label) {
-      const color = delta < 0 ? '#984217' : '#195bbb';
-      return `<path d="M${x(a)},${y - 5}v10 M${x(a)},${y}H${x(b)} M${x(b)},${y - 5}v10" fill="none" stroke="${color}" stroke-width="2"/>
-        <text x="${Math.min(614, Math.max(148, (x(a) + x(b)) / 2))}" y="${y - 8}" text-anchor="middle">${label}</text>`;
-    }
-    const tick = range(5).map((i) => {
-      const value = max * i / 4;
-      return `<path d="M${x(value)},174v6" stroke="#8091a6"/><text x="${x(value)}" y="198" text-anchor="middle">${fmt(value / 1000)}</text>`;
-    }).join('');
-    const marker = probe ? `<path d="M${x(probe.mv)},32V171" stroke="${probe.value === '?' ? '#984217' : '#195bbb'}" stroke-width="2" stroke-dasharray="4 4"/>
-      <circle cx="${x(probe.mv)}" cy="125" r="6" fill="${probe.value === '?' ? '#984217' : '#195bbb'}" stroke="white" stroke-width="2"/>` : '';
-    return `<div class="scroll" aria-label="电压范围图"><svg class="voltage-plot" viewBox="0 0 700 208" role="img" aria-label="同一电压轴上的驱动端输出与接收端输入范围" font-size="12">
-      <text x="5" y="49">驱动端输出</text><text x="5" y="130">接收端输入</text>
-      ${band(31, vol, voh)}${band(111, vil, vih)}
-      ${thresholdLabels(23, vol, voh, 'VOL', 'VOH')}${thresholdLabels(103, vil, vih, 'VIL', 'VIH')}
-      ${step === 1 ? margin(vol, vil, low, 79, 'NML') : ''}
-      ${step === 2 ? margin(vih, voh, high, 79, 'NMH') : ''}
-      ${marker}<path d="M122,174H640" stroke="#8091a6"/>${tick}<text x="667" y="198">V</text>
-    </svg></div>`;
-  }
+function move(delta) {
+  const current = state[mode];
+  current.cursor = Math.max(0, Math.min(length()-1,current.cursor+delta));
+  if (current.cursor + 1 === length()) stop();
+  render();
+}
 
-  function renderLevel(model, step) {
-    const { vol, voh, vil, vih, probes, low, high } = model;
-    const active = step - 3;
-    const probe = probes[active];
-    const labels = ['对齐驱动端与接收端', '检查低电平噪声容限', '检查高电平噪声容限'];
-    const headline = probe ? `探测 ${voltage(probe.mv)} · ${probe.value === '?' ? '禁止区' : `可靠读为 ${probe.value}`}` : labels[step];
-    let lines;
-    if (step === 1) {
-      lines = [`NML = VIL(max) − VOL(max) = ${voltage(vil)} − ${voltage(vol)} = ${voltage(low)}`];
-    } else if (step === 2) {
-      lines = [`NMH = VOH(min) − VIH(min) = ${voltage(voh)} − ${voltage(vih)} = ${voltage(high)}`];
-    } else if (probe) {
-      const v = voltage(probe.mv);
-      lines = [probe.value === '0' ? `${v} ≤ VIL(max) = ${voltage(vil)} → 0` : probe.value === '1' ?
-        `${v} ≥ VIH(min) = ${voltage(vih)} → 1` : `${voltage(vil)} < ${v} < ${voltage(vih)} → 逻辑值无保证`];
-      const prior = probes[active - 1];
-      if (prior) lines.push(`相对上一个探测点的电压变化 ΔV = ${v} − ${voltage(prior.mv)} = ${voltage(probe.mv - prior.mv)}`);
-    } else {
-      lines = ['驱动端的最坏输出低电平为 VOL(max)，最坏输出高电平为 VOH(min)。', '接收端按 VIL(max) 和 VIH(min) 对输入电压分类。'];
-    }
-    if (step === 1 || step === 2) {
-      const margin = step === 1 ? low : high;
-      lines.push(margin < 0 ? '容限为负，驱动端的最坏输出落不到接收端保证识别的范围。' :
-        margin === 0 ? '最坏输出恰好达到接收阈值，剩余噪声预算为 0。' : '最坏输出和接收阈值之间的差值就是单向噪声预算。');
-    }
-    const trail = probes.map(({ mv, value }, i) => {
-      const status = i <= active ? value === '?' ? 'bad' : 'good' : '';
-      return `<li class="${status} ${i === active ? 'active' : ''}">${voltage(mv)}${i <= active ? ` · ${value}` : ''}</li>`;
-    }).join('');
-    return {
-      visual: stage(headline, '蓝色为低电平区，绿色为高电平区') + levelPlot(model, step, probe) +
-        `<ul class="trail" aria-label="探测序列">${trail}</ul>`,
-      lines,
-      metrics: [['低电平容限 NML', step >= 1 ? voltage(low) : '待计算', step >= 1 ? low < 0 ? 'bad' : 'good' : ''],
-        ['高电平容限 NMH', step >= 2 ? voltage(high) : '待计算', step >= 2 ? high < 0 ? 'bad' : 'good' : ''],
-        ['逻辑电平兼容', step >= 2 ? low >= 0 && high >= 0 ? '阈值满足' : '阈值冲突' : '待判定', step >= 2 ? low >= 0 && high >= 0 ? 'good' : 'bad' : '']]
-    };
-  }
-
-  const gateFormula = { NOT: '¬A', NAND: '¬(A ∧ B)', NOR: '¬(A ∨ B)' };
-
-  function gateModel(input) {
-    const { gate } = input;
-    const sequence = input.sequence.trim().split(/[\s,，]+/);
-    const pattern = gate === 'NOT' ? /^[01]$/ : /^[01]{2}$/;
-    if (sequence.length > 24 || sequence.some((item) => !pattern.test(item))) {
-      throw new Error(gate === 'NOT' ? 'NOT 每组填 1 位，例如 0, 1。最多 24 组。' : '每组填 2 位（A、B），例如 00, 01, 11。最多 24 组。');
-    }
-    const vectors = sequence.map((word) => {
-      const inputs = [...word].map(Number);
-      const p = inputs.map((value) => value === 0);
-      const n = inputs.map((value) => value === 1);
-      const up = gate === 'NAND' ? p.some(Boolean) : p.every(Boolean);
-      const down = gate === 'NOR' ? n.some(Boolean) : n.every(Boolean);
-      return { word, inputs, p, n, up, down, y: Number(up) };
-    });
-    return { gate, vectors, total: vectors.length * 3 };
-  }
-
-  function circuitPlot(gate, vector, phase) {
-    const top = 31;
-    const midpoint = 144;
-    const ground = 257;
-    const center = 310;
-    const known = phase >= 2;
-    const outputKnown = phase === 3;
-    const dual = gate !== 'NOT';
-    function wire(d, tone = '') {
-      return `<path d="${d}" class="trace ${tone}"/>`;
-    }
-    function transistor(x, y, type, i, on, tone) {
-      const channelClass = known ? on ? tone : 'open' : '';
-      const label = `${type}${i === 0 ? 'A' : 'B'}`;
-      const control = vector.inputs[i];
-      const neutral = !known || !on ? '' : tone;
-      const output = wire(`M${x},${y - 24}v14 M${x},${y + 10}v14`, neutral);
-      const switchPath = !known ? `M${x},${y - 10}v4 M${x},${y + 6}v4` :
-        on ? `M${x},${y - 10}v20` : `M${x},${y - 10}l8,17`;
-      const symbol = type === 'P' ? `<circle cx="${x - 12}" cy="${y}" r="3" class="chip"/>` : '';
-      return `${output}${wire(switchPath, channelClass)}
-        ${wire(`M${x - 42},${y}h${type === 'P' ? 27 : 34} M${x - 8},${y - 9}v18`)}${symbol}
-        <text x="${x - 46}" y="${y + 4}" text-anchor="end" font-size="12">${i === 0 ? 'A' : 'B'}=${phase ? control : '·'}</text>
-        <text x="${x + 15}" y="${y - 3}" font-size="13">${label} · ${type === 'P' ? 'pMOS' : 'nMOS'}</text>
-        <text x="${x + 15}" y="${y + 15}" font-size="12">${known ? on ? 'ON' : 'OFF' : '待判定'}</text>`;
-    }
-    function network(type, lo, hi, parallel, switches, hasPath) {
-      const color = type === 'P' ? 'high' : 'low';
-      const path = outputKnown && hasPath ? color : '';
-      if (parallel) {
-        const y = (lo + hi) / 2;
-        const left = 204;
-        const right = 416;
-        const enter = lo + 13;
-        const leave = hi - 13;
-        return wire(`M${center},${lo}V${enter} M${center},${leave}V${hi}`, path) +
-          [left, right].map((x, i) => {
-            const branch = switches[i] && path ? color : '';
-            return wire(`M${center},${enter}H${x}V${y - 24} M${x},${y + 24}V${leave}H${center}`, branch) +
-              transistor(x, y, type, i, switches[i], color);
-          }).join('');
-      }
-      const ys = dual ? [lo + 28, hi - 28] : [(lo + hi) / 2];
-      const centerGap = dual ? ` M${center},${ys[0] + 24}V${ys[1] - 24}` : '';
-      return wire(`M${center},${lo}V${ys[0] - 24} M${center},${ys.at(-1) + 24}V${hi}${centerGap}`, path) +
-        ys.map((y, i) => transistor(center, y, type, i, switches[i], color)).join('');
-    }
-    const yLabel = outputKnown ? vector.y : '·';
-    const tone = outputKnown ? vector.y ? 'high' : 'low' : '';
-    return `<div class="scroll" aria-label="CMOS 电路图"><svg class="circuit-plot" viewBox="0 0 630 282" role="img" aria-label="${gate} 门的上拉和下拉晶体管网络">
-      <text x="18" y="66" font-size="13">上拉网络</text><text x="18" y="206" font-size="13">下拉网络</text>
-      <text x="310" y="17" text-anchor="middle" font-size="14">VDD</text>
-      ${wire('M293,31h34', tone === 'high' ? tone : '')}
-      ${network('P', top, midpoint, gate === 'NAND', vector.p, vector.up)}
-      ${network('N', midpoint, ground, gate === 'NOR', vector.n, vector.down)}
-      ${wire('M293,257h34 M299,263h22 M305,269h10', tone === 'low' ? tone : '')}
-      <text x="345" y="266" font-size="13">GND</text>
-      ${wire('M310,144H530', tone)}<circle cx="310" cy="144" r="4" fill="#294560"/>
-      <rect x="530" y="127" width="82" height="34" rx="7" class="chip ${tone}"/>
-      <text x="571" y="149" text-anchor="middle" font-size="16">Y = ${yLabel}</text>
-    </svg></div>`;
-  }
-
-  function renderGate(model, step) {
-    const { gate, vectors } = model;
-    const index = Math.max(0, Math.ceil(step / 3) - 1);
-    const phase = step === 0 ? 0 : (step - 1) % 3 + 1;
-    const vector = vectors[index];
-    const labels = ['准备输入向量', '把输入送到各管栅极', '判断晶体管通断', '确认输出连接到哪条电源轨'];
-    const input = vector.inputs.map((signal, i) => `${i === 0 ? 'A' : 'B'} = ${signal}`).join('，');
-    const paths = `上拉 ${vector.up ? '导通' : '断开'}，下拉 ${vector.down ? '导通' : '断开'}`;
-    const report = (values, type) => values.map((on, i) => `${type}${i === 0 ? 'A' : 'B'} = ${on ? 'ON' : 'OFF'}`).join('，');
-    const lines = [
-      [`Y = ${gateFormula[gate]} · 按输入顺序计算，每组经历输入、通断、输出三步。`],
-      [`${input}。pMOS 在栅极为 0 时导通，nMOS 在栅极为 1 时导通。`],
-      [`${report(vector.p, 'P')}，${report(vector.n, 'N')}`, paths],
-      [paths, `Y = ${gateFormula[gate]} = ${vector.y} · 输出由 ${vector.y ? 'VDD 上拉' : 'GND 下拉'}。`]
-    ][phase];
-    const finished = Math.floor(step / 3);
-    const trail = vectors.map(({ word, y }, i) => `<li class="${i < finished ? 'good' : ''} ${phase && i === index ? 'active' : ''}">${word}${i < finished ? ` · Y=${y}` : ''}</li>`).join('');
-    return {
-      visual: stage(labels[phase], `${gate} · ${gate === 'NOT' ? '单管上拉 / 单管下拉' : gate === 'NAND' ? '并联上拉 / 串联下拉' : '串联上拉 / 并联下拉'}`) +
-        circuitPlot(gate, vector, phase) + `<ul class="trail" aria-label="输入向量与已完成的输出">${trail}</ul>`,
-      lines,
-      metrics: [['当前输入', phase ? vector.word : '待装载'], ['输出 Y', phase === 3 ? vector.y : '待判定', phase === 3 ? 'good' : ''], ['已完成向量', `${finished} / ${vectors.length}`]]
-    };
-  }
-
-  const experiments = {
-    encoding: {
-      label: '位权与编码', description: '逐位分解数值，观察小数点位置与编码方式怎样改变位的贡献。',
-      reference: '课件 PDF 第 33–43、98–102、113–115 页。',
-      hint: '编码输入十进制数，解码输入指定宽度的位串。小数位最多为总位宽减一。',
-      fields: [
-        ['width', '总位宽', 'number', [2, 16]], ['frac', '小数位数', 'number', [0, 15]],
-        ['code', '数值编码', 'select', encodings], ['direction', '转换方向', 'select', { encode: '数值 → 位串', decode: '位串 → 数值' }],
-        ['value', '数值或位串', 'text']
-      ],
-      presets: [
-        ['二进制小数 11.01', 'p. 40', { width: '4', frac: '2', code: 'unsigned', direction: 'decode', value: '11.01' }],
-        ['8 位纯小数 −35/64', 'p. 114', { width: '8', frac: '7', code: 'twos', direction: 'encode', value: '-0.546875' }],
-        ['4 位最小负数', 'p. 100', { width: '4', frac: '0', code: 'twos', direction: 'decode', value: '1000' }]
-      ],
-      build: encodeModel, render: renderEncoding
-    },
-    arithmetic: {
-      label: '补码加减', description: '从最低位推进进位链，在符号位分别检查无符号进位与补码溢出。',
-      reference: '课件 PDF 第 92–108 页。减法使用同一个加法器，逐位反转 B 并把 C0 置 1。',
-      hint: '十进制输入按补码范围检查。0b 开头可直接输入位串，省略的高位补 0。',
-      fields: [
-        ['width', '位宽', 'number', [2, 32]], ['op', '运算', 'select', { add: 'A + B', sub: 'A − B' }],
-        ['a', '操作数 A', 'text'], ['b', '操作数 B', 'text']
-      ],
-      presets: [
-        ['+6 + (+6) 溢出', 'p. 99', { width: '4', op: 'add', a: '6', b: '6' }],
-        ['+6 + (−6) 抵消', 'p. 106', { width: '4', op: 'add', a: '6', b: '-6' }],
-        ['+6 − (+4) 求差', 'p. 108', { width: '4', op: 'sub', a: '6', b: '4' }]
-      ],
-      build: arithmeticModel, render: renderArithmetic
-    },
-    levels: {
-      label: '逻辑电平', description: '把两端的阈值放到同一把电压尺上，再逐个判定接收端的探测电压。',
-      reference: '课件 PDF 第 123–130 页。长线预设沿用第 126 页的电压变化，并补充示例阈值。',
-      hint: '电压单位 V，支持到 0.001 V。用逗号或空格分隔探测电压。',
-      fields: [
-        ['vol', '驱动 VOL(max)', 'text'], ['voh', '驱动 VOH(min)', 'text'],
-        ['vil', '接收 VIL(max)', 'text'], ['vih', '接收 VIH(min)', 'text'],
-        ['probes', '接收端探测序列', 'textarea']
-      ],
-      presets: [
-        ['DM74LS02 数据表', 'p. 128', { vol: '0.5', voh: '2.7', vil: '0.8', vih: '2', probes: '0.5, 0.8, 1.4, 2, 2.7' }],
-        ['长线衰减 5 → 4.5 V', 'p. 126', { vol: '0.4', voh: '5', vil: '0.8', vih: '3.5', probes: '5, 4.5, 3.5, 3.499' }],
-        ['高电平容限为负', '阈值边界', { vol: '0.4', voh: '2.4', vil: '0.8', vih: '3.5', probes: '0.4, 2.4, 3.5' }]
-      ],
-      build: levelModel, render: renderLevel
-    },
-    gates: {
-      label: 'CMOS 门电路', description: '逐组施加 A、B，沿上拉和下拉网络追踪输出节点的连接。',
-      reference: '课件 PDF 第 138–150 页。电路采用理想数字开关模型。',
-      hint: 'NOT 每组 1 位，NAND 和 NOR 每组 2 位（A、B）。用逗号或空格分组。',
-      fields: [['gate', '门类型', 'select', { NOT: 'NOT 非门', NAND: 'NAND 与非门', NOR: 'NOR 或非门' }], ['sequence', '输入向量序列', 'textarea']],
-      presets: [
-        ['NAND 真值表', 'p. 147', { gate: 'NAND', sequence: '00, 01, 10, 11' }],
-        ['NOT 输入翻转', 'p. 145–146', { gate: 'NOT', sequence: '0, 1' }],
-        ['NOR 真值表', 'p. 149', { gate: 'NOR', sequence: '00, 01, 10, 11' }]
-      ],
-      build: gateModel, render: renderGate
-    }
-  };
-
-  const keys = Object.keys(experiments);
-  const sessions = Object.fromEntries(keys.map((key) => {
-    const experiment = experiments[key];
-    const values = experiment.presets[0][2];
-    return [key, { values, draft: { ...values }, model: experiment.build(values), step: 0, preset: 0, dirty: false, error: '' }];
-  }));
-  let active = 'arithmetic';
-  let timer = null;
-
-  function paintCanvas(visual) {
-    const canvas = $('canvas');
-    const oldScroll = canvas.querySelector('.scroll')?.scrollLeft ?? 0;
-    canvas.innerHTML = visual;
-    const scroll = canvas.querySelector('.scroll');
-    if (!scroll || scroll.scrollWidth <= scroll.clientWidth) return;
-    scroll.tabIndex = 0;
-    scroll.setAttribute('role', 'region');
-    scroll.scrollLeft = oldScroll;
-    const activeCell = scroll.querySelector('.bits td.active');
-    if (!activeCell) return;
-    const viewport = scroll.getBoundingClientRect();
-    const current = activeCell.getBoundingClientRect();
-    if (current.right > viewport.right) scroll.scrollLeft += current.right - viewport.right + 8;
-    if (current.left < viewport.left) scroll.scrollLeft += current.left - viewport.left - 8;
-  }
-
-  function paint() {
-    const experiment = experiments[active];
-    const state = sessions[active];
-    const view = experiment.render(state.model, state.step);
-    const total = state.model.total;
-    $('title').textContent = experiment.label;
-    $('description').textContent = experiment.description;
-    $('reference').textContent = experiment.reference;
-    paintCanvas(view.visual);
-    $('equations').innerHTML = view.lines.map((line) => `<p class="formula-line">${escapeHtml(line)}</p>`).join('');
-    $('metrics').innerHTML = view.metrics.map(([title, value, tone = '']) => `<div class="metric ${tone}"><span>${escapeHtml(title)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
-    $('progress').max = total;
-    $('progress').value = state.step;
-    $('step-count').textContent = `${state.step} / ${total}`;
-    $('back').disabled = state.dirty || state.step === 0;
-    $('next').disabled = state.dirty || state.step >= total;
-    $('play').disabled = state.dirty || state.step >= total;
-    $('play').textContent = timer !== null ? '暂停' : '自动播放';
-    $('play').setAttribute('aria-pressed', String(timer !== null));
-    $('reset').disabled = state.step === 0 && !state.dirty;
-    $('message').textContent = state.error || (state.dirty ? '应用参数后开始新的模拟。' : '');
-    $('presets').querySelectorAll('button').forEach((button, i) => {
-      button.setAttribute('aria-pressed', String(!state.dirty && state.preset === i));
-    });
-  }
-
-  function controls() {
-    const experiment = experiments[active];
-    const state = sessions[active];
-    $('field-hint').textContent = experiment.hint;
-    $('presets').innerHTML = experiment.presets.map(([title, source], i) =>
-      `<button class="btn preset" type="button" data-preset="${i}"><span>${escapeHtml(title)}</span><span class="source">${escapeHtml(source)}</span></button>`).join('');
-    $('fields').innerHTML = experiment.fields.map(([name, label, type, settings]) => {
-      const field = `id="field-${name}" name="${name}" aria-describedby="field-hint"`;
-      const value = escapeHtml(state.draft[name]);
-      if (type === 'select') {
-        const options = Object.entries(settings).map(([code, text]) => `<option value="${code}"${code === state.draft[name] ? ' selected' : ''}>${escapeHtml(text)}</option>`).join('');
-        return `<label class="field"><span>${label}</span><select ${field}>${options}</select></label>`;
-      }
-      if (type === 'textarea') return `<label class="field wide"><span>${label}</span><textarea ${field} rows="2" maxlength="240">${value}</textarea></label>`;
-      const limits = type === 'number' ? `min="${settings[0]}" max="${settings[1]}" step="1"` : 'maxlength="96" autocomplete="off" spellcheck="false"';
-      return `<label class="field ${name === 'value' ? 'wide' : ''}"><span>${label}</span><input ${field} type="${type}" value="${value}" ${limits}></label>`;
-    }).join('');
-  }
-
-  function pause() {
-    if (timer !== null) window.clearInterval(timer);
-    timer = null;
-  }
-
-  function selectExperiment(key, focus = false) {
-    pause();
-    if (active !== key) $('canvas').replaceChildren();
-    active = key;
-    $('workbench').setAttribute('aria-labelledby', `tab-${active}`);
-    for (const candidate of keys) {
-      const tab = $(`tab-${candidate}`);
-      tab.setAttribute('aria-selected', String(candidate === active));
-      tab.tabIndex = candidate === active ? 0 : -1;
-    }
-    controls();
-    paint();
-    if (focus) $(`tab-${key}`).focus();
-  }
-
-  function loadValues(values, preset = null) {
-    pause();
-    const state = sessions[active];
-    try {
-      const model = experiments[active].build(values);
-      Object.assign(state, { values, draft: { ...values }, model, preset, step: 0, dirty: false, error: '' });
-      if (preset !== null) controls();
-    } catch (error) {
-      state.error = error.message;
-    }
-    paint();
-  }
-
-  function move(delta) {
-    const state = sessions[active];
-    if (state.dirty) return;
-    state.step = Math.max(0, Math.min(state.model.total, state.step + delta));
-    if (state.step === state.model.total) pause();
-    paint();
-  }
-
-  $('tabs').innerHTML = keys.map((key) => `<button type="button" role="tab" id="tab-${key}" aria-controls="workbench" data-tab="${key}">${experiments[key].label}</button>`).join('');
-  $('tabs').addEventListener('click', (event) => {
-    const tab = event.target.closest('button[data-tab]');
-    if (tab) selectExperiment(tab.dataset.tab);
+function selectMode(nextMode, focus = false) {
+  stop();
+  mode = nextMode;
+  $('experiment').setAttribute('aria-labelledby', `tab-${mode}`);
+  document.querySelectorAll('[data-mode]').forEach(tab => {
+    const active = tab.dataset.mode === mode;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
   });
-  $('tabs').addEventListener('keydown', (event) => {
-    const index = keys.indexOf(active);
-    const target = { ArrowLeft: (index + keys.length - 1) % keys.length, ArrowRight: (index + 1) % keys.length, Home: 0, End: keys.length - 1 }[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    selectExperiment(keys[target], true);
-  });
-  $('presets').addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-preset]');
-    if (!button) return;
-    const index = Number(button.dataset.preset);
-    loadValues(experiments[active].presets[index][2], index);
-    $('presets').querySelectorAll('button')[index].focus();
-  });
-  $('inputs').addEventListener('input', () => {
-    pause();
-    const state = sessions[active];
-    state.draft = Object.fromEntries(new FormData($('inputs')));
-    state.dirty = Object.keys(state.values).some((key) => state.values[key] !== state.draft[key]);
-    state.error = '';
-    paint();
-  });
-  $('inputs').addEventListener('submit', (event) => {
-    event.preventDefault();
-    loadValues(Object.fromEntries(new FormData($('inputs'))));
-  });
-  $('back').addEventListener('click', () => { pause(); move(-1); });
-  $('next').addEventListener('click', () => { pause(); move(1); });
-  $('play').addEventListener('click', () => {
-    if (timer !== null) {
-      pause();
-      paint();
-      return;
-    }
-    timer = window.setInterval(() => move(1), 760);
-    move(1);
-  });
-  $('reset').addEventListener('click', () => {
-    pause();
-    const state = sessions[active];
-    state.step = 0;
-    if (state.dirty) {
-      Object.assign(state, { draft: { ...state.values }, dirty: false, error: '' });
-      controls();
-    }
-    paint();
-  });
+  error();
+  syncControls();
+  render();
+  if (focus) $(`tab-${mode}`).focus();
+}
 
-  selectExperiment(active);
-  </script>
+function restoreFocus(selector, where) {
+  where.querySelector(selector)?.focus({ preventScroll: true });
+}
+
+function flipPin(pin, where) {
+  const { vector } = position(state.cmos);
+  const next = [...vector].map((bit, i) => pins[i] === pin ? 1 - Number(bit) : bit).join('');
+  setGate(state.cmos.key,[next]);
+  restoreFocus(`[data-pin="${pin}"]`, where);
+}
+
+function resizeOrChange(nextWidth, nextOperation) {
+  const { width, operation, a, b } = state.bits;
+  let nextA = a;
+  if (operation !== nextOperation && nextOperation === 'encode') nextA = Math.abs(signed(a,width));
+  if (operation === 'encode' && nextOperation !== 'encode') nextA = -a;
+  const mask = 2 ** nextWidth - 1;
+  setBits(nextWidth,nextOperation,nextA & mask,b & mask);
+}
+
+document.querySelector('.tabs').addEventListener('click', e => {
+  const tab = e.target.closest('[data-mode]');
+  if (tab) selectMode(tab.dataset.mode);
+});
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (!['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) return;
+  e.preventDefault();
+  selectMode(e.key === 'Home' ? 'cmos' : e.key === 'End' ? 'bits' : mode === 'cmos' ? 'bits' : 'cmos', true);
+});
+$('presets').addEventListener('click', e => {
+  const button = e.target.closest('[data-preset]');
+  if (!button) return;
+  const i = Number(button.dataset.preset);
+  if (mode === 'cmos') {
+    const [, , key, vectors] = gatePresets[i];
+    setGate(key,vectors.slice(),i);
+  } else {
+    const [, , width, operation, a, b] = bitPresets[i];
+    setBits(width,operation,a,b,i);
+  }
+  restoreFocus(`[data-preset="${i}"]`, $('presets'));
+});
+$('gate').addEventListener('change', () => {
+  const key = $('gate').value;
+  const size = gates[key].size;
+  setGate(key,range(2 ** size).map(i => bin(i,size)));
+});
+$('width').addEventListener('change', () => resizeOrChange(Number($('width').value), $('operation').value));
+$('operation').addEventListener('change', () => resizeOrChange(Number($('width').value), $('operation').value));
+$('cmos-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const key = $('gate').value;
+  const vectors = $('vectors').value.trim().split(/[\s,，]+/).filter(Boolean);
+  if (!vectors.length || vectors.length > 16 || vectors.some(vector => !/^[01]+$/.test(vector) || vector.length !== gates[key].size)) {
+    stop();
+    render();
+    error(`请输入 1～16 个向量，每组为 ${gates[key].size} 个 0 或 1。`);
+    return;
+  }
+  setGate(key,vectors,-1,0);
+});
+$('bits-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const width = Number($('width').value), operation = $('operation').value;
+  try {
+    const a = readWord($('a').value,width,operation === 'encode');
+    const b = $('b-field').hidden ? state.bits.b : readWord($('b').value,width);
+    setBits(width,operation,a,b);
+  } catch (exception) {
+    stop();
+    render();
+    error(exception.message);
+  }
+});
+$('pin-controls').addEventListener('click', e => {
+  const button = e.target.closest('[data-pin]');
+  if (button) flipPin(button.dataset.pin,$('pin-controls'));
+});
+$('view').addEventListener('toggle', e => {
+  if (e.target.id === 'truth' && e.target.isConnected) truthOpen = e.target.open;
+}, true);
+$('view').addEventListener('click', e => {
+  const pin = e.target.closest('[data-pin]');
+  if (pin) {
+    flipPin(pin.dataset.pin,$('view'));
+    return;
+  }
+  const row = e.target.closest('[data-vector]');
+  if (row) {
+    const vector = row.dataset.vector;
+    truthOpen = true;
+    setGate(state.cmos.key,[vector]);
+    restoreFocus(`[data-vector="${vector}"]`, $('view'));
+    return;
+  }
+  const bit = e.target.closest('[data-register]');
+  if (!bit) return;
+  const { width, operation, a, b } = state.bits;
+  const { register } = bit.dataset;
+  const index = Number(bit.dataset.bit);
+  const mask = 1 << index;
+  setBits(width,operation,register === 'a' ? a ^ mask : a,register === 'b' ? b ^ mask : b);
+  restoreFocus(`[data-register="${register}"][data-bit="${index}"]`, $('view'));
+});
+$('view').addEventListener('keydown', e => {
+  const pin = e.target.closest('.pin');
+  if (pin && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    flipPin(pin.dataset.pin,$('view'));
+  }
+});
+$('next').addEventListener('click', () => { stop(); move(1); });
+$('previous').addEventListener('click', () => { stop(); move(-1); });
+$('reset').addEventListener('click', () => { stop(); error(); state[mode].cursor = 0; syncControls(); render(); });
+$('play').addEventListener('click', () => {
+  if (timer !== null) {
+    stop();
+    render();
+    return;
+  }
+  if (state[mode].cursor + 1 === length()) state[mode].cursor = 0;
+  timer = setInterval(() => move(1), 620);
+  render();
+});
+const narrow = matchMedia('(max-width: 800px)');
+function arrangeControls() {
+  $('parameter-disclosure').open = !narrow.matches;
+  $('preset-disclosure').open = !narrow.matches;
+}
+narrow.addEventListener('change', arrangeControls);
+arrangeControls();
+selectMode('cmos');
+</script>
 </body>
 </html>
