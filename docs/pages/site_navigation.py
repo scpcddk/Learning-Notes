@@ -1,12 +1,12 @@
 """Build the site-wide index and navigation from the routes shipped to Pages."""
 from collections import defaultdict
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
 import re
-import shutil
 from urllib.parse import quote, unquote
 
 from interactive_labs import embed_lab, install_labs
@@ -44,7 +44,8 @@ def home_collections(features, routes, labs):
     for lab in labs:
         chapter = f"第 {lab.chapter} 章" if lab.chapter and lab.subject == "计算机组成原理" else lab.subject
         lab_cards.append(f'<li><a class="home-lab-card" href="{escape(lab.url)}">'
-                         f'<span>{escape(chapter)}</span><h3>{escape(lab.title)}</h3>'
+                         f'<div class="home-lab-heading"><h3>{escape(lab.title)}</h3>'
+                         f'<span>{escape(chapter)}</span></div>'
                          f'<p>{escape(lab.summary)}</p></a></li>')
     return ('<div class="home-collections"><section id="cases" class="case-collection" aria-labelledby="cases-title">'
             '<h2 id="cases-title">精选工程实战与排障复盘</h2>'
@@ -58,8 +59,11 @@ def home_collections(features, routes, labs):
 def build_navigation(output, repo, templates, github, branch, data_pattern, labs):
     install_labs(repo, output, labs)
     shared = output / "shared"
+    asset_paths = {}
     for name in ("reader-tools.js", "reader-tools.css", "navigation.css"):
-        shutil.copyfile(templates / "shared" / name, shared / name)
+        data = (templates / "shared" / name).read_bytes()
+        (shared / name).write_bytes(data)
+        asset_paths[name] = f"{name}?v={sha256(data).hexdigest()[:12]}"
     by_source = defaultdict(list)
     for lab in labs:
         by_source[lab.note.relative_to(repo).as_posix()].append(lab)
@@ -97,9 +101,9 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
         else:
             index.append(dict(title=title, subject="站点导航", url=base or "./", text=title))
         prefix = relative(shared, page.parent)
-        assets = (f'<link rel="stylesheet" href="{prefix}/navigation.css">'
-                  f'<link rel="stylesheet" href="{prefix}/reader-tools.css">'
-                  f'<script defer src="{prefix}/reader-tools.js"></script>')
+        assets = (f'<link rel="stylesheet" href="{prefix}/{asset_paths["navigation.css"]}">'
+                  f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
+                  f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>')
         text = text.replace("</head>", assets + "</head>", 1)
         if page != output / "index.html":
             text = text.replace("<!--HOME_COLLECTIONS-->", "")

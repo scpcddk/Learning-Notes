@@ -1,36 +1,52 @@
+.catalog-page:has(.home-intro) {
+  --home-width: 1344px;
+  --home-gutter: var(--page-gutter);
+}
+.catalog-page:has(.home-intro) > :is(header, main, footer) {
+  width: min(var(--home-width), calc(100% - 2 * var(--home-gutter)));
+}
 .catalog-page .home-intro { padding: clamp(20px, 3vw, 37px) 0 22px; }
 .catalog-page .home-intro h1 { margin: 8px 0; font-size: clamp(31px, 4vw, 52px); line-height: 1.27; }
 .catalog-page .home-intro .intro-meta { margin-top: 8px; }
 .home-nav { display: flex; gap: clamp(14px, 2vw, 28px); margin-inline: auto; padding-inline: 16px; }
 .home-nav a { color: var(--green); font-weight: 650; white-space: nowrap; }
 .home-nav a:hover,.labs-heading a:hover { text-decoration: underline; text-underline-offset: .22em; }
-.catalog-actions[data-search-label] .ln-search-trigger {
-  min-height: 38px; padding-inline: 12px; color: var(--green); background: var(--soft);
+.catalog-actions > button[data-site-search] {
+  min-height: 38px; padding-inline: 12px; color: var(--bg); background: var(--green);
   border-color: var(--green); font-weight: 650;
 }
+.catalog-actions > button[data-site-search]:hover { color: var(--bg); box-shadow: 0 0 0 3px var(--soft); }
+.catalog-actions > [data-site-search] .ln-search-title,.catalog-actions > [data-site-search] kbd { display: inline; }
+.catalog-actions > [data-site-search] kbd { background: var(--paper); color: var(--green); border-color: transparent; }
 .home-collections {
-  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: clamp(16px, 2.6vw, 30px); margin-bottom: clamp(28px, 4vw, 52px);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 3vw, 44px); margin-bottom: clamp(36px, 4vw, 60px);
 }
-.case-collection,.lab-collection { min-width: 0; scroll-margin-top: 18px; }
-.home-collections h2 { font: 600 clamp(1.2rem, 2.25vw, 1.75rem)/1.4 var(--serif); margin: 0; color: var(--ink); }
-.home-collections section > h2,.labs-heading { margin-bottom: 12px; }
+.case-collection,.lab-collection {
+  display: grid; grid-template-rows: auto 1fr;
+  min-width: 0; scroll-margin-top: 18px;
+}
+.home-collections h2 { font: 600 clamp(1.35rem, 2.4vw, 2rem)/1.35 var(--serif); margin: 0; color: var(--ink); }
+.home-collections section > h2,.labs-heading { margin-bottom: 16px; }
 .labs-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
-.case-grid,.home-lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.case-grid,.home-lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.case-grid { grid-auto-rows: 1fr; }
 .home-lab-grid { margin: 0; padding: 0; list-style: none; }
+.home-lab-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .case-card,.home-lab-card {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-  height: 100%; padding: 12px 14px; background: var(--paper); border: 1px solid var(--line);
-  border-radius: var(--radius-sm); color: var(--ink);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
+  height: 100%; padding: clamp(14px, 1.5vw, 22px); background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink);
 }
 .case-card:hover,.home-lab-card:hover { border-color: var(--green); background: var(--soft); }
-.case-card h3,.home-lab-card h3 { font-size: 1rem; line-height: 1.45; margin: 0; }
-.case-card p,.home-lab-card p { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.55; }
-.home-lab-card { gap: 3px; padding: 8px 11px; }
-.home-lab-card > span,.case-cta { color: var(--green); font-size: .81rem; font-weight: 650; }
+.case-card h3,.home-lab-card h3 { font-size: clamp(1.08rem, 1.45vw, 1.24rem); line-height: 1.4; margin: 0; }
+.case-card p,.home-lab-card p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.6; }
+.home-lab-card { gap: 6px; }
+.home-lab-heading { display: flex; width: 100%; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; }
+.home-lab-heading span { color: var(--green); font-size: .82rem; white-space: nowrap; }
 .case-tags { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 2px 0 0; list-style: none; }
-.case-tags li { padding: 1px 7px; border-radius: 4px; background: var(--sidebar); color: var(--ink); font-size: .78rem; }
-.case-cta { margin-top: auto; }
+.case-tags li { padding: 2px 9px; border-radius: 4px; background: var(--sidebar); color: var(--ink); font-size: .86rem; }
+.case-cta { margin-top: auto; padding-top: 2px; color: var(--green); font-size: .92rem; font-weight: 650; }
 .case-card:hover .case-cta { text-decoration: underline; text-underline-offset: .22em; }
 .interactive-badge,.interactive-lab .lab-badge {
   background: var(--soft); color: var(--green); font-weight: 650;
@@ -41,32 +57,35 @@
 #chapter-lab:not(:empty) { margin: 18px 0; }
 .interactive-lab p { margin: 0 0 8px; }
 
+@media (min-width: 1320px) {
+  .catalog-page:has(.home-intro) { --home-gutter: max(var(--page-gutter), 76px); }
+  .catalog-page:has(.home-intro) > .catalog-ornament {
+    --corner-size: clamp(26px, calc((100vw - var(--home-width)) / 2 - var(--frame-inset) - 18px), 168px);
+  }
+}
 @media (min-width: 921px) {
   .home-intro h1 br { display: none; }
 }
 @media (max-width: 920px) {
   .quick-index ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .case-grid,.home-lab-grid { grid-template-columns: 1fr; }
+  .case-collection,.lab-collection { grid-template-rows: auto auto; align-content: start; }
+  .case-grid { grid-auto-rows: auto; }
 }
 @media (max-width: 700px) {
+  .home-collections { grid-template-columns: 1fr; }
   .catalog-page header:has(.home-nav) {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; height: auto; padding: 10px 0 0;
   }
   .home-nav { grid-column: 1 / -1; grid-row: 2; margin: 0; padding: 0; }
   .home-nav a { padding: 5px 0 8px; font-size: .87rem; }
-  .catalog-actions[data-search-label] .repo { display: none; }
+  .catalog-actions:has(> [data-site-search]) .repo { display: none; }
 }
 @media (max-width: 500px) {
-  .catalog-actions[data-search-label] .ln-search-trigger .ln-search-title { display: inline; }
-  .catalog-actions[data-search-label] .ln-search-trigger { padding-inline: 9px; }
-  .case-card { padding: 9px 10px; }
-  .home-collections { gap: 10px; }
-  .home-collections h2 { font-size: 1.07rem; }
-  .case-card h3,.home-lab-card h3 { font-size: .94rem; }
-}
-@media (max-width: 300px) {
-  .home-collections { grid-template-columns: 1fr; }
+  .catalog-actions > button[data-site-search] { padding-inline: 8px; gap: .38rem; }
 }
 @media (max-width: 360px) {
   .catalog-page .home-intro h1 { font-size: 28px; }
+  .catalog-page header:has(.home-nav) .brand .site-mark { width: 34px; height: 34px; }
+  .catalog-actions > [data-site-search] .ln-search-glyph { display: none; }
 }

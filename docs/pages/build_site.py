@@ -2065,7 +2065,10 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                   "INTRO_CLASS": "home-intro" if not slug else "with-cover" if hero else "",
                   "HOME_NAV": ('<nav class="home-nav" aria-label="首页栏目"><a href="#all-labs">交互实验室</a>'
                                '<a href="#cases">实战复盘</a></nav>') if not slug else "",
-                  "SEARCH_LABEL": 'data-search-label="搜索"' if not slug else "",
+                  "HOME_SEARCH": ('<button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" '
+                                  'aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">'
+                                  '<span class="ln-search-glyph" aria-hidden="true"></span>'
+                                  '<span class="ln-search-title">搜索</span> <kbd>Ctrl+K</kbd></button>') if not slug else "",
                   "QUICK_INDEX": ('<nav class="quick-index" aria-label="板块速查"><div class="index-heading"><strong>板块速查</strong><span lang="en">QUICK INDEX</span></div><ol>'
                                   + ''.join(index_links) + '</ol></nav>') if index_links else "",
                   "HERO_ART": '<img class="catalog-cover" src="'+escape(hero, quote=True)+'" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchpriority="high">' if hero else "",

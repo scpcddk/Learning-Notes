@@ -25,16 +25,21 @@
       if (label) label.textContent = '本科检索';
       bookSearch.classList.add('ln-book-search');
     }
-    const trigger = node('button', 'ln-search-trigger');
-    trigger.type = 'button';
-    trigger.setAttribute('aria-haspopup', 'dialog');
-    trigger.setAttribute('aria-label', '全站搜索');
-    trigger.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
     const glyph = node('span', 'ln-search-glyph');
     glyph.setAttribute('aria-hidden', 'true');
     const shortcut = /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘ K' : 'Ctrl+K';
-    trigger.append(glyph, node('span', 'ln-search-title', host.dataset.searchLabel || '全站搜索'), node('kbd', '', shortcut));
-    host.prepend(trigger);
+    let trigger = host.querySelector('[data-site-search]');
+    if (trigger) {
+      trigger.querySelector('kbd').textContent = shortcut;
+    } else {
+      trigger = node('button', 'ln-search-trigger');
+      trigger.type = 'button';
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      trigger.setAttribute('aria-label', '全站搜索');
+      trigger.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+      trigger.append(glyph.cloneNode(), node('span', 'ln-search-title', '全站搜索'), node('kbd', '', shortcut));
+      host.prepend(trigger);
+    }
 
     const dialog = node('dialog', 'ln-search-dialog');
     dialog.setAttribute('aria-label', '搜索全部学习笔记');
