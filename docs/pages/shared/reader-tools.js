@@ -12,7 +12,8 @@
   };
 
   function setupSearch() {
-    const host = document.querySelector('[data-reader-actions], .catalog-actions, .top-actions, .lab-nav .actions, body > header nav, body > header');
+    const host = document.querySelector('[data-reader-actions], .catalog-actions, .top-actions, .lab-nav .actions')
+      || document.querySelector('body > header nav, body > header');
     if (!host) return;
     // The math readers also have a book-local search. Keep it available with its own label.
     const bookSearch = host.querySelector('#search-trigger');
@@ -31,8 +32,8 @@
     trigger.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
     const glyph = node('span', 'ln-search-glyph');
     glyph.setAttribute('aria-hidden', 'true');
-    const shortcut = /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
-    trigger.append(glyph, node('span', 'ln-search-title', '全站搜索'), node('kbd', '', shortcut));
+    const shortcut = /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘ K' : 'Ctrl+K';
+    trigger.append(glyph, node('span', 'ln-search-title', host.dataset.searchLabel || '全站搜索'), node('kbd', '', shortcut));
     host.prepend(trigger);
 
     const dialog = node('dialog', 'ln-search-dialog');

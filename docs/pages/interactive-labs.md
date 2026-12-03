@@ -5,12 +5,13 @@
 ## 新增一个实验
 
 1. 在计算机组成原理、计算机网络或算法笔记所在目录保存单文件 HTML。使用与所有其他实验不同的文件名，例如 `09_packet_forwarding.html`。样式、脚本和数据应随文件离线可用。
-2. 在 HTML 头部写明标题和模块，并关联 Markdown 源文件。若当前目录恰好只有一篇笔记，编号文件可省略 `lab-note`。七个组成原理模拟器的模块标签直接取自实际 Tab。
+2. 在 HTML 头部写明标题和模块，并关联 Markdown 源文件。填写 `lab-summary` 为首页和实验目录提供一句推演说明。若当前目录恰好只有一篇笔记，编号文件可省略 `lab-note`。组成原理模拟器的模块标签直接取自实际 Tab。
 
 ```html
 <title>分组转发 · 计算机网络</title>
 <meta name="lab-note" content="分组转发.md">
 <meta name="lab-tags" content="最长前缀匹配,下一跳,转发表">
+<meta name="lab-summary" content="逐步匹配目标地址前缀，查看最终选出的下一跳。">
 <meta name="lab-order" content="9">
 ```
 

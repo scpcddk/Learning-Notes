@@ -1,15 +1,72 @@
-.case-collection,.lab-collection {margin:0 0 clamp(28px,4vw,52px)}
-.case-collection h2,.lab-collection h2 {font:600 clamp(1.4rem,2.6vw,2rem)/1.4 var(--serif);color:var(--ink);margin:0 0 16px}
-.case-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.case-card {padding:18px 22px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink)}
-.case-card:hover,.lab-collection nav a:hover {border-color:var(--green);background:var(--soft)}
-.case-card small,.interactive-badge,.interactive-lab .lab-badge {color:var(--green);font-weight:700}
-.case-card h3 {font-size:1.08rem;line-height:1.55;margin:4px 0}
-.case-card p {margin:0;color:var(--muted);font-size:.94rem;line-height:1.7}
-.lab-collection {border-block:1px solid var(--line);padding:18px 0}
-.lab-collection>div,.lab-collection nav {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
-.lab-collection h2 {margin:0}.lab-collection nav {margin-top:10px}
-.lab-collection nav a,.interactive-badge,.interactive-lab .lab-badge {border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:.86rem}
-.interactive-badge,.interactive-lab .lab-badge {background:var(--soft)}
-#chapter-lab:not(:empty) {margin:18px 0}.interactive-lab p {margin:0 0 8px}
-@media(max-width:640px){.case-grid{grid-template-columns:1fr}.case-card{padding:14px 16px}}
+.catalog-page .home-intro { padding: clamp(20px, 3vw, 37px) 0 22px; }
+.catalog-page .home-intro h1 { margin: 8px 0; font-size: clamp(31px, 4vw, 52px); line-height: 1.27; }
+.catalog-page .home-intro .intro-meta { margin-top: 8px; }
+.home-nav { display: flex; gap: clamp(14px, 2vw, 28px); margin-inline: auto; padding-inline: 16px; }
+.home-nav a { color: var(--green); font-weight: 650; white-space: nowrap; }
+.home-nav a:hover,.labs-heading a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.catalog-actions[data-search-label] .ln-search-trigger {
+  min-height: 38px; padding-inline: 12px; color: var(--green); background: var(--soft);
+  border-color: var(--green); font-weight: 650;
+}
+.home-collections {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(16px, 2.6vw, 30px); margin-bottom: clamp(28px, 4vw, 52px);
+}
+.case-collection,.lab-collection { min-width: 0; scroll-margin-top: 18px; }
+.home-collections h2 { font: 600 clamp(1.2rem, 2.25vw, 1.75rem)/1.4 var(--serif); margin: 0; color: var(--ink); }
+.home-collections section > h2,.labs-heading { margin-bottom: 12px; }
+.labs-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+.case-grid,.home-lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.home-lab-grid { margin: 0; padding: 0; list-style: none; }
+.case-card,.home-lab-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  height: 100%; padding: 12px 14px; background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); color: var(--ink);
+}
+.case-card:hover,.home-lab-card:hover { border-color: var(--green); background: var(--soft); }
+.case-card h3,.home-lab-card h3 { font-size: 1rem; line-height: 1.45; margin: 0; }
+.case-card p,.home-lab-card p { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.55; }
+.home-lab-card { gap: 3px; padding: 8px 11px; }
+.home-lab-card > span,.case-cta { color: var(--green); font-size: .81rem; font-weight: 650; }
+.case-tags { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 2px 0 0; list-style: none; }
+.case-tags li { padding: 1px 7px; border-radius: 4px; background: var(--sidebar); color: var(--ink); font-size: .78rem; }
+.case-cta { margin-top: auto; }
+.case-card:hover .case-cta { text-decoration: underline; text-underline-offset: .22em; }
+.interactive-badge,.interactive-lab .lab-badge {
+  background: var(--soft); color: var(--green); font-weight: 650;
+  border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: .81rem;
+}
+.quick-index { margin: 0 0 24px; }
+.quick-index ol { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#chapter-lab:not(:empty) { margin: 18px 0; }
+.interactive-lab p { margin: 0 0 8px; }
+
+@media (min-width: 921px) {
+  .home-intro h1 br { display: none; }
+}
+@media (max-width: 920px) {
+  .quick-index ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .case-grid,.home-lab-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .catalog-page header:has(.home-nav) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; height: auto; padding: 10px 0 0;
+  }
+  .home-nav { grid-column: 1 / -1; grid-row: 2; margin: 0; padding: 0; }
+  .home-nav a { padding: 5px 0 8px; font-size: .87rem; }
+  .catalog-actions[data-search-label] .repo { display: none; }
+}
+@media (max-width: 500px) {
+  .catalog-actions[data-search-label] .ln-search-trigger .ln-search-title { display: inline; }
+  .catalog-actions[data-search-label] .ln-search-trigger { padding-inline: 9px; }
+  .case-card { padding: 9px 10px; }
+  .home-collections { gap: 10px; }
+  .home-collections h2 { font-size: 1.07rem; }
+  .case-card h3,.home-lab-card h3 { font-size: .94rem; }
+}
+@media (max-width: 300px) {
+  .home-collections { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .catalog-page .home-intro h1 { font-size: 28px; }
+}

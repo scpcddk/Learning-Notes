@@ -35,14 +35,24 @@ def home_collections(features, routes, labs):
     cards = []
     for item in features:
         url = routes[item["path"]]
-        cards.append(f'<a class="case-card" href="{escape(url)}"><small>{escape(item["subject"])}</small>'
-                     f'<h3>{escape(item["title"])}</h3><p>{escape(item["summary"])}</p></a>')
-    links = ''.join(f'<a href="{lab.url}">{escape(lab.title)}</a>' for lab in labs)
-    return ('<section class="case-collection" aria-labelledby="cases"><h2 id="cases">精选工程实战与排障复盘</h2>'
+        tags = "".join(f"<li>{escape(tag)}</li>" for tag in item["tags"])
+        cards.append(f'<a class="case-card" href="{escape(url)}">'
+                     f'<h3>{escape(item["title"])}</h3><p>{escape(item["summary"])}</p>'
+                     f'<ul class="case-tags" aria-label="技术栈">{tags}</ul>'
+                     '<span class="case-cta">阅读完整复盘 <span aria-hidden="true">→</span></span></a>')
+    lab_cards = []
+    for lab in labs:
+        chapter = f"第 {lab.chapter} 章" if lab.chapter and lab.subject == "计算机组成原理" else lab.subject
+        lab_cards.append(f'<li><a class="home-lab-card" href="{escape(lab.url)}">'
+                         f'<span>{escape(chapter)}</span><h3>{escape(lab.title)}</h3>'
+                         f'<p>{escape(lab.summary)}</p></a></li>')
+    return ('<div class="home-collections"><section id="cases" class="case-collection" aria-labelledby="cases-title">'
+            '<h2 id="cases-title">精选工程实战与排障复盘</h2>'
             '<div class="case-grid">' + ''.join(cards) + '</div></section>'
-            '<section class="lab-collection" aria-labelledby="all-labs"><div><h2 id="all-labs">'
-            '<a href="labs/">交互式实验室</a></h2><span class="interactive-badge">可交互演示</span></div>'
-            '<nav aria-label="章节实验">' + links + '</nav></section>')
+            '<section id="all-labs" class="lab-collection" aria-labelledby="labs-title"><div class="labs-heading">'
+            '<h2 id="labs-title">交互式实验室</h2>'
+            f'<a class="interactive-badge" href="labs/">实验目录 · {len(labs)} 项</a></div>'
+            '<ul class="home-lab-grid">' + ''.join(lab_cards) + '</ul></section></div>')
 
 
 def build_navigation(output, repo, templates, github, branch, data_pattern, labs):
@@ -97,7 +107,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
 
     for lab in labs:
         index.append(dict(title=lab.title, subject=lab.subject + " · 交互式实验室",
-                          text=" ".join(lab.tags), url=lab.url))
+                          text=" ".join((*lab.tags, lab.summary)), url=lab.url))
     for path in (lab.note.relative_to(repo).as_posix() for lab in labs):
         if path not in routes:
             raise ValueError(f"实验室关联的笔记缺少站内路由：{path}")

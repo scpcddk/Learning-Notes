@@ -2062,7 +2062,10 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                   "SECTION_LABEL": escape(title+"目录" if slug else "知识板块"), "CARD_COUNT": f"{len(cards):02d}", "CARDS": ''.join(cards),
                   "MORE_TITLE": "从目录，走向理解", "MORE_TEXT": escape(more or "沿着目录选择内容，再结合原笔记、代码与练习逐步阅读。"),
                   "SOURCE_URL": escape(repository_url(source), quote=True),
-                  "INTRO_CLASS": "with-index" if index_links else "with-cover" if hero else "",
+                  "INTRO_CLASS": "home-intro" if not slug else "with-cover" if hero else "",
+                  "HOME_NAV": ('<nav class="home-nav" aria-label="首页栏目"><a href="#all-labs">交互实验室</a>'
+                               '<a href="#cases">实战复盘</a></nav>') if not slug else "",
+                  "SEARCH_LABEL": 'data-search-label="搜索"' if not slug else "",
                   "QUICK_INDEX": ('<nav class="quick-index" aria-label="板块速查"><div class="index-heading"><strong>板块速查</strong><span lang="en">QUICK INDEX</span></div><ol>'
                                   + ''.join(index_links) + '</ol></nav>') if index_links else "",
                   "HERO_ART": '<img class="catalog-cover" src="'+escape(hero, quote=True)+'" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchpriority="high">' if hero else "",

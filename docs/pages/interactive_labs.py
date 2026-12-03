@@ -27,6 +27,7 @@ class Lab:
     title: str
     subject: str
     tags: tuple
+    summary: str
     chapter: int
     url: str
 
@@ -93,7 +94,8 @@ def discover_labs(repo):
             if url.casefold() in urls or source.name.lower() == "index.html":
                 raise ValueError(f"重复的实验室发布路径：{url}")
             urls.add(url.casefold())
-            labs.append(Lab(source, note, title, owner, tags, chapter, url))
+            summary = head.meta.get("lab-summary", "").strip() or " · ".join(tags)
+            labs.append(Lab(source, note, title, owner, tags, summary, chapter, url))
     return sorted(labs, key=lambda lab: (list(SUBJECTS).index(lab.subject), lab.chapter, lab.title))
 
 
@@ -116,6 +118,7 @@ def gallery(repo, labs, *, offline):
         number = f"第 {lab.chapter} 章" if lab.chapter else lab.subject
         return (f'<a class="lab-card" href="{href}"><header><span>{escape(number)}</span>'
                 f'<span class="lab-badge">可交互演示</span></header><h3>{escape(lab.title)}</h3>'
+                f'<p class="lab-summary">{escape(lab.summary)}</p>'
                 f'<ul class="lab-tags">{tags}</ul></a>')
 
     groups = []
@@ -124,10 +127,7 @@ def gallery(repo, labs, *, offline):
         if not entries:
             continue
         cards = "".join(card(lab) for lab in entries)
-        annotation = ""
-        if subject == "计算机组成原理" and all(lab.chapter != 4 for lab in entries):
-            annotation = '<p class="lab-note">第四章《算术电路》暂无模拟器。</p>'
-        groups.append(f'<section class="lab-group"><h2>{subject}</h2><div class="lab-grid">{cards}</div>{annotation}</section>')
+        groups.append(f'<section class="lab-group"><h2>{subject}</h2><div class="lab-grid">{cards}</div></section>')
     shared = "docs/pages/shared/" if offline else "../shared/"
     favicon = "docs/pages/favicon.png" if offline else "../favicon.png"
     hero = "computer-organization/阅读资源/computer-organization-hero-v3.webp"
@@ -143,7 +143,7 @@ def gallery(repo, labs, *, offline):
 <body><div class="lab-layout">
 <header class="lab-nav"><strong>Learning Notes</strong><nav class="actions" aria-label="导航">{home}<button type="button" class="catalog-theme">切换主题</button></nav></header>
 <main><div class="lab-hero"><div><h1>交互式实验室</h1>
-<p>{len(labs)} 个章节模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择章节，加载课件例题，逐步观察信号、数据与状态的变化。</p></div>
+<p>{len(labs)} 个章节模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择章节，加载预设，逐步观察信号、数据与状态的变化。</p></div>
 <img src="{hero}" alt="" width="350" height="170"></div>
 {''.join(groups)}</main></div>
 <script>
