@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPU 设计 · 计算机组成原理</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172535;
+      --muted: #526476;
+      --paper: #eef3f7;
+      --surface: #fff;
+      --line: #d7e0e8;
+      --blue: #195bbb;
+      --blue-soft: #e8f1ff;
+      --green: #14664f;
+      --green-soft: #e3f4ed;
+      --orange: #984217;
+      --orange-soft: #fff0df;
+      --mono: Consolas, 'Cascadia Mono', monospace;
+      font-family: 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    :focus-visible { outline: 3px solid #2c7de8; outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    .wrap { width: min(1456px, 100% - 48px); margin-inline: auto; }
+    .masthead { background: #14263c; color: #fff; padding: 26px 0 0; }
+    .masthead .course { font-size: .875rem; color: #adc2db; letter-spacing: .07em; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.65rem); font-weight: 750; margin: 4px 0 19px; line-height: 1.2; }
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tabs button { border: 1px solid transparent; padding: 12px 17px; background: transparent; color: #d1e1f2; font-size: .9375rem; font-weight: 650; border-radius: 10px 10px 0 0; }
+    .tabs button:not([aria-selected=true]):hover { background: #253b55; color: #fff; }
+    .tabs button[aria-selected=true] { background: var(--paper); color: #174d97; }
+    .layout { display: grid; grid-template-columns: 292px minmax(0, 1fr); align-items: start; gap: 18px; padding: 22px 0 32px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+    aside { padding: 16px; }
+    aside h2, aside h3 { font-size: .9375rem; }
+    aside section + section, aside form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .btn { border: 1px solid #c5d1de; background: #fff; color: var(--ink); border-radius: 7px; padding: 7px 10px; min-height: 38px; font-size: .875rem; font-weight: 650; }
+    .btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
+    .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .primary:hover:not(:disabled) { background: #144990; color: #fff; }
+    .presets { display: grid; gap: 6px; margin-top: 8px; }
+    .preset { display: flex; align-items: center; justify-content: space-between; gap: 7px; text-align: left; }
+    .preset[aria-pressed=true] { border-color: #85a8db; background: var(--blue-soft); color: #18477f; }
+    .source { color: var(--muted); font: .75rem var(--mono); flex-shrink: 0; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; margin: 9px 0 10px; }
+    .field { display: grid; gap: 4px; align-content: start; font-size: .875rem; font-weight: 600; }
+    .wide { grid-column: 1 / -1; }
+    input, select, textarea { width: 100%; padding: 7px 8px; border: 1px solid #c5d1de; background: #f8fafc; border-radius: 7px; color: var(--ink); font-size: .875rem; }
+    input, textarea { font-family: var(--mono); }
+    textarea { resize: vertical; min-height: 3.1rem; }
+    .hint, .message { font-size: .8125rem; line-height: 1.5; margin-bottom: 9px; color: var(--muted); }
+    .message { color: var(--orange); margin: 8px 0 0; }
+    .message:empty { display: none; }
+    .workbench { padding: clamp(14px, 2.2vw, 25px); }
+    .workhead { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 10px; }
+    .workhead h2 { font-size: 1.42rem; line-height: 1.35; }
+    .workhead p { font-size: .9375rem; color: var(--muted); margin-top: 4px; }
+    .progress { display: flex; align-items: center; gap: 8px; color: var(--muted); font: .875rem var(--mono); white-space: nowrap; padding-top: 5px; }
+    progress { width: 90px; height: 8px; accent-color: var(--blue); }
+    .canvas { margin: 17px 0 14px; background-color: #f6f9fc; background-image: radial-gradient(#d7e2ef 1px, transparent 1px); background-size: 14px 14px; border: 1px solid var(--line); border-radius: 10px; padding: clamp(11px, 2vw, 20px); min-height: 245px; }
+    .stage { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 5px 12px; margin-bottom: 13px; }
+    .stage strong { font-size: 1.05rem; }
+    .stage span, .legend { color: var(--muted); font-size: .8125rem; }
+    .legend { margin-top: 11px; }
+    .scroll { max-width: 100%; overflow: auto; }
+    table { border-collapse: separate; border-spacing: 4px; font-size: .875rem; }
+    th { text-align: left; font-weight: 650; }
+    .equations { padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: #f9fbfd; }
+    .equations h3 { font-size: .9375rem; margin-bottom: 5px; }
+    .formula-line { font-family: var(--mono), system-ui; font-size: .9375rem; overflow-wrap: anywhere; padding: 3px 0; }
+    .metrics { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+    .metric { border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; min-width: 110px; background: #fff; }
+    .metric span { display: block; font-size: .8125rem; color: var(--muted); }
+    .metric strong { display: block; font: 650 1rem var(--mono), system-ui; margin-top: 4px; overflow-wrap: anywhere; }
+    .metric.good { background: var(--green-soft); border-color: #add6c5; color: var(--green); }
+    .metric.bad { background: var(--orange-soft); border-color: #e6bca2; color: var(--orange); }
+    .trail { list-style: none; display: flex; flex-wrap: wrap; padding: 0; margin: 11px 0 0; gap: 5px; }
+    .trail li { padding: 3px 8px; background: #fff; border: 1px solid var(--line); color: var(--muted); border-radius: 5px; font: .8125rem var(--mono), system-ui; }
+    .trail li.good { background: var(--green-soft); color: var(--green); }
+    .trail li.bad { background: var(--orange-soft); color: var(--orange); }
+    .trail li.active { outline: 2px solid #518bd2; outline-offset: -1px; }
+    svg text { fill: var(--ink); font-family: var(--mono), system-ui; }
+    .footer { font-size: .8125rem; color: var(--muted); margin-top: 13px; }
+    @media (max-width: 860px) {
+      .wrap { width: calc(100% - 28px); }
+      .layout { grid-template-columns: 242px minmax(0, 1fr); gap: 12px; }
+      aside { padding: 12px; }
+    }
+    @media (max-width: 640px) {
+      .layout { grid-template-columns: minmax(0, 1fr); padding-top: 13px; }
+      .tabs button { padding: 8px 9px; font-size: .875rem; }
+      .masthead { padding-top: 18px; }
+      .toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .toolbar .btn { padding-inline: 3px; }
+      .presets { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+      .preset { flex-wrap: wrap; gap: 0 7px; }
+    }
+    .field[hidden] { display: none; }
+    .field textarea.code-input { min-height: 86px; white-space: pre; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 6px; }
+    .card { min-width: 0; padding: 6px 8px; background: #fff; border: 1px solid #cad9e8; border-radius: 6px; }
+    .card small { display: block; color: var(--muted); font-size: .8125rem; }
+    .card b { display: block; margin-top: 3px; font: 650 .93rem var(--mono),system-ui; overflow-wrap: anywhere; }
+    .card.read { background: var(--blue-soft); border-color: #7da8dc; color: #164589; }
+    .card.write { background: var(--green-soft); border-color: #9ac9b6; color: var(--green); }
+    .card.bad { background: var(--orange-soft); border-color: #dab59e; color: var(--orange); }
+    .block { padding: 8px; margin-top: 8px; background: rgba(255,255,255,.85); border: 1px solid var(--line); border-radius: 8px; }
+    .block h3 { font-size: .875rem; margin-bottom: 6px; }
+    .code-line { display: block; background: #fff; border: 1px solid #cad9e7; border-radius: 6px; padding: 6px 9px; margin-bottom: 7px; font: 650 .9rem var(--mono); overflow-wrap: anywhere; }
+    .diagram { display: block; width: 100%; min-width: 960px; }
+    .net { fill: none; stroke: #9badbf; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .net.on { stroke: #2369bf; stroke-width: 3; }
+    .net.hot { stroke: #147759; stroke-width: 3.2; }
+    .net.ctrl { stroke-dasharray: 4 4; }
+    .unit { fill: #fff; stroke: #8196ad; stroke-width: 1.3; }
+    .unit.on { fill: #e4efff; stroke: #407bc5; stroke-width: 2; }
+    .unit.hot { fill: #e1f4ea; stroke: #279471; stroke-width: 2; }
+    .node-label { font-size: 15px; font-weight: 700; }
+    .node-value { font-size: 12px; fill: #3b5876; }
+    .layer-tables { display: grid; gap: 7px; }
+    .pipe { width: 100%; min-width: 670px; margin: 0; table-layout: fixed; border-spacing: 4px; }
+    .pipe th { font-size: .8125rem; padding: 4px; }
+    .pipe th:first-child { width: 56px; }
+    .pipe td { height: 45px; border-radius: 5px; padding: 4px 6px; background: #fff; border: 1px solid #d6e2ee; font: .8125rem var(--mono),system-ui; overflow-wrap: anywhere; }
+    .pipe td strong,.pipe td small { display: block; }
+    .pipe td small { font-size: .75rem; color: var(--muted); }
+    .pipe td.empty { background: #edf2f7; color: #607489; }
+    .pipe td.flush,.pipe td.stall { background: var(--orange-soft); border-color: #d6a283; color: var(--orange); }
+    .pipe td.fwd { background: var(--blue-soft); border-color: #88afdf; color: #174a89; }
+    .pipe td.live { background: var(--green-soft); border-color: #a2cbb9; color: var(--green); }
+    .pipe tr.active td { box-shadow: inset 0 -2px #5e93d2; }
+    .pipe tr.active th { color: #195bbb; }
+    .flow { display:flex; flex-wrap:wrap; gap: 5px; align-items:center; margin-top:7px; }
+    .flow span { padding:5px 8px; border-radius:6px; border:1px solid #c9d8e7; background:#fff; font-size:.8125rem; }
+    .flow .on { background:var(--blue-soft); border-color:#83addc; color:#194b85; }
+    .flow .old { background:var(--green-soft); border-color:#9fcbb8; }
+    .bars { display:grid; gap:6px; }
+    .bar { display:grid; grid-template-columns:minmax(100px,1.2fr) minmax(70px,2fr) auto; gap:6px; align-items:center; padding:5px 7px; background:#fff; border-radius:6px; border:1px solid var(--line); font-size:.8125rem; }
+    .bar.on { background:var(--blue-soft); border-color:#86add9; }
+    .bar span:nth-child(2) { height:12px; border-radius:3px; background:#e5edf6; overflow:hidden; }
+    .bar i { display:block; height:100%; background:#6397d8; }
+    .bar b { font:650 .83rem var(--mono); white-space:nowrap; }
+    @media (max-width:570px) { .cards { grid-template-columns:repeat(auto-fit,minmax(85px,1fr)); } }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <p class="course">计算机组成原理 / 第七章</p>
+      <h1>CPU 设计</h1>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="实验"></nav>
+    </div>
+  </header>
+  <main class="wrap layout" id="workbench" role="tabpanel">
+    <aside class="panel" aria-label="实验控制">
+      <section aria-labelledby="steps-title">
+        <h2 id="steps-title">步进控制</h2>
+        <div class="toolbar">
+          <button type="button" class="btn" id="back">单步后退</button>
+          <button type="button" class="btn primary" id="next">单步前进</button>
+          <button type="button" class="btn" id="play" aria-pressed="false">自动播放</button>
+          <button type="button" class="btn" id="reset">重置</button>
+        </div>
+      </section>
+      <section aria-labelledby="presets-title">
+        <h3 id="presets-title">一键加载预设</h3>
+        <div class="presets" id="presets"></div>
+      </section>
+      <form id="inputs" novalidate>
+        <h3>自定义输入</h3>
+        <div class="fields" id="fields"></div>
+        <p class="hint" id="field-hint"></p>
+        <button class="btn" type="submit">应用参数</button>
+        <p class="message" id="message" role="status"></p>
+      </form>
+    </aside>
+    <article class="panel workbench">
+      <header class="workhead">
+        <div><h2 id="title"></h2><p id="description"></p></div>
+        <div class="progress"><progress id="progress" aria-label="模拟进度"></progress><span id="step-count"></span></div>
+      </header>
+      <div class="canvas" id="canvas"></div>
+      <section class="equations" aria-labelledby="equations-title">
+        <h3 id="equations-title">本步计算</h3>
+        <div id="equations" aria-live="polite"></div>
+        <div class="metrics" id="metrics"></div>
+      </section>
+      <p class="footer" id="reference"></p>
+    </article>
+  </main>
+  <script>
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const range = (count) => Array.from({ length: count }, (_, i) => i);
+  const binary = (value, width) => value.toString(2).padStart(width, '0');
+  const ps = (value) => `${value} ps`;
+
+  function integer(raw, min, max, label) {
+    const text = String(raw).trim();
+    const value = /^\d+$/.test(text) ? Number(text) : NaN;
+    if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${label}须为 ${min} 到 ${max} 之间的整数。`);
+    return value;
+  }
+
+  function stage(title, detail) {
+    return `<div class="stage"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;
+  }
+
+  const u32=(value)=>value>>>0;
+  const i32=(value)=>value|0;
+  const limit=2**32;
+  const hex=(value,width=8)=>`0x${value.toString(16).toUpperCase().padStart(width,'0')}`;
+  const fmt=(value,decimals=4)=>String(Number(value.toFixed(decimals)));
+  const registers=['zero','at','v0','v1','a0','a1','a2','a3','t0','t1','t2','t3','t4','t5','t6','t7','s0','s1','s2','s3','s4','s5','s6','s7','t8','t9','k0','k1','gp','sp','fp','ra'];
+  const reg=(n)=>'$'+registers[n];
+  const table={lw:[35,'load','00','010',0],sw:[43,'store','00','010',0],beq:[4,'branch','01','110',0],
+    add:[0,'alu','10','010',32],sub:[0,'alu','10','110',34],and:[0,'alu','10','000',36],or:[0,'alu','10','001',37],slt:[0,'alu','10','111',42]};
+
+  function stage(title,detail){return `<div class="stage"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;}
+  function cards(items){return `<div class="cards">${items.map(([name,value,tone=''])=>`<div class="card ${tone}"><small>${escapeHtml(name)}</small><b>${escapeHtml(value)}</b></div>`).join('')}</div>`;}
+  function block(name,html){return `<section class="block"><h3>${name}</h3>${html}</section>`;}
+  function codeLine(text){return `<code class="code-line">${escapeHtml(text)}</code>`;}
+
+  function numberWord(raw,min,max,label){
+    const text=raw.trim();
+    const m=/^([+-]?)(\d+|0x[\da-f]+|0b[01]+)$/i.exec(text);
+    const n=m?(m[1]==='-'?-1:1)*Number(m[2]):NaN;
+    if(!Number.isSafeInteger(n)||n<min||n>max)throw new Error(`${label}「${text}」超界或格式有误。`);
+    return n;
+  }
+  function addressed(raw,label){const addr=numberWord(raw,0,limit-1,label);if(addr%4)throw new Error(`${label}须四字节对齐。`);return addr;}
+  function rIndex(raw){
+    const text=raw.trim().toLowerCase().replace(/^\$/,'');
+    const n=/^\d+$/.test(text)?Number(text):text==='s8'?30:registers.indexOf(text);
+    if(!Number.isInteger(n)||n<0||n>31)throw new Error(`无法识别寄存器「${raw}」。`);
+    return n;
+  }
+  function pairs(raw,label){
+    if(!raw.trim())return [];
+    const groups=raw.trim().split(/[,，;\r\n]+/);
+    if(groups.length>64)throw new Error(`${label}最多 64 项。`);
+    return groups.map((text)=>{const match=/^\s*([^=]+)\s*=\s*(\S+)\s*$/.exec(text);
+      if(!match)throw new Error(`${label}用 名称=值，逐行或以逗号分隔。`);return [match[1].trim(),match[2]];});
+  }
+
+  function compile(text,pc,labels){
+    const match=/^(\w+)\s+(.+)$/.exec(text);
+    const name=match?.[1].toLowerCase();
+    const descriptor=Object.hasOwn(table,name)?table[name]:null;
+    if(!descriptor)throw new Error(`仅支持 lw、sw、add、sub、and、or、slt 和 beq。读到「${text}」。`);
+    const [op,kind,aluOp,aluControl,funct]=descriptor;
+    const args=match[2].split(',').map((item)=>item.trim());
+    const mem=kind==='load'||kind==='store';
+    if(args.length!==(mem?2:3)||args.some((arg)=>!arg))throw new Error('操作数数量有误。');
+    let rs,rt,rd=0,imm=0;
+    const pc4=u32(pc+4);
+    if(mem){
+      rt=rIndex(args[0]);
+      const address=/^(.*?)\(\s*([^()\s]+)\s*\)$/.exec(args[1]);
+      if(!address)throw new Error('访存操作数按 偏移(基址寄存器) 填写。');
+      rs=rIndex(address[2]);
+      const input=address[1].trim()||'0';
+      imm=/^(?:0x[\da-f]+|0b[01]+)$/i.test(input)?numberWord(input,0,65535,'立即数字段'):numberWord(input,-32768,32767,'有符号偏移');
+      if(imm>=32768)imm-=65536;
+    }else if(kind==='branch'){
+      rs=rIndex(args[0]);rt=rIndex(args[1]);
+      const target=labels.has(args[2])?labels.get(args[2]):addressed(args[2],'分支绝对目标');
+      imm=i32(target-pc4)/4;
+      if(imm< -32768||imm>32767)throw new Error('分支目标超出 16 位字偏移。');
+    }else{rd=rIndex(args[0]);rs=rIndex(args[1]);rt=rIndex(args[2]);}
+    const word=u32((op<<26)|(rs<<21)|(rt<<16)|(kind==='alu'?(rd<<11)|funct:imm&65535));
+    const control={RegDst:kind==='alu'?1:kind==='load'?0:'X',ALUSrc:Number(mem),MemtoReg:kind==='load'?1:kind==='alu'?0:'X',
+      RegWrite:Number(kind==='load'||kind==='alu'),MemWrite:Number(kind==='store'),Branch:Number(kind==='branch'),ALUOp:aluOp,ALUControl:aluControl};
+    return {name,kind,pc,pc4,text,word,op,funct,rs,rt,rd,imm,mem,target:u32(pc4+imm*4),control,
+      destination:kind==='alu'?rd:kind==='load'?rt:null,sources:kind==='load'?[rs]:[rs,rt]};
+  }
+
+  function configuration(input){
+    const start=addressed(input.pc,'首条指令地址');
+    let next=start;
+    const source=[];
+    const labels=new Map();
+    input.asm.split(/\r?\n/).forEach((line,i)=>{
+      let text=line.split(/#|\/\//)[0].trim();
+      let found;
+      while((found=/^([\w.$]+):\s*/.exec(text))){
+        if(labels.has(found[1]))throw new Error(`第 ${i+1} 行的标签重复。`);
+        labels.set(found[1],next);text=text.slice(found[0].length);
+      }
+      if(text){if(source.length>=40||next>limit-8)throw new Error('程序最多 40 条，且需留出结尾地址。');source.push({text,pc:next,index:i+1});next+=4;}
+    });
+    if(!source.length)throw new Error('至少输入一条指令。');
+    const code=source.map(({text,pc,index})=>{try{return compile(text,pc,labels);}catch(error){throw new Error(`第 ${index} 行 · ${error.message}`);}});
+    const initial=range(32).map(()=>0);
+    for(const [key,value] of pairs(input.regs,'寄存器初值')){
+      const r=rIndex(key);const n=u32(numberWord(value,-2147483648,limit-1,'寄存器值'));
+      if(r===0&&n)throw new Error('$zero 恒为 0。');initial[r]=n;
+    }
+    const data=new Map(pairs(input.data,'数据内存初值').map(([key,val])=>[addressed(key,'内存字地址'),u32(numberWord(val,-2147483648,limit-1,'内存字值'))]));
+    return {start,end:next,code,listing:new Map(code.map((item)=>[item.pc,item])),initial,data};
+  }
+
+  function compute(item,a,b){
+    const y=item.mem?item.imm:b;
+    const selector=item.mem?'add':item.kind==='branch'?'sub':item.name;
+    const delta=i32(a)-i32(y);
+    const overflowSub=delta< -2147483648||delta>2147483647;
+    const signed=selector==='sub'?delta:i32(a)+i32(y);
+    const overflow=signed< -2147483648||signed>2147483647;
+    const output=u32(selector==='and'?a&y:selector==='or'?a|y:selector==='slt'?Number((i32(delta)<0)!==overflowSub):
+      selector==='sub'?a-y:a+y);
+    const zero=Number(output===0);
+    const taken=item.kind==='branch'&&Boolean(zero);
+    const error=item.kind==='alu'&&['add','sub'].includes(selector)&&overflow?'有符号算术溢出，未写回寄存器。':'';
+    return {a,b,y,selector,output,zero,taken,error,pcNext:taken?item.target:item.pc4};
+  }
+
+  function accessMemory(item,calc,data){
+    if(!item.mem)return {data,read:null,write:null,error:''};
+    const address=calc.output;
+    if(address%4)return {data,read:null,write:null,error:`有效地址 ${hex(address)} 未按字对齐。`};
+    if(item.kind==='load')return {data,read:data.get(address)??0,write:null,error:''};
+    const updated=new Map(data);
+    updated.set(address,calc.b);
+    return {data:updated,read:null,write:{address,value:calc.b},error:''};
+  }
+
+  function writeReg(values,r,value){
+    if(r===null||r===0)return values;
+    const copy=values.slice();copy[r]=value;return copy;
+  }
+  function architecturalCards(values,reads,newReg){
+    const watch=[...new Set([0,8,9,10,16,17,18,...reads,...(newReg===null?[]:[newReg])])];
+    return cards(watch.map((r)=>[reg(r),hex(values[r]),r===newReg&&r!==0?'write':reads.includes(r)?'read':'']));
+  }
+
+  function singleTraces(config){
+    let values=config.initial,data=config.data,pc=config.start;
+    const traces=[];
+    for(let i=0;i<40;i++){
+      const item=config.listing.get(pc);
+      const calc=compute(item,values[item.rs],values[item.rt]);
+      const mem=accessMemory(item,calc,data);
+      const error=calc.error||mem.error;
+      const result=item.kind==='load'?mem.read:calc.output;
+      const newValues=error?values:writeReg(values,item.destination,result);
+      const newData=error?data:mem.data;
+      const actualPc=error?pc:calc.pcNext;
+      const stop=error||(!config.listing.has(actualPc)?actualPc===config.end?'到达演示程序末尾':'下一 PC 已离开演示代码':i===39?'达到演示的 40 条执行上限':'');
+      traces.push({item,calc,mem,result,values,data,newValues,newData,actualPc,error,stop});
+      values=newValues;data=newData;pc=actualPc;
+      if(stop)break;
+    }
+    return traces;
+  }
+
+  function singleModel(input){const config=configuration(input);const traces=singleTraces(config);return {traces,total:traces.length*6};}
+
+  function datapath(trace,p){
+    const {item,calc,mem,result}=trace;
+    const branches=item.kind==='branch';
+    const choose=calc.taken;
+    const words=[
+      ['PC',15,177,69,54,hex(item.pc),1],['指令存储器',120,164,117,78,p>=1?hex(item.word):'',1],
+      ['主译码 / ALU 译码',300,83,163,49,p>=2?`ALUControl ${item.control.ALUControl}`:'',2],
+      ['RegDst',303,267,82,46,p>=2?String(item.control.RegDst):'',item.destination!==null?2:8],
+      ['寄存器堆',407,168,116,79,p>=2?`${reg(item.rs)} / ${reg(item.rt)}`:'',2],
+      ['符号扩展',424,300,110,42,p>=2&&(item.mem||branches)?String(item.imm):'',item.mem||branches?2:8],
+      ['ALUSrc',595,223,72,43,p>=2?String(item.control.ALUSrc):'',3],['ALU',728,176,83,68,p>=3?hex(calc.output):'',3],
+      ['数据存储器',882,166,114,85,p>=4&&item.mem?(trace.error?'未对齐':item.kind==='load'?hex(mem.read):`写 ${hex(calc.b)}`):'',item.mem?4:8],
+      ['MemtoReg',1044,197,96,47,p>=5?String(item.control.MemtoReg):'',item.destination!==null?5:8],
+      ['PC+4',156,23,89,47,p>=1?hex(item.pc4):'',1],['分支目标',729,23,100,47,p>=3&&branches?hex(item.target):'',branches?3:8],
+      ['Branch · Zero',839,83,138,42,p>=5?String(Number(choose)):'',branches?5:8],['PCSrc',1038,23,100,48,p>=5?String(Number(choose)):'',5]
+    ];
+    const nets=[
+      ['M84,203H120',1],['M97,203V48H156',1],['M245,47H257V77H1007V41H1038',choose?9:5],
+      ['M257,47V36H729',branches?3:9],['M829,48H928V62H1038',choose?5:9],
+      ['M1138,46H1161V8H48V177',5],['M237,187H272V107H300',2,'ctrl'],
+      ['M237,205H407',2],['M265,205V285H303',item.destination!==null?2:9],['M385,289H397V232H407',item.destination!==null?5:9],
+      ['M273,205V323H424',item.mem||branches?2:9],['M534,321H564V250H595',item.mem?3:9],
+      ['M546,321H685V59H729',branches?3:9],['M523,188H728',3],['M523,229H581V235H595',item.mem?9:3],
+      ['M554,229V278H865V230H882',item.kind==='store'?4:9],['M667,244H697V227H728',3],
+      ['M811,206H882',item.mem?4:9],['M832,206V285H1018V233H1044',item.kind==='alu'?5:9],
+      ['M996,205H1044',item.kind==='load'?5:9],['M1140,223H1164V366H392V220H407',item.destination!==null?5:9],
+      ['M779,176V105H839',branches?5:9,'ctrl'],['M977,104H1093V71',branches?5:9,'ctrl'],
+      ['M463,108H974V166',item.mem?2:9,'ctrl'],['M509,108V141H762V176',2,'ctrl']
+    ];
+    const paths=nets.map(([d,when,style=''])=>`<path class="net ${style} ${p>=when?p===6?'hot':'on':''}" d="${d}"/>`).join('');
+    const boxes=words.map(([name,x,y,w,h,value,when])=>`<g><rect class="unit ${p>=when?p===6?'hot':'on':''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text class="node-label" x="${x+w/2}" y="${y+21}" text-anchor="middle">${name}</text><text class="node-value" x="${x+w/2}" y="${y+39}" text-anchor="middle">${escapeHtml(value)}</text></g>`).join('');
+    const buses=`<text x="565" y="179" font-size="12">RD1</text><text x="538" y="222" font-size="12">RD2</text><text x="636" y="274" font-size="12">${p>=2&&item.kind==='store'?'WriteData · '+hex(calc.b):'写数据支路'}</text><text x="746" y="358" font-size="12">${p>=5&&item.destination!==null&&!trace.error?'Result · '+hex(result):'写回总线'}</text>`;
+    return `<div class="scroll" aria-label="单周期 CPU 数据通路"><svg class="diagram" viewBox="0 0 1180 380" role="img" aria-label="取指、寄存器、ALU、数据内存和写回的通路">${paths}${boxes}${buses}</svg></div>`;
+  }
+
+  function renderSingle(model,step){
+    const i=Math.max(0,Math.ceil(step/6)-1);
+    const phase=step?(step-1)%6+1:0;
+    const trace=model.traces[i];
+    const {item,calc,mem,values,newValues,result,error,actualPc}=trace;
+    const titles=['等待周期开始','取指并算 PC+4','译码与寄存器读取','执行与分支目标','访存数据通路','选择下一 PC 与写回','周期末统一提交'];
+    const controls=Object.entries({...item.control,PCSrc:phase>=5?Number(calc.taken):'待算'}).map(([key,value])=>[key,phase<2?'·':value,phase>=2&&value===1?'read':'']);
+    const details=[['PC 尚未更新。一个周期的各步先形成组合结果，最终统一写入体系结构状态。'],
+      [`Instr[${hex(item.pc)}] = ${hex(item.word)}，PCPlus4 = ${hex(item.pc4)}。`],
+      [`opcode=${binary(item.op,6)}，rs=${item.rs} (${reg(item.rs)})，rt=${item.rt} (${reg(item.rt)})${item.kind==='alu'?`，rd=${item.rd} (${reg(item.rd)})，funct=${binary(item.funct,6)}`:''}。`,
+        `RD1=${hex(calc.a)}，RD2=${hex(calc.b)}${item.mem||item.kind==='branch'?`，SignImm=${hex(u32(item.imm))}。`:'。'}`],
+      [`ALU ${calc.selector} · ${hex(calc.a)} 与 ${hex(u32(calc.y))} → ${hex(calc.output)}，Zero=${calc.zero}。`,
+        ...(item.kind==='branch'?[`并行计算分支目标 PC+4 + 4×${item.imm} = ${hex(item.target)}。`]:[])],
+      [item.mem?error||`地址 ${hex(calc.output)}。${item.kind==='load'?`ReadData=${hex(mem.read)}。`:`RD2 直达 WriteData=${hex(calc.b)}，等待写入沿。`}`:'本指令没有有效的读写内存动作。'],
+      [`PCSrc = Branch·Zero = ${item.control.Branch}×${calc.zero} = ${Number(calc.taken)}，选中 ${hex(calc.pcNext)}。`,
+        ...(item.destination===null?['RegWrite=0，寄存器堆保持原值。']:error?[error]:[`RegDst 选 ${reg(item.destination)}，MemtoReg 选 ${item.kind==='load'?'ReadData':'ALUResult'}=${hex(result)}。`])],
+      [error||`PC 更新为 ${hex(actualPc)}。`,...(item.destination!==null&&!error?[item.destination===0?'目的为 $zero，写入丢弃。':`${reg(item.destination)} ← ${hex(result)}。`]:[]),
+        ...(mem.write&&!error?[`M[${hex(mem.write.address)}] ← ${hex(mem.write.value)}。`]:[])]
+    ];
+    return {visual:stage(titles[phase],`第 ${i+1} 条动态指令 · 同一周期内观察`)+codeLine(`${hex(item.pc)}  ${item.text}`)+datapath(trace,phase)+
+      block('译码与控制信号',cards(controls))+block('寄存器状态',architecturalCards(phase===6?newValues:values,phase>=2?item.sources:[],phase===6&&!error?item.destination:null)),
+      lines:details[phase],metrics:[['当前 PC',hex(phase===6?actualPc:item.pc)],['ALUResult',phase>=3?hex(calc.output):'待执行'],['内存读值',phase>=4&&mem.read!==null?hex(mem.read):'—'],
+        ['已提交指令',`${i+Number(phase===6&&!error)}`],['执行状态',phase===6?trace.stop||'本周期已提交':'等待结束沿',phase===6?error?'bad':'good':'']]};
+  }
+  const microNames={IF:'取指 IF',ID:'译码 ID',EA:'地址计算',MR:'读共享内存',MW:'写共享内存',EX:'R 型执行',BR:'比较与分支',LM:'MDR 写回',WR:'ALUOut 写回'};
+
+  function multiModel(input){
+    const config=configuration(input);
+    const traces=singleTraces(config);
+    let internal={IR:null,A:null,B:null,ALUOut:null,MDR:null};
+    const frames=[{pc:config.start,values:config.initial,internal,code:'',index:0,count:0,updated:[],controls:[],lines:['PC 指向首条指令，内部寄存器等待装载。']}];
+    let count=0;
+    traces.forEach((trace,index)=>{
+      const {item,calc,mem,result,error}=trace;
+      let pc=item.pc;
+      const sequence=item.kind==='load'?['IF','ID','EA','MR','LM']:item.kind==='store'?['IF','ID','EA','MW']:
+        item.kind==='branch'?['IF','ID','BR']:['IF','ID','EX','WR'];
+      const updates={IF:{IR:item.word},ID:{A:calc.a,B:calc.b,...(item.kind==='branch'?{ALUOut:item.target}:{})},EA:{ALUOut:calc.output},
+        MR:error?{}:{MDR:mem.read},MW:{},EX:error?{}:{ALUOut:calc.output},BR:{},LM:{},WR:{}};
+      const signals={IF:[['IorD',0],['IRWrite',1],['ALUSrcA','PC'],['ALUSrcB','4'],['PCWrite',1]],
+        ID:item.kind==='branch'?[['ALUSrcA','PC'],['ALUSrcB','偏移×4']]:[['读寄存器','rs、rt']],
+        EA:[['ALUSrcA','A'],['ALUSrcB','SignImm'],['ALUControl','ADD']],MR:[['IorD',1],['读到','MDR']],MW:[['IorD',1],['MemWrite',1]],
+        EX:[['ALUSrcA','A'],['ALUSrcB','B'],['ALUControl',item.control.ALUControl]],BR:[['Branch',1],['Zero',calc.zero],['PCEn',Number(calc.taken)],['PCSrc','暂存 ALUOut']],
+        LM:[['MemtoReg',1],['RegDst',0],['RegWrite',1]],WR:[['MemtoReg',0],['RegDst',1],['RegWrite',1]]};
+      const text={
+        IF:[`同一个 ALU 完成 ${hex(item.pc)} + 4 = ${hex(item.pc4)}。`, `共享内存用原 PC 取指，IR ← ${hex(item.word)}。`],
+        ID:[`A ← ${reg(item.rs)} = ${hex(calc.a)}，B ← ${reg(item.rt)} = ${hex(calc.b)}。`,
+          ...(item.kind==='branch'?[`当前 PC 已是 PC+4。ALUOut ← ${hex(item.pc4)} + 4×${item.imm} = ${hex(item.target)}。`]:[])],
+        EA:[`ALUOut ← A + SignImm = ${hex(calc.output)}。下一拍共享内存以它为地址。`],
+        MR:[mem.error||`MDR ← M[${hex(calc.output)}] = ${mem.read===null?'—':hex(mem.read)}。IR 保留原指令。`],
+        MW:[mem.error||`M[${hex(calc.output)}] ← B = ${hex(calc.b)}。本拍结束，不进入写回态。`],
+        EX:[calc.error||`共享 ALU 计算 ${calc.selector}，ALUOut ← ${hex(calc.output)}。`],
+        BR:[`主 ALU 算 A−B=${hex(calc.output)}；PCEn = PCWrite∨(Branch·Zero) = 0∨(1×${calc.zero}) = ${Number(calc.taken)}。`,
+          calc.taken?`PC 取上一拍暂存的目标 ${hex(item.target)}。`:`PC 保持取指时已更新的 ${hex(item.pc4)}。`],
+        LM:[`${reg(item.rt)} ← MDR = ${mem.read===null?'—':hex(mem.read)}。`],
+        WR:[`${reg(item.rd)} ← ALUOut = ${hex(result)}。`]
+      };
+      const abortAt=calc.error?'EX':mem.error?item.kind==='load'?'MR':'MW':'';
+      for(const [i,code] of sequence.entries()){
+        const aborted=code===abortAt;
+        const done=i===sequence.length-1||aborted;
+        if(code==='IF')pc=item.pc4;
+        else if(code==='BR'||aborted)pc=trace.actualPc;
+        internal={...internal,...updates[code]};
+        const values=done&&!aborted?trace.newValues:trace.values;
+        if(done&&!aborted)count++;
+        frames.push({item,index,pc,code,i,sequence,internal,updated:Object.keys(updates[code]),count,values,controls:signals[code],
+          write:done&&!aborted?item.destination:null,lines:text[code],stop:done?trace.stop:'',aborted});
+        if(aborted)break;
+      }
+    });
+    return {frames,total:frames.length-1};
+  }
+
+  function renderMulti(model,step){
+    const f=model.frames[step];
+    const machine=f.sequence?`<div class="flow">${f.sequence.map((state,index)=>`<span class="${index===f.i?'on':index<f.i?'old':''}">${microNames[state]}</span>`).join('')}</div>`:'';
+    const usedMem=['IF','MR','MW'].includes(f.code);
+    const usedAlu=['IF','EA','EX','BR'].includes(f.code)||(f.code==='ID'&&f.item.kind==='branch');
+    const shared=cards([['PC 寄存器',hex(f.pc),f.code==='IF'||f.code==='BR'?'read':''],
+      ['同一个 ALU',usedAlu?microNames[f.code]:'本拍空闲',usedAlu?'read':''],['同一组存储器',usedMem?f.code==='IF'?'取指地址来自 PC':'访存地址来自 ALUOut':'本拍空闲',usedMem?'read':'']]);
+    const contents=cards(Object.entries(f.internal).map(([key,value])=>[key,value===null?'—':hex(value),f.updated.includes(key)?'write':'']));
+    const signals=cards(f.controls.map(([key,value])=>[key,value,'read']));
+    return {visual:stage(step?microNames[f.code]:'控制器等待取指',`时钟第 ${step} 拍`)+
+      (f.item?codeLine(f.item.text):'')+shared+machine+block('跨拍保存的内部寄存器',contents)+(f.controls.length?block('本拍控制',signals):'')+
+      block('体系结构寄存器',architecturalCards(f.values,f.code==='ID'?f.item.sources:[],f.write??null)),
+      lines:[...f.lines,...(f.stop?[f.stop]:[])],metrics:[['当前 PC',hex(f.pc)],['本拍状态',step?f.code:'等待'],['已完成指令',f.count],['到现在的 CPI',f.count?fmt(step/f.count):'—'],['执行结果',f.aborted?'异常停止':'正常',f.aborted?'bad':'']]};
+  }
+  const pipeStages=['IF','ID','EX','MEM','WB'];
+
+  function pipelineModel(input){
+    const config=configuration(input);
+    const forward=input.forward==='on';
+    const samePort=input.ports==='one';
+    const resolution=input.resolution;
+    const period=numberWord(input.period,1,100000,'流水周期');
+    let regs=config.initial,data=config.data,fetchPC=config.start;
+    let ifId=null,idEx=null,exMem=null,memWb=null;
+    let uid=0,retired=0,stalls=0,structural=0,flushed=0,redirects=0;
+    let stopped='',bubble=false;
+    const frames=[{cycle:0,lanes:[],latches:[],regs,fetchPC,retired,stalls,structural,flushed,redirects,lines:['五个阶段为空，下一拍开始取指。'],memory:null,write:null,stop:''}];
+    const slot=(packet,tone='',note='')=>({packet,tone,note});
+    const fetch=(pc)=>{const item=config.listing.get(pc);return item?{item,id:++uid}:null;};
+    const canWrite=(packet)=>packet&&packet.item.destination!==null&&packet.item.destination!==0;
+    const dest=(packet)=>canWrite(packet)?packet.item.destination:null;
+    for(let cycle=1;cycle<=160;cycle++){
+      const lanes=[slot(null),slot(ifId),slot(idEx,bubble?'stall':'',bubble?'气泡':''),slot(exMem),slot(memWb)];
+      const lines=[];
+      let nextIf=null,nextId=null,nextEx=null,nextWb=null;
+      let write=null,memory=null,newBubble=false;
+      if(memWb){
+        retired++;
+        if(canWrite(memWb)){
+          const r=memWb.item.destination;
+          write={r,value:memWb.value};regs=writeReg(regs,r,memWb.value);
+          lanes[4]=slot(memWb,'live',`${reg(r)}←${hex(memWb.value)}`);
+          lines.push(`WB · I${memWb.id} 写 ${reg(r)}=${hex(memWb.value)}。`);
+        }else lanes[4]=slot(memWb,'live','完成，无寄存器写入');
+      }
+      const portBusy=samePort&&Boolean(exMem?.item.mem);
+      let redirect=null;
+      if(exMem){
+        const {item,calc}=exMem;
+        const mem=accessMemory(item,calc,data);
+        if(mem.error){stopped=mem.error;lanes[3]=slot(exMem,'flush','访存异常');lines.push(mem.error);}
+        else{
+          data=mem.data;
+          nextWb={...exMem,value:item.kind==='load'?mem.read:calc.output};
+          if(item.mem){
+            memory={address:calc.output,value:item.kind==='load'?mem.read:calc.b,write:item.kind==='store'};
+            lanes[3]=slot(exMem,memory.write?'live':'fwd',`${memory.write?'写':'读'} ${hex(memory.address)}`);
+            lines.push(`MEM · I${exMem.id} ${memory.write?'写入':'读出'} ${hex(memory.value)} @ ${hex(memory.address)}。`);
+          }
+          if(resolution==='mem'&&item.kind==='branch'){
+            if(calc.taken&&calc.pcNext!==item.pc4)redirect=exMem;
+            else lines.push(`MEM · I${exMem.id} 按顺序地址继续。`);
+          }
+        }
+      }
+      if(idEx&&!stopped&&!redirect){
+        const a=idEx.item.rs,b=idEx.item.rt;
+        const forwarded=new Set();
+        const read=(r,baseline)=>{
+          if(!forward||!r)return baseline;
+          if(dest(exMem)===r&&exMem.item.kind==='alu'){forwarded.add(`${reg(r)} 从 EX/MEM 前递`);return exMem.calc.output;}
+          if(dest(memWb)===r){forwarded.add(`${reg(r)} 从 MEM/WB 前递`);return memWb.value;}
+          return baseline;
+        };
+        const calc=compute(idEx.item,read(a,idEx.a),idEx.item.kind==='load'?idEx.b:read(b,idEx.b));
+        if(forwarded.size){const notes=[...forwarded];lanes[2]=slot(idEx,'fwd',notes.join(' · '));lines.push(`EX · I${idEx.id} ${notes.join('，')}。`);}
+        if(calc.error){stopped=calc.error;lanes[2]=slot(idEx,'flush','算术异常');lines.push(calc.error);}
+        else{
+          nextEx={...idEx,calc};
+          if(idEx.item.kind==='branch'){
+            if(resolution==='ex'&&calc.taken&&calc.pcNext!==idEx.item.pc4)redirect=nextEx;
+            else lines.push(`EX · I${idEx.id} Zero=${calc.zero}${resolution==='mem'?'，送往 MEM 决定下一 PC':''}。`);
+          }else lines.push(`EX · I${idEx.id} ${calc.selector} 得 ${hex(calc.output)}，送入 EX/MEM。`);
+        }
+      }
+      if(stopped){
+        if(ifId)lanes[1]=slot(ifId,'flush','异常后的年轻指令');
+        if(idEx&&exMem&&lanes[3].note==='访存异常')lanes[2]=slot(idEx,'flush','异常后的年轻指令');
+      }else if(redirect){
+        redirects++;
+        if(ifId){lanes[1]=slot(ifId,'flush','错误路径');flushed++;}
+        if(resolution==='mem'&&idEx){lanes[2]=slot(idEx,'flush','错误路径');flushed++;}
+        const ghost=portBusy?null:fetch(fetchPC);
+        if(ghost){lanes[0]=slot(ghost,'flush','错误路径');flushed++;}
+        fetchPC=redirect.calc.pcNext;
+        lines.push(`${resolution.toUpperCase()} · I${redirect.id} 分支成立，下一次从 ${hex(fetchPC)} 取指，取消年轻指令的写使能。`);
+      }else{
+        const conflicts=(forward?[idEx?.item.kind==='load'?idEx:null]:[idEx,exMem]).filter((packet)=>
+          ifId&&dest(packet)!==null&&ifId.item.sources.includes(dest(packet)));
+        if(conflicts.length){
+          stalls++;
+          const name=reg(dest(conflicts[0]));
+          lanes[1]=slot(ifId,'stall',`${forward?'load-use':'等待写回'} · ${name}`);
+          lanes[0]=slot(null,'stall','冻结取指');
+          nextIf=ifId;newBubble=true;
+          lines.push(`ID · I${ifId.id} 等待 I${conflicts[0].id} 的 ${name}。冻结 PC 与 IF/ID，向 EX 插入气泡。`);
+        }else{
+          if(ifId)nextId={...ifId,a:regs[ifId.item.rs],b:regs[ifId.item.rt]};
+          if(portBusy&&config.listing.has(fetchPC)){
+            structural++;lanes[0]=slot(null,'stall','单端口正访存');lines.push('结构冒险 · MEM 占用共享端口，本拍不能取指。');
+          }else{
+            nextIf=fetch(fetchPC);
+            if(nextIf){lanes[0]=slot(nextIf);fetchPC=u32(fetchPC+4);}
+          }
+        }
+      }
+      ifId=nextIf;idEx=nextId;exMem=nextEx;memWb=nextWb;bubble=newBubble;
+      const idle=!ifId&&!idEx&&!exMem&&!memWb;
+      const stop=idle?(stopped||(fetchPC===config.end?'流水线排空':'取指 PC 离开演示代码')):cycle===160?'达到演示的 160 拍上限':'';
+      if(!lines.length)lines.push('有效指令沿流水级推进。控制位、编号和数据一起进入下一级。');
+      frames.push({cycle,lanes,latches:[ifId,idEx,exMem,memWb],regs,data,fetchPC,retired,stalls,structural,flushed,redirects,lines,memory,write,stop,issue:stopped});
+      if(stop)break;
+    }
+    return {frames,period,forward,samePort,resolution,total:frames.length-1};
+  }
+
+  function renderPipeline(model,step){
+    const f=model.frames[step];
+    const visible=model.frames.slice(Math.max(1,step-7),step+1);
+    const tableHtml=visible.length?visible.map(({cycle,lanes})=>`<tr class="${cycle===step?'active':''}"><th scope="row">${cycle}</th>${lanes.map(({packet,tone,note})=>
+      `<td class="${tone||(!packet?'empty':'')}"><strong>${packet?`I${packet.id} · ${packet.item.name}`:note||'—'}</strong>${packet?`<small>${escapeHtml(note||hex(packet.item.pc))}</small>`:''}</td>`).join('')}</tr>`).join(''):
+      `<tr><th scope="row">0</th>${pipeStages.map(()=>'<td class="empty">—</td>').join('')}</tr>`;
+    const names=['IF/ID','ID/EX','EX/MEM','MEM/WB'];
+    const details=(packet,i)=>!packet?'空':i===0?`I${packet.id} · ${hex(packet.item.word)}`:i===1?`I${packet.id} · A=${hex(packet.a)} · B=${hex(packet.b)}`:
+      i===2?`I${packet.id} · ALU=${hex(packet.calc.output)} · RW=${packet.item.control.RegWrite}`:
+        `I${packet.id} · ${packet.item.destination===null?'无写回':`${reg(packet.item.destination)}=${hex(packet.value)}`} · RW=${packet.item.control.RegWrite}`;
+    const latches=cards(names.map((name,i)=>[name,details(f.latches[i],i),f.latches[i]?'read':'']));
+    const executing=f.lanes[2]?.packet?.item;
+    const cpuState=architecturalCards(f.regs,executing?.sources??[],f.write?.r??null);
+    const activity=f.memory?cards([['数据地址',hex(f.memory.address)],['MEM 传输',hex(f.memory.value),f.memory.write?'write':'read']]):'';
+    const extra=step&&f.stop==='流水线排空'&&f.retired?step-f.retired-4:null;
+    return {visual:stage(step?`周期 ${step}${f.stop?` · ${f.stop}`:''}`:'流水线等待首条指令',`分支在 ${model.resolution.toUpperCase()} 判定 · ${model.forward?'开启':'关闭'}前递`)+
+      `<div class="scroll" aria-label="五级流水线占用"><table class="pipe"><thead><tr><th scope="col">周期</th>${pipeStages.map((s)=>`<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>${tableHtml}</tbody></table></div>`+
+      '<p class="legend">每行是一拍内实际占用。蓝色标出前递或读取，橙色标出停顿或冲刷，绿色标出写入或完成。</p>'+
+      block('本拍结束的流水寄存器',latches)+block('体系结构状态',cpuState)+(activity?block('本拍访存',activity):''),
+      lines:[...f.lines,...(f.stop?[f.stop+'。']:[])],metrics:[['下次取指 PC',hex(f.fetchPC)],['完成指令',f.retired],['数据停顿 / 端口等待',`${f.stalls} / ${f.structural}`],
+        ['重定向 / 冲刷条数',`${f.redirects} / ${f.flushed}`],['实测 CPI',f.retired?fmt(step/f.retired):'—'],
+        ['额外周期',extra===null?'待排空':extra],['总时长',`${step*model.period} ps`]]};
+  }
+  const pathSpecs=[['pcq','PC 时钟到输出'],['im','取指存储器'],['rf','寄存器读'],['sext','符号扩展'],['mux','MUX'],['alu','ALU'],['dm','数据存储器'],['setup','寄存器建立']];
+
+  function performanceModel(input){
+    if(input.mode==='path'){
+      const d=Object.fromEntries(pathSpecs.map(([key,name])=>[key,numberWord(input[key],0,100000,name)]));
+      const count=numberWord(input.count,1,1000000000000,'动态指令数');
+      const issue=d.pcq+d.im;
+      const left=d.rf;
+      const right=d.sext+d.mux;
+      const join=issue+Math.max(left,right);
+      const finish=join+d.alu+d.dm+d.mux+d.setup;
+      if(finish===0)throw new Error('至少需要一项正的路径延迟。');
+      const stages=[['PC 输出',d.pcq],['指令存储器输出',issue],['寄存器读 RD1',issue+left],['符号扩展与 ALUSrc',issue+right],
+        ['ALU 输出',join+d.alu],['数据存储器读出',join+d.alu+d.dm],['MemtoReg 之后',finish-d.setup],['满足建立时间',finish]];
+      return {path:true,d,count,issue,left,right,join,finish,stages,total:7};
+    }
+    function positive(text,label,max){
+      const value=/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text.trim())?Number(text):NaN;
+      if(!Number.isFinite(value)||value<=0||value>max)throw new Error(`${label}须为大于零且不超过 ${max} 的十进制数。`);
+      return value;
+    }
+    function scheme(raw,freqSpec,name){
+      const freq=positive(freqSpec,`${name} 的主频`,100000);
+      const rows=raw.trim().split(/[,，\r\n]+/);
+      if(rows.length>10)throw new Error('每个方案最多 10 类指令。');
+      const mix=rows.map((line,index)=>{
+        const match=/^(?:([^:@]+):)?\s*(\d+)\s*@\s*(\S+)\s*$/.exec(line.trim());
+        if(!match)throw new Error(`${name} 按 类别:动态条数@CPI 填写，每类一行。`);
+        const count=numberWord(match[2],0,1000000000000,'动态条数');
+        const cpi=positive(match[3],'类别 CPI',1000);
+        return {label:match[1]?.trim()||`类别 ${index+1}`,count,cpi,cycles:count*cpi};
+      });
+      const count=mix.reduce((sum,{count})=>sum+count,0);
+      const cycles=mix.reduce((sum,{cycles})=>sum+cycles,0);
+      if(!count)throw new Error(`${name} 的动态指令数须大于 0。`);
+      return {mix,count,cycles,cpi:cycles/count,freq,time:cycles/(freq*1e6),mips:freq*count/cycles};
+    }
+    return {path:false,a:scheme(input.mixA,input.freqA,'方案 A'),b:scheme(input.mixB,input.freqB,'方案 B'),total:4};
+  }
+
+  function perfBars(rows,peak){
+    return `<div class="bars">${rows.map(([name,value,visible,active,unit])=>`<div class="bar ${active?'on':''}"><span>${escapeHtml(name)}</span>`+
+      `<span aria-hidden="true">${visible?`<i style="width:${100*value/peak}%"></i>`:''}</span><b>${visible?`${fmt(value,7)} ${unit}`:'待算'}</b></div>`).join('')}</div>`;
+  }
+
+  function renderPerformance(model,step){
+    if(model.path){
+      const {d,count,left,right,issue,join,finish,stages,total}=model;
+      const labels=['设置部件延迟','PC 输出','指令读出','等待两路 ALU 输入','ALU 算有效地址','读数据内存','MUX 选择内存读值','满足寄存器建立时间'];
+      const progress=[0,1,2,4,5,6,7,8][step];
+      const rows=stages.map(([label,value],i)=>[label,value,i<progress,i>=([0,0,1,2,4,5,6,7][step])&&i<progress,'ps']);
+      const equations=[['目标是从 PC 发射沿追到寄存器写回端。并行支路需要等较晚的一路。'],
+        [`PC 在 ${d.pcq} ps 输出有效地址。`], [`取指完成于 ${d.pcq} + ${d.im} = ${issue} ps。`],
+        [`并行支路 · 寄存器读 ${left} ps，符号扩展与 MUX ${d.sext}+${d.mux}=${right} ps。`,
+          `ALU 输入齐备 = ${issue} + max(${left},${right}) = ${join} ps。`],
+        [`有效地址在 ${join} + ${d.alu} = ${join+d.alu} ps 稳定。`],
+        [`数据内存读取 ${d.dm} ps，ReadData 在 ${join+d.alu+d.dm} ps 出现。`],
+        [`写回 MUX 串行再花 ${d.mux} ps，其输出在 ${finish-d.setup} ps 稳定。`],
+        [`T_lw = ${finish-d.setup} + ${d.setup} = ${finish} ps。`,
+          `按课件取 CPI=1，${count.toLocaleString('en-US')} × ${finish} ps = ${fmt(count*finish*1e-12,10)} s。`]];
+      return {visual:stage(labels[step],'lw · 从 PC 到写回端')+perfBars(rows,finish)+
+        '<p class="legend">横条从同一发射沿计时。两条 ALU 输入并行准备，计较晚的到达时刻。</p>',
+        lines:equations[step],metrics:[['较慢输入',step>=3?left===right?'同时到达':left>right?'寄存器读':'立即数支路':'待比较'],
+          ['lw 路径时延',step===total?`${finish} ps`:'待完成',step===total?'good':''],['路径频率上界',step===total?`${fmt(1000/finish)} GHz`:'—'],
+          ['假设 CPI=1 的 CPU 时间',step===total?`${fmt(count*finish*1e-12,10)} s`:'—']]};
+    }
+    const {a,b,total}=model;
+    const labels=['设定两种方案','累计 A 的动态周期','累计 B 的动态周期','换算 CPI 与 MIPS','比较完成时间'];
+    const schemeTable=(side,name,visible)=>block(name,visible?cards(side.mix.map(({label,count,cpi,cycles})=>[label,`${count} × ${cpi} = ${fmt(cycles)}`,'read'])):cards([['主频',`${side.freq} MHz`],['动态指令数',side.count]]));
+    const ratio=Math.max(a.time,b.time)/Math.min(a.time,b.time);
+    const winner=a.time===b.time?'两案相同':a.time<b.time?'A 更快':'B 更快';
+    const equations=[['把两种方案应用于同一份工作量，记录动态指令数与每类 CPI。'],
+      [`Cycles_A = Σ(ICᵢ×CPIᵢ) = ${a.cycles}。`], [`Cycles_B = Σ(ICᵢ×CPIᵢ) = ${b.cycles}。`],
+      [`CPI_A = ${a.cycles}/${a.count} = ${fmt(a.cpi,6)}，CPI_B = ${b.cycles}/${b.count} = ${fmt(b.cpi,6)}。`,
+        `MIPS = 主频(MHz)/CPI。A=${fmt(a.mips,2)}，B=${fmt(b.mips,2)}。`],
+      [`T_A = ${a.cycles}/(${a.freq}×10^6) = ${fmt(a.time,10)} s，T_B = ${b.cycles}/(${b.freq}×10^6) = ${fmt(b.time,10)} s。`,
+        `${winner}。较慢与较快的时间之比为 ${fmt(ratio,5)}。`]];
+    return {visual:stage(labels[step],'执行时间由总周期和主频决定')+schemeTable(a,'方案 A',step>=1)+schemeTable(b,'方案 B',step>=2)+
+      (step===total?block('总执行时间',perfBars([['A',a.time,true,a.time<=b.time,'s'],['B',b.time,true,b.time<=a.time,'s']],Math.max(a.time,b.time))):''),
+      lines:equations[step],metrics:[['CPI · A / B',step>=3?`${fmt(a.cpi)} / ${fmt(b.cpi)}`:'待计算'],['MIPS · A / B',step>=3?`${fmt(a.mips,2)} / ${fmt(b.mips,2)}`:'待计算'],
+        ['CPU 时间 · A / B',step===total?`${fmt(a.time,10)} / ${fmt(b.time,10)} s`:'待比较',step===total?'good':'']]};
+  }
+  const field=(name,label,kind='text',options=null,show=null)=>({name,label,kind,options,show});
+  const cpuDefaults={pc:'0x00400000',asm:'lw $t0, -4($s0)',regs:'$s0=0x10010004',data:'0x10010000=0x12345678'};
+  const cpuFields=[field('pc','首条指令 PC'),field('asm','MIPS 指令序列','textarea'),field('regs','寄存器初值','textarea'),field('data','数据内存字初值','textarea')];
+  const cpuHint='支持 lw、sw、beq、add、sub、and、or、slt。每行一条指令。初值写成 名称=值。分支填绝对字节地址或标签。';
+  const pathOnly=(input)=>input.mode==='path';
+  const comparisonOnly=(input)=>!pathOnly(input);
+  const experiments={
+    single:{
+      label:'单周期数据通路',description:'沿取指、译码、ALU、内存和写回追踪同一条指令，再在周期末提交状态。',
+      reference:'课件 PDF 第 8–31、53–54 页。寄存器与内存按 32 位字建模，未初始化数据读为 0。',
+      hint:cpuHint,defaults:cpuDefaults,fields:cpuFields,
+      presets:[['lw 读地址中的字','p. 8–15',{}],['sw 直送 RD2，再执行 R 型','p. 16–21',{asm:'sw $t0, 12($s0)\nor $t1, $s1, $s2',regs:'$s0=0x10010000, $t0=99, $s1=8, $s2=3',data:''}],
+        ['beq 选择向后的目标','p. 22–25',{pc:'0x00400020',asm:'beq $s0, $s1, 0x00400008',regs:'$s0=5, $s1=5',data:''}]],
+      build:singleModel,render:renderSingle
+    },
+    multi:{
+      label:'多周期控制',description:'按时钟沿观察控制状态、内部寄存器和共享 ALU、存储器的复用。',
+      reference:'课件 PDF 第 60–61 页。按章节笔记的经典非重叠划分，lw / sw / R 型 / beq 分别用 5 / 4 / 4 / 3 拍。',
+      hint:cpuHint,defaults:cpuDefaults,fields:cpuFields,
+      presets:[['lw 经过 IR 和 MDR','p. 61',{}],['sw 与 R 型共用 ALU','p. 61',{asm:'sw $t0, 4($s0)\nadd $t1, $s1, $s2',regs:'$s0=0x10010000, $t0=99, $s1=8, $s2=3',data:''}],
+        ['beq 使用上一拍目标','p. 61',{pc:'0x00400020',asm:'beq $s0, $s1, 0x00400008',regs:'$s0=5, $s1=5',data:''}]],
+      build:multiModel,render:renderMulti
+    },
+    pipeline:{
+      label:'五级流水线与冒险',description:'跟踪同拍五级、流水寄存器、前递、停顿、气泡和冲刷。',
+      reference:'课件 PDF 第 62 页及章节笔记。默认顺序取指，分支可在 EX 或 MEM 判定；store 在 EX 取写数据，无延迟槽。',
+      hint:'可切换前递、端口和分支判定位置。单端口模式模拟 IF 与 MEM 的资源争用。',
+      defaults:{...cpuDefaults,asm:'add $t0, $s1, $s2\nsub $t1, $t0, $s2\nlw $t2, 0($s0)\nadd $t3, $t2, $s1',regs:'$s0=0x10010000, $s1=5, $s2=2',data:'0x10010000=12',forward:'on',ports:'two',resolution:'ex',period:'220'},
+      fields:[field('forward','数据前递','select',{on:'开启',off:'关闭'}),field('ports','存储端口','select',{two:'独立指令与数据端口',one:'共享单端口'}),
+        field('resolution','分支判定','select',{ex:'EX 执行级',mem:'MEM 访存级'}),field('period','流水周期 (ps)','number',[1,100000]),...cpuFields],
+      presets:[['ALU 前递与 load-use','笔记例',{}],['分支冲刷错误路径写入','p. 62',{resolution:'mem',asm:'beq $s0, $s1, target\nsw $t0, 0($s2)\nadd $t1, $s0, $s1\nsw $t0, 4($s2)\ntarget: lw $t2, 0($s2)\nor $t3, $t2, $t2',regs:'$s0=5, $s1=5, $s2=0x10010000, $t0=99',data:'0x10010000=17, 0x10010004=18'}],
+        ['共用端口的结构冒险','边界',{ports:'one',asm:'lw $t0, 0($s0)\nlw $t1, 4($s0)\nsw $s1, 8($s0)\nand $t2, $s1, $s2\nor $t3, $s1, $s2\nsub $t4, $s1, $s2\nadd $t5, $t0, $t1',data:'0x10010000=12, 0x10010004=9'}]],
+      build:pipelineModel,render:renderPipeline
+    },
+    performance:{
+      label:'关键路径与性能',description:'计算 lw 路径的稳定时刻，或按动态指令数和 CPI 对照两种方案。',
+      reference:'课件 PDF 第 43、45、48–58 页。lw 路径忽略译码与布线附加延迟。比较例按剩余指令数归一化。',
+      hint:(input)=>pathOnly(input)?'延迟单位 ps。改变符号扩展延迟可观察哪条 ALU 输入支路主导时间。':'主频单位 MHz。分组按 类别:动态条数@CPI 填写，每类一行。',
+      defaults:{mode:'path',pcq:'30',im:'250',rf:'150',sext:'0',mux:'25',alu:'200',dm:'250',setup:'20',count:'100000000000',freqA:'100',freqB:'95',
+        mixA:'算术逻辑:4000000@2\n访存:3000000@4\n比较:800000@2.5\n分支:2200000@3',mixB:'算术逻辑:4000000@2\n访存:3000000@4\n比较:0@2.5\n分支:2200000@3'},
+      fields:[field('mode','分析方式','select',{path:'lw 路径时延',compare:'CPU 时间与 CPI'}),...pathSpecs.map(([key,name])=>field(key,name,'number',[0,100000],pathOnly)),
+        field('count','动态指令数','text',null,pathOnly),field('freqA','A 主频','text',null,comparisonOnly),field('freqB','B 主频','text',null,comparisonOnly),
+        field('mixA','A 的指令分组','textarea',null,comparisonOnly),field('mixB','B 的指令分组','textarea',null,comparisonOnly)],
+      presets:[['925 ps 的 lw 路径','p. 56–58',{}],['合并 Compare 与 Branch','p. 48–52',{mode:'compare'}],
+        ['同一指令数比较 A 与 B','p. 43',{mode:'compare',freqA:'4000',freqB:'2000',mixA:'所有:1000000@2',mixB:'所有:1000000@1.2'}]],
+      build:performanceModel,render:renderPerformance
+    }
+  };
+  function presetValues(experiment, index) {
+    return { ...experiment.defaults, ...experiment.presets[index][2] };
+  }
+
+  const keys = Object.keys(experiments);
+  const sessions = Object.fromEntries(keys.map((key) => {
+    const experiment = experiments[key];
+    const values = presetValues(experiment, 0);
+    return [key, { values, draft: { ...values }, model: experiment.build(values), step: 0, preset: 0, dirty: false, error: '' }];
+  }));
+  let active = 'single';
+  let timer = null;
+
+  function paint() {
+    const experiment = experiments[active];
+    const state = sessions[active];
+    const view = experiment.render(state.model, state.step);
+    const total = state.model.total;
+    $('title').textContent = experiment.label;
+    $('description').textContent = experiment.description;
+    $('reference').textContent = experiment.reference;
+    const canvas = $('canvas');
+    const previousScroll = Array.from(canvas.querySelectorAll('.scroll'), (item) => [item.scrollLeft, item.scrollTop]);
+    canvas.innerHTML = view.visual;
+    canvas.querySelectorAll('.scroll').forEach((item, index) => {
+      if (item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight) return;
+      item.tabIndex = 0;
+      item.setAttribute('role', 'region');
+      [item.scrollLeft, item.scrollTop] = previousScroll[index] || [0, 0];
+      const cursor = item.querySelector('[data-cursor]');
+      if (!cursor) return;
+      const { left, right, top, bottom } = cursor.getBoundingClientRect();
+      const bounds = item.getBoundingClientRect();
+      if (item.scrollWidth > item.clientWidth && left < bounds.left) item.scrollLeft += left - bounds.left;
+      if (item.scrollWidth > item.clientWidth && right < bounds.right + 120 && right > bounds.right) item.scrollLeft += right - bounds.right + 8;
+      if (top < bounds.top) item.scrollTop += top - bounds.top;
+      if (bottom > bounds.bottom) item.scrollTop += bottom - bounds.bottom + 3;
+    });
+    $('equations').innerHTML = view.lines.map((line) => `<p class="formula-line">${escapeHtml(line)}</p>`).join('');
+    $('metrics').innerHTML = view.metrics.map(([title, value, tone = '']) =>
+      `<div class="metric ${tone}"><span>${escapeHtml(title)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
+    $('progress').max = total;
+    $('progress').value = state.step;
+    $('step-count').textContent = `${state.step} / ${total}`;
+    $('back').disabled = state.dirty || state.step === 0;
+    $('next').disabled = state.dirty || state.step >= total;
+    $('play').disabled = state.dirty || state.step >= total;
+    $('play').textContent = timer !== null ? '暂停' : '自动播放';
+    $('play').setAttribute('aria-pressed', String(timer !== null));
+    $('reset').disabled = state.step === 0 && !state.dirty;
+    $('message').textContent = state.error || (state.dirty ? '应用参数后开始新的模拟。' : '');
+    $('presets').querySelectorAll('button').forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(!state.dirty && state.preset === i));
+    });
+  }
+
+  function showFields() {
+    const experiment = experiments[active];
+    const { draft } = sessions[active];
+    $('field-hint').textContent = typeof experiment.hint === 'function' ? experiment.hint(draft) : experiment.hint;
+    for (const { name, show } of experiment.fields) $(`field-${name}`).parentElement.hidden = Boolean(show && !show(draft));
+  }
+
+  function controls() {
+    const experiment = experiments[active];
+    const state = sessions[active];
+    $('presets').innerHTML = experiment.presets.map(([title, source], i) =>
+      `<button class="btn preset" type="button" data-preset="${i}"><span>${escapeHtml(title)}</span><span class="source">${escapeHtml(source)}</span></button>`).join('');
+    $('fields').innerHTML = experiment.fields.map(({ name, label, kind, options }) => {
+      const attrs = `id="field-${name}" name="${name}" aria-describedby="field-hint"`;
+      const value = escapeHtml(state.draft[name]);
+      let control;
+      if (kind === 'select') {
+        const optionsHtml = Object.entries(options).map(([key, text]) => `<option value="${key}"${key === state.draft[name] ? ' selected' : ''}>${escapeHtml(text)}</option>`).join('');
+        control = `<select ${attrs}>${optionsHtml}</select>`;
+      } else if (kind === 'textarea') {
+        control = `<textarea ${attrs} class="${name==='asm'?'code-input':''}" rows="2" maxlength="3000" spellcheck="false">${value}</textarea>`;
+      } else {
+        const limits = kind === 'number' ? `min="${options[0]}" max="${options[1]}" step="1"` : 'maxlength="120" autocomplete="off" spellcheck="false"';
+        control = `<input ${attrs} type="${kind}" value="${value}" ${limits}>`;
+      }
+      return `<label class="field ${kind === 'textarea' || name === 'mode' || name === 'method' ? 'wide' : ''}"><span>${label}</span>${control}</label>`;
+    }).join('');
+    showFields();
+  }
+
+  function pause() {
+    if (timer !== null) window.clearInterval(timer);
+    timer = null;
+  }
+
+  function selectExperiment(key, focus = false) {
+    pause();
+    if (active !== key) $('canvas').replaceChildren();
+    active = key;
+    $('workbench').setAttribute('aria-labelledby', `tab-${active}`);
+    for (const candidate of keys) {
+      const tab = $(`tab-${candidate}`);
+      tab.setAttribute('aria-selected', String(candidate === active));
+      tab.tabIndex = candidate === active ? 0 : -1;
+    }
+    controls();
+    paint();
+    if (focus) $(`tab-${key}`).focus();
+  }
+
+  function loadValues(values, preset = null) {
+    pause();
+    const state = sessions[active];
+    try {
+      const model = experiments[active].build(values);
+      Object.assign(state, { values, draft: { ...values }, model, preset, step: 0, dirty: false, error: '' });
+      if (preset !== null) controls();
+    } catch (error) {
+      state.error = error.message;
+    }
+    paint();
+  }
+
+  function move(delta) {
+    const state = sessions[active];
+    if (state.dirty) return;
+    state.step = Math.max(0, Math.min(state.model.total, state.step + delta));
+    if (state.step === state.model.total) pause();
+    paint();
+  }
+
+  $('tabs').innerHTML = keys.map((key) => `<button type="button" role="tab" id="tab-${key}" aria-controls="workbench" data-tab="${key}">${experiments[key].label}</button>`).join('');
+  $('tabs').addEventListener('click', (event) => {
+    const tab = event.target.closest('button[data-tab]');
+    if (tab) selectExperiment(tab.dataset.tab);
+  });
+  $('tabs').addEventListener('keydown', (event) => {
+    const index = keys.indexOf(active);
+    const target = { ArrowLeft: (index + keys.length - 1) % keys.length, ArrowRight: (index + 1) % keys.length, Home: 0, End: keys.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectExperiment(keys[target], true);
+  });
+  $('presets').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-preset]');
+    if (!button) return;
+    const index = Number(button.dataset.preset);
+    loadValues(presetValues(experiments[active], index), index);
+    $('presets').querySelectorAll('button')[index].focus();
+  });
+  $('inputs').addEventListener('input', () => {
+    pause();
+    const state = sessions[active];
+    state.draft = Object.fromEntries(new FormData($('inputs')));
+    state.dirty = Object.keys(state.values).some((key) => state.values[key] !== state.draft[key]);
+    state.error = '';
+    showFields();
+    paint();
+  });
+  $('inputs').addEventListener('submit', (event) => {
+    event.preventDefault();
+    loadValues(Object.fromEntries(new FormData($('inputs'))));
+  });
+  $('back').addEventListener('click', () => { pause(); move(-1); });
+  $('next').addEventListener('click', () => { pause(); move(1); });
+  $('play').addEventListener('click', () => {
+    if (timer !== null) {
+      pause();
+      paint();
+      return;
+    }
+    timer = window.setInterval(() => move(1), 760);
+    move(1);
+  });
+  $('reset').addEventListener('click', () => {
+    pause();
+    const state = sessions[active];
+    state.step = 0;
+    if (state.dirty) {
+      Object.assign(state, { draft: { ...state.values }, dirty: false, error: '' });
+      controls();
+    }
+    paint();
+  });
+
+  selectExperiment(active);
+  </script>
+</body>
+</html>

@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>体系结构 · 计算机组成原理</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172535;
+      --muted: #526476;
+      --paper: #eef3f7;
+      --surface: #fff;
+      --line: #d7e0e8;
+      --blue: #195bbb;
+      --blue-soft: #e8f1ff;
+      --green: #14664f;
+      --green-soft: #e3f4ed;
+      --orange: #984217;
+      --orange-soft: #fff0df;
+      --mono: Consolas, 'Cascadia Mono', monospace;
+      font-family: 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    :focus-visible { outline: 3px solid #2c7de8; outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    .wrap { width: min(1456px, 100% - 48px); margin-inline: auto; }
+    .masthead { background: #14263c; color: #fff; padding: 26px 0 0; }
+    .masthead .course { font-size: .875rem; color: #adc2db; letter-spacing: .07em; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.65rem); font-weight: 750; margin: 4px 0 19px; line-height: 1.2; }
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tabs button { border: 1px solid transparent; padding: 12px 17px; background: transparent; color: #d1e1f2; font-size: .9375rem; font-weight: 650; border-radius: 10px 10px 0 0; }
+    .tabs button:not([aria-selected=true]):hover { background: #253b55; color: #fff; }
+    .tabs button[aria-selected=true] { background: var(--paper); color: #174d97; }
+    .layout { display: grid; grid-template-columns: 292px minmax(0, 1fr); align-items: start; gap: 18px; padding: 22px 0 32px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+    aside { padding: 16px; }
+    aside h2, aside h3 { font-size: .9375rem; }
+    aside section + section, aside form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .btn { border: 1px solid #c5d1de; background: #fff; color: var(--ink); border-radius: 7px; padding: 7px 10px; min-height: 38px; font-size: .875rem; font-weight: 650; }
+    .btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
+    .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .primary:hover:not(:disabled) { background: #144990; color: #fff; }
+    .presets { display: grid; gap: 6px; margin-top: 8px; }
+    .preset { display: flex; align-items: center; justify-content: space-between; gap: 7px; text-align: left; }
+    .preset[aria-pressed=true] { border-color: #85a8db; background: var(--blue-soft); color: #18477f; }
+    .source { color: var(--muted); font: .75rem var(--mono); flex-shrink: 0; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; margin: 9px 0 10px; }
+    .field { display: grid; gap: 4px; align-content: start; font-size: .875rem; font-weight: 600; }
+    .wide { grid-column: 1 / -1; }
+    input, select, textarea { width: 100%; padding: 7px 8px; border: 1px solid #c5d1de; background: #f8fafc; border-radius: 7px; color: var(--ink); font-size: .875rem; }
+    input, textarea { font-family: var(--mono); }
+    textarea { resize: vertical; min-height: 3.1rem; }
+    .hint, .message { font-size: .8125rem; line-height: 1.5; margin-bottom: 9px; color: var(--muted); }
+    .message { color: var(--orange); margin: 8px 0 0; }
+    .message:empty { display: none; }
+    .workbench { padding: clamp(14px, 2.2vw, 25px); }
+    .workhead { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 10px; }
+    .workhead h2 { font-size: 1.42rem; line-height: 1.35; }
+    .workhead p { font-size: .9375rem; color: var(--muted); margin-top: 4px; }
+    .progress { display: flex; align-items: center; gap: 8px; color: var(--muted); font: .875rem var(--mono); white-space: nowrap; padding-top: 5px; }
+    progress { width: 90px; height: 8px; accent-color: var(--blue); }
+    .canvas { margin: 17px 0 14px; background-color: #f6f9fc; background-image: radial-gradient(#d7e2ef 1px, transparent 1px); background-size: 14px 14px; border: 1px solid var(--line); border-radius: 10px; padding: clamp(11px, 2vw, 20px); min-height: 245px; }
+    .stage { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 5px 12px; margin-bottom: 13px; }
+    .stage strong { font-size: 1.05rem; }
+    .stage span, .legend { color: var(--muted); font-size: .8125rem; }
+    .legend { margin-top: 11px; }
+    .scroll { max-width: 100%; overflow: auto; }
+    table { border-collapse: separate; border-spacing: 4px; font-size: .875rem; }
+    th { text-align: left; font-weight: 650; }
+    .equations { padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: #f9fbfd; }
+    .equations h3 { font-size: .9375rem; margin-bottom: 5px; }
+    .formula-line { font-family: var(--mono), system-ui; font-size: .9375rem; overflow-wrap: anywhere; padding: 3px 0; }
+    .metrics { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+    .metric { border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; min-width: 110px; background: #fff; }
+    .metric span { display: block; font-size: .8125rem; color: var(--muted); }
+    .metric strong { display: block; font: 650 1rem var(--mono), system-ui; margin-top: 4px; overflow-wrap: anywhere; }
+    .metric.good { background: var(--green-soft); border-color: #add6c5; color: var(--green); }
+    .metric.bad { background: var(--orange-soft); border-color: #e6bca2; color: var(--orange); }
+    .trail { list-style: none; display: flex; flex-wrap: wrap; padding: 0; margin: 11px 0 0; gap: 5px; }
+    .trail li { padding: 3px 8px; background: #fff; border: 1px solid var(--line); color: var(--muted); border-radius: 5px; font: .8125rem var(--mono), system-ui; }
+    .trail li.good { background: var(--green-soft); color: var(--green); }
+    .trail li.bad { background: var(--orange-soft); color: var(--orange); }
+    .trail li.active { outline: 2px solid #518bd2; outline-offset: -1px; }
+    svg text { fill: var(--ink); font-family: var(--mono), system-ui; }
+    .footer { font-size: .8125rem; color: var(--muted); margin-top: 13px; }
+    @media (max-width: 860px) {
+      .wrap { width: calc(100% - 28px); }
+      .layout { grid-template-columns: 242px minmax(0, 1fr); gap: 12px; }
+      aside { padding: 12px; }
+    }
+    @media (max-width: 640px) {
+      .layout { grid-template-columns: minmax(0, 1fr); padding-top: 13px; }
+      .tabs button { padding: 8px 9px; font-size: .875rem; }
+      .masthead { padding-top: 18px; }
+      .toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .toolbar .btn { padding-inline: 3px; }
+      .presets { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+      .preset { flex-wrap: wrap; gap: 0 7px; }
+    }
+    .field[hidden] { display: none; }
+    .field textarea.code-input { min-height: 124px; white-space: pre; }
+    .registers { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 6px; }
+    .reg { padding: 6px 8px; background: #fff; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+    .reg small, .word-field small { display: block; font-size: .8125rem; color: var(--muted); }
+    .reg strong { display: block; font: 650 .9375rem var(--mono),system-ui; margin-top: 2px; overflow-wrap: anywhere; }
+    .reg.read, .bits-cell.read { background: var(--blue-soft); border-color: #82aade; color: #164780; }
+    .reg.write, .bits-cell.write { background: var(--green-soft); border-color: #99c9b5; color: var(--green); }
+    .reg.bad { background: var(--orange-soft); border-color: #dab39b; color: var(--orange); }
+    .block { background: rgba(255,255,255,.76); border: 1px solid var(--line); border-radius: 8px; padding: 9px; margin-top: 9px; }
+    .block h3, .subtitle { font-size: .875rem; margin-bottom: 6px; }
+    .layout-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+    .word-grid { display: flex; min-width: 530px; gap: 4px; align-items: stretch; }
+    .word-field { flex-grow: var(--bits); flex-shrink: 0; flex-basis: calc(var(--bits) * 10px); background: #fff; border: 1px solid #cad8e8; padding: 7px 6px; border-radius: 7px; min-width: 53px; }
+    .word-field.hot { background: var(--blue-soft); border-color: #71a0d6; color: #154d98; }
+    .word-field.done { background: var(--green-soft); border-color: #9ccdb9; }
+    .word-field strong, .word-field code { display: block; font-family: var(--mono); }
+    .word-field strong { font-size: .9rem; margin-top: 2px; }
+    .word-field code { font-size: .875rem; white-space: nowrap; }
+    .bits-cells { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+    .bits-cell { padding: 5px 3px; text-align: center; background: #f8fafc; border: 1px solid #d8e2ec; border-radius: 5px; }
+    .bits-cell small { display: block; font: .72rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+    .bits-cell strong { font: 650 .98rem var(--mono); }
+    .instruction-title { display: block; padding: 8px; margin-bottom: 8px; border: 1px solid #c6d6e7; background: #f6f9fd; border-radius: 6px; font: 650 .9375rem var(--mono); overflow-wrap: anywhere; }
+    .listing { display: grid; gap: 3px; font: .85rem var(--mono); }
+    .code-scroll { max-height: 245px; }
+    .line { display: grid; grid-template-columns: 7rem minmax(150px,1fr) 6.3rem; align-items: center; gap: 5px; min-width: 433px; padding: 4px 6px; border: 1px solid #dde6ef; background: #fff; border-radius: 5px; }
+    .line .address, .line .machine { color: var(--muted); }
+    .line.now { background: var(--blue-soft); border-color: #7ca9db; color: #144c94; }
+    .line.target { background: var(--green-soft); border-color: #99c9b5; }
+    .call-stack { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+    .call-stack span { padding: 4px 7px; font: .8125rem var(--mono), system-ui; background: var(--blue-soft); border: 1px solid #9bb9de; border-radius: 5px; }
+    .row-card { margin-top: 6px; font: .85rem var(--mono),system-ui; }
+    .row-card .live { color: var(--green); }
+    @media (max-width: 555px) { .layout-pair { grid-template-columns: minmax(0,1fr); gap: 0; } }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <p class="course">计算机组成原理 / 第六章</p>
+      <h1>体系结构</h1>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="实验"></nav>
+    </div>
+  </header>
+  <main class="wrap layout" id="workbench" role="tabpanel">
+    <aside class="panel" aria-label="实验控制">
+      <section aria-labelledby="steps-title">
+        <h2 id="steps-title">步进控制</h2>
+        <div class="toolbar">
+          <button type="button" class="btn" id="back">单步后退</button>
+          <button type="button" class="btn primary" id="next">单步前进</button>
+          <button type="button" class="btn" id="play" aria-pressed="false">自动播放</button>
+          <button type="button" class="btn" id="reset">重置</button>
+        </div>
+      </section>
+      <section aria-labelledby="presets-title">
+        <h3 id="presets-title">一键加载预设</h3>
+        <div class="presets" id="presets"></div>
+      </section>
+      <form id="inputs" novalidate>
+        <h3>自定义输入</h3>
+        <div class="fields" id="fields"></div>
+        <p class="hint" id="field-hint"></p>
+        <button class="btn" type="submit">应用参数</button>
+        <p class="message" id="message" role="status"></p>
+      </form>
+    </aside>
+    <article class="panel workbench">
+      <header class="workhead">
+        <div><h2 id="title"></h2><p id="description"></p></div>
+        <div class="progress"><progress id="progress" aria-label="模拟进度"></progress><span id="step-count"></span></div>
+      </header>
+      <div class="canvas" id="canvas"></div>
+      <section class="equations" aria-labelledby="equations-title">
+        <h3 id="equations-title">本步计算</h3>
+        <div id="equations" aria-live="polite"></div>
+        <div class="metrics" id="metrics"></div>
+      </section>
+      <p class="footer" id="reference"></p>
+    </article>
+  </main>
+  <script>
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const range = (count) => Array.from({ length: count }, (_, i) => i);
+  const binary = (value, width) => value.toString(2).padStart(width, '0');
+  const ps = (value) => `${value} ps`;
+
+  function integer(raw, min, max, label) {
+    const text = String(raw).trim();
+    const value = /^\d+$/.test(text) ? Number(text) : NaN;
+    if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${label}须为 ${min} 到 ${max} 之间的整数。`);
+    return value;
+  }
+
+  function stage(title, detail) {
+    return `<div class="stage"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;
+  }
+
+  const u32 = (value) => value >>> 0;
+  const i32 = (value) => value | 0;
+  const U32 = 2 ** 32;
+  const sign16 = (value) => value & 0x8000 ? value - 65536 : value;
+  const hex = (value, width = 8) => `0x${value.toString(16).toUpperCase().padStart(width,'0')}`;
+  const registers = ['zero','at','v0','v1','a0','a1','a2','a3','t0','t1','t2','t3','t4','t5','t6','t7','s0','s1','s2','s3','s4','s5','s6','s7','t8','t9','k0','k1','gp','sp','fp','ra'];
+  const reg = (n) => '$' + registers[n];
+  const descriptors = {
+    sll:[0,'shift',0], srl:[0,'shift',2], sra:[0,'shift',3], jr:[0,'jr',8],
+    add:[0,'r',32], addu:[0,'r',33], sub:[0,'r',34], subu:[0,'r',35], and:[0,'r',36], or:[0,'r',37], xor:[0,'r',38], nor:[0,'r',39], slt:[0,'r',42], sltu:[0,'r',43],
+    j:[2,'jump'], jal:[3,'jump'], beq:[4,'branch'], bne:[5,'branch'], addi:[8,'signed'], addiu:[9,'signed'], slti:[10,'signed'], andi:[12,'unsigned'], ori:[13,'unsigned'], xori:[14,'unsigned'], lui:[15,'lui'],
+    lb:[32,'memory'], lw:[35,'memory'], lbu:[36,'memory'], sb:[40,'memory'], sw:[43,'memory']
+  };
+  const layout = { R:[['op',6],['rs',5],['rt',5],['rd',5],['shamt',5],['funct',6]],
+    I:[['op',6],['rs',5],['rt',5],['imm',16]], J:[['op',6],['index',26]] };
+
+  function literal(raw, min, max, label) {
+    const text = raw.trim();
+    const m = /^([+-]?)(\d+|0[xb][0-9a-f]+)$/i.exec(text);
+    const value = m ? (m[1] === '-' ? -1 : 1) * Number(m[2]) : NaN;
+    if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error(`${label}「${text}」超界或格式有误。`);
+    return value;
+  }
+
+  function aligned(raw,label) {
+    const addr = literal(raw,0,U32 - 1,label);
+    if (addr % 4) throw new Error(`${label}须按 4 字节对齐。`);
+    return addr;
+  }
+
+  function registerIndex(raw) {
+    const code = raw.trim().toLowerCase().replace(/^\$/,'');
+    const index = /^\d+$/.test(code) ? Number(code) : code === 's8' ? 30 : registers.indexOf(code);
+    if (!Number.isInteger(index) || index < 0 || index > 31) throw new Error(`无法识别寄存器「${raw}」。`);
+    return index;
+  }
+
+  function immediate(raw, signed) {
+    if (signed && /^(?:0x[\da-f]+|0b[01]+)$/i.test(raw)) return literal(raw,0,65535,'16 位立即数字段');
+    return literal(raw,signed ? -32768 : 0,signed ? 32767 : 65535,'立即数') & 65535;
+  }
+
+  function instructionLine(raw) {
+    return raw.split(/#|\/\//)[0].trim();
+  }
+
+  function assemble(raw, pc, symbols = new Map()) {
+    const clean = instructionLine(raw);
+    if (!clean || /[\r\n]/.test(clean)) throw new Error('请填写一条 MIPS 指令。');
+    const match = /^(\w+)(?:\s+(.*))?$/.exec(clean);
+    const opName = match?.[1].toLowerCase();
+    const nop = opName === 'nop';
+    if (nop && match[2]) throw new Error('nop 不接收操作数。');
+    const name = nop ? 'sll' : opName;
+    const spec = Object.hasOwn(descriptors,name) ? descriptors[name] : null;
+    if (!spec) throw new Error(`该模拟器不支持指令「${opName || clean}」。`);
+    const [op,shape,funct = 0] = spec;
+    const args = nop && !match[2] ? ['$0','$0','0'] : (match[2] || '').split(',').map((arg) => arg.trim());
+    const sizes = { shift:3,jr:1,r:3,jump:1,branch:3,signed:3,unsigned:3,lui:2,memory:2 };
+    if (args.length !== sizes[shape] || args.some((arg) => !arg)) throw new Error(`${name} 需要 ${sizes[shape]} 个操作数。`);
+    const fields = { op, rs:0, rt:0, rd:0, shamt:0, funct, imm:0, index:0 };
+    const setRegister = (key,index) => { fields[key] = registerIndex(args[index]); };
+    const target = (argument) => symbols.has(argument) ? symbols.get(argument) : aligned(argument,'目标地址');
+    const pc4 = u32(pc + 4);
+    if (shape === 'r') {
+      setRegister('rd',0); setRegister('rs',1); setRegister('rt',2);
+    } else if (shape === 'shift') {
+      setRegister('rd',0); setRegister('rt',1); fields.shamt = literal(args[2],0,31,'移位量');
+    } else if (shape === 'jr') setRegister('rs',0);
+    else if (shape === 'memory') {
+      const addr = /^(.*?)\(\s*([^()\s]+)\s*\)$/.exec(args[1]);
+      if (!addr) throw new Error('访存操作数使用 偏移(基址寄存器) 格式。');
+      setRegister('rt',0); fields.rs = registerIndex(addr[2]); fields.imm = immediate(addr[1].trim() || '0',true);
+    } else if (shape === 'branch') {
+      setRegister('rs',0); setRegister('rt',1);
+      const delta = i32(target(args[2]) - pc4) / 4;
+      if (delta < -32768 || delta > 32767) throw new Error('分支目标超出 16 位有符号字偏移范围。');
+      fields.imm = delta & 65535;
+    } else if (shape === 'jump') {
+      const address = target(args[0]);
+      if ((address >>> 28) !== (pc4 >>> 28)) throw new Error('J 型目标必须与 PC+4 位于同一 256 MiB 区域。');
+      fields.index = (address >>> 2) & 0x03FFFFFF;
+    } else {
+      setRegister('rt',0);
+      if (shape !== 'lui') setRegister('rs',1);
+      fields.imm = immediate(args.at(-1),shape === 'signed');
+    }
+    const type = !op ? 'R' : shape === 'jump' ? 'J' : 'I';
+    const word = layout[type].reduce((sum,[key,width]) => sum*2**width + fields[key],0);
+    return { name, shape, type, fields, word, pc, pc4, text:clean };
+  }
+
+  const branchAddress = (item) => u32(item.pc4 + 4 * sign16(item.fields.imm));
+  const jumpAddress = (item) => u32((item.pc4 & 0xF0000000) | (item.fields.index << 2));
+
+  function decode(word, pc) {
+    const op = word >>> 26;
+    const funct = word & 63;
+    const found = Object.entries(descriptors).find(([, [code,, fn]]) => op === code && (op !== 0 || funct === fn));
+    if (!found) throw new Error(`编码 ${hex(word)} 未对应本模拟器支持的指令。`);
+    const [name,[,shape]] = found;
+    const type = !op ? 'R' : shape === 'jump' ? 'J' : 'I';
+    const fields = {op,rs:word>>>21&31,rt:word>>>16&31,rd:word>>>11&31,shamt:word>>>6&31,funct,imm:word&65535,index:word&0x03FFFFFF};
+    const {rs,rt,rd,shamt,imm} = fields;
+    if ((shape === 'r' && shamt) || (shape === 'shift' && rs) || (shape === 'jr' && (rt || rd || shamt)) || (shape === 'lui' && rs)) throw new Error('保留字段必须为零。');
+    const item = {name,shape,type,fields,word,pc,pc4:u32(pc+4)};
+    const operands = {
+      r: () => [reg(rd),reg(rs),reg(rt)], shift: () => [reg(rd),reg(rt),shamt], jr: () => [reg(rs)],
+      jump: () => [hex(jumpAddress(item))], branch: () => [reg(rs),reg(rt),hex(branchAddress(item))],
+      memory: () => [reg(rt),`${sign16(imm)}(${reg(rs)})`], signed: () => [reg(rt),reg(rs),sign16(imm)],
+      unsigned: () => [reg(rt),reg(rs),hex(imm,4)], lui: () => [reg(rt),hex(imm,4)]
+    }[shape]();
+    return { ...item, text:`${name} ${operands.join(', ')}` };
+  }
+
+  function regCards(entries) {
+    return `<div class="registers">${entries.map(([label,value,tone='']) => `<div class="reg ${tone}"><small>${escapeHtml(label)}</small><strong>${escapeHtml(value)}</strong></div>`).join('')}</div>`;
+  }
+
+  function fieldMeaning(item,key) {
+    const { fields,shape } = item;
+    const v = fields[key];
+    if (key === 'imm') return ['unsigned','lui'].includes(shape) ? `零扩展 ${hex(v,4)}` : `${sign16(v)}（有符号）`;
+    if (key === 'index') return hex(v,7);
+    if (['rs','rt','rd'].includes(key)) return `${reg(v)} · ${v}`;
+    return v;
+  }
+
+  function fieldDiagram(item,shown,total) {
+    let bit = 31;
+    const slate = layout[item.type].map(([name,width],index) => {
+      const high = bit; bit -= width;
+      const active = index === shown - 1;
+      return `<div class="word-field ${shown >= total ? 'done' : active ? 'hot' : ''}" style="--bits:${width}"${active ? ' data-cursor' : ''}><small>${high}${width > 1 ? `:${bit+1}` : ''} · ${width} 位</small><strong>${name}</strong><code>${shown > index || shown >= total ? binary(item.fields[name],width) : '·'}</code></div>`;
+    }).join('');
+    return `<div class="scroll" aria-label="32 位指令字段"><div class="word-grid">${slate}</div></div>`;
+  }
+
+  function codecModel(input) {
+    const pc = aligned(input.pc,'PC');
+    if (input.mode === 'decode' && !/^(?:0x)?[0-9a-f]{8}$/i.test(input.code.trim())) throw new Error('机器码填写 8 位十六进制，可带 0x 前缀。');
+    const item = input.mode === 'encode' ? assemble(input.asm,pc) : decode(parseInt(input.code,16),pc);
+    return { item, mode:input.mode,total:layout[item.type].length+1 };
+  }
+
+  function renderCodec({item,mode,total},step) {
+    const done = step === total;
+    const field = layout[item.type][step-1];
+    const theory = item.shape === 'branch' ? `imm = (目标 − (PC+4))/4 = ${sign16(item.fields.imm)}，实际目标 ${hex(branchAddress(item))}。` :
+      item.shape === 'jump' ? `目标地址由 PC+4 高 4 位、index 低 26 位和两个 0 拼成 ${hex(jumpAddress(item))}。` :
+      item.shape === 'memory' ? 'rs 是基址，rt 是加载目标或待写寄存器，偏移按有符号字节数解释。' :
+      item.type === 'R' ? 'R 型 opcode=0，funct 指定运算。寄存器字段保存的是编号。' : '先按 opcode 识别指令，再按语义决定立即数扩展规则。';
+    return {
+      visual: stage(done ? '完成编码与反向核对' : field ? `检查 ${field[0]} 字段` : '识别指令格式', `${item.type} 型 · 32 位`) +
+        `<code class="instruction-title">${escapeHtml(mode==='encode' || done ? item.text : hex(item.word))}</code>` + fieldDiagram(item,step,total),
+      lines: done ? [`串接字段得到 ${hex(item.word)}。`,`按相同 PC 解释为 ${decode(item.word,item.pc).text}。`] : field ?
+        [`${field[0]} = ${fieldMeaning(item,field[0])}，${field[1]} 位编码为 ${binary(item.fields[field[0]],field[1])}。`,theory] : [theory],
+      metrics: [['指令格式',item.type],['PC',hex(item.pc)],['机器码',done || mode==='decode' ? hex(item.word) : '待拼接',done ? 'good' : '']]
+    };
+  }
+
+  function assignmentPairs(raw,label) {
+    if (!raw.trim()) return [];
+    const pairs = raw.trim().split(/[,，;\r\n]+/);
+    if (pairs.length > 64) throw new Error(`${label}最多允许 64 项。`);
+    return pairs.map((part) => {
+      const match = /^\s*([^=]+)\s*=\s*(\S+)\s*$/.exec(part);
+      if (!match) throw new Error(`${label}使用 名称=值，逐行或用逗号分隔。`);
+      return [match[1].trim(),match[2]];
+    });
+  }
+
+  function initialRegisters(raw,sp = 0) {
+    const values = range(32).map(() => 0);
+    values[29]=sp;
+    for (const [name,value] of assignmentPairs(raw,'寄存器初值')) {
+      const i=registerIndex(name);
+      const word=u32(literal(value,-2147483648,U32-1,'寄存器初值'));
+      if (i===0 && word!==0) throw new Error('$zero 的值恒为 0。');
+      values[i]=word;
+    }
+    return values;
+  }
+
+  function unpackBytes(value,big,size) {
+    return range(size).map((i) => value >>> (8 * (big ? size - 1 - i : i)) & 255);
+  }
+
+  function getBytes(memory,address,size) {
+    return range(size).map((i) => memory.get(u32(address+i)) ?? 0);
+  }
+
+  function packBytes(bytes,big) {
+    return bytes.reduce((word,value,i) => word + value * 2 ** (8*(big ? bytes.length-1-i : i)),0);
+  }
+
+  function initializeMemory(raw,big) {
+    const memory=new Map();
+    for (const [key,value] of assignmentPairs(raw,'内存字初值')) {
+      const addr=aligned(key,'内存字地址');
+      const word=u32(literal(value,-2147483648,U32-1,'内存字初值'));
+      for (const [i,byte] of unpackBytes(word,big,4).entries()) memory.set(addr+i,byte);
+    }
+    return memory;
+  }
+
+  function execute(item, previous, big=false) {
+    const { name,shape,fields,pc4 } = item;
+    const { rs,rt,rd,imm,shamt } = fields;
+    const values=previous.values.slice();
+    const inputMemory=previous.memory;
+    let memory=inputMemory, pc=pc4, access=null, error='', change=null, condition='', lines=[];
+    const reads=new Set();
+    const read=(r)=>{reads.add(r);return values[r];};
+    function write(r,raw,trapOverflow=false) {
+      if (trapOverflow && (raw< -2147483648 || raw>2147483647)) {
+        error='有符号算术溢出，目的寄存器保持原值。';
+        return;
+      }
+      if (r!==0) { change={r,from:values[r],to:u32(raw)};values[r]=u32(raw); }
+      else lines.push('$zero 忽略写入。');
+    }
+    if (shape==='memory') {
+      const base=read(rs);
+      const offset=sign16(imm);
+      const address=u32(base+offset);
+      const size=['lw','sw'].includes(name)?4:1;
+      const store=name==='sw'||name==='sb';
+      access={base,offset,address,size,store,bytes:[]};
+      lines.push(`EA = ${hex(base)} + (${offset}) = ${hex(address)}。`);
+      if(size===4 && address%4) error='字访问地址未对齐，要求 EA mod 4 = 0。';
+      else if(store) {
+        const data=read(rt);
+        access.bytes=unpackBytes(data,big,size);
+        memory=new Map(inputMemory);
+        access.bytes.forEach((byte,i)=>memory.set(address+i,byte));
+        lines.push(`写入 ${access.bytes.map((byte)=>hex(byte,2)).join('、')}，地址从低到高。`);
+      } else {
+        access.bytes=getBytes(inputMemory,address,size);
+        const data=packBytes(access.bytes,big);
+        const result=name==='lb' && data>=128 ? data-256 : data;
+        write(rt,result);
+        lines.push(name==='lb' ? `字节 ${hex(data,2)} 按符号扩展为 ${hex(u32(result))}。` : name==='lbu' ?
+          `字节 ${hex(data,2)} 按零扩展为 ${hex(data)}。` : `拼接四个字节得到 ${hex(data)}。`);
+      }
+    } else if(shape==='branch') {
+      const a=read(rs), b=read(rt);
+      const taken=name==='beq'?a===b:a!==b;
+      const target=branchAddress(item);
+      condition=taken?'分支成立':'分支未成立';
+      pc=taken?target:pc4;
+      lines=[`${reg(rs)}=${hex(a)}，${reg(rt)}=${hex(b)}。${condition}。`,`目标 = ${hex(pc4)} + (${sign16(imm)} × 4) = ${hex(target)}。`];
+    } else if(shape==='jump'||shape==='jr') {
+      pc=shape==='jr'?read(rs):jumpAddress(item);
+      condition=shape==='jr'?'寄存器跳转':'伪直接跳转';
+      if(pc%4) error='跳转目标地址未按 4 字节对齐。';
+      else if(name==='jal') {write(31,pc4);lines.push(`链接寄存器 $ra = PC+4 = ${hex(pc4)}。`);}
+      lines.push(shape==='jr'?`PC 取 ${reg(rs)} 的完整 32 位内容 ${hex(pc)}。`:`目标来自 PC+4 高四位与 26 位索引的拼接 ${hex(pc)}。`);
+    } else if (shape==='shift') {
+      const value=read(rt);
+      write(rd,name==='sll'?value<<shamt:name==='srl'?value>>>shamt:value>>shamt);
+      lines.push(`${name} 对 ${hex(value)} 移 ${shamt} 位。`);
+    } else if (shape==='lui') {
+      write(rt,imm<<16);
+      lines.push(`把 ${hex(imm,4)} 放到高 16 位，低 16 位置零。`);
+    } else {
+      const rType=shape==='r';
+      const x=read(rs);
+      const y=rType?read(rt):shape==='unsigned'?imm:sign16(imm);
+      const names={ add:()=>i32(x)+i32(y),addu:()=>x+y,sub:()=>i32(x)-i32(y),subu:()=>x-y, and:()=>x&y,or:()=>x|y,xor:()=>x^y,
+        nor:()=>~(x|y),slt:()=>Number(i32(x)<i32(y)),sltu:()=>Number(x<y),addi:()=>i32(x)+y,addiu:()=>x+y,slti:()=>Number(i32(x)<y), andi:()=>x&y,ori:()=>x|y,xori:()=>x^y };
+      write(rType?rd:rt,names[name](),['add','sub','addi'].includes(name));
+      lines.push(`${name} · ${hex(x)} 与 ${rType?hex(y):`${y}（${shape==='unsigned'?'零':'符号'}扩展）`}。`);
+    }
+    if(error) {pc=item.pc;lines.push(error);}
+    if(change) lines.push(`${reg(change.r)} 从 ${hex(change.from)} 写为 ${hex(change.to)}。`);
+    return {values,memory,pc,reads,change,access,error,condition,lines,item};
+  }
+  function memoryModel(input) {
+    const code=input.asm.split(/\r?\n/).map(instructionLine).filter(Boolean);
+    if (!code.length || code.length>16) throw new Error('请逐行填写 1 到 16 条访存指令。');
+    const seed=initialRegisters(input.regs);
+    const results=code.map((text,i)=>{
+      const item=assemble(text,0x00400000+i*4);
+      if(item.shape!=='memory') throw new Error('这个实验支持 lw、sw、lb、lbu 和 sb。');
+      return item;
+    });
+    const paths=[false,true].map((big)=>{
+      const states=[{values:seed,memory:initializeMemory(input.data,big)}];
+      for(const item of results){
+        const next=execute(item,states.at(-1),big);
+        states.push(next);
+        if(next.error)break;
+      }
+      return {big,states};
+    });
+    return {paths,results,total:3*(paths[0].states.length-1)};
+  }
+
+  function renderMemory(model,step) {
+    const {paths,results,total}=model;
+    const index=Math.max(0,Math.ceil(step/3)-1);
+    const phase=step?(step-1)%3+1:0;
+    const item=results[index];
+    const title=['准备字节内存','计算 EA 与对齐','追踪实际字节','查看写入后的状态'][phase];
+    const blocks=paths.map(({big,states})=>{
+      const before=states[index];
+      const after=states[index+1];
+      const access=after.access;
+      const address=access.address-access.address%4;
+      const displayed=phase===3?after:before;
+      const bytes=getBytes(displayed.memory,address,4);
+      const cells=bytes.map((byte,i)=>{
+        const hot=phase>=2 && !after.error && address+i>=access.address && address+i<access.address+access.size;
+        return `<div class="bits-cell ${hot?access.store&&phase===3?'write':'read':''}"><small>${hex(address+i,2)}</small><strong>${hex(byte,2)}</strong></div>`;
+      }).join('');
+      const write=after.change;
+      const caption=phase<2?'地址从左到右递增':after.error?'地址异常':access.store&&phase<3?`等待写入 ${access.bytes.map((byte)=>hex(byte,2)).join(' ')}`:
+        access.store?'写入完成':`读取 ${access.bytes.map((byte)=>hex(byte,2)).join(' ')}`;
+      return `<section class="block"><h3>${big?'大端':'小端'} · ${caption}</h3><div class="bits-cells">${cells}</div>` +
+        (phase===3 && write?`<div class="row-card"><span class="live">${reg(write.r)} = ${hex(write.to)}</span></div>`:'') + '</section>';
+    }).join('');
+    const little=paths[0].states[index+1];
+    const big=paths[1].states[index+1];
+    const lines=!step?['同一组初值按两种字节顺序分别写入。未初始化的字节读作 0。'] :
+      phase===1?[little.lines[0],little.error||`本指令访问 ${little.access.size} 个字节。`] :
+        little.error?[little.error] : phase===2?['小端 · '+little.lines[1],'大端 · '+big.lines[1]] :
+          [little.change?`小端 ${reg(little.change.r)}=${hex(little.change.to)}，大端 ${reg(big.change.r)}=${hex(big.change.to)}。`:
+            little.access.store?'字节已经更新。下一组访问读取更新后的内存。':'读取结果被写入 $zero 的规则丢弃，$zero 保持 0。'];
+    return {
+      visual:stage(title,`指令 ${index+1} / ${results.length}`)+`<code class="instruction-title">${escapeHtml(item.text)}</code><div class="layout-pair">${blocks}</div>`,
+      lines,
+      metrics:[['有效地址',phase?hex(little.access.address):'待计算'],['小端目的值',phase===3&&little.change?hex(little.change.to):'—'],
+        ['大端目的值',phase===3&&big.change?hex(big.change.to):'—'],['访问状态',step===total&&little.error?'地址异常':phase===3?'完成':'进行中',little.error&&phase?'bad':'']]
+    };
+  }
+
+  function branchModel(input) {
+    const pc=aligned(input.pc,'PC');
+    const item=assemble(input.asm,pc);
+    if(!['branch','jump','jr'].includes(item.shape))throw new Error('请输入 beq、bne、j、jal 或 jr。');
+    const regs=initialRegisters(input.regs);
+    const result=execute(item,{values:regs,memory:new Map()});
+    return {item,result,regs,total:3};
+  }
+
+  function renderBranch({item,result,regs},step) {
+    const done=step===3;
+    const fields=item.fields;
+    const branch=item.shape==='branch';
+    const target=branch?branchAddress(item):item.shape==='jr'?regs[fields.rs]:jumpAddress(item);
+    const conditions=branch?`${reg(fields.rs)} ${item.name==='beq'?'==':'!='} ${reg(fields.rt)}`:'无条件';
+    const boxes=[['当前 PC',hex(item.pc)],['顺序路径 PC+4',hex(item.pc4),done&&result.pc===item.pc4?'write':''],
+      ['目标路径',step>=2?hex(target):'待计算',done&&result.pc===target?'write':''],['选择后 PC',done?hex(result.pc):'待选择',done?result.error?'bad':'write':'']];
+    const components=branch?[['输入比较',conditions,'read'],['立即数字段',binary(fields.imm,16)],['字偏移',sign16(fields.imm)],['字节偏移',4*sign16(fields.imm)]]:
+      item.shape==='jump'?[['PC+4 高四位',binary(item.pc4>>>28,4),'read'],['26 位索引',binary(fields.index,26),'read'],['最低两位','00']]:
+        [['来源寄存器',reg(fields.rs),'read'],['寄存器内容',hex(regs[fields.rs]),'read']];
+    const titles=['获取当前指令','读取比较条件或跳转字段','形成候选地址','更新程序计数器'];
+    const lines=!step?[`当前指令地址 ${hex(item.pc)}。顺序地址是 ${hex(item.pc4)}。`]:step===1?
+      [branch?`${conditions}，实际操作数为 ${hex(regs[fields.rs])} 与 ${hex(regs[fields.rt])}。`:
+        item.shape==='jump'?'J 型编码只给出低 28 位中的第 27:2 位。':'jr 从寄存器读取完整目标地址。']:
+      step===2?[branch?`PC+4 + SignExt(imm)×4 = ${hex(item.pc4)} + (${sign16(fields.imm)}×4) = ${hex(target)}。`:
+        item.shape==='jump'?`拼接 [${binary(item.pc4>>>28,4)} | ${binary(fields.index,26)} | 00] = ${hex(target)}。`:`目标地址 = ${reg(fields.rs)} = ${hex(target)}。`]:
+      [...result.lines,`下一 PC = ${hex(result.pc)}。`];
+    return {
+      visual:stage(titles[step],'按字节编址 · 课件无延迟槽模型')+`<code class="instruction-title">${escapeHtml(item.text)}</code>`+regCards(boxes)+
+        (step?`<div class="block"><h3>参与寻址的字段和值</h3>${regCards(components)}</div>`:''),
+      lines,
+      metrics:[['机器码',hex(item.word)],['PC 选择',done?result.error?'异常':result.condition:'待选择',done?result.error?'bad':'good':''],['$ra',done?hex(result.values[31]):'—']]
+    };
+  }
+  function parseProgram(raw,start) {
+    const symbols=new Map();
+    const rows=[];
+    let pc=start;
+    for(const [index,line] of raw.split(/\r?\n/).entries()) {
+      let text=instructionLine(line);
+      let label;
+      while((label=/^([\w.$]+):\s*/.exec(text))) {
+        if(symbols.has(label[1]))throw new Error(`第 ${index+1} 行的标签「${label[1]}」重复。`);
+        symbols.set(label[1],pc);
+        text=text.slice(label[0].length);
+      }
+      if(!text)continue;
+      if(rows.length>=96 || pc>U32-8)throw new Error('代码限 96 条，且不能跨过 32 位地址空间末尾。');
+      rows.push({pc,text,index});pc+=4;
+    }
+    if(!rows.length)throw new Error('请逐行输入至少一条指令。');
+    const code=rows.map((row)=>{
+      try{return assemble(row.text,row.pc,symbols);}
+      catch(error){throw new Error(`第 ${row.index+1} 行 · ${error.message}`);}
+    });
+    const labels=new Map();
+    for(const [name,address] of symbols) labels.set(address,[...(labels.get(address)||[]),name]);
+    return {code,labels,end:pc};
+  }
+
+  function programModel(input) {
+    const start=aligned(input.pc,'代码起始地址');
+    const {code,labels,end}=parseProgram(input.asm,start);
+    const listing=new Map(code.map((item)=>[item.pc,item]));
+    const first={values:initialRegisters(input.regs,0x7FFFFFFC),memory:initializeMemory(input.data,false),pc:start,callStack:[],reads:new Set(),lines:[]};
+    const states=[first];
+    for(let i=0;i<256;i++) {
+      const prior=states.at(-1);
+      const item=listing.get(prior.pc);
+      const next=execute(item,prior);
+      const callStack=prior.callStack.slice();
+      if(!next.error && item.name==='jal') {
+        callStack.push({target:next.pc,returnTo:item.pc4});
+        next.lines.push(`进入 ${labels.get(next.pc)?.[0] || hex(next.pc)}，记录调用返回点 ${hex(item.pc4)}。`);
+      } else if(!next.error && item.name==='jr' && item.fields.rs===31 && callStack.length) {
+        const caller=callStack.at(-1);
+        if(caller.returnTo===next.pc) {callStack.pop();next.lines.push('返回地址与最近一次调用匹配。');}
+        else next.lines.push(`返回地址与该调用记录的 ${hex(caller.returnTo)} 不同，检查栈中保存的 $ra。`);
+      }
+      const stop=next.error?'执行异常':next.pc===end?'到达代码末尾':!listing.has(next.pc)?'下一 PC 超出本程序代码段':i===255?'达到 256 步演示上限':'';
+      states.push({...next,callStack,stop});
+      if(stop)break;
+    }
+    return {code,labels,states,end,total:states.length-1};
+  }
+
+  function renderProgram(model,step) {
+    const {code,labels,states,total}=model;
+    const now=states[step];
+    const prior=states[Math.max(0,step-1)];
+    const item=now.item;
+    const touched=now.change?.r;
+    const hot=[...new Set([0,2,4,5,6,7,8,9,16,17,29,31,...now.reads,...(touched===undefined?[]:[touched])])];
+    const showRegs=hot.map((index)=>[reg(index),hex(now.values[index]),touched===index?'write':now.reads.has(index)?'read':'']);
+    const rows=code.map((entry)=>{
+      const current=entry.pc===(item?.pc??now.pc);
+      const next=entry.pc===now.pc && !current;
+      const label=labels.get(entry.pc)?.join(' / ');
+      return `<div class="line ${current?'now':next?'target':''}"${current?' data-cursor':''}><span class="address">${hex(entry.pc)}</span><span>${label?`${escapeHtml(label)}: `:''}${escapeHtml(entry.text)}</span><span class="machine">${hex(entry.word)}</span></div>`;
+    }).join('');
+    const stackTop=u32(now.values[29]-now.values[29]%4);
+    const oldTop=states[0].values[29];
+    const access=now.access;
+    const stackCount=Math.min(6,Math.max(1,Math.ceil((oldTop-stackTop)/4)));
+    const entries=range(stackCount).map((i)=>{
+      const a=u32(stackTop+i*4);
+      const mapped=range(4).some((j)=>now.memory.has(a+j));
+      const viewed=access?.address>=a&&access?.address<a+4&&!now.error;
+      return [`${i?'': '$sp · '}${hex(a)}`,mapped?hex(packBytes(getBytes(now.memory,a,4),false)):'—',viewed?access.store?'write':'read':''];
+    });
+    const saved=now.callStack.length?now.callStack.map(({target,returnTo})=>`<span>${escapeHtml(labels.get(target)?.[0]||hex(target))} · 返回点 ${hex(returnTo)}</span>`).join(''):'<span>当前无待返回调用</span>';
+    const lines=item?[...now.lines,`PC · ${hex(item.pc)} → ${hex(now.pc)}。`]:['从首条指令开始，按实际 PC 顺序执行。未初始化内存按零读取。'];
+    if(step && prior.values[29]!==now.values[29]) lines.push(`$sp ${now.values[29]<prior.values[29]?'向低地址分配':'向高地址回收'}栈空间。`);
+    if(now.stop)lines.push(`${now.stop}。`);
+    return {
+      visual:stage(step?now.stop||'执行一条指令':'程序与符号装载',`动态指令 ${step} / ${total}`)+
+        `<div class="scroll code-scroll" aria-label="代码段与当前 PC"><div class="listing">${rows}</div></div>`+
+        `<section class="block"><h3>寄存器 · 蓝色读，绿色写</h3>${regCards(showRegs)}</section>`+
+        `<section class="block"><h3>栈顶的字与调用返回点</h3>${regCards(entries)}<div class="call-stack">${saved}</div></section>`,
+      lines,
+      metrics:[['PC',hex(now.pc)],['$sp',hex(now.values[29])],['$ra',hex(now.values[31])],['$v0',i32(now.values[2])],['调用深度',now.callStack.length],
+        ...(access?[['数据访问地址',hex(access.address),now.error?'bad':access.store?'good':'']]:[])]
+    };
+  }
+  const field=(name,label,kind='text',options=null,show=null)=>({name,label,kind,options,show});
+  const examples={
+    loop:`addi $s1, $zero, 0
+add $s0, $zero, $zero
+addi $t0, $zero, 10
+for: beq $s0, $t0, done
+add $s1, $s1, $s0
+addi $s0, $s0, 1
+j for
+done:`,
+    diff:`addi $a0, $zero, 2
+addi $a1, $zero, 3
+addi $a2, $zero, 4
+addi $a3, $zero, 5
+jal diffofsums
+add $s0, $v0, $zero
+j done
+diffofsums: addi $sp, $sp, -12
+sw $s0, 8($sp)
+sw $t0, 4($sp)
+sw $t1, 0($sp)
+add $t0, $a0, $a1
+add $t1, $a2, $a3
+sub $s0, $t0, $t1
+add $v0, $s0, $zero
+lw $t1, 0($sp)
+lw $t0, 4($sp)
+lw $s0, 8($sp)
+addi $sp, $sp, 12
+jr $ra
+done:`,
+    nested:`main: jal outer
+j done
+outer: addi $sp, $sp, -4
+sw $ra, 0($sp)
+jal inner
+lw $ra, 0($sp)
+addi $sp, $sp, 4
+jr $ra
+inner: addi $v0, $zero, 7
+jr $ra
+done:`
+  };
+
+  const experiments={
+    codec:{
+      label:'指令编码',description:'把汇编参数逐个放进 32 位指令字段，也可从机器码反向译码。',
+      reference:'课件 PDF 第 35–41、59、107–109 页。分支与跳转用当前 PC 对应的 PC+4。',
+      hint:'分支或跳转指令的最后一个参数填绝对字节地址。试验反向译码时填 8 位十六进制。',
+      defaults:{mode:'encode',pc:'0x00400000',asm:'add $s0, $s1, $s2',code:'0x02328020'},
+      fields:[field('mode','方向','select',{encode:'汇编 → 机器码',decode:'机器码 → 汇编'}),field('pc','当前 PC'),
+        field('asm','汇编指令','textarea',null,(input)=>input.mode==='encode'),field('code','机器码','text',null,(input)=>input.mode==='decode')],
+      presets:[['R 型 add','p. 37',{}],['I 型 addi 与负数','p. 39',{mode:'decode',code:'0x2268FFF4',asm:'addi $t0, $s3, -12'}],
+        ['J 型 jal','p. 108',{pc:'0x0040005C',asm:'jal 0x004000A0',code:'0x0C100028'}]],
+      build:codecModel,render:renderCodec
+    },
+    memory:{
+      label:'访存与大小端',description:'并排观察同一条访存指令在两种字节顺序下的有效地址和字节。',
+      reference:'课件 PDF 第 24–30 页。初值给出逻辑 32 位字，再按对应端序写成字节；未初始化字节按 0。',
+      hint:'逐行填 lw、sw、lb、lbu 或 sb。初值写成 名称=值，字地址需对齐。',
+      defaults:{asm:'lw $s3, 4($zero)',regs:'',data:'0=0xABCDEF78\n4=0xF2F1AC07\n8=0x01EE2842\n12=0x40F30788'},
+      fields:[field('asm','访存指令','textarea'),field('regs','寄存器初值','textarea'),field('data','内存字初值','textarea')],
+      presets:[['地址 0x4 读取一个字','p. 26',{}],['存字后再取一字节','p. 30',{asm:'sw $t0, 0($zero)\nlb $s0, 1($zero)',regs:'$t0=0x23456789',data:''}],
+        ['字节扩展与未对齐','边界',{asm:'lb $t0, 1($zero)\nlbu $t1, 1($zero)\nlw $t2, 1($zero)',regs:'',data:'0=0xAB80FF78'}]],
+      build:memoryModel,render:renderMemory
+    },
+    branch:{
+      label:'分支与跳转',description:'先构造候选地址，再根据分支条件或跳转类型更新 PC。',
+      reference:'课件 PDF 第 71–75、92、104、107–109 页。采用教学约定，jal 链接地址为 PC+4。',
+      hint:'输入单条 beq、bne、j、jal 或 jr。beq/bne 的最后一个参数为绝对目标地址。',
+      defaults:{pc:'0x10',asm:'beq $t0, $zero, 0x20',regs:'$t0=0'},
+      fields:[field('pc','当前 PC'),field('asm','分支或跳转','textarea'),field('regs','寄存器初值','textarea')],
+      presets:[['beq 的 PC 相对偏移','p. 107',{}],['jal 拼接与返回点','p. 108',{pc:'0x0040005C',asm:'jal 0x004000A0',regs:''}],
+        ['jr 读取寄存器目标','p. 75',{pc:'0x2004',asm:'jr $s0',regs:'$s0=0x2010'}]],
+      build:branchModel,render:renderBranch
+    },
+    program:{
+      label:'程序与栈帧',description:'逐指令追踪 PC、参数、返回值、寄存器现场和内存栈。',
+      reference:'课件 PDF 第 81、89–102 页。栈示例用小端访存，汇编是 MIPS 教学子集，无分支延迟槽。',
+      hint:'每行一条指令或标签，支持 # 注释。分支/J 型可使用标签。代码最多 96 条，执行最多 256 步。',
+      defaults:{pc:'0x00400000',asm:examples.loop,regs:'',data:''},
+      fields:[field('pc','首条指令地址'),field('asm','汇编程序','textarea'),field('regs','寄存器初值','textarea'),field('data','内存字初值','textarea')],
+      presets:[['循环累加 0 到 9','p. 81',{}],['diffofsums 保存现场','p. 95、99',{asm:examples.diff,regs:'$s0=42, $t0=9, $t1=8'}],
+        ['嵌套调用保存 $ra','笔记例',{asm:examples.nested}]],
+      build:programModel,render:renderProgram
+    }
+  };
+  function presetValues(experiment, index) {
+    return { ...experiment.defaults, ...experiment.presets[index][2] };
+  }
+
+  const keys = Object.keys(experiments);
+  const sessions = Object.fromEntries(keys.map((key) => {
+    const experiment = experiments[key];
+    const values = presetValues(experiment, 0);
+    return [key, { values, draft: { ...values }, model: experiment.build(values), step: 0, preset: 0, dirty: false, error: '' }];
+  }));
+  let active = 'codec';
+  let timer = null;
+
+  function paint() {
+    const experiment = experiments[active];
+    const state = sessions[active];
+    const view = experiment.render(state.model, state.step);
+    const total = state.model.total;
+    $('title').textContent = experiment.label;
+    $('description').textContent = experiment.description;
+    $('reference').textContent = experiment.reference;
+    const canvas = $('canvas');
+    const previousScroll = Array.from(canvas.querySelectorAll('.scroll'), (item) => [item.scrollLeft, item.scrollTop]);
+    canvas.innerHTML = view.visual;
+    canvas.querySelectorAll('.scroll').forEach((item, index) => {
+      if (item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight) return;
+      item.tabIndex = 0;
+      item.setAttribute('role', 'region');
+      [item.scrollLeft, item.scrollTop] = previousScroll[index] || [0, 0];
+      const cursor = item.querySelector('[data-cursor]');
+      if (!cursor) return;
+      const { left, right, top, bottom } = cursor.getBoundingClientRect();
+      const bounds = item.getBoundingClientRect();
+      if (item.scrollWidth > item.clientWidth && left < bounds.left) item.scrollLeft += left - bounds.left;
+      if (item.scrollWidth > item.clientWidth && right < bounds.right + 120 && right > bounds.right) item.scrollLeft += right - bounds.right + 8;
+      if (top < bounds.top) item.scrollTop += top - bounds.top;
+      if (bottom > bounds.bottom) item.scrollTop += bottom - bounds.bottom + 3;
+    });
+    $('equations').innerHTML = view.lines.map((line) => `<p class="formula-line">${escapeHtml(line)}</p>`).join('');
+    $('metrics').innerHTML = view.metrics.map(([title, value, tone = '']) =>
+      `<div class="metric ${tone}"><span>${escapeHtml(title)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
+    $('progress').max = total;
+    $('progress').value = state.step;
+    $('step-count').textContent = `${state.step} / ${total}`;
+    $('back').disabled = state.dirty || state.step === 0;
+    $('next').disabled = state.dirty || state.step >= total;
+    $('play').disabled = state.dirty || state.step >= total;
+    $('play').textContent = timer !== null ? '暂停' : '自动播放';
+    $('play').setAttribute('aria-pressed', String(timer !== null));
+    $('reset').disabled = state.step === 0 && !state.dirty;
+    $('message').textContent = state.error || (state.dirty ? '应用参数后开始新的模拟。' : '');
+    $('presets').querySelectorAll('button').forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(!state.dirty && state.preset === i));
+    });
+  }
+
+  function showFields() {
+    const experiment = experiments[active];
+    const { draft } = sessions[active];
+    $('field-hint').textContent = typeof experiment.hint === 'function' ? experiment.hint(draft) : experiment.hint;
+    for (const { name, show } of experiment.fields) $(`field-${name}`).parentElement.hidden = Boolean(show && !show(draft));
+  }
+
+  function controls() {
+    const experiment = experiments[active];
+    const state = sessions[active];
+    $('presets').innerHTML = experiment.presets.map(([title, source], i) =>
+      `<button class="btn preset" type="button" data-preset="${i}"><span>${escapeHtml(title)}</span><span class="source">${escapeHtml(source)}</span></button>`).join('');
+    $('fields').innerHTML = experiment.fields.map(({ name, label, kind, options }) => {
+      const attrs = `id="field-${name}" name="${name}" aria-describedby="field-hint"`;
+      const value = escapeHtml(state.draft[name]);
+      let control;
+      if (kind === 'select') {
+        const optionsHtml = Object.entries(options).map(([key, text]) => `<option value="${key}"${key === state.draft[name] ? ' selected' : ''}>${escapeHtml(text)}</option>`).join('');
+        control = `<select ${attrs}>${optionsHtml}</select>`;
+      } else if (kind === 'textarea') {
+        control = `<textarea ${attrs} class="${active==='program'&&name==='asm'?'code-input':''}" rows="2" maxlength="3000" spellcheck="false">${value}</textarea>`;
+      } else {
+        const limits = kind === 'number' ? `min="${options[0]}" max="${options[1]}" step="1"` : 'maxlength="120" autocomplete="off" spellcheck="false"';
+        control = `<input ${attrs} type="${kind}" value="${value}" ${limits}>`;
+      }
+      return `<label class="field ${kind === 'textarea' || name === 'mode' || name === 'method' ? 'wide' : ''}"><span>${label}</span>${control}</label>`;
+    }).join('');
+    showFields();
+  }
+
+  function pause() {
+    if (timer !== null) window.clearInterval(timer);
+    timer = null;
+  }
+
+  function selectExperiment(key, focus = false) {
+    pause();
+    if (active !== key) $('canvas').replaceChildren();
+    active = key;
+    $('workbench').setAttribute('aria-labelledby', `tab-${active}`);
+    for (const candidate of keys) {
+      const tab = $(`tab-${candidate}`);
+      tab.setAttribute('aria-selected', String(candidate === active));
+      tab.tabIndex = candidate === active ? 0 : -1;
+    }
+    controls();
+    paint();
+    if (focus) $(`tab-${key}`).focus();
+  }
+
+  function loadValues(values, preset = null) {
+    pause();
+    const state = sessions[active];
+    try {
+      const model = experiments[active].build(values);
+      Object.assign(state, { values, draft: { ...values }, model, preset, step: 0, dirty: false, error: '' });
+      if (preset !== null) controls();
+    } catch (error) {
+      state.error = error.message;
+    }
+    paint();
+  }
+
+  function move(delta) {
+    const state = sessions[active];
+    if (state.dirty) return;
+    state.step = Math.max(0, Math.min(state.model.total, state.step + delta));
+    if (state.step === state.model.total) pause();
+    paint();
+  }
+
+  $('tabs').innerHTML = keys.map((key) => `<button type="button" role="tab" id="tab-${key}" aria-controls="workbench" data-tab="${key}">${experiments[key].label}</button>`).join('');
+  $('tabs').addEventListener('click', (event) => {
+    const tab = event.target.closest('button[data-tab]');
+    if (tab) selectExperiment(tab.dataset.tab);
+  });
+  $('tabs').addEventListener('keydown', (event) => {
+    const index = keys.indexOf(active);
+    const target = { ArrowLeft: (index + keys.length - 1) % keys.length, ArrowRight: (index + 1) % keys.length, Home: 0, End: keys.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectExperiment(keys[target], true);
+  });
+  $('presets').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-preset]');
+    if (!button) return;
+    const index = Number(button.dataset.preset);
+    loadValues(presetValues(experiments[active], index), index);
+    $('presets').querySelectorAll('button')[index].focus();
+  });
+  $('inputs').addEventListener('input', () => {
+    pause();
+    const state = sessions[active];
+    state.draft = Object.fromEntries(new FormData($('inputs')));
+    state.dirty = Object.keys(state.values).some((key) => state.values[key] !== state.draft[key]);
+    state.error = '';
+    showFields();
+    paint();
+  });
+  $('inputs').addEventListener('submit', (event) => {
+    event.preventDefault();
+    loadValues(Object.fromEntries(new FormData($('inputs'))));
+  });
+  $('back').addEventListener('click', () => { pause(); move(-1); });
+  $('next').addEventListener('click', () => { pause(); move(1); });
+  $('play').addEventListener('click', () => {
+    if (timer !== null) {
+      pause();
+      paint();
+      return;
+    }
+    timer = window.setInterval(() => move(1), 760);
+    move(1);
+  });
+  $('reset').addEventListener('click', () => {
+    pause();
+    const state = sessions[active];
+    state.step = 0;
+    if (state.dirty) {
+      Object.assign(state, { draft: { ...state.values }, dirty: false, error: '' });
+      controls();
+    }
+    paint();
+  });
+
+  selectExperiment(active);
+  </script>
+</body>
+</html>

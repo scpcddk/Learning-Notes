@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>时序逻辑设计 · 计算机组成原理</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172535;
+      --muted: #526476;
+      --paper: #eef3f7;
+      --surface: #fff;
+      --line: #d7e0e8;
+      --blue: #195bbb;
+      --blue-soft: #e8f1ff;
+      --green: #14664f;
+      --green-soft: #e3f4ed;
+      --orange: #984217;
+      --orange-soft: #fff0df;
+      --mono: Consolas, 'Cascadia Mono', monospace;
+      font-family: 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    :focus-visible { outline: 3px solid #2c7de8; outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    .wrap { width: min(1456px, 100% - 48px); margin-inline: auto; }
+    .masthead { background: #14263c; color: #fff; padding: 26px 0 0; }
+    .masthead .course { font-size: .875rem; color: #adc2db; letter-spacing: .07em; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.65rem); font-weight: 750; margin: 4px 0 19px; line-height: 1.2; }
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tabs button { border: 1px solid transparent; padding: 12px 17px; background: transparent; color: #d1e1f2; font-size: .9375rem; font-weight: 650; border-radius: 10px 10px 0 0; }
+    .tabs button:not([aria-selected=true]):hover { background: #253b55; color: #fff; }
+    .tabs button[aria-selected=true] { background: var(--paper); color: #174d97; }
+    .layout { display: grid; grid-template-columns: 292px minmax(0, 1fr); align-items: start; gap: 18px; padding: 22px 0 32px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+    aside { padding: 16px; }
+    aside h2, aside h3 { font-size: .9375rem; }
+    aside section + section, aside form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .btn { border: 1px solid #c5d1de; background: #fff; color: var(--ink); border-radius: 7px; padding: 7px 10px; min-height: 38px; font-size: .875rem; font-weight: 650; }
+    .btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
+    .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .primary:hover:not(:disabled) { background: #144990; color: #fff; }
+    .presets { display: grid; gap: 6px; margin-top: 8px; }
+    .preset { display: flex; align-items: center; justify-content: space-between; gap: 7px; text-align: left; }
+    .preset[aria-pressed=true] { border-color: #85a8db; background: var(--blue-soft); color: #18477f; }
+    .source { color: var(--muted); font: .75rem var(--mono); flex-shrink: 0; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; margin: 9px 0 10px; }
+    .field { display: grid; gap: 4px; align-content: start; font-size: .875rem; font-weight: 600; }
+    .wide { grid-column: 1 / -1; }
+    input, select, textarea { width: 100%; padding: 7px 8px; border: 1px solid #c5d1de; background: #f8fafc; border-radius: 7px; color: var(--ink); font-size: .875rem; }
+    input, textarea { font-family: var(--mono); }
+    textarea { resize: vertical; min-height: 3.1rem; }
+    .hint, .message { font-size: .8125rem; line-height: 1.5; margin-bottom: 9px; color: var(--muted); }
+    .message { color: var(--orange); margin: 8px 0 0; }
+    .message:empty { display: none; }
+    .workbench { padding: clamp(14px, 2.2vw, 25px); }
+    .workhead { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 10px; }
+    .workhead h2 { font-size: 1.42rem; line-height: 1.35; }
+    .workhead p { font-size: .9375rem; color: var(--muted); margin-top: 4px; }
+    .progress { display: flex; align-items: center; gap: 8px; color: var(--muted); font: .875rem var(--mono); white-space: nowrap; padding-top: 5px; }
+    progress { width: 90px; height: 8px; accent-color: var(--blue); }
+    .canvas { margin: 17px 0 14px; background-color: #f6f9fc; background-image: radial-gradient(#d7e2ef 1px, transparent 1px); background-size: 14px 14px; border: 1px solid var(--line); border-radius: 10px; padding: clamp(11px, 2vw, 20px); min-height: 245px; }
+    .stage { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 5px 12px; margin-bottom: 13px; }
+    .stage strong { font-size: 1.05rem; }
+    .stage span, .legend { color: var(--muted); font-size: .8125rem; }
+    .legend { margin-top: 11px; }
+    .scroll { max-width: 100%; overflow: auto; }
+    table { border-collapse: separate; border-spacing: 4px; font-size: .875rem; }
+    th { text-align: left; font-weight: 650; }
+    .equations { padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: #f9fbfd; }
+    .equations h3 { font-size: .9375rem; margin-bottom: 5px; }
+    .formula-line { font-family: var(--mono), system-ui; font-size: .9375rem; overflow-wrap: anywhere; padding: 3px 0; }
+    .metrics { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+    .metric { border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; min-width: 110px; background: #fff; }
+    .metric span { display: block; font-size: .8125rem; color: var(--muted); }
+    .metric strong { display: block; font: 650 1rem var(--mono), system-ui; margin-top: 4px; overflow-wrap: anywhere; }
+    .metric.good { background: var(--green-soft); border-color: #add6c5; color: var(--green); }
+    .metric.bad { background: var(--orange-soft); border-color: #e6bca2; color: var(--orange); }
+    .trail { list-style: none; display: flex; flex-wrap: wrap; padding: 0; margin: 11px 0 0; gap: 5px; }
+    .trail li { padding: 3px 8px; background: #fff; border: 1px solid var(--line); color: var(--muted); border-radius: 5px; font: .8125rem var(--mono), system-ui; }
+    .trail li.good { background: var(--green-soft); color: var(--green); }
+    .trail li.bad { background: var(--orange-soft); color: var(--orange); }
+    .trail li.active { outline: 2px solid #518bd2; outline-offset: -1px; }
+    svg text { fill: var(--ink); font-family: var(--mono), system-ui; }
+    .footer { font-size: .8125rem; color: var(--muted); margin-top: 13px; }
+    @media (max-width: 860px) {
+      .wrap { width: calc(100% - 28px); }
+      .layout { grid-template-columns: 242px minmax(0, 1fr); gap: 12px; }
+      aside { padding: 12px; }
+    }
+    @media (max-width: 640px) {
+      .layout { grid-template-columns: minmax(0, 1fr); padding-top: 13px; }
+      .tabs button { padding: 8px 9px; font-size: .875rem; }
+      .masthead { padding-top: 18px; }
+      .toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .toolbar .btn { padding-inline: 3px; }
+      .presets { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+      .preset { flex-wrap: wrap; gap: 0 7px; }
+    }
+    .field[hidden] { display: none; }
+    .diagram { display: block; width: 100%; }
+    .signal-wire { fill: none; stroke: #496a8d; stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: round; }
+    .signal-wire.output { stroke: #167557; }
+    .signal-wire.warn { stroke: #a45727; stroke-dasharray: 4 3; }
+    .signal-grid { stroke: #c8d6e4; stroke-width: 1; stroke-dasharray: 3 4; }
+    .signal-cursor { stroke: #1658a7; stroke-width: 1.6; }
+    .state-banks { display: grid; gap: 10px; }
+    .state-bank { padding: 10px; border-radius: 9px; border: 1px solid var(--line); background: #fff; min-width: 0; }
+    .state-bank h3, .section-caption { font-size: .9rem; margin-bottom: 7px; }
+    .nodes { display: flex; flex-wrap: wrap; gap: 6px; }
+    .node { border: 1px solid #c6d4e3; border-radius: 7px; padding: 5px 9px; background: #f5f8fb; min-width: 60px; }
+    .node strong, .node span { display: block; }
+    .node strong { font: 650 .94rem var(--mono); }
+    .node span { color: var(--muted); font-size: .8125rem; }
+    .node.from { border-color: #8cb1dc; background: #e8f1ff; }
+    .node.to { border-color: #9acdb7; background: #e3f4ed; }
+    .node.from.to { background: linear-gradient(130deg, #e8f1ff, #e3f4ed); }
+    .transition { display: grid; grid-template-columns: minmax(65px, 1fr) minmax(86px, 1.35fr) minmax(65px, 1fr); gap: 5px; align-items: center; margin-top: 8px; }
+    .transition > div { min-width: 0; text-align: center; padding: 6px 4px; border-radius: 6px; font-size: .875rem; overflow-wrap: anywhere; }
+    .transition .old { background: var(--blue-soft); color: #154d95; }
+    .transition .edge { border: 1px solid #c9d6e4; background: #f6f8fb; }
+    .transition .new { background: var(--green-soft); color: var(--green); }
+    .transition strong { display: block; font: 650 .925rem var(--mono), system-ui; margin-top: 2px; }
+    .light-board { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+    .light-box { padding: 6px 9px; border: 1px solid #c6d4e3; border-radius: 8px; background: #fff; font-size: .875rem; }
+    .lamp { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: 5px; }
+    .lamp.G { background: #157758; }
+    .lamp.Y { background: #b77903; }
+    .lamp.R { background: #a83c42; }
+    .timing-plot { min-width: 510px; max-height: 268px; }
+    .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .flow span { border: 1px solid #c0d0e1; border-radius: 6px; padding: 4px 8px; background: #fff; font-size: .8125rem; }
+    .flow span.active { border-color: #78a4d6; background: var(--blue-soft); color: #174b88; }
+    .gantt-scroll { max-height: 360px; }
+    .gantt { min-width: 590px; }
+    .gantt text { font-size: 13px; }
+    .compare { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .compare span { padding: 4px 8px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: .8125rem; }
+    .compare b { font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <p class="course">计算机组成原理 / 第三章</p>
+      <h1>时序逻辑设计</h1>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="实验"></nav>
+    </div>
+  </header>
+  <main class="wrap layout" id="workbench" role="tabpanel">
+    <aside class="panel" aria-label="实验控制">
+      <section aria-labelledby="steps-title">
+        <h2 id="steps-title">步进控制</h2>
+        <div class="toolbar">
+          <button type="button" class="btn" id="back">单步后退</button>
+          <button type="button" class="btn primary" id="next">单步前进</button>
+          <button type="button" class="btn" id="play" aria-pressed="false">自动播放</button>
+          <button type="button" class="btn" id="reset">重置</button>
+        </div>
+      </section>
+      <section aria-labelledby="presets-title">
+        <h3 id="presets-title">一键加载预设</h3>
+        <div class="presets" id="presets"></div>
+      </section>
+      <form id="inputs" novalidate>
+        <h3>自定义输入</h3>
+        <div class="fields" id="fields"></div>
+        <p class="hint" id="field-hint"></p>
+        <button class="btn" type="submit">应用参数</button>
+        <p class="message" id="message" role="status"></p>
+      </form>
+    </aside>
+    <article class="panel workbench">
+      <header class="workhead">
+        <div><h2 id="title"></h2><p id="description"></p></div>
+        <div class="progress"><progress id="progress" aria-label="模拟进度"></progress><span id="step-count"></span></div>
+      </header>
+      <div class="canvas" id="canvas"></div>
+      <section class="equations" aria-labelledby="equations-title">
+        <h3 id="equations-title">本步计算</h3>
+        <div id="equations" aria-live="polite"></div>
+        <div class="metrics" id="metrics"></div>
+      </section>
+      <p class="footer" id="reference"></p>
+    </article>
+  </main>
+  <script>
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const range = (count) => Array.from({ length: count }, (_, i) => i);
+  const binary = (value, width) => value.toString(2).padStart(width, '0');
+  const ps = (value) => `${value} ps`;
+
+  function integer(raw, min, max, label) {
+    const text = String(raw).trim();
+    const value = /^\d+$/.test(text) ? Number(text) : NaN;
+    if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${label}须为 ${min} 到 ${max} 之间的整数。`);
+    return value;
+  }
+
+  function sequenceValues(raw, width, label) {
+    const words = raw.trim().split(/[\s,，]+/);
+    if (words.length > 24 || words.some((word) => word.length !== width || !/^[01]+$/.test(word))) {
+      throw new Error(`${label}需填写 1 到 24 组，每组 ${width} 位。`);
+    }
+    return words;
+  }
+
+  function stage(title, detail) {
+    return `<div class="stage"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;
+  }
+
+  function digitalWave(frames, signals, index) {
+    const width = Math.max(660, 124 + frames.length * 28);
+    const height = 36 * signals.length + 34;
+    const x = (step) => 106 + step * (width - 120) / frames.length;
+    const guides = frames.map((_, i) => `<path class="signal-grid" d="M${x(i)},8V${height - 24}"/><text x="${x(i) + 3}" y="${height - 8}" font-size="11">${i}</text>`).join('');
+    const tracks = signals.map(([key, name, output], lane) => {
+      const middle = lane * 36 + 22;
+      const y = (value) => middle + (value === 'X' ? 0 : value ? -7 : 7);
+      const paths = frames.slice(0, index + 1).map(({ signals: state }, i) => {
+        const value = state[key];
+        const previous = frames[Math.max(0, i - 1)].signals[key];
+        const path = `M${x(i)},${y(previous)}V${y(value)}H${x(i + 1)}`;
+        return `<path class="signal-wire ${value === 'X' ? 'warn' : output ? 'output' : ''}" d="${path}"/>`;
+      }).join('');
+      return `<text x="6" y="${middle + 4}" font-size="13">${name}</text><text x="91" y="${middle + 4}" text-anchor="end" font-size="12">${frames[index].signals[key]}</text>${paths}`;
+    }).join('');
+    return `<div class="scroll" aria-label="逐步信号波形"><svg class="diagram" style="min-width:${Math.min(width, 505) + Math.max(0, width - 660)}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="按观察点绘制的输入与状态波形">
+      <rect x="${x(index)}" y="5" width="${x(index + 1) - x(index)}" height="${height - 29}" fill="#e2edfc"/>
+      ${guides}<path data-cursor class="signal-cursor" d="M${x(index)},5V${height - 24}"/>${tracks}</svg></div>`;
+  }
+
+  function memoryModel(input) {
+    const { mode } = input;
+    const q0 = integer(input.initial, 0, 1, '初始 Q');
+    const width = { sr: 2, d: 2, reset: 4 }[mode];
+    const words = sequenceValues(input.stream, width, '观察序列');
+    let previous = mode === 'sr' ? { s: 0, r: 0, q: q0, qb: 1 - q0 } : mode === 'd' ?
+      { clk: 0, d: 0, latch: q0, flop: q0 } : { clk: 0, d: 0, en: 0, rst: 0, sync: q0, async: q0 };
+    const frames = [{ signals: previous, detail: '装载初态', lines: ['初始时钟为 0。'] }];
+    for (const word of words) {
+      const [a, b, c, d] = [...word].map(Number);
+      let signals, detail, lines;
+      if (mode === 'sr') {
+        const [q, qb] = word === '10' ? [1, 0] : word === '01' ? [0, 1] : word === '11' ? [0, 0] :
+          previous.q === 0 && previous.qb === 0 ? ['X', 'X'] : [previous.q, previous.qb];
+        signals = { s: a, r: b, q, qb };
+        detail = { '10': '置位', '01': '复位', '11': '非法输入 S=R=1', '00': q === 'X' ? '状态不能确定' : '保持旧状态' }[word];
+        lines = [ `S=${a}，R=${b} · ${detail}`, `(Q, Q′) 从 (${previous.q}, ${previous.qb}) 到 (${q}, ${qb})。` ];
+        if (word === '11') lines.push('两个 NOR 门都被强制输出 0。');
+        if (q === 'X') lines.push('从非法状态同时撤销 S、R 后，功能模型用 X 表示未确定的结果。');
+      } else {
+        const rise = previous.clk === 0 && a === 1;
+        const edge = rise ? 'CLK ↑' : previous.clk === 1 && a === 0 ? 'CLK ↓' : `CLK 保持 ${a}`;
+        if (mode === 'd') {
+          signals = { clk: a, d: b, latch: a ? b : previous.latch, flop: rise ? b : previous.flop };
+          detail = `${edge} · D=${b}`;
+          lines = [a ? `锁存器开通，Q_L = D = ${b}。` : `锁存器关闭，Q_L 保持 ${previous.latch}。`,
+            rise ? `触发器在上升沿采样，Q_F = D = ${b}。` : `本步没有上升沿，Q_F 保持 ${previous.flop}。`];
+        } else {
+          signals = { clk: a, d: b, en: c, rst: d, sync: rise ? d ? 0 : c ? b : previous.sync : previous.sync,
+            async: d ? 0 : rise && c ? b : previous.async };
+          detail = `${edge} · EN=${c} · RST=${d}`;
+          lines = [`同步复位触发器 ${previous.sync} → ${signals.sync}。${rise ? d ? '在上升沿执行优先复位。' : c ? `允许写入 D=${b}。` : 'EN=0，MUX 反馈旧 Q。' : '等待上升沿。'}`,
+            `异步复位触发器 ${previous.async} → ${signals.async}。${d ? 'RST=1，直接置 0。' : rise && c ? `在上升沿写入 D=${b}。` : '保留旧值。'}`];
+        }
+      }
+      frames.push({ signals, detail, lines });
+      previous = signals;
+    }
+    return { mode, words, frames, total: words.length };
+  }
+
+  const memorySignals = {
+    sr: [['s', 'S'], ['r', 'R'], ['q', 'Q', true], ['qb', 'Q′', true]],
+    d: [['clk', 'CLK'], ['d', 'D'], ['latch', 'Q_L 锁存', true], ['flop', 'Q_F 触发', true]],
+    reset: [['clk', 'CLK'], ['d', 'D'], ['en', 'EN'], ['rst', 'RST'], ['sync', 'Q 同步', true], ['async', 'Q 异步', true]]
+  };
+
+  function renderMemory(model, step) {
+    const { mode, words, frames } = model;
+    const current = frames[step];
+    const sr = mode === 'sr';
+    const keys = memorySignals[mode];
+    const outputs = keys.filter(([, , output]) => output).map(([key, name]) =>
+      [name, current.signals[key], current.signals[key] === 'X' || (sr && words[step - 1] === '11') ? 'bad' : 'good']);
+    const trail = words.map((word, index) => `<li class="${index < step ? sr && word === '11' ? 'bad' : 'good' : ''} ${index + 1 === step ? 'active' : ''}">${word}</li>`).join('');
+    return {
+      visual: stage(current.detail, sr ? 'NOR 型 · 高有效' : mode === 'd' ? '高电平透明与上升沿采样' : '高有效 · 复位优先') + digitalWave(frames, keys, step) +
+        `<ul class="trail" aria-label="输入序列">${trail}</ul>`,
+      lines: step ? current.lines : [sr ? 'Q 和 Q′ 初始互补。每步施加一组 SR。' : '时钟从低电平开始。每步观察一组输入及其稳定后的状态。'],
+      metrics: [...outputs, ['观察点', `${step} / ${model.total}`]]
+    };
+  }
+  const trafficLights = [['G', 'R'], ['Y', 'R'], ['R', 'G'], ['R', 'Y']];
+  const colorName = { G: '绿', Y: '黄', R: '红' };
+  const vendingCredit = [0, 5, 10, 15, 20];
+  const fsmBanks = {
+    traffic: [{ name: '交通灯状态寄存器', labels: ['A 绿 / B 红', 'A 黄 / B 红', 'A 红 / B 绿', 'A 红 / B 黄'] }],
+    detect: [{ name: 'Moore · 输出由状态决定', labels: ['尚无可用前缀', '最近采到 0', '最近采到 01'] },
+      { name: 'Mealy · 输出由状态与当前输入决定', labels: ['最近不是 0', '最近采到 0'] }],
+    vending: [{ name: '售糖机状态寄存器', labels: ['余额 0', '余额 5', '余额 10', '出货 · 15', '出货 · 20'] }]
+  };
+
+  function fsmModel(input) {
+    const { mode, encoding } = input;
+    const words = mode === 'vending' ? input.stream.trim().split(/[\s,，]+/) : sequenceValues(input.stream, mode === 'traffic' ? 2 : 1, '输入序列');
+    if (mode === 'vending' && (words.length > 24 || words.some((word) => !['0', '5', '10'].includes(word)))) {
+      throw new Error('投币序列可填写 1 到 24 组，每组为 0、5 或 10。');
+    }
+    let state = mode === 'detect' ? [0, 0] : [0];
+    let count = 0;
+    const frames = [{ kind: 'initial', state, from: state, to: state, count: 0, events: [], word: '' }];
+    for (const [index, word] of words.entries()) {
+      let to, events, hit = false;
+      if (mode === 'traffic') {
+        const [ta, tb] = [...word].map(Number);
+        const s = state[0];
+        to = [s === 0 ? (ta ? 0 : 1) : s === 1 ? 2 : s === 2 ? (tb ? 2 : 3) : 0];
+        events = [s === 0 ? `TA=${ta}` : s === 2 ? `TB=${tb}` : '黄灯经过一拍'];
+      } else if (mode === 'detect') {
+        const x = Number(word);
+        to = [x ? (state[0] === 1 ? 2 : 0) : 1, x ? 0 : 1];
+        hit = state[1] === 1 && x === 1;
+        events = [`X=${x}`, `X=${x} · Y=${Number(hit)}`];
+      } else {
+        const s = state[0];
+        const coin = Number(word);
+        const credit = vendingCredit[s];
+        to = [s >= 3 ? s - 3 : (credit + coin) / 5];
+        hit = s < 3 && to[0] >= 3;
+        events = [s >= 3 ? '出货扣除 15' : coin ? `接收 ${coin} 美分` : '没有投币'];
+      }
+      const common = { from: state, to, index, word, events, hit };
+      frames.push({ ...common, kind: 'input', state, count });
+      state = to;
+      count += Number(hit);
+      frames.push({ ...common, kind: 'edge', state, count });
+    }
+    return { mode, encoding, words, frames, total: frames.length - 1 };
+  }
+
+  function stateCode(index, count, encoding) {
+    return encoding === 'onehot' ? binary(2 ** index, count) : binary(index, Math.ceil(Math.log2(count)));
+  }
+
+  function bankView(bank, frame, bankIndex, encoding) {
+    const from = frame.from[bankIndex];
+    const to = frame.to[bankIndex];
+    const describe = (index) => `S${index} · ${stateCode(index, bank.labels.length, encoding)}`;
+    const all = bank.labels.map((label, index) => `<div class="node ${index === from ? 'from' : ''} ${index === to && frame.kind === 'edge' ? 'to' : ''}"><strong>${describe(index)}</strong><span>${label}</span></div>`).join('');
+    const triplet = frame.kind === 'initial' ? '' : `<div class="transition">
+      <div class="old">原状态<strong>${describe(from)}</strong></div><div class="edge">${frame.kind === 'edge' ? 'CLK ↑ 更新' : '下一状态组合逻辑'}<strong>${escapeHtml(frame.events[bankIndex])}</strong></div>
+      <div class="new">${frame.kind === 'edge' ? '已写入状态' : '待写入状态'}<strong>${describe(to)}</strong></div></div>`;
+    return `<section class="state-bank"><h3>${bank.name}</h3><div class="nodes">${all}</div>${triplet}</section>`;
+  }
+
+  function renderFsm(model, step) {
+    const { mode, encoding, words, frames } = model;
+    const frame = frames[step];
+    const inputPhase = frame.kind === 'input';
+    const state = frame.state[0];
+    let extra = '', lines, metrics;
+    if (mode === 'traffic') {
+      const lights = trafficLights[state];
+      const code = { G: '00', Y: '01', R: '10' };
+      extra = `<div class="light-board" aria-label="当前灯色">${lights.map((color, i) => `<span class="light-box"><i class="lamp ${color}" aria-hidden="true"></i>${i ? 'B' : 'A'} 方向 · ${colorName[color]} · ${code[color]}</span>`).join('')}</div>`;
+      lines = step ? [`由 S${frame.from[0]} 及 ${frame.events[0]} 得到 S⁺ = S${frame.to[0]}。${inputPhase ? '时钟沿尚未到达。' : '状态寄存器已更新。'}`,
+        `Moore 输出由当前寄存器 S${state} 决定，L_A=${code[lights[0]]}，L_B=${code[lights[1]]}。`] : ['复位装入 S0，A 方向绿灯，B 方向红灯。'];
+      metrics = [['寄存器 Q', `S${state}`, 'good'], ['A 方向', colorName[lights[0]]], ['B 方向', colorName[lights[1]]]];
+    } else if (mode === 'detect') {
+      const moore = Number(state === 2);
+      const mealy = Number(frame.state[1] === 1 && frame.word === '1');
+      lines = step ? [`Moore · Q=S${state}，只有 S2 使 Y=1，因此 Y=${moore}。`,
+        `Mealy · Y=[Q=S1]·X = ${Number(frame.state[1] === 1)} × ${frame.word} = ${mealy}。`,
+        inputPhase ? '当前输入已送到 Mealy 输出逻辑，两个状态寄存器仍保存旧状态。' : frame.hit ? '这一沿确认采到 01。Moore 输出随新状态变为 1。' : '在这一沿更新状态。'] : ['两个状态机从 S0 开始。每个输入分两步，先让输入到达，再执行上升沿。'];
+      metrics = [['Moore Y', moore, moore ? 'good' : ''], ['Mealy Y', mealy, mealy ? 'good' : ''], ['已采到 01', frame.count]];
+    } else {
+      const output = Number(state >= 3);
+      const credit = vendingCredit[state];
+      const fromCredit = vendingCredit[frame.from[0]];
+      const toCredit = vendingCredit[frame.to[0]];
+      if (!step) lines = ['初态余额为 0 美分。余额达到 15 美分后出货。'];
+      else if (frame.from[0] >= 3) lines = [`扣除糖价 · ${fromCredit} − 15 = ${toCredit} 美分。${frame.word !== '0' ? '出货时输入的硬币不计入余额。' : ''}`,
+        inputPhase ? '当前仍处于出货状态。' : `上升沿转为余额 ${toCredit}，出货信号返回 0。`];
+      else lines = [`旧余额 ${fromCredit} + 硬币 ${frame.word} = ${toCredit} 美分。`,
+        inputPhase ? '本步计算下一状态，寄存器等待上升沿。' : output ? '进入出货状态，Y=1。余额将在下一沿结算。' : `记录余额 ${toCredit}，目前 Y=0。`];
+      metrics = [['状态内金额', `${credit} 美分`], ['出货 Y', output, output ? 'good' : ''], ['已出货', `${frame.count} 个`]];
+    }
+    const banks = fsmBanks[mode].map((bank, index) => bankView(bank, frame, index, encoding)).join('');
+    const done = Math.floor(step / 2);
+    const trail = words.map((word, i) => `<li class="${i < done ? 'good' : ''} ${step && frame.index === i ? 'active' : ''}">${escapeHtml(word)}</li>`).join('');
+    return {
+      visual: stage(!step ? '复位初态' : inputPhase ? `输入 ${frame.word} 到达` : '时钟上升沿写入状态', encoding === 'onehot' ? '独热编码' : '二进制编码') +
+        `<div class="state-banks">${banks}</div>${extra}<ul class="trail" aria-label="输入序列">${trail}</ul>`,
+      lines,
+      metrics
+    };
+  }
+  function timingModel(input) {
+    const time = (key, label, minimum = 0) => integer(input[key], minimum, 100000, label);
+    const ccq = time('ccq', 't_ccq');
+    const pcq = time('pcq', 't_pcq');
+    const cd = time('cd', 't_cd');
+    const pd = time('pd', 't_pd');
+    const hold = time('hold', 't_hold');
+    const setup = time('setup', 't_setup');
+    const period = time('period', '时钟周期', 1);
+    if (ccq > pcq || cd > pd) throw new Error('最小延迟不能超过对应的传输延迟。');
+    const earliest = ccq + cd;
+    const latest = pcq + pd;
+    const deadline = period - setup;
+    const minimum = latest + setup;
+    return { ccq, pcq, cd, pd, hold, setup, period, earliest, latest, deadline, minimum,
+      holdSlack: earliest - hold, setupSlack: deadline - latest, total: 4 };
+  }
+
+  function timingPlot(model, step) {
+    const { hold, period, earliest, latest, deadline, holdSlack, setupSlack } = model;
+    const low = Math.min(0, deadline);
+    const high = Math.max(1, hold, period, latest);
+    const extent = high - low;
+    const x = (t) => 130 + (t - low + extent * .06) / (extent * 1.12) * 543;
+    const tone = (show, slack) => !show ? '#e5edf8' : slack < 0 ? '#ffe1c7' : '#d8eee4';
+    const rect = (y, a, b, fill) => `<rect x="${x(a)}" y="${y}" width="${Math.max(2, x(b) - x(a))}" height="17" rx="3" fill="${fill}"/>`;
+    function markers(y, a, b, labelA, labelB) {
+      const close = x(b) - x(a) < 106;
+      return `<path d="M${x(a)},${y + 2}v19 M${x(b)},${y + 2}v19" stroke="#4d6f93"/>
+        <text x="${x(a)}" y="${y - 2}" dx="${close ? -4 : 0}" text-anchor="${close ? 'end' : 'middle'}">${labelA}</text>
+        <text x="${x(b)}" y="${y - 2}" dx="${close ? 4 : 0}" text-anchor="${close ? 'start' : 'middle'}">${labelB}</text>`;
+    }
+    const bound = step ? rect(101, earliest, latest, '#9abfe9') + markers(100, earliest, latest, earliest, latest) : '';
+    const labels = `<text x="6" y="61">本拍保持窗</text><text x="6" y="114">新数据到达区间</text><text x="6" y="167">下拍建立窗</text>`;
+    return `<div class="scroll" aria-label="建立与保持时间轴"><svg class="diagram timing-plot" viewBox="0 0 720 200" role="img" aria-label="本拍保持、数据到达和下拍建立在同一时间轴" font-size="12">
+      <path class="signal-grid" d="M${x(0)},25V178 M${x(period)},25V178"/><text x="${x(0)}" y="18" text-anchor="end" dx="-5">0 · 发射沿</text><text x="${x(period)}" y="18" text-anchor="start" dx="5">捕获沿</text>
+      ${labels}${rect(48, 0, hold, tone(step >= 2, holdSlack))}${markers(47, 0, hold, '0', hold)}
+      ${bound}${rect(154, deadline, period, tone(step >= 3, setupSlack))}${markers(153, deadline, period, deadline, period)}
+      <path d="M130,182H673" stroke="#7189a3"/><text x="679" y="186">ps</text></svg></div>`;
+  }
+
+  function renderTiming(model, step) {
+    const { ccq, pcq, cd, pd, hold, setup, period, earliest, latest, deadline, minimum, holdSlack, setupSlack } = model;
+    const titles = ['设置两次相邻的采样沿', '确定数据到达的上下界', '检查保持时间', '检查建立时间', '汇总时序结果'];
+    const freq = minimum ? `${Number((1000 / minimum).toFixed(3))} GHz` : '无有限上界';
+    const messages = [
+      [`发射沿在 0 ps，下一次捕获沿在 ${ps(period)}。时钟偏斜取 0。`],
+      [`最早到达 = t_ccq + t_cd = ${ccq} + ${cd} = ${ps(earliest)}`, `最晚稳定 = t_pcq + t_pd = ${pcq} + ${pd} = ${ps(latest)}`],
+      [`保持裕量 = t_ccq + t_cd − t_hold = ${earliest} − ${hold} = ${ps(holdSlack)}`, holdSlack < 0 ? '新数据可能过早到达，破坏发射沿后对旧数据的保持。' : '新数据最早变化时，已经满足本拍保持要求。'],
+      [`下拍建立截止 = T − t_setup = ${period} − ${setup} = ${ps(deadline)}`, `建立裕量 = 建立截止 − 最晚稳定 = ${deadline} − ${latest} = ${ps(setupSlack)}`],
+      [`T_min = t_pcq + t_pd + t_setup = ${pcq} + ${pd} + ${setup} = ${ps(minimum)}`,
+        `建立约束给出最高频率 ${freq}。${holdSlack < 0 ? '保持裕量仍为负，改变时钟周期无法修复。' : '保持约束也满足。'}`]
+    ];
+    const metric = (label, visible, slack) => [label, visible ? ps(slack) : '待检查', visible ? slack < 0 ? 'bad' : 'good' : ''];
+    return {
+      visual: stage(titles[step], `T = ${ps(period)} · 零时钟偏斜`) +
+        `<div class="flow" aria-label="寄存器到寄存器路径"><span class="${step === 1 ? 'active' : ''}">发射寄存器</span><span class="${step === 1 ? 'active' : ''}">组合逻辑</span><span class="${step >= 2 ? 'active' : ''}">捕获寄存器</span></div>` +
+        timingPlot(model, step) + '<p class="legend">橙色表示时序违例，绿色表示通过。可比较裕量为零的边界。</p>',
+      lines: messages[step],
+      metrics: [metric('保持裕量', step >= 2, holdSlack), metric('建立裕量', step >= 3, setupSlack),
+        ['最小时钟周期', step >= 4 ? ps(minimum) : '待汇总'], ['同时满足两项', step >= 4 ? holdSlack >= 0 && setupSlack >= 0 ? '通过' : '违例' : '待检查', step >= 4 ? holdSlack >= 0 && setupSlack >= 0 ? 'good' : 'bad' : '']]
+    };
+  }
+  const fmt = (number, decimals = 3) => String(Number(number.toFixed(decimals)));
+  const stageColors = ['#b5d3f9', '#b5e4d4', '#f6d6ac', '#d7c8ef', '#f6c9ce', '#cce0a7'];
+
+  function fixedTime(raw, label, min = 0) {
+    const text = raw.trim();
+    if (/^\d{1,6}(?:\.\d{1,3})?$/.test(text)) {
+      const [whole, decimal = ''] = text.split('.');
+      const ticks = Number(whole) * 1000 + Number(decimal.padEnd(3, '0'));
+      if (ticks >= min && ticks <= 100000000) return ticks;
+    }
+    throw new Error(`${label}须在 ${min / 1000} 到 100000 之间，最多三位小数。`);
+  }
+
+  function pipelineModel(input) {
+    const parts = input.stages.trim().split(/[\s,，]+/);
+    if (parts.length > 6) throw new Error('请输入 1 到 6 段组合延迟。');
+    const stages = parts.map((value, index) => fixedTime(value, `第 ${index + 1} 段延迟`, 1));
+    const count = integer(input.count, 1, 20, '任务数');
+    const copies = integer(input.copies, 1, 4, '并行份数');
+    const { method, unit } = input;
+    const overhead = method === 'staggered' ? 0 : fixedTime(input.overhead, '寄存器开销');
+    const work = stages.reduce((sum, value) => sum + value, 0);
+    const bottleneck = Math.max(...stages);
+    const serialInterval = work + overhead;
+    const interval = method === 'serial' ? serialInterval : bottleneck + overhead;
+    const slots = method === 'serial' ? [serialInterval] : method === 'clocked' ? stages.map(() => interval) : stages;
+    const latency = slots.reduce((sum, duration) => sum + duration, 0);
+    const jobs = range(count).map((i) => {
+      const since = Math.floor(i / copies) * interval;
+      let start = since;
+      const segments = slots.map((span, j) => {
+        const segment = { stage: j, from: start, to: start + span };
+        start += span;
+        return segment;
+      });
+      return { id: i + 1, lane: i % copies + 1, since, until: start, segments };
+    });
+    const events = [...new Set(jobs.flatMap((job) => [job.since, ...job.segments.map((item) => item.to)]))].sort((a, b) => a - b);
+    return { method, unit, stages, count, copies, overhead, work, bottleneck, interval, latency, serialInterval, jobs, events,
+      finish: events.at(-1), total: events.length - 1 };
+  }
+
+  function rateString(interval, copies, unit) {
+    const conversion = { ns: [1000000, 'MHz'], ps: [1000000, 'GHz'], min: [60000, '个/小时'] }[unit];
+    return `${fmt(conversion[0] * copies / interval, 2)} ${conversion[1]}`;
+  }
+
+  function pipelineChart(model, step) {
+    const { jobs, finish, count, copies, events, unit } = model;
+    const now = events[step];
+    const width = 820;
+    const height = count * 29 + 49;
+    const x = (time) => 99 + time / finish * 675;
+    const grid = range(6).map((i) => finish * i / 5).map((time) =>
+      `<path class="signal-grid" d="M${x(time)},24V${height - 22}"/><text x="${x(time)}" y="16" text-anchor="middle">${fmt(time / 1000)}</text>`).join('');
+    const jobsMarkup = jobs.map((job, index) => {
+      const y = 32 + index * 29;
+      const segments = job.segments.map(({ stage, from, to }) => {
+        const future = from > now;
+        const running = now >= from && now < to;
+        const length = x(to) - x(from);
+        const label = `第 ${stage + 1} 段 · ${fmt(from / 1000)} 到 ${fmt(to / 1000)} ${unit}`;
+        return `<rect x="${x(from)}" y="${y}" width="${length}" height="20" rx="3" fill="${future ? '#e9eef4' : stageColors[stage]}" stroke="${running ? '#215da6' : '#b5c5d6'}" stroke-width="${running ? 1.7 : 1}"><title>${label}</title></rect>` +
+          (length > 31 ? `<text x="${x(from) + length / 2}" y="${y + 14}" text-anchor="middle">${model.method === 'serial' ? '全段' : `S${stage + 1}`}</text>` : '');
+      }).join('');
+      return `<text x="8" y="${y + 14}">任务 ${job.id}${copies > 1 ? ` · ${job.lane} 组` : ''}</text>${segments}${job.until <= now ? `<text x="${x(job.until) + 5}" y="${y + 14}">✓</text>` : ''}`;
+    }).join('');
+    return `<div class="scroll gantt-scroll" aria-label="流水线任务占用时间表"><svg class="diagram gantt" viewBox="0 0 ${width} ${height}" role="img" aria-label="每个任务各阶段的开始和完成时间">
+      ${grid}<text x="795" y="16">${unit}</text>${jobsMarkup}<path data-cursor class="signal-cursor" d="M${x(now)},22V${height - 15}"/></svg></div>`;
+  }
+
+  function renderPipeline(model, step) {
+    const { stages, method, unit, count, copies, work, overhead, interval, latency, jobs, events, finish, serialInterval } = model;
+    const measured = (ticks) => `${fmt(ticks / 1000)} ${unit}`;
+    const now = events[step];
+    const justDone = jobs.filter((job) => job.until === now);
+    const finished = jobs.filter((job) => job.until <= now).length;
+    const active = jobs.flatMap((job) => job.segments.flatMap((slot) => slot.from <= now && now < slot.to ?
+      [`任务 ${job.id} / ${method === 'serial' ? '全段' : `S${slot.stage + 1}`}`] : []));
+    const launch = method === 'serial' ? `整段周期 = Σdᵢ + 开销 = ${measured(work)} + ${measured(overhead)} = ${measured(interval)}` : method === 'clocked' ?
+      `统一周期 = max(dᵢ) + 开销 = ${measured(interval)}` : `发起间隔 = max(dᵢ) = ${measured(interval)}，各工序按自己的耗时运行。`;
+    const stagesLabel = method === 'serial' ? '<span>全段组合逻辑</span>' : stages.map((duration, i) => `<span style="border-left:4px solid ${stageColors[i]}">S${i + 1} · ${measured(duration)}</span>`).join('');
+    return {
+      visual: stage(step === 0 ? '首批任务投入' : `t = ${measured(now)}`, `${copies} 份硬件 · ${method === 'staggered' ? '工序重叠' : method === 'clocked' ? '统一周期' : '整段串行'}`) +
+        `<div class="flow">${stagesLabel}</div>` + pipelineChart(model, step) +
+        '<p class="legend">蓝色边框标出正在处理的阶段，竖线标出本步时间，灰色表示计划在后续运行。</p>' +
+        `<div class="compare"><span>同份数串行延迟 <b>${measured(serialInterval)}</b></span><span>同份数串行吞吐量 <b>${rateString(serialInterval, copies, unit)}</b></span></div>`,
+      lines: [launch, `单任务延迟 = ${method === 'clocked' ? `${stages.length} × ${measured(interval)} = ` : ''}${measured(latency)}。最后一批完成时间 = ${measured(finish)}。`,
+        justDone.length ? `本步完成 ${justDone.map(({ id }) => `任务 ${id}`).join('、')}。` : '本步无任务完成。',
+        active.length ? `运行中 · ${active.join('、')}` : '全部阶段空闲。'],
+      metrics: [['已完成', `${finished} / ${count}`, finished === count ? 'good' : ''], ['单任务延迟', measured(latency)],
+        ['稳态吞吐量', rateString(interval, copies, unit)], ['本批总耗时', measured(finish)]]
+    };
+  }
+  const field = (name, label, kind = 'text', options = null, show = null) => ({ name, label, kind, options, show });
+  const experiments = {
+    memory: {
+      label: '锁存器与触发器', description: '逐点观察时钟、数据和控制信号，比较保持、透明和采样。',
+      reference: '课件 PDF 第 12–31 页。波形使用功能模型，每组输入代表一个稳定的观察点。',
+      hint: (input) => {
+        if (input.mode === 'sr') return '每组两位 SR，S 和 R 均为高有效。用空格或逗号分隔。';
+        if (input.mode === 'd') return '每组两位 CLK、D。允许连续输入相同的 CLK 以观察电平保持期间的变化。';
+        return '每组四位 CLK、D、EN、RST。初始时钟为 0，复位优先。';
+      },
+      defaults: { mode: 'd', initial: '1', stream: '10, 11, 01, 11, 10, 11, 01, 00, 01, 11' },
+      fields: [field('mode', '器件', 'select', { d: 'D 锁存器及触发器', sr: 'NOR 型 SR 锁存器', reset: '使能与两种复位' }),
+        field('initial', '初始 Q', 'select', { '0': '0', '1': '1' }), field('stream', '观察序列', 'textarea')],
+      presets: [
+        ['D 锁存与 D 触发对比', 'p. 24', {}],
+        ['SR 置位、复位与非法态', 'p. 17', { mode: 'sr', initial: '0', stream: '10, 00, 01, 00, 11, 00, 10' }],
+        ['同步与异步复位边界', 'p. 25–29', { mode: 'reset', stream: '0110, 0111, 0110, 1110, 0100, 1000, 1001, 0001, 1001' }]
+      ],
+      build: memoryModel, render: renderMemory
+    },
+    fsm: {
+      label: '有限状态机', description: '先让输入进入组合逻辑，再在上升沿写入状态，记录输出随哪一步变化。',
+      reference: '课件 PDF 第 50–75、77–89、94–107 页。售糖机采用章节笔记的 Moore 接口，出货态不接收投币。',
+      hint: (input) => ({ traffic: '每组两位 TA、TB，1 表示对应方向检测到车辆。', detect: '每组一位 X，使用空格或逗号分隔。',
+        vending: '每组为 0、5 或 10 美分，0 表示本轮无投币。' }[input.mode]),
+      defaults: { mode: 'traffic', encoding: 'binary', stream: '10, 00, 01, 01, 00, 00' },
+      fields: [field('mode', '状态机', 'select', { traffic: '交通灯控制器', detect: '01 检测器', vending: '自动售糖机' }),
+        field('encoding', '状态编码', 'select', { binary: '二进制', onehot: '独热' }), field('stream', '输入序列', 'textarea')],
+      presets: [
+        ['交通灯完成一轮换向', 'p. 59', {}],
+        ['Moore / Mealy 检测 01', 'p. 79–89', { mode: 'detect', stream: '0, 1, 0, 1, 1, 0, 1, 1, 1' }],
+        ['两枚 10 分，出货后留 5 分', 'p. 94', { mode: 'vending', stream: '10, 10, 0, 10, 0' }]
+      ],
+      build: fsmModel, render: renderFsm
+    },
+    timing: {
+      label: '建立与保持', description: '在同一时间轴上检查新数据会不会来得过早，能不能赶上下一个采样沿。',
+      reference: '课件 PDF 第 110–125 页。例题的试运行周期取对应建立时间下界，时钟偏斜取 0。',
+      hint: '所有输入单位 ps。CQ 指时钟沿到寄存器输出，逻辑延迟取整条组合路径的上下界。',
+      defaults: { ccq: '30', pcq: '50', cd: '25', pd: '105', hold: '70', setup: '60', period: '215' },
+      fields: [field('ccq', '最小 CQ t_ccq', 'number', [0, 100000]), field('pcq', '最大 CQ t_pcq', 'number', [0, 100000]),
+        field('cd', '最小逻辑 t_cd', 'number', [0, 100000]), field('pd', '最大逻辑 t_pd', 'number', [0, 100000]),
+        field('hold', '保持 t_hold', 'number', [0, 100000]), field('setup', '建立 t_setup', 'number', [0, 100000]),
+        field('period', '时钟周期 T', 'number', [1, 100000])],
+      presets: [
+        ['原电路保持违例', 'p. 122', {}],
+        ['加缓冲后通过', 'p. 124', { cd: '50' }],
+        ['四输入 XOR 串联路径', 'p. 125', { ccq: '50', pcq: '70', cd: '55', pd: '300', hold: '20', setup: '60', period: '430' }]
+      ],
+      build: timingModel, render: renderTiming
+    },
+    pipeline: {
+      label: '流水线与并行', description: '沿实际时间推进任务，比较单任务延迟、连续吞吐量和整批完成时间。',
+      reference: '课件 PDF 第 128–140 页。任务独立且没有停顿。电路预设取两条并行组合路径中较慢的 3 ns。',
+      hint: (input) => input.method === 'staggered' ? '各工序按输入耗时运行。每份硬件的发起间隔等于最长工序。' :
+        '段延迟和寄存器开销使用同一单位，支持三位小数。流水线每级占用相同周期。',
+      defaults: { method: 'clocked', unit: 'ns', stages: '3, 2, 4', overhead: '0.5', count: '5', copies: '1' },
+      fields: [field('method', '调度方式', 'select', { clocked: '电路流水线', staggered: '工序重叠', serial: '整段串行' }),
+        field('unit', '时间单位', 'select', { ns: 'ns', ps: 'ps', min: '分钟' }), field('copies', '并行份数', 'number', [1, 4]),
+        field('count', '任务数', 'number', [1, 20]), field('overhead', '每级寄存器开销', 'text', null, (input) => input.method !== 'staggered'),
+        field('stages', '分段延迟', 'textarea')],
+      presets: [
+        ['三级电路流水线', 'p. 139', {}],
+        ['两级电路流水线', 'p. 138', { stages: '5, 4' }],
+        ['制胚与烘烤重叠', 'p. 135–136', { method: 'staggered', unit: 'min', stages: '5, 15', overhead: '0', count: '3' }]
+      ],
+      build: pipelineModel, render: renderPipeline
+    }
+  };
+  function presetValues(experiment, index) {
+    return { ...experiment.defaults, ...experiment.presets[index][2] };
+  }
+
+  const keys = Object.keys(experiments);
+  const sessions = Object.fromEntries(keys.map((key) => {
+    const experiment = experiments[key];
+    const values = presetValues(experiment, 0);
+    return [key, { values, draft: { ...values }, model: experiment.build(values), step: 0, preset: 0, dirty: false, error: '' }];
+  }));
+  let active = 'memory';
+  let timer = null;
+
+  function paint() {
+    const experiment = experiments[active];
+    const state = sessions[active];
+    const view = experiment.render(state.model, state.step);
+    const total = state.model.total;
+    $('title').textContent = experiment.label;
+    $('description').textContent = experiment.description;
+    $('reference').textContent = experiment.reference;
+    const canvas = $('canvas');
+    const previousScroll = Array.from(canvas.querySelectorAll('.scroll'), (item) => [item.scrollLeft, item.scrollTop]);
+    canvas.innerHTML = view.visual;
+    canvas.querySelectorAll('.scroll').forEach((item, index) => {
+      if (item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight) return;
+      item.tabIndex = 0;
+      item.setAttribute('role', 'region');
+      [item.scrollLeft, item.scrollTop] = previousScroll[index] || [0, 0];
+      const cursor = item.querySelector('[data-cursor]');
+      if (!cursor || item.scrollWidth <= item.clientWidth) return;
+      const { left } = cursor.getBoundingClientRect();
+      const bounds = item.getBoundingClientRect();
+      if (left < bounds.left + 15) item.scrollLeft += left - bounds.left - 15;
+      if (left > bounds.right - 24) item.scrollLeft += left - bounds.right + 24;
+    });
+    $('equations').innerHTML = view.lines.map((line) => `<p class="formula-line">${escapeHtml(line)}</p>`).join('');
+    $('metrics').innerHTML = view.metrics.map(([title, value, tone = '']) =>
+      `<div class="metric ${tone}"><span>${escapeHtml(title)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
+    $('progress').max = total;
+    $('progress').value = state.step;
+    $('step-count').textContent = `${state.step} / ${total}`;
+    $('back').disabled = state.dirty || state.step === 0;
+    $('next').disabled = state.dirty || state.step >= total;
+    $('play').disabled = state.dirty || state.step >= total;
+    $('play').textContent = timer !== null ? '暂停' : '自动播放';
+    $('play').setAttribute('aria-pressed', String(timer !== null));
+    $('reset').disabled = state.step === 0 && !state.dirty;
+    $('message').textContent = state.error || (state.dirty ? '应用参数后开始新的模拟。' : '');
+    $('presets').querySelectorAll('button').forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(!state.dirty && state.preset === i));
+    });
+  }
+
+  function showFields() {
+    const experiment = experiments[active];
+    const { draft } = sessions[active];
+    $('field-hint').textContent = typeof experiment.hint === 'function' ? experiment.hint(draft) : experiment.hint;
+    for (const { name, show } of experiment.fields) $(`field-${name}`).parentElement.hidden = Boolean(show && !show(draft));
+  }
+
+  function controls() {
+    const experiment = experiments[active];
+    const state = sessions[active];
+    $('presets').innerHTML = experiment.presets.map(([title, source], i) =>
+      `<button class="btn preset" type="button" data-preset="${i}"><span>${escapeHtml(title)}</span><span class="source">${escapeHtml(source)}</span></button>`).join('');
+    $('fields').innerHTML = experiment.fields.map(({ name, label, kind, options }) => {
+      const attrs = `id="field-${name}" name="${name}" aria-describedby="field-hint"`;
+      const value = escapeHtml(state.draft[name]);
+      let control;
+      if (kind === 'select') {
+        const optionsHtml = Object.entries(options).map(([key, text]) => `<option value="${key}"${key === state.draft[name] ? ' selected' : ''}>${escapeHtml(text)}</option>`).join('');
+        control = `<select ${attrs}>${optionsHtml}</select>`;
+      } else if (kind === 'textarea') {
+        control = `<textarea ${attrs} rows="2" maxlength="200" spellcheck="false">${value}</textarea>`;
+      } else {
+        const limits = kind === 'number' ? `min="${options[0]}" max="${options[1]}" step="1"` : 'maxlength="24" autocomplete="off" spellcheck="false"';
+        control = `<input ${attrs} type="${kind}" value="${value}" ${limits}>`;
+      }
+      return `<label class="field ${kind === 'textarea' || name === 'mode' || name === 'method' ? 'wide' : ''}"><span>${label}</span>${control}</label>`;
+    }).join('');
+    showFields();
+  }
+
+  function pause() {
+    if (timer !== null) window.clearInterval(timer);
+    timer = null;
+  }
+
+  function selectExperiment(key, focus = false) {
+    pause();
+    if (active !== key) $('canvas').replaceChildren();
+    active = key;
+    $('workbench').setAttribute('aria-labelledby', `tab-${active}`);
+    for (const candidate of keys) {
+      const tab = $(`tab-${candidate}`);
+      tab.setAttribute('aria-selected', String(candidate === active));
+      tab.tabIndex = candidate === active ? 0 : -1;
+    }
+    controls();
+    paint();
+    if (focus) $(`tab-${key}`).focus();
+  }
+
+  function loadValues(values, preset = null) {
+    pause();
+    const state = sessions[active];
+    try {
+      const model = experiments[active].build(values);
+      Object.assign(state, { values, draft: { ...values }, model, preset, step: 0, dirty: false, error: '' });
+      if (preset !== null) controls();
+    } catch (error) {
+      state.error = error.message;
+    }
+    paint();
+  }
+
+  function move(delta) {
+    const state = sessions[active];
+    if (state.dirty) return;
+    state.step = Math.max(0, Math.min(state.model.total, state.step + delta));
+    if (state.step === state.model.total) pause();
+    paint();
+  }
+
+  $('tabs').innerHTML = keys.map((key) => `<button type="button" role="tab" id="tab-${key}" aria-controls="workbench" data-tab="${key}">${experiments[key].label}</button>`).join('');
+  $('tabs').addEventListener('click', (event) => {
+    const tab = event.target.closest('button[data-tab]');
+    if (tab) selectExperiment(tab.dataset.tab);
+  });
+  $('tabs').addEventListener('keydown', (event) => {
+    const index = keys.indexOf(active);
+    const target = { ArrowLeft: (index + keys.length - 1) % keys.length, ArrowRight: (index + 1) % keys.length, Home: 0, End: keys.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectExperiment(keys[target], true);
+  });
+  $('presets').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-preset]');
+    if (!button) return;
+    const index = Number(button.dataset.preset);
+    loadValues(presetValues(experiments[active], index), index);
+    $('presets').querySelectorAll('button')[index].focus();
+  });
+  $('inputs').addEventListener('input', () => {
+    pause();
+    const state = sessions[active];
+    state.draft = Object.fromEntries(new FormData($('inputs')));
+    state.dirty = Object.keys(state.values).some((key) => state.values[key] !== state.draft[key]);
+    state.error = '';
+    showFields();
+    paint();
+  });
+  $('inputs').addEventListener('submit', (event) => {
+    event.preventDefault();
+    loadValues(Object.fromEntries(new FormData($('inputs'))));
+  });
+  $('back').addEventListener('click', () => { pause(); move(-1); });
+  $('next').addEventListener('click', () => { pause(); move(1); });
+  $('play').addEventListener('click', () => {
+    if (timer !== null) {
+      pause();
+      paint();
+      return;
+    }
+    timer = window.setInterval(() => move(1), 760);
+    move(1);
+  });
+  $('reset').addEventListener('click', () => {
+    pause();
+    const state = sessions[active];
+    state.step = 0;
+    if (state.dirty) {
+      Object.assign(state, { draft: { ...state.values }, dirty: false, error: '' });
+      controls();
+    }
+    paint();
+  });
+
+  selectExperiment(active);
+  </script>
+</body>
+</html>
