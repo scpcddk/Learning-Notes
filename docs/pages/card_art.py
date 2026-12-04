@@ -238,7 +238,7 @@ CASE_ICONS = {
 }
 
 
-def case_icon(name, x, alert):
+def case_icon(name, x, alert, y=82):
     style = "fault" if alert else "data"
     if name in {"MySQL", "H2"}:
         icon = (trace("M-15-8v17a15 5 0 0 0 30 0V-8M-15 0a15 5 0 0 0 30 0", style)
@@ -247,7 +247,7 @@ def case_icon(name, x, alert):
         icon = dot(0, 0, 14, "comparator") + trace("M0-8V1l6 4", style)
     else:
         icon = trace(CASE_ICONS.get(name, "M-14-8h28v16h-28zM-7 0H7"), style)
-    return f'<g transform="translate({x} 86)">{icon}</g>'
+    return f'<g transform="translate({x} {y})">{icon}</g>'
 
 
 def case_art(index, diagram):
@@ -257,25 +257,25 @@ def case_art(index, diagram):
     art = []
     for i, x in enumerate(xs[:-1]):
         start, end = x + 64, xs[i + 1] - 64
-        art.append(trace(f"M{start} 95h12l9 9h{end-start-21}", "trunk"))
+        art.append(trace(f"M{start} 91h12l9 9h{end-start-21}", "trunk"))
         if i == fault:
             mid = (start + end) / 2
-            art.extend((signal(f"M{start} 95h12l8 8h{mid-start-31}", "fault"),
-                        trace(f"M{mid+11} 104H{end}", "bus"), dot(mid, 104, 10, "fault-pin"),
-                        trace(f"M{mid-3} 101l6 6m0-6l-6 6", "fault")))
+            art.extend((signal(f"M{start} 91h12l8 8h{mid-start-31}", "fault"),
+                        trace(f"M{mid+11} 100H{end}", "bus"), dot(mid, 100, 10, "fault-pin"),
+                        trace(f"M{mid-3} 97l6 6m0-6l-6 6", "fault")))
         else:
-            art.extend((signal(f"M{start} 95h12l9 9h{end-start-21}", "data"),
-                        trace(f"M{end-8} 99l7 5-7 5", "data")))
+            art.extend((signal(f"M{start} 91h12l9 9h{end-start-21}", "data"),
+                        trace(f"M{end-8} 95l7 5-7 5", "data")))
     for i, (x, name) in enumerate(zip(xs, nodes)):
         alert = name == "Nginx 502"
-        art.extend((trace(f"M{x-53} 53h106l11 11v65l-11 11h-106l-11-11v-65z", "plate-alert" if alert else "plate"),
-                    trace(f"M{x-51} 63h19m64 67h19", "inlay"),
-                    box(x - 24, 65, 48, 43, "chip", 6), case_icon(name, x, alert),
-                    dot(x - 64, 104, 3, "pin"), dot(x + 64, 95, 3, "fault-pin" if alert else "active-pin"),
-                    trace(f"M{x} 141v14l{10 if i == 0 else -10 if i == 2 else 0} 10", "bus"),
-                    label(x, 127, name, "node")))
-    art.extend((trace("M143 165H497", "bus"), dot(143, 165, 3, "via"), dot(497, 165, 3, "via"),
-                box(175, 180, 290, 31, "legend", 5),
-                dot(194, 196, 4, "active-pin" if fault is None else "fault-pin"),
-                label(332, 201, diagram["caption"], "caption")))
+        art.extend((trace(f"M{x-53} 49h106l11 11v65l-11 11h-106l-11-11v-65z", "plate-alert" if alert else "plate"),
+                    trace(f"M{x-51} 59h19m64 67h19", "inlay"),
+                    box(x - 24, 61, 48, 43, "chip", 6), case_icon(name, x, alert),
+                    dot(x - 64, 100, 3, "pin"), dot(x + 64, 91, 3, "fault-pin" if alert else "active-pin"),
+                    trace(f"M{x} 137v13l{10 if i == 0 else -10 if i == 2 else 0} 10", "bus"),
+                    label(x, 123, name, "node")))
+    art.extend((trace("M143 160H497", "bus"), dot(143, 160, 3, "via"), dot(497, 160, 3, "via"),
+                box(124, 175, 392, 36, "legend", 7),
+                dot(147, 193, 4.5, "legend-ok" if fault is None else "legend-fault"),
+                label(331, 199, diagram["caption"], "caption")))
     return cover(f"case-{index}", "".join(art), height=248, variant="case")

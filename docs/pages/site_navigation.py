@@ -157,6 +157,15 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
                       text="换热站项目、后端服务与数据库、AI 工程、基础设施部署手册与排障复盘"))
     home = output / "index.html"
     markup = home.read_text(encoding="utf-8")
+    board_count = len(re.findall(r'<a class="subject\b', markup))
+    meta = (
+        f'<div class="intro-meta">'
+        f'<span><a href="#subjects">{board_count} 个知识板块</a></span>'
+        f'<span><a href="practice/">{practice_count} 篇工程实战</a></span>'
+        f'<span><a href="labs/">{len(labs)} 项交互实验</a></span>'
+        f'</div>'
+    )
+    markup = re.sub(r'<div class="intro-meta">.*?</div>', meta, markup, count=1, flags=re.S)
     markup = markup.replace("<!--HOME_COLLECTIONS-->", home_collections(features, routes, labs, practice_count))
     home.write_text(markup, encoding="utf-8", newline="\n")
     (shared / "search-index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")),
