@@ -57,6 +57,23 @@ MyBatis
 = 特别是参数绑定 + 结果映射
 ```
 
+可以从查询的数据流向记住参数绑定和结果映射。
+
+```mermaid
+flowchart TB
+    subgraph binding[传入参数]
+        direction LR
+        params["Java 参数"] --> bind["@Param、#{}"] --> sql["SQL"]
+    end
+    subgraph mapping[返回结果]
+        direction RL
+        rows["数据库结果"] --> map["resultMap、驼峰映射"] --> object["Java 对象"]
+    end
+    binding ~~~ mapping
+```
+
+**参数绑定是输入，结果映射是输出。**
+
 ### 1.2 MyBatis 与 Hibernate / JPA 的区别
 
 | 特性 | MyBatis | Hibernate / JPA |
