@@ -740,6 +740,17 @@ WHERE EXISTS (
 
 `updateById(entity)` 根据实体主键定位，`update(entity, wrapper)` 根据 Wrapper 条件定位。基础写法见第 7、9.3、9.4 节，本节重点说明更新值来源和字段策略。
 
+**SQL 日志与绑定顺序**
+
+例如，调用 `updateById(course)` 时只更新 `capacity`，并用 `id` 定位。MyBatis 将 SQL 中的 `#{}` 转成 JDBC 占位符 `?`。
+
+```text
+Preparing: UPDATE course SET capacity = ? WHERE id = ?
+Parameters: 120(Integer), 5(Long)
+```
+
+`Preparing` 显示带 `?` 的 SQL 模板。`Parameters` 按最终 SQL 中 `?` 从左到右的顺序列出参数值和 Java 类型。Java 传入 `5L` 时，日志显示为 `5(Long)`。
+
 ### 14.1 update(null, wrapper) 与 update(student, wrapper)
 
 `update(null, wrapper)` 的第一个参数为 `null`，表示**没有提供更新实体**，更新内容由 Wrapper 的 SET 设置提供；并不是把某个数据库字段更新为 NULL。
@@ -842,17 +853,18 @@ public class StudentServiceImpl
 
 ## 16. Service 常用方法
 
-| Service 方法 | 作用 | 典型返回值 |
-|---|---|---|
-| `save(entity)` | 新增 | `boolean` |
-| `saveBatch(list,batchSize)` | **批量**新增,`batchSize`：指定每批处理多少条记录 | `boolean` |
-| `getById(id)` | 主键查询 | `T` |
-| `list(wrapper)` | 查询列表 | `List<T>` |
-| `count(wrapper)` | 统计数量 | `long` / `Long`（按版本签名） |
-| `updateById(entity)` | 主键更新 | `boolean` |
-| `removeById(id)` | 主键删除 | `boolean` |
-| `removeByIds(ids)` | 按主键集合批量删除 | `boolean` |
-| `page(page, wrapper)` | 分页查询 | `IPage<T>` |
+| 操作 | `BaseMapper` 方法 | `IService` 方法 | Service 返回值 |
+|---|---|---|---|
+| 新增 | `insert(entity)` | `save(entity)` | `boolean` |
+| 批量新增，可指定每批条数 | — | `saveBatch(list, batchSize)` | `boolean` |
+| 主键查询 | `selectById(id)` | `getById(id)` | `T` 或 `null` |
+| 条件查询多条 | `selectList(wrapper)` | `list(wrapper)` | `List<T>` |
+| 条件查询单条，匹配多条时默认抛出 `TooManyResultsException` | `selectOne(wrapper)` | `getOne(wrapper)` | `T` 或 `null` |
+| 条件统计 | `selectCount(wrapper)` | `count(wrapper)` | `long` / `Long`（按版本签名） |
+| 主键更新，实体提供主键和更新字段 | `updateById(entity)` | `updateById(entity)` | `boolean` |
+| 主键删除 | `deleteById(id)` | `removeById(id)` | `boolean` |
+| 按主键集合批量删除 | `deleteByIds(ids)` | `removeByIds(ids)` | `boolean` |
+| 分页查询 | `selectPage(page, wrapper)` | `page(page, wrapper)` | `IPage<T>` |
 
 ```java
 // 业务层调用示意

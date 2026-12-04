@@ -1296,7 +1296,8 @@
     const values = presetValues(experiment, 0);
     return [key, { values, draft: { ...values }, model: experiment.build(values), step: 0, preset: 0, dirty: false, error: '' }];
   }));
-  let active = 'single';
+  const requestedTab = new URLSearchParams(location.search).get('tab');
+  let active = keys.includes(requestedTab) ? requestedTab : 'single';
   let timer = null;
 
   function paint() {

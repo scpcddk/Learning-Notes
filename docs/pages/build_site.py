@@ -2047,10 +2047,18 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         arrow = "↗" if urlsplit(href).netloc else "→"
         return '<a class="subject'+('' if image else ' compact')+'" href="'+escape(href, quote=True)+'">'+art+'<div class="subject-copy">'+mark+'<h2>'+escape(title)+'</h2><p>'+escape(description)+'</p><div class="chips">'+''.join('<span>'+escape(chip)+'</span>' for chip in chips)+'</div><strong>'+escape(label)+'<span aria-hidden="true">'+arrow+'</span></strong></div></a>'
 
-    def page(slug, title, heading, description, cards, source, eyebrow, meta, grid="", more="", hero=None, index_links=(), parent=None):
+    def page(slug, title, heading, description, cards, source, eyebrow, meta, grid="", more="", hero=None, parent=None, index_panel=None):
         destination = output / slug if slug else output
         destination.mkdir(parents=True, exist_ok=True)
         prefix = "../" if slug else ""
+        card_count = len(cards)
+        if index_panel is not None:
+            position, panel = index_panel
+            cards = [*cards[:position], panel, *cards[position:]]
+        if hero:
+            hero_art = f'<img class="catalog-cover" src="{escape(hero, quote=True)}" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchpriority="high">'
+        else:
+            hero_art = "<!--HOME_HERO_INDEX-->" if not slug else ""
         values = {"TITLE": escape(title), "SEO_DESCRIPTION": escape(description, quote=True),
                   "HOME_URL": prefix or "./", "ASSET_BASE": prefix, "REPO_URL": escape(github, quote=True),
                   "ORNAMENTS": ornaments if not slug else "",
@@ -2059,19 +2067,17 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                                  + '<span>'+escape(title)+'</span></nav>') if slug else '',
                   "EYEBROW": escape(eyebrow), "HEADING": heading, "DESCRIPTION": escape(description),
                   "META": ''.join('<span>'+escape(item)+'</span>' for item in meta), "GRID_CLASS": grid,
-                  "SECTION_LABEL": escape(title+"目录" if slug else "知识板块"), "CARD_COUNT": f"{len(cards):02d}", "CARDS": ''.join(cards),
+                  "SECTION_LABEL": escape(title+"目录" if slug else "知识板块"), "CARD_COUNT": f"{card_count:02d}", "CARDS": ''.join(cards),
                   "MORE_TITLE": "从目录，走向理解", "MORE_TEXT": escape(more or "沿着目录选择内容，再结合原笔记、代码与练习逐步阅读。"),
                   "SOURCE_URL": escape(repository_url(source), quote=True),
-                  "INTRO_CLASS": "home-intro with-index" if not slug else "with-cover" if hero else "",
+                  "INTRO_CLASS": "home-intro" if not slug else "with-cover" if hero else "",
                   "HOME_NAV": ('<nav class="home-nav" aria-label="首页栏目"><a href="#cases">实战复盘</a>'
                                '<a href="#all-labs">交互实验室</a><a href="#subjects">知识板块</a></nav>') if not slug else "",
                   "HOME_SEARCH": ('<button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" '
                                   'aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">'
                                   '<span class="ln-search-glyph" aria-hidden="true"></span>'
                                   '<span class="ln-search-title">搜索</span> <kbd>Ctrl+K</kbd></button>') if not slug else "",
-                  "QUICK_INDEX": ('<nav class="quick-index" aria-label="板块速查"><div class="index-heading"><strong>板块速查</strong><span lang="en">QUICK INDEX</span></div><ol>'
-                                  + ''.join(index_links) + '</ol></nav>') if index_links else "",
-                  "HERO_ART": '<img class="catalog-cover" src="'+escape(hero, quote=True)+'" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchpriority="high">' if hero else "",
+                  "HERO_ART": hero_art,
                   "READING_TIP": "通过各科目的阅读目录查阅笔记、课件与习题。"}
         text = template
         for key, value in values.items():
@@ -2221,7 +2227,11 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
             continue
         child_cards = [card(child.stem if child.is_file() else child.name, "打开仓库目录，查看原始笔记与学习资料。" if child.is_dir() else "查阅仓库中的原始学习文件。", repository_url(child), "查看仓库目录" if child.is_dir() else "查看原文件", ("目录" if child.is_dir() else child.suffix[1:].upper() or "文件",), symbol=symbol) for child in children]
         page(slug, path.name, escape(path.name)+'，<br>沿着目录<em>继续探索。</em>', description, child_cards, path, "LEARNING NOTES / "+slug.upper(), (str(len(children))+" 个目录与文件", "原始学习记录"), "directory-catalog", hero="阅读资源/"+catalog_covers[slug] if cover else None)
-    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "从数学推演到工程实践，按学科翻阅笔记、例题与项目记录。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续整理中"), "root-catalog", "首页按仓库一级板块组织。先选择板块，再选择科目或目录。", index_links=index_links)
+    quick_index = ('<nav class="quick-index" aria-label="板块速查"><div class="index-heading">'
+                   '<strong>板块速查</strong><span lang="en">QUICK INDEX</span></div><ol>'
+                   + ''.join(index_links) + '</ol></nav>')
+    cloud_position = next((index for index, path in enumerate(candidates) if path.name == "云原生"), len(root_cards))
+    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "从数学推演到工程实践，按学科翻阅笔记、例题与项目记录。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续整理中"), "root-catalog", "首页按仓库一级板块组织。先选择板块，再选择科目或目录。", index_panel=(cloud_position, quick_index))
     print(f"Packaged learning catalog: {len(root_cards)} repository boards and a mathematics subject directory.")
 
 

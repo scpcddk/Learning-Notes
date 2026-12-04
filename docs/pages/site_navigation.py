@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from urllib.parse import quote, unquote
 
-from card_art import case_art, lab_art
+from card_art import case_art, hero_topology, lab_art
 from interactive_labs import embed_lab, install_labs
 from practice_archive import collect_practices, practice_page
 
@@ -42,6 +42,44 @@ HOME_LABS = {
     5: ("DIGITAL MODULES", "比较三种进位结构，观察多体交叉编址怎样重叠访存。", ("RCA / CLA", "前缀树", "多体交叉")),
 }
 CASE_SUBJECTS = {"云原生": "CLOUD NATIVE", "编程语言": "BACKEND", "数据库": "DATABASE", "AI": "AI ENGINEERING"}
+HERO_CASES = (
+    ("云原生/运维与服务部署/换热站项目/云平台部署与运维踩坑手册.md",
+     "换热站物联网全栈与 Nginx 排障闭环", "全栈实战"),
+    ("软件工程与计算机基础/软件测试/软件测试实践记录/MySQL 测试实践.md",
+     "选课系统 MySQL 约束与事务回滚验收", "数据库工程"),
+)
+
+
+def home_hero_index(board_count, practice_count, labs, routes):
+    counts = (
+        ("#subjects", board_count, "知识板块", "DOMAINS"),
+        ("#all-labs", len(labs), "交互实验室", "SIMULATORS"),
+        ("#cases", practice_count, "工程实战", "CASE STUDIES"),
+    )
+    statistics = "".join(
+        f'<a href="{href}"><strong>{count:02d}</strong><span>{title}</span><small lang="en">{label}</small></a>'
+        for href, count, title, label in counts
+    )
+    cpu_lab = next((lab for lab in labs if lab.subject == "计算机组成原理" and lab.chapter == 7), None)
+    picks = [(cpu_lab.url + "?tab=pipeline", "CPU 五级流水线与冒险动态仿真", "第 7 章 SVG")] if cpu_lab else []
+    picks.extend((routes[source], title, badge) for source, title, badge in HERO_CASES if source in routes)
+    shortcuts = "".join(
+        f'<li><a href="{escape(href, quote=True)}"><span>{escape(title)}</span>'
+        f'<small>{escape(badge)}</small><span class="hero-index-arrow" aria-hidden="true">→</span></a></li>'
+        for href, title, badge in picks
+    )
+    tags = "".join(f"<li>{label}</li>" for label in (
+        "Computer Organization", "Spring Boot", "MySQL", "Docker / Nginx", "LLM / SSE",
+    ))
+    return (
+        '<aside class="hero-index" aria-label="知识图谱索引"><div class="hero-index-content">'
+        f'<div class="hero-index-diagram">{hero_topology()}</div>'
+        f'<nav class="hero-index-counts" aria-label="首页栏目统计">{statistics}</nav>'
+        f'<nav class="hero-index-shortcuts" aria-label="精选代表作"><ul>{shortcuts}</ul></nav>'
+        f'<ul class="hero-index-tags" lang="en" aria-label="核心技术">{tags}</ul>'
+        '<div class="hero-index-colophon" lang="en"><span>CONTINUOUSLY UPDATED · 2026</span>'
+        '<span>GITHUB PAGES ARCHIVE</span></div></div></aside>'
+    )
 
 
 def collection_card(kind, url, eyebrow, title, summary, tags, action, illustration):
@@ -158,14 +196,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
     home = output / "index.html"
     markup = home.read_text(encoding="utf-8")
     board_count = len(re.findall(r'<a class="subject\b', markup))
-    meta = (
-        f'<div class="intro-meta">'
-        f'<span><a href="#subjects">{board_count} 个知识板块</a></span>'
-        f'<span><a href="practice/">{practice_count} 篇工程实战</a></span>'
-        f'<span><a href="labs/">{len(labs)} 项交互实验</a></span>'
-        f'</div>'
-    )
-    markup = re.sub(r'<div class="intro-meta">.*?</div>', meta, markup, count=1, flags=re.S)
+    markup = markup.replace("<!--HOME_HERO_INDEX-->", home_hero_index(board_count, practice_count, labs, routes))
     markup = markup.replace("<!--HOME_COLLECTIONS-->", home_collections(features, routes, labs, practice_count))
     home.write_text(markup, encoding="utf-8", newline="\n")
     (shared / "search-index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")),

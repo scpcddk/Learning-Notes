@@ -3,6 +3,37 @@
 from html import escape
 
 
+def hero_topology():
+    return """<svg class="hero-topology" viewBox="0 0 396 84" role="img"
+      aria-label="知识闭环：从底层原理，经交互仿真，走向工程实战">
+      <defs>
+        <linearGradient id="hero-node-glass" x2="0" y2="1">
+          <stop class="hero-glass-light"/><stop class="hero-glass-shade" offset="1"/>
+        </linearGradient>
+        <pattern id="hero-diagram-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle class="hero-diagram-dot" cx="2" cy="2" r=".9"/>
+        </pattern>
+        <clipPath id="hero-diagram-wires">
+          <path d="M122 34h21v16h-21zM253 34h21v16h-21z"/>
+        </clipPath>
+      </defs>
+      <path fill="url(#hero-diagram-grid)" d="M0 0h396v84H0z"/>
+      <path class="hero-diagram-etch" d="M16 10h82l5 5h190l5-5h82M16 74h82l5-5h190l5 5h82"/>
+      <path class="hero-diagram-wire" d="M122 42h20m-6-4 5 4-5 4M253 42h20m-6-4 5 4-5 4"/>
+      <path class="hero-diagram-pulse" clip-path="url(#hero-diagram-wires)" pathLength="100" d="M122 42H274"/>
+      <g>
+        <rect class="hero-diagram-node" x="12" y="23" width="110" height="38" rx="8"/>
+        <rect class="hero-diagram-node" x="143" y="23" width="110" height="38" rx="8"/>
+        <rect class="hero-diagram-node" x="274" y="23" width="110" height="38" rx="8"/>
+        <path class="hero-diagram-icon" d="M19 39l8-4 8 4-8 4zM19 44l8 4 8-4M19 49l8 4 8-4
+          M150 47h4l3-9 4 12 3-8h4M282 38h15v12h-15zM286 43l3 3 5-5"/>
+        <text x="79" y="47">底层原理</text>
+        <text x="210" y="47">交互仿真</text>
+        <text x="341" y="47">工程实战</text>
+      </g>
+    </svg>"""
+
+
 def box(x, y, width, height, style="plate", radius=12):
     return (f'<rect class="art-{style}" x="{x}" y="{y}" width="{width}" '
             f'height="{height}" rx="{radius}"/>')
