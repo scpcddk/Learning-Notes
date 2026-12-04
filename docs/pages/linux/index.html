@@ -38,7 +38,7 @@
   </aside>
   <button id="shade" aria-label="关闭目录" hidden></button>
   <div class="workspace">
-    <header><div class="breadcrumb"><button id="menu" aria-label="打开目录" aria-controls="sidebar" aria-expanded="false">☰</button><a href="../">学习笔记</a><span>/</span><a href="#overview">Linux</a><b id="crumb"></b></div><div class="top-actions"><button id="theme" aria-label="切换深色模式" aria-pressed="false">◐</button><button id="print">打印</button></div></header>
+    <header><div class="breadcrumb"><button id="menu" aria-label="打开目录" aria-controls="sidebar" aria-expanded="false">☰</button><a href="../">学习笔记</a><span>/</span><a href="../operating-systems/">操作系统与命令行</a><span>/</span><a href="#overview">Linux</a><b id="crumb"></b></div><div class="top-actions"><button id="theme" aria-label="切换深色模式" aria-pressed="false">◐</button><button id="print">打印</button></div></header>
     <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
     <main id="main" tabindex="-1">
       <section id="overview">
@@ -170,6 +170,10 @@
       let id='overview';
       try {id=decodeURIComponent(location.hash.slice(1))||'overview';} catch { /* Invalid fragments return to the overview. */ }
       if(id==='command-map'){id='commands';mode='summary';save('mode',mode);}
+      if(id==='curl'&&!pages.some(page=>page.id==='curl')) {
+        const commands=pages.find(page=>page.id==='commands');
+        id=commands?.commands?.find(card=>card.name==='curl')?.anchor||'commands';
+      }
       const headingRoute=id.match(/^(.*?)(?:-(quick|full))?-h\d+$/);
       const page=pages.find(item=>item.id===id||item.id===headingRoute?.[1]);
       const anchorMode=headingRoute?(headingRoute[2]==='quick'?'summary':'full'):null;

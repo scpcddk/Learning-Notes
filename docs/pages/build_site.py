@@ -33,6 +33,7 @@ from site_navigation import build_navigation, quick_index_image, quick_index_pan
 PAGE_ROOT = Path(__file__).resolve().parent
 REPO = PAGE_ROOT.parents[1]
 ENGINEERING_BOARD = "软件工程与计算机基础"
+OPERATING_SYSTEMS_BOARD = "操作系统与命令行"
 # Keep published bookmarks and Markdown links working after these source moves.
 READER_PATH_MOVES = {
     "java": {
@@ -1186,7 +1187,7 @@ def build_algorithms(output, github, branch, labs=()):
 
 def build_linux(output, github, branch):
     """Read the Linux notes in their existing folders; keep Bash dollars literal."""
-    root = REPO / "Linux"
+    root = REPO / OPERATING_SYSTEMS_BOARD / "Linux"
     source = PAGE_ROOT / "linux"
     destination = output / "linux"
     destination.mkdir(parents=True, exist_ok=True)
@@ -1402,7 +1403,8 @@ def build_linux(output, github, branch):
             page["summary"] = HREF.sub(local_link, page["summary"])
     payload = json.dumps(pages, ensure_ascii=False).replace("</", r"<\/")
     template = read_template(source / "index.html")
-    values = {"CHAPTER_DATA": payload, "SOURCE_URL": f"{github}/tree/{quote(branch, safe='')}/Linux",
+    values = {"CHAPTER_DATA": payload,
+              "SOURCE_URL": f"{github}/tree/{quote(branch, safe='')}/{quote(root.relative_to(REPO).as_posix())}",
               "NOTE_COUNT": str(sum(page["kind"] != "diagram" for page in pages)),
               "COMMAND_COUNT": str(sum(len(page.get("commands", [])) for page in pages))}
     for key, value in values.items():
@@ -1521,6 +1523,14 @@ def build_subject_readers(output, github, branch):
              description="从随机事件和概率分布，到抽样、估计与检验。",
              hero_lines=["理解随机，", "用数据作出判断。"], parent=("数学", "../math/"),
              section_order=["基础概念", "习题"], math=True),
+        dict(slug="powershell", title="PowerShell", label="POWERSHELL",
+             folder=REPO / OPERATING_SYSTEMS_BOARD / "PowerShell", cover="powershell-hero.webp",
+             description="查阅常用命令、对象管道、脚本语法和 Windows 开发环境排查方法。",
+             hero_lines=["PowerShell 命令", "与对象管道"],
+             parent=(OPERATING_SYSTEMS_BOARD, "../operating-systems/"),
+             section_order=["核心知识", "补充理解"],
+             section_descriptions={"核心知识": "查阅常用命令，理解对象管道和脚本语法。",
+                                   "补充理解": "理解 Windows 开发环境，定位常见配置和运行故障。"}),
     ]
     published = set()
     for subject in subjects:
@@ -2023,6 +2033,8 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         "general-studies": "general-studies-hero-v2.webp",
         "probability-statistics": "probability-statistics-hero-v2.webp",
         "numerical-analysis": "numerical-analysis-hero-v2.webp",
+        "operating-systems": "operating-systems-hero.webp",
+        "powershell": "powershell-hero.webp",
     }
     for slug in catalog_covers:
         shutil.copytree(PAGE_ROOT / slug / "阅读资源", output / slug / "阅读资源", dirs_exist_ok=True)
@@ -2117,7 +2129,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         "AI": ("ai", "人工智能基础、工具与学习记录。", "✧"),
         "编程语言": ("programming-languages", "C 与 C++、Java 等语言知识与实践记录。", "</>"),
         ENGINEERING_BOARD: ("software-engineering", "从数字逻辑与计算机组成，到软件需求、建模与设计。", "⌗"),
-        "Linux": ("linux", "操作系统使用、命令、配置与实践。", "$"),
+        OPERATING_SYSTEMS_BOARD: ("operating-systems", "查阅 Linux 和 PowerShell 笔记，按场景对照两种命令行的用法。", "$"),
         "数学": ("math", "高等数学、线性代数、离散数学与概率统计。", "∑"),
         "算法": ("algorithms", "数据结构课程、竞赛专题、源码与分类练习。", "⌘"),
         "前端基础": ("front-end", "页面结构、样式、交互与前端基础知识。", "〈〉"),
@@ -2137,8 +2149,24 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         if path.name=="算法":
             root_cards.append(card(path.name, description, "algorithms/", "进入算法阅读", ("9 章课程", "19 篇专题与源码", "8 份题单"), "algorithms/algorithms-hero.webp", number=f"{index:02d} / ALGORITHMS"))
             continue
-        if path.name=="Linux":
-            root_cards.append(card(path.name, "从文件与权限到 Shell 脚本，沿着命令、补充理解与习题逐步实践。", "linux/", "进入 Linux 阅读", ("核心知识", "Shell", "补充理解与习题"), "linux/linux-hero.webp", number=str(index).zfill(2)+" / LINUX"))
+        if path.name == OPERATING_SYSTEMS_BOARD:
+            cover = "阅读资源/" + catalog_covers[slug]
+            root_cards.append(card(path.name, description, slug+"/", "选择阅读主题",
+                                   ("Linux", "PowerShell", "命令对照"), slug+"/"+cover,
+                                   number=f"{index:02d} / OPERATING SYSTEMS"))
+            system_cards = [
+                card("Linux", "查阅文件、权限和进程管理命令，练习 Shell 脚本。", "../linux/", "进入阅读",
+                     ("命令大全", "Shell", "习题"), "../linux/linux-hero.webp", number="01 / LINUX"),
+                card("PowerShell", "从常用命令和对象管道入手，排查 Windows 开发环境故障。",
+                     "../powershell/", "进入阅读", ("命令大全", "对象管道", "故障排查"),
+                     "../powershell/阅读资源/"+catalog_covers["powershell"], number="02 / POWERSHELL"),
+                card("Linux 与 PowerShell 命令对照表", "按文件、进程、网络等任务查找两种命令行的对应写法。",
+                     repository_url(path / "Linux与PowerShell命令对照表.md"), "查看对照表", symbol=symbol,
+                     number="03 / COMMAND REFERENCE"),
+            ]
+            page(slug, path.name, '操作系统<br>与<em>命令行</em>', description, system_cards, path,
+                 "OPERATING SYSTEMS / SHELLS", ("Linux", "PowerShell", "跨平台命令对照"),
+                 "directory-catalog", hero=cover)
             continue
         if path.name=="编程语言":
             root_cards.append(card(path.name, "从语法、习题到框架与项目，在代码中积累理解。", "programming-languages/", "选择语言",
