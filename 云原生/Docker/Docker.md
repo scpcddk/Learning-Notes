@@ -142,6 +142,8 @@
 
 **容器化**把应用、运行时、依赖和可随应用分发的配置打包进镜像。部署时，从镜像创建容器来运行应用。
 
+---
+
 #### 1.1.1 Spring Boot 应用怎么交付
 
 | 交付方式 | 交付内容 | 目标机器需要准备 |
@@ -158,6 +160,8 @@
 
 ### 1.2 Docker 镜像是什么
 
+---
+
 #### 1.2.1 镜像里有哪些内容
 
 以 Spring Boot 镜像 `my-java-app:1.0` 为例，镜像包含文件系统层和镜像配置。 [Docker 镜像基础](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/)
@@ -173,6 +177,8 @@ Java 21 在镜像里以文件形式保存。容器启动时，才会按启动配
 
 ### 1.3 Docker 解决了哪些问题
 
+---
+
 #### 1.3.1 环境一致性、隔离与交付
 
 | 问题 | Docker 的做法 |
@@ -183,12 +189,16 @@ Java 21 在镜像里以文件形式保存。容器启动时，才会按启动配
 
 [§4.6 镜像怎么迁移](#46-镜像怎么迁移) · [Docker 容器基础](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
 
+---
+
 #### 1.3.2 应用仍需要外部服务
 
 Spring Boot 镜像可以包含正确的 Java 21 和 `app.jar`。如果应用启动时必须连接 MySQL，数据库也要在配置的地址和端口上提供服务，而且应用容器需要能访问它。
 
 > [!NOTE]
 > 假设应用启动日志同时出现 `Communications link failure` 和 `Connection refused`，说明这次 TCP 连接被拒绝。可以检查 MySQL 是否已启动并监听目标端口，以及 Spring Boot 使用的数据库地址、端口和容器网络是否正确。应用如果在启动时必须连上数据库，就可能因此启动失败。 [Linux `connect(2)`](https://man7.org/linux/man-pages/man2/connect.2.html)
+
+---
 
 #### 1.3.3 Spring Boot 和 MySQL 分开部署
 
@@ -205,6 +215,8 @@ Spring Boot 容器运行应用镜像，MySQL 容器运行官方 `mysql` 镜像�
 
 ### 1.4 Docker 容器与虚拟机的区别
 
+---
+
 #### 1.4.1 应用使用哪个内核
 
 | 部署方式 | 应用运行环境 | 应用使用的内核 |
@@ -214,10 +226,14 @@ Spring Boot 容器运行应用镜像，MySQL 容器运行官方 `mysql` 镜像�
 
 多个容器共享一个内核，启动容器时只需启动配置好的应用进程及其所需进程。虚拟机还需要启动客户机操作系统。资源比较见 [§3.2 三种部署方式的资源开销](#32-三种部署方式的资源开销) · [Docker 容器与虚拟机](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/#containers-versus-virtual-machines-vms)。
 
+---
+
 #### 1.4.2 Ubuntu 和 Alpine 容器
 
 > [!NOTE]
 > 同一台 Linux 服务器上的 Ubuntu 容器和 Alpine 容器各自使用基础镜像提供的命令和库。两者的进程由同一个宿主 Linux 内核运行。
+
+---
 
 <a id="144-一台物理机如何运行多个内核"></a>
 
@@ -317,6 +333,8 @@ flowchart TB
 
 ### 2.2 Docker CLI 与守护进程
 
+---
+
 <a id="171-组件职责"></a>
 
 #### 2.2.1 组件职责
@@ -327,6 +345,8 @@ flowchart TB
 | **Docker Daemon**（`dockerd`） | 接收请求，管理镜像、容器、网络和数据卷。启动容器时，协调底层运行时。 |
 
 守护进程在后台持续接收请求并管理容器。每次在终端调用 CLI，CLI 都可以向同一个守护进程查询或操作它管理的容器。CLI 和守护进程可以分别运行在不同的系统环境或机器上。 [Docker 官方架构说明](https://docs.docker.com/get-started/docker-overview/#docker-architecture)
+
+---
 
 <a id="172-命令执行过程"></a>
 
@@ -356,7 +376,6 @@ docker run -d --name web nginx
 | 命令组成 | 作用 |
 | :--- | :--- |
 | `-d`（`--detach`） | 在后台运行容器。启动后，CLI 无须保持连接。 |
-| `--name web` | 将新容器命名为 `web`。 |
 | `nginx` | 指定 Nginx 镜像。省略标签时使用 `nginx:latest`。 |
 
 [`docker run` 命令参考](https://docs.docker.com/reference/cli/docker/container/run/)
@@ -372,6 +391,8 @@ docker run -d --name web nginx
 
 > [!NOTE]
 > **CLI 退出之后**。`docker run -d` 成功时，CLI 输出容器 ID 并退出。`dockerd` 负责容器管理和启动协调，容器中的 Nginx 主进程由 Linux 内核调度执行。Docker 后端和 Nginx 主进程继续运行时，关闭 PowerShell 后，在新终端连接同一个守护进程仍能查询到 `web` 容器。 [§3.1 容器与宿主机的关系](#31-容器与宿主机的关系) · [Docker 后台运行模式](https://docs.docker.com/reference/cli/docker/container/run/#detached-mode--d---detach)
+
+---
 
 <a id="174-哪些命令需要连接守护进程"></a>
 
@@ -390,6 +411,8 @@ docker run -d --name web nginx
 
 ### 2.3 Docker Registry 与镜像拉取
 
+---
+
 <a id="191-registry-与-docker-hub"></a>
 
 #### 2.3.1 Registry 与 Docker Hub
@@ -404,6 +427,8 @@ docker run -d --name web nginx
 > 例如，在 Windows 构建好 Spring Boot 镜像 `my-java-app:1.0` 后，用 `docker tag` 为它添加包含目标仓库地址的引用，再推送到该仓库。有权限的 Linux 服务器可用同一个完整引用拉取。 [§4.6 镜像怎么迁移](#46-镜像怎么迁移)
 
 一个 Registry 可以托管多个 Repository，同一个 Repository 可以用不同的标签标记镜像版本。 [镜像仓库与版本管理](镜像仓库与版本管理.md)
+
+---
 
 <a id="192-一次-docker-pull-如何完成"></a>
 
@@ -521,6 +546,8 @@ flowchart TB
 
 ### 2.5 Docker 运行环境
 
+---
+
 <a id="1111-docker-desktop-与-linux-docker-engine"></a>
 
 #### 2.5.1 Docker Desktop 与 Linux Docker Engine
@@ -536,6 +563,8 @@ flowchart TB
 | Windows 上的 Docker Desktop 使用 WSL 2 后端 | PowerShell 中的 CLI → Desktop 管理的 Engine | WSL 2 虚拟机的 Linux 内核 |
 
 CLI 指向 Desktop 管理的本地 Engine 时，图形界面和命令行看到的是同一套容器、镜像和卷。CLI 也适用于没有桌面界面的 Linux 服务器，可用于部署和排障。 [Docker Desktop 图形界面](https://docs.docker.com/desktop/use-desktop/) · [Docker Context](https://docs.docker.com/engine/manage-resources/contexts/)
+
+---
 
 <a id="143-windows-上的-wsl-2-与-docker"></a>
 
@@ -604,6 +633,8 @@ uname -r
 ```
 
 相同的输出只表明内核发行版本相同。判断是否共享同一个内核实例，要看两个终端所在的发行版是否运行于同一台 WSL 2 虚拟机。 [GNU `uname` 命令参考](https://www.gnu.org/software/coreutils/manual/html_node/uname-invocation.html)
+
+---
 
 <a id="1112-docker-在-windows-与-wsl-2-中的运行方式"></a>
 
@@ -682,12 +713,16 @@ wsl -l -v
 
 这里的 `VERSION` 是 WSL 版本。两行都标为 `Running` 和 `2`，表示两个 WSL 2 发行版都在运行。内核的共享关系要结合 Desktop 的实际后端和 WSL 2 架构判断。 [Microsoft WSL 发行版列表命令](https://learn.microsoft.com/en-us/windows/wsl/basic-commands#list-installed-linux-distributions)
 
+---
+
 <a id="173-windows-与-wsl-2-中的运行位置"></a>
 
 #### 2.5.4 Windows 与 WSL 2 中的运行位置
 
 - **Windows**。从 PowerShell 调用的 Docker CLI 在这里运行。
 - **WSL 2**。Docker Desktop 使用 WSL 2 后端时，守护进程和它启动的 Linux 容器在这里运行。容器共享 WSL 2 提供的 Linux 内核。 [§2.5.2 Windows 上的 WSL 2 与 Docker](#252-windows-上的-wsl-2-与-docker) · [Docker Desktop 的 WSL 2 后端](https://docs.docker.com/desktop/features/wsl/)
+
+---
 
 <a id="1114-docker-服务的启动与停止"></a>
 
@@ -709,6 +744,8 @@ wsl -l -v
 
 正常退出 Desktop 后，本地 Linux Engine 停止提供服务。正在运行的容器通常也会停止，镜像和容器配置仍会保留。重新启动 Desktop 后，容器能否自动启动取决于重启策略和停止前的状态。 [Docker Daemon 停止时的默认行为](https://docs.docker.com/engine/daemon/live-restore/) · [容器重启策略](https://docs.docker.com/engine/containers/start-containers-automatically/)
 
+---
+
 <a id="1115-查看-docker-版本"></a>
 
 #### 2.5.6 查看 Docker 版本
@@ -725,6 +762,8 @@ wsl -l -v
 | `Client` | `OS/Arch`：客户端的目标系统和架构；`Context`：当前的 Docker 连接配置名。 | 本机客户端的信息。 [Docker Context](https://docs.docker.com/engine/manage-resources/contexts/) |
 | `Server` | Engine 和运行组件的版本；`Engine` 下的 `OS/Arch` 对应服务端平台。 | 目标 Engine 已通过 Docker API 响应这次版本查询。 [Docker 版本命令参考](https://docs.docker.com/reference/cli/docker/version/) · [§2.1 Docker Engine](#21-docker-engine) |
 | 连接错误 | 本次尝试访问的 API 端点，例如 Windows 上的 `npipe://` 表示本机命名管道。 | 连接失败时仍可能显示 `Client`，不能据此判断服务端可用。 [Docker Desktop 的连接端点](https://docs.docker.com/desktop/troubleshoot-and-support/faqs/general/#how-do-i-connect-to-the-remote-docker-engine-api) |
+
+---
 
 <a id="1116-查看-docker-系统信息"></a>
 
@@ -820,6 +859,8 @@ Linux 内核通过 **Namespace（命名空间）** 隔离进程看到的资源�
 | [Network Namespace](#334-network-namespace-与端口隔离) | 网络接口、IP 地址、路由表和端口等网络环境。 | 独立网络视图中的容器都可以监听内部 TCP 80。 |
 | [Mount Namespace](#335-mount-namespace-与挂载视图隔离) | 文件系统挂载视图。 | 两个容器可以看到不同的挂载结构。 |
 
+---
+
 <a id="为什么两个容器都能有-pid-1"></a>
 
 <a id="331-为什么两个容器都能有-pid-1"></a>
@@ -836,6 +877,8 @@ Linux 内核通过 **Namespace（命名空间）** 隔离进程看到的资源�
 | 王五 | 二班 | `4600` | `1` |
 
 学生对应进程，全校编号对应宿主机视角的 PID，班内编号对应容器视角的 PID。不同班级都可以有编号 `1`，不同 PID Namespace 也可以各自使用 PID `1`。
+
+---
 
 <a id="同一进程的不同-pid-视图"></a>
 
@@ -871,6 +914,8 @@ flowchart TB
 - 初始 PID Namespace 可以看到两个子命名空间中的进程。命名空间可以继续嵌套，可见范围也包括更深层的后代。
 - 两个兄弟分支各自看到本命名空间及其后代的进程。对可见进程的操作仍受权限限制。 [Linux PID Namespace 手册](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
 
+---
+
 <a id="适用范围"></a>
 
 #### 3.3.3 适用范围
@@ -878,6 +923,8 @@ flowchart TB
 - Docker 默认使用独立的 PID Namespace；`--pid=host`、`--pid=container:<名称或ID>` 可以共享相应的 PID Namespace。 [Docker PID 配置](https://docs.docker.com/reference/cli/docker/container/run/)
 
 - Docker Desktop 使用 WSL 2 后端时，这里的宿主机指运行容器的 **Linux 环境**。见 [§2.5.3 Windows 与 WSL 2 中的运行方式](#253-docker-在-windows-与-wsl-2-中的运行方式)。
+
+---
 
 #### 3.3.4 Network Namespace 与端口隔离
 
@@ -917,6 +964,8 @@ flowchart TB
 - **宿主机发布端口另算**：两个容器内部都监听 80，并不意味着它们能同时发布到宿主机同一 IP 的同一 TCP 端口。见 [§6.5 端口绑定](#65--p-绑定-ip127001-vs-0000)。
 
 以上示意以独立的 Network Namespace 为前提。`host`、`container` 网络模式会共享相应的网络环境，适用条件见 [§6.1 网络模式](#61-网络模式详解)及 [Docker 共享网络配置](https://docs.docker.com/engine/network/#container-networks)。
+
+---
 
 #### 3.3.5 Mount Namespace 与挂载视图隔离
 
@@ -965,6 +1014,8 @@ Nginx 的目录挂载示例见 [§7.1.3](#713-宿主机目录挂载开发调试�
 
 **cgroups（Control Groups，控制组）负责资源用量的统计与控制。** Docker 利用这套 Linux 内核机制，限制容器进程组的 CPU、内存等用量。 [Linux cgroup 文档](https://docs.kernel.org/admin-guide/cgroup-v2.html#what-is-cgroup)
 
+---
+
 <a id="为什么-namespace-还不够"></a>
 
 #### 3.4.1 为什么 Namespace 还不够
@@ -992,6 +1043,8 @@ flowchart TB
 
 cgroups 控制的是**可以使用多少宿主机资源**，不会为容器创造一套独立的 CPU 和内存。
 
+---
+
 <a id="使用示例与易错点"></a>
 
 #### 3.4.2 使用示例与易错点
@@ -1017,6 +1070,8 @@ docker run -d \
 
 `--memory` 不等于内存与 Swap 的总额度，Swap 额度还受宿主机和 `--memory-swap` 配置影响。 [Docker 内存与 Swap](https://docs.docker.com/engine/containers/resource_constraints/#--memory-swap-details)
 
+---
+
 <a id="namespace-与-cgroups-怎么区分"></a>
 
 #### 3.4.3 Namespace 与 cgroups 怎么区分
@@ -1031,6 +1086,8 @@ docker run -d \
 <a id="122-同一个镜像如何运行多个容器"></a>
 
 ### 3.5 同一个镜像如何运行多个容器
+
+---
 
 #### 3.5.1 共享只读层，独立可写层
 
@@ -1058,6 +1115,8 @@ flowchart TB
 > [!NOTE]
 > **写入发生在各自的可写层。** 假设没有配置共享挂载，`web1` 写入可写层的 `/tmp/test.txt` 只出现在 `web1` 的文件系统中。需要共享文件时，可以把同一个卷挂载到两个容器中。
 
+---
+
 #### 3.5.2 修改已有文件：copy-up
 
 以 **OverlayFS 的典型 copy-up 行为**为例。假设镜像中的 `/app/config.txt` 内容为 `hello`，两个容器都没有在 `/app` 配置挂载。
@@ -1076,6 +1135,8 @@ flowchart TB
 | `web2` | `hello` |
 
 copy-up 按需处理要修改的文件，**不是创建容器时就复制整份镜像**。普通可写层的修改相互独立；显式共享挂载中的写入则可以共同可见，见 [§3.3.5](#335-mount-namespace-与挂载视图隔离)。
+
+---
 
 #### 3.5.3 停止、重启与删除后的数据
 
@@ -1137,19 +1198,21 @@ Volume 和 Bind Mount 的数据不属于普通容器可写层，其保留与清�
 
 | 选项 | 作用 |
 | :--- | :--- |
-| `-t`（`--tty`） | 分配伪终端（TTY）。 |
-| `-i`（`--interactive`） | 保持标准输入（STDIN）打开，常与 `-t` 组合为 `-it`。 |
+| `-t`（`--tty`） | 分配伪终端（TTY），见 [§4.2.6](#426--t-与-it分配伪终端)。 |
+| `-i`（`--interactive`） | 保持标准输入（STDIN）打开，常与 `-t` 组合为 `-it`，见 [§4.2.5](#425--i保持标准输入打开)。 |
 | `-d`（`--detach`） | 后台运行。 |
-| `-p 宿主机端口:容器端口` | 发布端口。 |
+| `-p 宿主机端口:容器端口` | 发布端口，不改变容器内应用的监听端口，见 [§6.5.3](#653-端口发布不改变容器内的监听端口)。 |
 | `-p 绑定IP:宿主机端口:容器端口` | 发布端口并指定宿主机绑定地址。 |
 | `--name` | 指定容器名称。 |
+| `-e 变量=值` | 设置容器环境变量，见 [§4.3](#311--e)。 |
+| `--env-file 文件` | 从文件批量读取环境变量，见 [§4.3](#311--e)。 |
 | `-v 宿主机目录:容器目录` | 挂载宿主机目录，持久化数据。 |
 | `--restart=always` | 设置自动重启策略。 |
 | `-m 512m`（`--memory=512m`） | 设置 512 MiB 内存硬限制。 |
 | `--cpus="1.5"` | 设置 CPU 配额限制。 |
 | `--network` | 指定容器加入的网络。 |
 | `--network-alias` | 为容器设置在自定义网络中的别名。 |
-| `--rm` | 容器退出后自动移除容器及其关联的匿名卷。 |
+| `--rm` | 容器退出后自动移除容器及其关联的匿名卷，见 [§4.2.7](#427---rm容器退出后自动删除)。 |
 
 [`docker run` 选项](https://docs.docker.com/reference/cli/docker/container/run/#options)
 
@@ -1181,6 +1244,8 @@ docker run -d --network app-net --network-alias db mysql:8
 ```
 
 `bridge`、`host`、`none`、`container:容器名` 和自定义网络的区别，见 [§6.2.1 `docker run --network` 用法补充](#621-docker-run---network-用法补充)。
+
+---
 
 #### 4.1.1 查看与识别本地镜像
 
@@ -1233,6 +1298,8 @@ docker run my-java-app
 
 [`docker create` 命令参考](https://docs.docker.com/reference/cli/docker/container/create/) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/) · [`docker restart` 命令参考](https://docs.docker.com/reference/cli/docker/container/restart/) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
+---
+
 #### 4.2.1 hello-world：一次性容器与退出状态
 
 用 `hello-world` 检查 Engine 能否启动一次性容器。
@@ -1257,6 +1324,8 @@ Hello from Docker!
 
 拉取阶段遇到令牌请求中断时，见 [§9.6 拉取镜像时的认证 EOF](#96-拉取镜像时的认证-eof)。
 
+---
+
 #### 4.2.2 指定本次启动命令
 
 语法为 `docker run [选项] 镜像 [命令] [参数]`。 [`docker run` 命令参考](https://docs.docker.com/reference/cli/docker/container/run/)
@@ -1267,13 +1336,13 @@ docker run --name alpine-lab alpine:latest echo "Hello from Alpine"
 
 | 命令组成 | 作用 |
 | :--- | :--- |
-| `--name alpine-lab` | 将容器命名为 `alpine-lab`。 |
-| `alpine:latest` | 使用本地或仓库中带 `latest` 标签的 Alpine 镜像。 |
 | `echo "Hello from Alpine"` | 指定要运行的程序 `echo`，以及包含空格的单个参数 `Hello from Alpine`。 |
 
-`echo` 和它的参数 `Hello from Alpine` 覆盖了 Alpine 的默认 `CMD`（`["/bin/sh"]`）。如果镜像设有 exec 形式的 `ENTRYPOINT`，镜像名后的参数会交给入口程序。 [Alpine 官方镜像配置](https://github.com/docker-library/repo-info/blob/master/repos/alpine/remote/latest.md) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
+镜像名后的命令和参数会覆盖 Alpine 的默认 `CMD`（`["/bin/sh"]`）。如果镜像设有 exec 形式的 `ENTRYPOINT`，这些参数会交给入口程序。 [Alpine 官方镜像配置](https://github.com/docker-library/repo-info/blob/master/repos/alpine/remote/latest.md) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
 主进程 `echo` 打印 `Hello from Alpine` 后正常退出。用 `docker ps -a` 可以看到保留的容器及其 `Exited (0)` 状态。`docker ps` 只列出运行中的容器。 [Docker 容器列表](https://docs.docker.com/reference/cli/docker/container/ls/)
+
+---
 
 #### 4.2.3 再次启动已有容器
 
@@ -1297,6 +1366,8 @@ docker ps -a --filter "name=alpine-lab"
 [`docker start` 选项](https://docs.docker.com/reference/cli/docker/container/start/#options) · [`docker ps` 名称筛选](https://docs.docker.com/reference/cli/docker/container/ls/#name)
 
 预期再次输出 `Hello from Alpine`，随后状态变为 `Exited (0)`，容器 ID 与启动前相同。
+
+---
 
 #### 4.2.4 重启正在运行的容器
 
@@ -1327,13 +1398,328 @@ docker restart alpine-ops
 
 ---
 
+#### 4.2.5 `-i`：保持标准输入打开
+
+**一个运行中的程序通常有三种标准数据通道**：
+
+- **stdin（标准输入）**：程序接收输入数据。
+- **stdout（标准输出）**：程序写出正常结果。
+- **stderr（标准错误）**：程序写出错误信息。
+
+```mermaid
+%%{init: {"htmlLabels":true,"theme":"base","themeVariables":{"fontSize":"16px","lineColor":"#475569","edgeLabelBackground":"#ffffff","darkMode":false,"background":"#ffffff","primaryTextColor":"#172033"},"flowchart":{"curve":"linear","diagramPadding":12,"nodeSpacing":32,"rankSpacing":28,"padding":16,"wrappingWidth":660},"themeCSS":"background-color: #ffffff;"}}%%
+flowchart LR
+    STDIN("<div style='width:160px;text-align:center;line-height:1.6'><b style='font-size:18px'>stdin</b><br/>输入</div>")
+    PROG("<div style='width:160px;text-align:center;line-height:1.6'><b style='font-size:18px'>程序</b><br/>处理数据</div>")
+    STDOUT("<div style='width:200px;text-align:center;line-height:1.6'><b style='font-size:18px'>stdout / stderr</b><br/>标准输出 / 标准错误</div>")
+
+    STDIN --> PROG --> STDOUT
+
+    classDef stdin fill:#b9ebff,stroke:#16789e,color:#172033,stroke-width:1px;
+    classDef prog fill:#bdf5d8,stroke:#218555,color:#172033,stroke-width:1px;
+    classDef stdout fill:#ffe49e,stroke:#ae7014,color:#172033,stroke-width:1px;
+    class STDIN stdin;
+    class PROG prog;
+    class STDOUT stdout;
+```
+
+**以 Linux 中的 `cat` 为例。** 不指定文件时，`cat` 从标准输入读取数据并写到标准输出，输入 `hello` 就原样输出 `hello`。Python 的 `input()` 同理，等待并读取一行输入。
+
+> [!NOTE]
+> **标准输入不一定来自键盘**，也可以来自其他程序、文件或管道。
+
+##### 4.2.5.1 `-i` 的作用
+
+`-i`（`--interactive`）**保持容器的标准输入打开，即使 Docker 客户端没有附着在容器上**。它让容器中的程序（例如 `cat`）能从 Docker 客户端连接的标准输入读取数据。 [`docker run` 选项](https://docs.docker.com/reference/cli/docker/container/run/)
+
+容器中的程序与宿主机中的终端处于不同的运行环境。Docker 默认**不保持容器的标准输入打开**，但在非分离模式下可以把程序的标准输出传回终端。
+
+> [!TIP]
+> `-i` 主要影响的是**输入，而不是输出**。描述它时用**标准输入通道**这一术语；「写入通道」还可能指文件写入、网络写入，含义更宽。
+
+> [!NOTE]
+> `-i` 只控制标准输入，**不是让容器在后台运行，也不是自动打开 Shell**。它不影响容器通过网络接收 HTTP 请求，也不影响程序向文件写入数据。三个参数的职责：
+>
+> - **`-d`（`--detach`）**：决定容器在前台还是后台运行。它**不保证容器永远运行**，容器主进程结束时容器仍会退出。
+> - **`-t`（`--tty`）**：为容器分配伪终端（pseudo-TTY），涉及终端的显示与交互行为。
+> - **`-i`（`--interactive`）**：只负责把标准输入接到容器。
+
+##### 4.2.5.2 通过管道向容器传入输入
+
+**示例：把一行数据通过管道传入容器。** 用 PowerShell 管道向 Alpine 容器中的 `cat` 传递一行数据，不进入持续交互模式。
+
+```powershell
+"Hello Docker" | docker run -i --name alpine-input-lab alpine:latest cat
+```
+
+| 命令组成 | 作用 |
+| :--- | :--- |
+| `alpine:latest cat` | 在 Alpine 容器中运行 `cat`。 |
+
+**数据流向**：PowerShell 把 `"Hello Docker"` 经管道交给 Docker CLI；`-i` 让 CLI 把标准输入接到容器；`cat` 读取该行并写到 stdout，输出再传回终端；输入结束后 `cat` 读到 EOF 退出。
+
+> [!NOTE]
+> `-i` 本身**不负责读取、处理或打印**数据，真正读取并输出内容的是 `cat`。
+
+**预期输出** `Hello Docker`。容器随后处于 `Exited (0)` 状态，不会自动删除。
+
+> [!TIP]
+> **去掉 `-i` 为什么读不到管道数据？** Docker 默认不把客户端标准输入接到容器，`cat` 一开始就读到 EOF，没有内容可输出便退出；管道里的数据根本没有到达容器。
+
+> [!NOTE]
+> **持续输入与管道输入的区别。** 直接运行 `docker run -i alpine:latest cat` 并逐行输入时，stdin 持续打开，可连续接收多行；未分配 `-t`，所以没有提示符，按 `Ctrl+C` 结束。管道数据传完即 EOF，`cat` 随即退出。
+
+##### 4.2.5.3 什么时候需要 `-i`
+
+| 容器用途 | 是否通常需要 `-i` |
+| :--- | :--- |
+| 运行 Nginx 网站服务 | 不需要 |
+| 运行 Spring Boot 后端 | 不需要 |
+| 运行 MySQL 数据库服务 | 不需要 |
+| 运行需要 `input()` 接收数据的 Python 程序 | 需要 |
+| 通过管道向容器内的程序传入数据 | 需要 |
+| 进入容器 Shell 并输入命令 | 需要配合 `-t`，见 [§4.2.6.3](#4263-实操对比i-sh-与-it-sh) |
+
+> [!NOTE]
+> Spring Boot 虽然需要接收 HTTP 请求，但 HTTP 请求走的是**网络通道**，而不是标准输入，因此不需要依靠 `-i`。
+
+##### 4.2.5.4 命令行参数与标准输入的区别
+
+**示例：两条输出相同、传递路径不同的命令。** 两条命令最终都输出 `Hello`，但数据进入容器的方式不同。
+
+```powershell
+# 命令 A
+docker run alpine:latest echo "Hello"
+
+# 命令 B
+"Hello" | docker run -i alpine:latest cat
+```
+
+| 命令 | `Hello` 如何传给容器内程序 | 是否需要 `-i` |
+| :--- | :--- | :--- |
+| 命令 A | 作为 `echo` 的**命令行参数**，随启动命令写入容器启动配置 | 不需要 |
+| 命令 B | 通过 PowerShell 管道经**标准输入**传入 | 需要 |
+
+> [!IMPORTANT]
+> **输出相同不代表传递路径相同。** 判断是否需要 `-i`，看数据是走命令行参数还是走标准输入。`echo` 从自己的参数拿到文本，不读 stdin；`cat` 未指定文件时只从 stdin 读取，没有 `-i` 就拿不到数据。
+
+---
+
+#### 4.2.6 `-t` 与 `-it`：分配伪终端
+
+`-t`（`--tty`）**为容器分配一个伪终端（Pseudo-TTY）**。
+
+**先区分两个概念**：
+
+- **标准输入**：程序接收数据的通道，`-i` 负责保持它打开。
+- **终端**：提供人与程序交互的环境，`-t` 负责提供。
+
+能向程序输入数据，**不等于**程序拥有完整的终端交互环境。上一节的 `cat` 只需要一个输入通道，不需要终端功能。
+
+##### 4.2.6.1 伪终端提供什么
+
+平时在 PowerShell 或 Linux Shell 中使用的以下功能，都依赖终端、Shell 与程序之间的协作，而不只是传输字符串：
+
+- **交互式命令提示符**
+- **方向键与命令历史**
+- **退格键修改输入**
+- **需要终端的程序界面**，例如 `top`
+- **终端控制字符**
+
+Linux 提供伪终端机制，让程序可以像连接到真实终端一样进行交互。Docker 的 `-t` 就是为容器分配这样的终端设备。
+
+```mermaid
+%%{init: {"htmlLabels":true,"theme":"base","themeVariables":{"fontSize":"16px","lineColor":"#475569","edgeLabelBackground":"#ffffff","darkMode":false,"background":"#ffffff","primaryTextColor":"#172033"},"flowchart":{"curve":"linear","diagramPadding":12,"nodeSpacing":32,"rankSpacing":28,"padding":16,"wrappingWidth":660},"themeCSS":"background-color: #ffffff;"}}%%
+flowchart TB
+    subgraph I_ONLY["仅使用 -i"]
+        direction TB
+        PS1("<div style='width:200px;text-align:center;line-height:1.6'><b style='font-size:18px'>PowerShell</b></div>")
+        IN1("<div style='width:240px;text-align:center;line-height:1.6'><b style='font-size:18px'>标准输入通道</b></div>")
+        P1("<div style='width:280px;text-align:center;line-height:1.6'><b style='font-size:18px'>容器内程序</b><br/>可以接收输入，但未分配伪终端</div>")
+        PS1 --> IN1 --> P1
+    end
+    subgraph I_T["同时使用 -it"]
+        direction TB
+        PS2("<div style='width:200px;text-align:center;line-height:1.6'><b style='font-size:18px'>PowerShell</b></div>")
+        TTY("<div style='width:240px;text-align:center;line-height:1.6'><b style='font-size:18px'>伪终端（TTY）</b></div>")
+        P2("<div style='width:280px;text-align:center;line-height:1.6'><b style='font-size:18px'>容器内程序</b><br/>保持输入并提供终端交互环境</div>")
+        PS2 <--> TTY <--> P2
+    end
+
+    classDef shell fill:#b9ebff,stroke:#16789e,color:#172033,stroke-width:1px;
+    classDef stdin fill:#ffd3be,stroke:#b9522e,color:#172033,stroke-width:1px;
+    classDef tty fill:#bdf5d8,stroke:#218555,color:#172033,stroke-width:1px;
+    classDef prog fill:#efd1ff,stroke:#8e48ad,color:#172033,stroke-width:1px;
+    class PS1,PS2 shell;
+    class IN1 stdin;
+    class TTY tty;
+    class P1,P2 prog;
+```
+
+##### 4.2.6.2 `-i` 与 `-t` 的区别
+
+| 参数 | 作用 |
+| :--- | :--- |
+| `-i` | 保持标准输入打开，见 [§4.2.5](#425--i保持标准输入打开)。 |
+| `-t` | 分配伪终端（TTY）。 |
+| `-it` | 同时启用上述两个功能。 |
+
+两个参数相互独立，只是经常搭配使用。**`-i` 解决能否持续接收输入，`-t` 解决程序有没有终端交互环境。** Docker 官方也建议人工交互式 Shell 场景组合使用 `-it`。 [`docker run` 选项](https://docs.docker.com/reference/cli/docker/container/run/)
+
+**场景选择**：
+
+| 使用场景 | 参数 |
+| :--- | :--- |
+| 通过管道向程序传递数据 | `-i` |
+| 人工进入 Linux Shell 操作 | `-it` |
+| 后台运行 Spring Boot 或 Nginx | `-d` |
+
+> [!NOTE]
+> **同名短参数在不同命令中含义不同。** `docker build -t myapp:v1 .` 中的 `-t` 是 `--tag`，给镜像打标签；`docker run -it alpine:latest sh` 中的 `-t` 是 `--tty`，分配伪终端。对照表见 [§4.1](#41-基础命令)。
+
+##### 4.2.6.3 实操对比：`-i sh` 与 `-it sh`
+
+用 Alpine 的 `sh` 对比两种参数组合的效果。
+
+```powershell
+# 第一步：仅使用 -i
+docker run -i alpine:latest sh
+
+# 第二步：同时使用 -it
+docker run -it alpine:latest sh
+```
+
+两次进入后分别执行 `pwd`、`ls`，再用 `exit` 退出。
+
+**实测结果（Windows PowerShell 终端）**
+
+**仅使用 `-i`**：命令没有正常执行。
+
+```powershell
+PS C:\Users\Lenovo\Desktop> docker run -i alpine:latest sh
+pwd
+: not found
+ls
+: not found
+```
+
+**同时使用 `-it`**：出现 `/ #` 提示符，命令正常执行。
+
+```powershell
+PS C:\Users\Lenovo\Desktop> docker run -it alpine:latest sh
+/ # pwd
+/
+/ # ls
+bin    etc    lib    mnt    proc   run    srv    tmp    var
+dev    home   media  opt    root   sbin   sys    usr
+/ # exit
+```
+
+| 观察点 | 仅 `-i` | `-it` |
+| :--- | :--- | :--- |
+| 是否出现提示符 | 无 | 出现 `/ #` |
+| 命令能否执行 | 否，每条命令返回 `: not found` | 是，`pwd`、`ls` 正常输出 |
+| 终端交互表现 | 只有输入通道，缺少行处理 | 与平时的 Linux 终端一致 |
+| 适合人工操作 Shell | 不太适合 | 适合 |
+
+> [!IMPORTANT]
+> **实测与「能输入就能执行」的直觉不同。** 依据：本次 PowerShell 终端实际输出。
+>
+> Windows 与 Linux 的换行符不同：Windows 常用 `\r\n`（CRLF），Linux 用 `\n`（LF）。没有伪终端时，PowerShell 输入的回车可能随命令行一起进入容器，Shell 尝试执行的其实是 `pwd\r` 而不是 `pwd`，因此报 `not found`。**这是基于现象的推测，未检查实际输入的字节，尚不能完全确认。**
+>
+> 使用 `-it` 后，伪终端按终端规则处理输入字符（回车转换、回显、提示符），命令才正常执行。
+>
+> **实践建议**：在 Windows PowerShell 中交互式运行 Shell 用 `-it`；仅需单向传数据（如 [§4.2.5.2](#4252-通过管道向容器传入输入) 的 `cat`）时，`-i` 配合管道即可。
+
+---
+
+#### 4.2.7 `--rm`：容器退出后自动删除
+
+`--rm` 让容器退出时**自动删除该容器**（连同可写层），不需要再手动执行 `docker rm`。
+
+```powershell
+# 不带 --rm：容器保留为 Exited (0)
+docker run --name alpine-lab alpine:latest echo "Hello Docker"
+
+# 带 --rm：主进程退出后容器自动删除
+docker run --rm --name alpine-auto alpine:latest echo "Hello Docker"
+```
+
+| 组合 | 主进程退出后 |
+| :--- | :--- |
+| 不带 `--rm` | 容器保留为 `Exited (0)`，可用 `docker ps -a` 查到 |
+| 带 `--rm` | 容器自动删除，可写层随容器移除，`docker ps -a` 中不再出现 |
+
+**验证**：`docker ps -a` 查不到该容器，说明已删除；`docker image ls alpine:latest` 仍有输出，说明镜像未受影响。停止、重启与删除对可写层和挂载数据的影响见 [§3.5.3](#353-停止重启与删除后的数据)。
+
+##### 4.2.7.1 什么时候使用 `--rm`
+
+| 使用场景 | 是否推荐 |
+| :--- | :--- |
+| 临时测试命令 | 推荐 |
+| 临时进入 Linux Shell | 推荐 |
+| 一次性数据处理任务 | 适合 |
+| 长期运行 Spring Boot 服务 | 通常不使用 |
+| 需要保留容器进行故障排查 | 不推荐 |
+
+##### 4.2.7.2 临时进入 Shell
+
+```powershell
+docker run --rm -it alpine:latest sh
+```
+
+输入 `exit` 退出后容器自动删除，不会积累大量已退出的实验容器。
+
+> [!NOTE]
+> `--rm` 只删除容器：**不删除镜像**，也不删除命名卷或 Bind Mount 中的数据；与该容器关联的匿名卷会被一起删除。 [`docker run --rm` 选项](https://docs.docker.com/reference/cli/docker/container/run/#rm)
+
+---
+
 <a id="311--e"></a>
 
 ### 4.3 `-e`
 
-`-e` 用于**在启动容器时传入环境变量**，提供给容器内部的程序使用，不会直接修改宿主机的环境变量。
+`-e`（`--env`）用于**在启动容器时传入环境变量**，提供给容器内部的程序使用，不会直接修改宿主机的环境变量。 [`docker run` 选项](https://docs.docker.com/reference/cli/docker/container/run/)
 
-**① 启动时传入配置**
+**为什么需要环境变量**：同一份镜像在不同环境运行时，往往只需替换配置。以 Spring Boot 连接 MySQL 为例：
+
+| 配置 | 开发环境 | 生产环境 |
+| :--- | :--- | :--- |
+| 数据库地址 | `localhost` | `mysql-server` |
+| 数据库用户名 | `dev` | `app` |
+| 应用端口 | `8080` | `9090` |
+
+如果每次改完配置都要改代码、打包、构建镜像，代价很高。目标是：**镜像不变，在创建容器时传入不同的配置**，环境变量就是常见做法。
+
+**同一镜像，不同配置**：用同一个镜像创建多个容器，各自设置不同的环境变量，IMAGE ID 不变，无需重新构建。
+
+| 容器 | 应用环境 | 环境变量 |
+| :--- | :--- | :--- |
+| 容器 A | 开发 | `APP_ENV=dev`、`SERVER_PORT=8080` |
+| 容器 B | 生产 | `APP_ENV=prod`、`SERVER_PORT=9090` |
+
+> [!NOTE]
+> **设置环境变量不代表应用一定会使用它。** Spring Boot 支持用 `SERVER_PORT` 配置监听端口；自定义变量如 `APP_ENV`，需要应用里有对应的读取逻辑才会生效。Docker 负责提供环境变量，应用负责读取和使用它。
+
+**基本语法**：
+
+```text
+-e 变量名称=变量值
+```
+
+**示例**：
+
+```powershell
+docker run --rm -e APP_ENV=dev alpine:latest printenv APP_ENV
+```
+
+| 命令组成 | 作用 |
+| :--- | :--- |
+| `printenv APP_ENV` | 读取并输出指定环境变量。 |
+
+`-e` 用于设置变量，`--rm` 让容器退出后自动删除（见 [§4.2.7](#427---rm容器退出后自动删除)）。预期输出 `dev`。
+
+**一次传入多个变量**：
 
 ```bash
 docker run -d \
@@ -1344,9 +1730,7 @@ docker run -d \
   myapp:1.0
 ```
 
-**② 在程序中读取**
-
-Python 的 `os.getenv()` 按名称读取当前程序的环境变量：
+**在程序中读取**：Python 的 `os.getenv()` 按名称读取当前程序的环境变量：
 
 ```python
 import os
@@ -1361,7 +1745,7 @@ print(db_host)
 | `"DB_HOST"` | 要查找的环境变量名，必须与传入的名称匹配。 |
 | 返回 `None` | 未找到对应名称，且没有指定默认值。 |
 
-**③ 在运行中的容器里检查**
+**在运行中的容器里检查**：
 
 ```bash
 # 查看所有环境变量
@@ -1372,6 +1756,36 @@ docker exec backend printenv DB_HOST
 ```
 
 没有设置指定变量时，`printenv` 通常不输出内容。
+
+**批量传入：`--env-file`**
+
+环境变量较多时，逐个 `-e` 会让命令变得很长。把配置写进文件，再用 `--env-file` 一次读取：
+
+```text
+# docker-lab.env
+APP_ENV=production
+APP_NAME=docker-lab
+APP_PORT=8080
+```
+
+```powershell
+docker run --rm --env-file docker-lab.env alpine:latest printenv
+```
+
+> [!NOTE]
+> `--env-file` **不会把文件复制或挂载到容器内部**，而是读取文件中的配置，为新建的容器设置环境变量。
+
+| 对比项 | `-e` | `--env-file` |
+| :--- | :--- | :--- |
+| 配置来源 | 命令行 | 文件 |
+| 设置多个变量 | 重复使用 `-e` | 一个文件集中管理 |
+| 适用场景 | 少量配置、临时测试 | 大量配置、项目部署 |
+| 是否修改镜像 | 否 | 否 |
+
+两者可以同时使用：同一个变量在文件和 `-e` 中都出现时，显式 `-e` 覆盖文件中的值。
+
+> [!WARNING]
+> 环境变量文件不是加密文件。包含真实密码时注意文件访问权限，不要提交到 Git 仓库。
 
 ---
 
@@ -1389,6 +1803,8 @@ docker exec backend printenv DB_HOST
 | `docker update` | 更新资源上限。`--cpus=2` 设置 CPU 时间配额，`-m 4G` 设置 4 GiB 内存上限。 [资源更新选项](https://docs.docker.com/reference/cli/docker/container/update/) | `docker update --cpus=2 -m 4G container_name` |
 | `docker kill` | **强制杀死**容器进程（发送 SIGKILL，比 `stop` 更粗暴） | `docker kill container_name` |
 | `docker container prune` | 删除所有**已停止**的容器。`-f`（`--force`）跳过确认。 [容器清理选项](https://docs.docker.com/reference/cli/docker/container/prune/) | `docker container prune -f` |
+
+---
 
 #### 4.4.1 查看容器配置与运行状态
 
@@ -1431,6 +1847,8 @@ Docker Desktop 使用 WSL 2 后端时，`State.Pid` 是 WSL 2 中 Linux 环境�
 | `docker export` | 将**容器**当前文件系统**导出**为快照（扁平化，丢失历史） | `docker export container_id > snapshot.tar` |
 | `docker commit` | 将容器改动保存为新镜像，常用于调试。生产镜像优先用 Dockerfile 构建。`-m`（`--message`）记录提交说明。 [容器提交选项](https://docs.docker.com/reference/cli/docker/container/commit/) | `docker commit -m "fix bug" container_id newimg:v2` |
 
+---
+
 #### 4.5.1 查看镜像元数据
 
 用 `docker info` 查看 Docker Engine 的运行环境。要查看某个镜像的完整 ID、目标平台或默认启动配置，先用 `docker image ls` 找到镜像引用，再用 `docker image inspect` 查询。该命令是只读操作，默认以 JSON 数组返回结果。 [§2.5.7 查看 Docker 系统信息](#1116-查看-docker-系统信息) · [`docker image inspect` 命令参考](https://docs.docker.com/reference/cli/docker/image/inspect/)
@@ -1470,6 +1888,8 @@ docker image inspect --format '{{.Os}}/{{.Architecture}}' hello-world:latest
 
 Linux 版 `hello-world` 的 `Config.Cmd` 为 `["/hello"]`。运行 `docker run hello-world` 时，Docker 采用这项默认配置，从容器文件系统启动 `/hello`。数组只有一个元素，所以没有额外参数。 [§4.2.1 一次性容器与退出状态](#421-hello-world一次性容器与退出状态) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
+---
+
 #### 4.5.2 为本地镜像打标签
 
 `docker tag 原镜像引用 新镜像引用` 让第二个引用指向第一个引用对应的镜像。两个引用共用同一个镜像对象和文件层，原引用仍可使用。打标签只更新名称引用，指向的镜像及其 ID 保持不变。 [`docker tag` 命令参考](https://docs.docker.com/reference/cli/docker/image/tag/)
@@ -1503,6 +1923,8 @@ if ($sourceExitCode -eq 0 -and $LASTEXITCODE -eq 0 -and $sourceId -and $targetId
 ```
 
 `True` 表示两个引用当前指向同一个镜像对象，`False` 表示两边的 ID 不同。执行打标签的示例后，预期结果为 `True`。 [Engine 镜像 ID 字段](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/api/types/image/image_inspect.go) · [PowerShell `$LASTEXITCODE`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables#lastexitcode) · [PowerShell `-eq`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_comparison_operators#equality-operators)
+
+---
 
 #### 4.5.3 移除标签与删除镜像
 
@@ -1538,9 +1960,7 @@ docker ps -a --filter 'ancestor=ossrs/srs:5'
 
 | 命令组成 | 作用 |
 | :--- | :--- |
-| `ossrs/srs:5` | 指定 `ossrs/srs` 仓库的 `5` 标签。 |
 | `--format '{{.Id}} {{json .RepoTags}}'` | 先显示完整镜像 ID，再以 JSON 数组显示指向该镜像的标签。 |
-| `-a`（`--all`） | 列表包含已停止的容器。 |
 | `--filter 'ancestor=ossrs/srs:5'` | 筛选基于该镜像或其派生镜像创建的容器。 |
 
 记录完整 ID，确认 `RepoTags` 中只剩目标标签。容器查询成功且只有表头时，表示没有匹配的容器。 [`docker image inspect` 格式选项](https://docs.docker.com/reference/cli/docker/image/inspect/#options) · [`ancestor` 筛选](https://docs.docker.com/reference/cli/docker/container/ls/#ancestor)
@@ -1614,6 +2034,8 @@ docker image inspect '替换为删除前记录的完整镜像ID'
 | **EXPOSE** | 声明容器内**服务端口**（仅文档作用） | `EXPOSE 8080` |
 | **CMD** | ==容器== 启动时的**默认命令**，可被 `docker run` 后面的命令覆盖（如果需要运行命令过多，可以创建**启动脚本**，直接运行脚本，如：CMD ["./start.sh"]） | `CMD ["java", "-jar", "app.jar"]` |
 | **ENTRYPOINT** | 容器启动时的**入口命令**，可用 `--entrypoint` 覆盖；exec 形式可接收追加参数 | `ENTRYPOINT ["java", "-jar", "app.jar"]` |
+
+---
 
 <a id="312-cmd-vs-entrypoint"></a>
 
@@ -1803,11 +2225,11 @@ docker run -d --stop-timeout 40 -p 8080:8080 --name spring-app -m 512m --cpus="1
 
 | 选项 | 作用 |
 | :--- | :--- |
-| `-t my-spring-app .` | 将构建结果命名为 `my-spring-app:latest`，并以当前目录 `.` 为构建上下文。 |
-| `-d`、`--name spring-app` | 后台启动容器，名称设为 `spring-app`。 |
 | `--stop-timeout 40` | 停止容器时，发出停止信号后最多等待 40 秒，超时才强制终止。 |
 | `-p 8080:8080` | 将宿主机的 `8080` 端口发布到容器的 `8080` 端口。 |
 | `-m 512m`、`--cpus="1.5"` | 设置 512 MiB 内存上限和相当于 1.5 个逻辑 CPU 的计算时间配额。 |
+
+其余选项（`-t`、`-d`、`--name`）见 [§4.1](#41-基础命令)。
 
 [`docker build` 选项](https://docs.docker.com/reference/cli/docker/buildx/build/#options) · [`docker run` 选项](https://docs.docker.com/reference/cli/docker/container/run/#options)
 
@@ -1915,6 +2337,8 @@ services:
 
 此时 `backend` 内可用 `http://inference:5000/predict` 访问 AI 服务。
 
+---
+
 <a id="447-docker-run---network-用法补充"></a>
 
 #### 6.2.1 `docker run --network` 用法补充
@@ -1999,6 +2423,8 @@ networks:
 
 特点：**只有本机自己能访问，外部机器访问不到**。
 
+---
+
 <a id="442-关键默认-bridge-网络中的容器有独立回环地址"></a>
 
 #### 6.3.1 关键：默认 bridge 网络中的容器有独立回环地址
@@ -2069,6 +2495,8 @@ docker run --add-host=host.docker.internal:host-gateway ...
 | Compose 中名为 `mysql` 的服务 | `mysql:3306` |
 | 当前容器自身 | `localhost:3306` |
 
+---
+
 <a id="443-宿主机-mysql-只监听-127001-时容器也连不上"></a>
 
 #### 6.4.1 宿主机 MySQL 只监听 127.0.0.1 时，容器也连不上
@@ -2093,11 +2521,21 @@ bind-address = 0.0.0.0
 
 ### 6.5 `-p` 绑定 IP：`127.0.0.1` vs `0.0.0.0`
 
-`-p` 除了两段式，还可以写成三段式：
+`-p` 的完整格式：
 
 ```text
--p 绑定IP:宿主机端口:容器端口
+-p [宿主机IP:]宿主机端口:容器端口[/协议]
 ```
+
+> [!IMPORTANT]
+> `-p` 只建立宿主机端口到容器端口的发布关系，**不会修改容器内应用实际监听的端口**。
+
+**发布地址的含义**：宿主机 IP 决定 Docker 把容器端口发布到宿主机的哪个网络地址。省略 IP 时发布到所有宿主机地址（等价于 `0.0.0.0`）；省略协议时默认 `tcp`。
+
+- **`127.0.0.1`**：回环地址，代表当前机器自身。
+- **`0.0.0.0`**：绑定所有本地 IPv4 地址；本机可经回环访问，局域网电脑可经宿主机局域网 IP 访问（防火墙等条件允许时）。
+
+**常见写法对照**：
 
 | 写法 | 绑定地址 | 谁能访问 |
 | :--- | :--- | :--- |
@@ -2106,11 +2544,13 @@ bind-address = 0.0.0.0
 | `-p 127.0.0.1:8081:8080` | `127.0.0.1:8081` | **只有宿主机自己** |
 | `-p 192.168.1.10:8081:8080` | 指定网卡 IP | 绑定该宿主机地址，来源是否可达取决于路由和防火墙 |
 
-注意：**这里的 `127.0.0.1` 是宿主机的绑定地址**，不是容器内的回环。含义是：
+> [!TIP]
+> 这里的 `127.0.0.1` 是**宿主机上的绑定地址**，不是容器内的回环：只在宿主机回环口监听 8081，转发到容器 8080，外网和局域网都连不进来。
 
-> 只在宿主机回环口监听 8081，转发到容器 8080。外网和局域网都连不进来。
+> [!NOTE]
+> `0.0.0.0` 是**绑定地址**，不是其他电脑访问时填写的目标地址。局域网中的电脑要填宿主机的局域网 IP，例如 `192.168.1.100:8088`。
 
-示例：
+**示例：指定绑定地址**
 
 ```bash
 # 只允许宿主机本机访问，外网/局域网连不进来
@@ -2120,7 +2560,7 @@ docker run -d --name backend -p 127.0.0.1:8081:8080 myapp:1.0
 docker run -d --name backend -p 0.0.0.0:8081:8080 myapp:1.0
 ```
 
-**安全实践：**
+**安全实践**：
 
 ```bash
 # ❌ 数据库端口直接暴露到所有网卡，风险高
@@ -2133,13 +2573,30 @@ docker run -d -p 127.0.0.1:3306:3306 mysql:8
 - 后端 API 要对局域网/外网提供服务：用 `-p 8080:8080`
 - 数据库、Redis、管理后台等只给本机用：用 `-p 127.0.0.1:端口:端口`
 
-Compose 中等价写法：
+**组合示例**：MySQL 只供本机通过 3307 访问，Spring Boot 供局域网通过 9000 访问。
+
+```bash
+docker run -d --name mysql -p 127.0.0.1:3307:3306 mysql:8
+docker run -d --name backend -p 9000:8080 myapp:1.0
+```
+
+**判断访问范围**：宿主机局域网 IP 为 `192.168.1.100`，Nginx 以 `-p 127.0.0.1:8088:80` 启动，防火墙无额外限制。
+
+| 访问方式 | 能否成功 | 原因 |
+| :--- | :--- | :--- |
+| 本机 `localhost:8088` | 可以 | 命中宿主机回环地址 `127.0.0.1:8088` |
+| 本机访问 `192.168.1.100:8088` | 不可以 | 8088 只绑定在回环地址，未监听局域网 IP |
+| 局域网其他电脑访问 `192.168.1.100:8088` | 不可以 | 宿主机没有在该 IP 上开放 8088 |
+
+**Compose 等价写法**：
 
 ```yaml
 ports:
   - "127.0.0.1:3306:3306"   # 只绑回环
   - "8080:8080"             # 绑所有网卡
 ```
+
+---
 
 #### 6.5.1 监听端点与端口复用
 
@@ -2168,6 +2625,8 @@ Network Namespace + 协议 + 本地 IP 地址 + 端口
 
 这些机制需要应用支持。Docker 的普通 `-p` 发布仍需单独检查宿主机端口是否冲突，见下一节。
 
+---
+
 #### 6.5.2 两个容器如何发布相同的内部端口
 
 假设两个 Nginx 容器都监听内部 TCP 80，宿主机的 8080、8081 端口可用。
@@ -2183,6 +2642,33 @@ docker run -d -p 8081:80 --name web2 nginx
 两个容器内部的 80 属于不同的 Network Namespace，宿主机发布端口也分别为 8080、8081，因此不会因这两处端口设置相互冲突。
 
 如果都发布到宿主机的 **`0.0.0.0:8080/TCP`**，预期第二次发布会因端口冲突而失败。容器内部端口可以重复，不代表宿主机的同一发布端点也能重复使用。 [Docker 端口发布与映射](https://docs.docker.com/engine/network/port-publishing/)
+
+##### 6.5.3 端口发布不改变容器内的监听端口
+
+以 `-p 8080:80` 为例，Nginx 仍在容器内监听 80；宿主机的 8080 与容器的 80 之间由 Docker 建立转发关系。客户端访问 `http://localhost:8080` 时，请求经宿主机 8080 转发到容器 80。
+
+**诊断示例**：Spring Boot 镜像中的应用实际监听 TCP 8080，希望通过浏览器访问 `http://localhost:9000`。
+
+| 问题 | 结论 |
+| :--- | :--- |
+| ① `-p` 参数怎么写 | `-p 9000:8080`：宿主机 9000 → 容器 8080 |
+| ② 应用内部监听端口会变成 9000 吗 | 不会，仍是容器内的 8080 |
+| ③ 不加 `-p` 容器能启动吗 | 能。启动与端口发布无关，只是宿主机无法通过 9000 访问它 |
+
+> [!WARNING]
+> **常见错误：顺序写反。** 写成 `-p 8080:9000` 时，宿主机 8080 被映射到容器 9000；应用实际监听的是 8080，请求转发到容器内没有程序监听的 9000 端口，无法到达服务。记忆方式：`-p` 从左到右依次是**宿主机端口、容器端口**。
+
+**端口映射与容器启动相互独立。** 不配置 `-p` 时，容器仍可正常启动并监听容器内的端口；之前未用 `-p` 的 `alpine-ops` 也能持续运行。此时只是宿主机没有建立发布关系，浏览器访问 `localhost:9000` 无法到达服务；同一 Docker 网络中的其他容器在满足通信条件时仍可访问它。
+
+| 应用实际监听 | 期望从宿主机访问 | `-p` 参数 |
+| :--- | :--- | :--- |
+| Spring Boot 容器内 8080 | `localhost:9000` | `-p 9000:8080` |
+| MySQL 容器内 3306 | `localhost:3307` | `-p 3307:3306` |
+
+**核对发布关系**：`docker port backend` 列出容器的端口映射，典型输出为 `8080/tcp -> 0.0.0.0:9000`。 [`docker port` 命令参考](https://docs.docker.com/reference/cli/docker/container/port/)
+
+> [!NOTE]
+> 容器内应用监听哪个端口由应用配置决定；`EXPOSE` 只声明端口，`-p` 才发布端口。见 [§5.1](#51-常用指令详解)。
 
 ---
 
@@ -2220,6 +2706,8 @@ docker run -d -p 8081:80 --name web2 nginx
 
 ### 7.1 数据挂载三种方式
 
+---
+
 <a id="421-匿名卷docker-自动管理"></a>
 
 #### 7.1.1 匿名卷（Docker 自动管理）
@@ -2228,6 +2716,8 @@ docker run -d -p 8081:80 --name web2 nginx
 volumes:
   - /app/logs        # 容器内路径
 ```
+
+---
 
 <a id="422-命名卷方便备份与共享"></a>
 
@@ -2246,6 +2736,8 @@ volumes:
 volumes:
   app-logs:          # 顶层声明
 ```
+
+---
 
 <a id="423-宿主机目录挂载开发调试最常用"></a>
 
@@ -2535,6 +3027,8 @@ networks:
 | `docker system prune` | 清理停止的容器、未使用的网络、悬空镜像和未使用的构建缓存。`-a` 扩大镜像清理范围，`--volumes` 额外清理未使用的匿名卷，`-f` 跳过确认。 [`docker system prune` 命令参考](https://docs.docker.com/reference/cli/docker/system/prune/) | `docker system prune -f` |
 | `docker system events` | （同 `docker events`，系统级事件查看） | `docker system events` |
 
+---
+
 <a id="261-读懂-docker-system-df"></a>
 
 #### 9.1.1 读懂 `docker system df`
@@ -2596,6 +3090,8 @@ logging:
 | 复制容器内文件到宿主机 | `docker cp 容器名:/app/logs .` |
 | 进入已停止的容器 | `docker commit 容器名 debug-image && docker run --rm -it --entrypoint sh debug-image` |
 | 查看容器退出码 | `docker inspect 容器名 --format='{{.State.ExitCode}}'` |
+
+---
 
 #### 9.3.1 查看容器日志
 

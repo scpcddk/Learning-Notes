@@ -194,15 +194,15 @@ docker logs
 
 ### 3. docker run 常用参数
 
-- [ ] `-d`
-- [ ] `-i`
-- [ ] `-t`
-- [ ] `-it`
+- [x] `-d`
+- [x] `-i`
+- [x] `-t`
+- [x] `-it`
 - [x] `--name`
-- [ ] `--rm`
-- [ ] `-p`
-- [ ] `-e`
-- [ ] `--env-file`
+- [x] `--rm`
+- [x] `-p`
+- [x] `-e`
+- [x] `--env-file`
 - [ ] `-v`
 - [ ] `--mount`
 - [ ] `--network`

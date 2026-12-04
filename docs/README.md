@@ -8,15 +8,15 @@
 
 <p align="center">
   在浏览器中阅读笔记、搜索知识点、查看公式与课件<br>
-  <a href="https://scpcddk.github.io/Learning-Notes/math/">数学</a> ·
-  <a href="https://scpcddk.github.io/Learning-Notes/algorithms/">算法</a> ·
+  <a href="https://scpcddk.github.io/Learning-Notes/cloud-native/">云原生</a> ·
+  <a href="https://scpcddk.github.io/Learning-Notes/ai/">AI</a> ·
   <a href="https://scpcddk.github.io/Learning-Notes/programming-languages/">编程语言</a> ·
   <a href="https://scpcddk.github.io/Learning-Notes/software-engineering/">软件工程与计算机基础</a> ·
   <a href="https://scpcddk.github.io/Learning-Notes/linux/">Linux</a> ·
-  <a href="https://scpcddk.github.io/Learning-Notes/cloud-native/">云原生</a> ·
-  <a href="https://scpcddk.github.io/Learning-Notes/learning-plans/">学习计划</a> ·
+  <a href="https://scpcddk.github.io/Learning-Notes/math/">数学</a> ·
+  <a href="https://scpcddk.github.io/Learning-Notes/algorithms/">算法</a> ·
   <a href="https://scpcddk.github.io/Learning-Notes/front-end/">前端基础</a> ·
-  <a href="https://scpcddk.github.io/Learning-Notes/ai/">AI</a> ·
+  <a href="https://scpcddk.github.io/Learning-Notes/learning-plans/">学习计划</a> ·
   <a href="https://scpcddk.github.io/Learning-Notes/general-studies/">通识与拓展</a>
 </p>
 
@@ -25,6 +25,14 @@
 有课堂上尚未想透的概念，有做题时反复混淆的细节，也有项目跑通后的欣喜与排查故障时的曲折。从数学与算法的推演，到编程、后端、AI 与云原生的实践，我试着把零散的理解串联起来，让每一次“原来如此”，都能在日后的翻阅中找到来处。
 
 笔记会继续生长，也会不断修订。愿这里既能留住学过的知识，也能留住思考的过程：走过的弯路成为后来可循的线索，今天写下的一点理解，成为明天向前的一步。
+
+## 在线阅读
+
+在网站按 `Ctrl+K` 或 `Cmd+K` 搜索笔记，使用方向键选择结果，按 `Enter` 打开。阅读页支持代码复制和深浅色切换，长文可通过本篇目录跳到对应章节。
+
+- **知识板块**按学科组织章节笔记、课件、源码与练习。[查看学科目录](https://scpcddk.github.io/Learning-Notes/#subjects)
+- **工程实战**可按换热站项目、后端与数据库、AI 工程、基础设施筛选。首页精选包括 Nginx 502 排查、选课系统 MySQL 约束与事务验收、流式 LLM 回滚与重试。[查看首页精选](https://scpcddk.github.io/Learning-Notes/#cases) · [浏览全部实战](https://scpcddk.github.io/Learning-Notes/practice/)
+- **交互式实验室**收录计算机组成原理第 1–3、5–8 章的 7 个模拟器，可加载预设并逐步观察状态变化。[查看实验目录](https://scpcddk.github.io/Learning-Notes/labs/) · [CPU 设计](https://scpcddk.github.io/Learning-Notes/labs/07_cpu_design.html) · [存储与 I/O 系统](https://scpcddk.github.io/Learning-Notes/labs/08_memory_system.html)
 
 ## 目录结构
 
@@ -38,6 +46,7 @@
 ├── .gitignore                                                # 本地网站、验证输出与 Python 缓存的忽略规则
 ├── .github/workflows/
 │   └── pages.yml                                              # 学习笔记阅读网站的自动构建与发布
+├── index.html                                                 # 仓库内可直接打开的实验目录
 ├── docs/                                                       # 仓库介绍、配图与阅读网站
 │   ├── .gitignore
 │   ├── README.md
@@ -52,7 +61,13 @@
 │       ├── .gitignore
 │       ├── README.md
 │       ├── build_site.py                                     # 统一生成、打包与本地预览
+│       ├── site_navigation.py                                # 首页、速查索引与跨板块导航
+│       ├── card_art.py                                       # 首页卡片的工程图与实验图
+│       ├── practice_archive.py                               # 工程实战归档
+│       ├── interactive_labs.py                               # 交互实验目录与发布
+│       ├── interactive-labs.md                               # 实验接入约定
 │       ├── check_markdown_tables.py                          # Markdown 表格列数检查
+│       ├── check_site_links.py                               # 站点路由、锚点与搜索索引检查
 │       ├── test_ai.py
 │       ├── test_cloud_native.py
 │       ├── test_cover_performance.py
@@ -66,9 +81,15 @@
 │       ├── favicon.png
 │       ├── favicon.svg
 │       ├── favicon.prompt.txt                                # 网站图标生成提示词
-│       ├── shared/                                           # 全站共用样式与主题设置，构建时内嵌
+│       ├── shared/                                           # 共用样式、阅读交互与归档配置
 │       │   ├── design-system.css
+│       │   ├── navigation.css
+│       │   ├── reader-tools.css
+│       │   ├── reader-tools.js
 │       │   ├── theme.js
+│       │   ├── featured.json                                 # 首页精选案例
+│       │   ├── practice-archive.json                         # 实战归档分类与收录范围
+│       │   ├── practice-filter.js                            # 归档分类筛选
 │       │   ├── catalog-corner.webp                           # 目录页角落装饰
 │       │   └── catalog-corner.prompt.txt
 │       ├── math/                                             # 数学板块总封面与提示词
@@ -272,23 +293,30 @@
 │   │   │   ├── 章节笔记/
 │   │   │   │   ├── 阅读指南.md
 │   │   │   │   ├── 第一章 数字逻辑基础/
+│   │   │   │   │   ├── 01_digital_logic.html
 │   │   │   │   │   └── 第一章.md
 │   │   │   │   ├── 第二章 组合逻辑设计/
+│   │   │   │   │   ├── 02_combinational_logic.html
 │   │   │   │   │   └── 第二章.md
 │   │   │   │   ├── 第三章 时序逻辑设计/
+│   │   │   │   │   ├── 03_sequential_logic.html
 │   │   │   │   │   └── 第三章.md
 │   │   │   │   ├── 第四章 算术电路/
 │   │   │   │   │   └── 第四章.md                               # 计划补充
 │   │   │   │   ├── 第五章 常见数字模块/
+│   │   │   │   │   ├── 05_digital_building_blocks.html
 │   │   │   │   │   └── 第五章.md
 │   │   │   │   ├── 第六章 体系结构/
+│   │   │   │   │   ├── 06_mips_architecture.html
 │   │   │   │   │   ├── 第六章.md                               # MIPS 指令、编译、函数调用与寻址
 │   │   │   │   │   └── 阅读资源/                               # 学习主线、编译运行与函数调用示意图
 │   │   │   │   ├── 第七章 CPU设计/
+│   │   │   │   │   ├── 07_cpu_design.html
 │   │   │   │   │   ├── 第七章.md                               # 单周期、多周期与流水线处理器
 │   │   │   │   │   └── 阅读资源/                               # 数据通路、控制器与流水线示意图
 │   │   │   │   └── 第八章 存储设计/
-│   │   │   │       └── 第八章.md                               # 计划补充
+│   │   │   │       ├── 08_memory_system.html
+│   │   │   │       └── 第八章.md                               # Cache、虚拟内存与存储器映射 I/O
 │   │   │   ├── 计算机组成原理思维导图.pdf
 │   │   │   └── 计组笔记加题库.docx
 │   │   ├── 课件资源/
@@ -495,8 +523,8 @@
 │   │   │   ├── 校园网到阿里云迁移手册.md
 │   │   │   ├── 打包备份操作手册.md
 │   │   │   └── 站点乱码问题排查与修复全记录.md
-│   │   └── ANIC项目/
-│   │       └── 01-开发环境与FastAPI手册.md
+│   │   └── 学生选课系统/
+│   │       └── 面试复盘.md                                     # 授权审计、排课约束与 MySQL 建表排障
 │   ├── AIOps/                                                  # 空
 │   ├── Kubernetes/
 │   │   ├── K8s编排.md                                          # 工作负载、服务、探针与发布
@@ -517,7 +545,15 @@
 │   │       ├── 错误处理.md
 │   │       └── 异常处理.md
 │   ├── AI实践记录/
+│   │   ├── 聊天客户端.py
+│   │   ├── 流式聊天.py
+│   │   ├── 流式工具解析.py
+│   │   ├── 工具调用助手.py
+│   │   ├── 会话存储.py
+│   │   ├── 知识库问答.py
+│   │   ├── 检索评估.py
 │   │   ├── 错误处理.py
+│   │   ├── test_应用示例.py
 │   │   └── test_错误处理.py                                    # 配套测试
 │   ├── 提示词模板/
 │   │   ├── 个人笔记风格提示词.md
@@ -532,13 +568,18 @@
 │   │   ├── 主线/                                               # Java 后端、项目与两年成长路线
 │   │   │   ├── 后端 × AI 应用 × 云原生：两年成长路线.md
 │   │   │   ├── Java后端工程能力提升计划-2026-10.md
-│   │   │   ├── Java后端分阶段学习计划.md
-│   │   │   └── 后端小项目.md
+│   │   │   └── 项目总计划书.md                                 # 学生选课与成绩管理系统
 │   │   └── 副线/
 │   │       ├── AI学习计划书.md
-│   │       ├── Python 学习与能力补齐计划.md
-│   │       └── Docker学习计划.md
+│   │       ├── Docker学习计划.md
+│   │       ├── Git 知识点学习与实践计划书.md
+│   │       └── 金融知识学习总览.md
+│   ├── 未开始/
+│   │   ├── Python 学习与能力补齐计划.md
+│   │   ├── Redis 系统学习计划书.md
+│   │   └── 软件测试体系学习计划书.md
 │   ├── 阶段性完成/
+│   │   ├── Java后端分阶段学习计划.md
 │   │   └── MySQL.md
 │   └── 已结束或舍弃/
 │       ├── Agent 工具使用与架构学习计划.md
@@ -551,7 +592,6 @@
 │       └── 数学建模编程手一月计划.md
 └── 通识与拓展/
     ├── 金融/
-    │   ├── 金融知识学习总览.md
     │   ├── 我的金融笔记.md
     │   └── 投资决策复盘.md
     ├── 思维/
@@ -583,7 +623,7 @@
 | --- | --- |
 | 梳理知识 | 基础概念、核心语法、核心知识与补充理解 |
 | 练习复习 | 习题、题目、期末复习与错题记录 |
-| 回顾实践 | Java 实战日志、AI 实践记录、云原生部署手册 |
+| 回顾实践 | Java 实战日志、AI 实践记录、云原生部署手册与工程实战归档 |
 
 **本地与离线阅读**：下载完整仓库，按 [阅读网站说明](pages/README.md) 生成站点并启动本机预览，即可在本地浏览已接入阅读页的各个板块。笔记正文、配图、公式组件和打包的课件随站点保存；指向 GitHub 的原文件及外部资源仍需联网。
 
@@ -594,6 +634,8 @@ python docs/pages/build_site.py --output docs/site --serve
 ~~~
 
 在浏览器访问 [本地网站](http://127.0.0.1:8768/)，阅读期间保持终端运行，结束时按 `Ctrl+C` 停止预览。
+
+只想运行交互实验时，可在完整仓库中用浏览器直接打开根目录的 [index.html](../index.html)。各模拟器也可从章节笔记目录单独打开。
 
 `docs/site` 是自动生成的本地网站副本。清理该目录可以释放磁盘空间，原笔记、原课件和已发布的线上网站不受影响；需要本地阅读时，重新运行上面的命令即可恢复。
 
