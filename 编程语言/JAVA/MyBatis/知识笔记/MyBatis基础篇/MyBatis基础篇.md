@@ -31,6 +31,8 @@ MyBatis 是一个**半自动 ORM 持久层框架**。它把 JDBC 中重复的以
 > - JDBC 是**手动挡**，Hibernate/JPA 是**自动挡**，MyBatis 是“**SQL 自己写，映射框架帮你做**”。
 > - **MyBatis = Java ↔ SQL ↔ 数据库之间的桥梁**。
 
+---
+
 ### 1.1 MyBatis 与 JDBC 的关系
 
 | 对比项 | JDBC | MyBatis |
@@ -73,6 +75,8 @@ flowchart TB
 > [!important] 核心结论
 > **参数绑定是输入，结果映射是输出。**
 
+---
+
 ### 1.2 MyBatis 与 Hibernate / JPA 的区别
 
 | 特性 | MyBatis | Hibernate / JPA |
@@ -83,6 +87,8 @@ flowchart TB
 | 复杂 SQL | 非常友好 | 较麻烦 |
 | 数据库移植 | 依赖 SQL | 较好 |
 | 典型场景 | 互联网、复杂查询 | 业务模型稳定、CRUD 多 |
+
+---
 
 ### 1.3 MyBatis 优缺点
 
@@ -171,6 +177,8 @@ Java 对象
 </dependencies>
 ```
 
+---
+
 ### 3.2 数据库表
 
 ```sql
@@ -181,6 +189,8 @@ CREATE TABLE student (
     score DECIMAL(5,2)
 );
 ```
+
+---
 
 ### 3.3 Java Bean
 
@@ -202,6 +212,8 @@ public class Student {
 }
 ```
 
+---
+
 ### 3.4 Mapper 接口
 
 ```java
@@ -213,6 +225,8 @@ public interface StudentMapper {
     Student selectById(Long id);
 }
 ```
+
+---
 
 ### 3.5 Mapper XML
 
@@ -256,6 +270,8 @@ public interface StudentMapper {
 long countStudents();
 ```
 
+---
+
 ### 3.6 mybatis-config.xml
 
 ```xml
@@ -281,6 +297,8 @@ long countStudents();
     </mappers>
 </configuration>
 ```
+
+---
 
 ### 3.7 测试
 
@@ -338,6 +356,8 @@ StudentMapper.selectById()
 namespace="com.example.mapper.StudentMapper"
 id="selectById"
 ```
+
+---
 
 ### 4.1 @Mapper 与 @MapperScan
 
@@ -537,6 +557,8 @@ ORDER BY ${orderBy}
 > - **`${}`** = 把内容当“**SQL 文本**”直接拼进去
 >
 > 因此 `${}` 既可以传列名、表名，也可以传数字、字符串，只是不应该用它来处理普通的用户数据参数。
+
+---
 
 ### 9.1 ⚠️ `#{}` 与 `${}` 对比
 
@@ -743,6 +765,8 @@ System.out.println(student.getId()); // 自增 id 已回填
 3. JDBC 获取数据库生成的主键。
 4. MyBatis 根据 `keyProperty="id"`，将主键写入传入的 Java 对象的 `id` 属性。
 
+---
+
 ### 13.2 批量插入
 
 ```xml
@@ -781,6 +805,8 @@ System.out.println(student.getId()); // 自增 id 已回填
     DELETE FROM student WHERE id = #{id}
 </delete>
 ```
+
+---
 
 ### 15.2 批量删除
 
@@ -863,6 +889,8 @@ System.out.println(student.getId()); // 自增 id 已回填
 > [!tip] 一句话总结
 > `<where>` 用来替代 SQL 中的 `WHERE`，能自动处理开头多余的 `AND` / `OR`，并且所有条件都不成立时不会生成空的 `WHERE`。
 
+---
+
 ### 17.2 完整示例
 
 ```xml
@@ -885,6 +913,8 @@ System.out.println(student.getId()); // 自增 id 已回填
 
 `<trim>` 用于动态拼接 SQL，作用是：**加前后缀、去掉首尾多余字符**。
 
+---
+
 ### 18.1 四个属性
 
 ```xml
@@ -897,6 +927,8 @@ System.out.println(student.getId()); // 自增 id 已回填
 - **`suffixOverrides`**：去掉结尾匹配内容
 
 多个用 `|` 分隔，如 `AND |OR `。它只处理整个片段的**最前和最后**，不处理中间。
+
+---
 
 ### 18.2 替代 where 与 set
 
@@ -922,6 +954,8 @@ System.out.println(student.getId()); // 自增 id 已回填
 
 - `<where>` ≈ `<trim prefix="WHERE" prefixOverrides="AND |OR ">`
 - `<set>` ≈ `<trim prefix="SET" suffixOverrides=",">`
+
+---
 
 ### 18.3 注意事项
 
@@ -1021,6 +1055,8 @@ System.out.println(student.getId()); // 自增 id 已回填
 - `name`：变量名
 - `value`：OGNL 表达式，不是 SQL 语句
 
+---
+
 ### 22.1 典型用法：模糊查询拼接 `%`
 
 不用 `<bind>` 时：
@@ -1046,6 +1082,8 @@ AND name LIKE CONCAT('%', #{name}, '%')
 ```
 
 是 OGNL 表达式，把参数 `name` 拼成 `%xxx%`，存入变量 `pattern`，SQL 中再用 `#{pattern}` 引用。
+
+---
 
 ### 22.2 注意点
 
@@ -1075,6 +1113,8 @@ AND name LIKE CONCAT('%', #{name}, '%')
 </sql>
 ```
 
+---
+
 ### 23.1 示例：复用字段列表
 
 ```xml
@@ -1091,6 +1131,8 @@ AND name LIKE CONCAT('%', #{name}, '%')
     FROM student
 </select>
 ```
+
+---
 
 ### 23.2 示例：复用查询条件
 
@@ -1116,6 +1158,8 @@ AND name LIKE CONCAT('%', #{name}, '%')
 </select>
 ```
 
+---
+
 ### 23.3 注意点
 
 1. `<sql>` 片段里可以写普通 SQL，也可以包含 `<if>`、`<where>`、`<foreach>` 等动态标签。
@@ -1137,6 +1181,8 @@ AND name LIKE CONCAT('%', #{name}, '%')
 ```xml
 <include refid="片段id"/>
 ```
+
+---
 
 ### 24.1 带 `<property>` 传参
 
@@ -1167,6 +1213,8 @@ AND name LIKE CONCAT('%', #{name}, '%')
 ```sql
 SELECT u.id, u.name, u.age FROM user u
 ```
+
+---
 
 ### 24.2 注意点
 
@@ -1200,6 +1248,8 @@ WHERE s.id = #{id}
 > - `property`：指定关联对象放到当前对象的哪个属性
 > - `javaType`：指定这个关联对象是什么 Java 类型
 
+---
+
 ### 26.1 一对一映射
 
 ```xml
@@ -1212,6 +1262,8 @@ WHERE s.id = #{id}
     </association>
 </resultMap>
 ```
+
+---
 
 ### 26.2 association + select 与 N+1
 
@@ -1250,6 +1302,8 @@ resultMap 拆成对象结构
 > - `javaType`：指定集合类型
 > - `ofType`：指定集合元素类型
 
+---
+
 ### 27.1 type、javaType 与 ofType 的区别
 
 ```text
@@ -1265,6 +1319,8 @@ ofType
 ↓
 collection 里面每一个元素
 ```
+
+---
 
 ### 27.2 一对多映射
 
@@ -1322,6 +1378,8 @@ Student_Course
 
 【**MyBatis 核心**】
 
+---
+
 ### 29.1 基本 CRUD 注解
 
 ```java
@@ -1343,6 +1401,8 @@ public interface StudentMapper {
 }
 ```
 
+---
+
 ### 29.2 `@Results` 复杂映射
 
 ```java
@@ -1361,6 +1421,8 @@ Student selectWithClass(Long id);
 ```java
 @Many(select = "com.example.mapper.StudentMapper.selectByClassId")
 ```
+
+---
 
 ### 29.3 XML 与注解的适用场景
 
@@ -1400,6 +1462,8 @@ Student selectWithClass(Long id);
 > - **MyBatis**：核心 SQL 映射框架
 > - **MyBatis-Spring**：让 MyBatis 接入 Spring 事务、Bean 管理
 > - **MyBatis-Spring-Boot-Starter**：Spring Boot 自动配置
+
+---
 
 ### 30.1 Spring 如何管理 MyBatis 组件生命周期
 
@@ -1490,6 +1554,8 @@ MyBatis + StudentMapper.xml
 - MyBatis 应用级入口对象之一。
 - 可以理解为：**负责生产 `SqlSession` 的地方**。
 
+---
+
 ### 33.2 核心职责
 
 - 加载 MyBatis 配置，保存 `Configuration`。
@@ -1497,11 +1563,15 @@ MyBatis + StudentMapper.xml
 - 为会话提供数据库连接、执行器等运行所需的基础设施。
 - 作为应用访问 MyBatis 的入口之一。
 
+---
+
 ### 33.3 什么时候接触
 
 - 框架初始化 / 应用启动时构建一次。
 - 应用运行期间重复使用。
 - 通常是应用级共享对象。
+
+---
 
 ### 33.4 源码关系与默认实现
 
@@ -1517,6 +1587,8 @@ SqlSessionFactoryBuilder -> SqlSessionFactory
   - 创建 `SqlSessionFactory`。
   - 构建完成后一般就可以丢弃。
 
+---
+
 ### 33.5 Configuration 里有什么
 
 - 环境配置。
@@ -1528,6 +1600,8 @@ SqlSessionFactoryBuilder -> SqlSessionFactory
 - 拦截器。
 - 缓存配置等。
 
+---
+
 ### 33.6 常用 API
 
 ```java
@@ -1538,6 +1612,8 @@ SqlSession openSession(ExecutorType execType, boolean autoCommit);
 SqlSession openSession(TransactionIsolationLevel level);
 ```
 
+---
+
 ### 33.7 生命周期与线程安全
 
 - **生命周期**：应用启动构建一次，长期复用。
@@ -1546,6 +1622,8 @@ SqlSession openSession(TransactionIsolationLevel level);
 - **原因**：它主要持有只读的 `Configuration`，本身不保存会话级可变状态。
 - 创建 `SqlSession` 时，再创建独立的 `Executor`、`Transaction` 等对象。
 
+---
+
 ### 33.8 Spring / Spring Boot 中
 
 - 通常由 `SqlSessionFactoryBean` 创建。
@@ -1553,6 +1631,8 @@ SqlSession openSession(TransactionIsolationLevel level);
 - 通常由 MyBatis-Spring 自动配置创建并管理 `SqlSessionFactory`。
 - 一般不需要手动创建它。
 - 一般不需要手动 `new SqlSessionFactoryBuilder()`。
+
+---
 
 ### 33.9 与 SqlSession 的关系
 
@@ -1571,6 +1651,8 @@ SqlSession A     SqlSession B     SqlSession C ...
 - `SqlSession` 按会话创建和管理，用完关闭。
 - 不同会话有各自的会话状态和一级缓存。
 
+---
+
 ### 33.10 常见坑
 
 > [!bug] SqlSessionFactory 常见坑
@@ -1578,6 +1660,8 @@ SqlSession A     SqlSession B     SqlSession C ...
 > - 误以为 `SqlSessionFactory` 不能共享。
 > - Spring 项目中手动 `new SqlSessionFactoryBuilder()`，绕开自动配置。
 > - 把 `SqlSessionFactory` 和 `SqlSession` 混为一谈。
+
+---
 
 ### 33.11 面试追问
 
@@ -1602,6 +1686,8 @@ SqlSession A     SqlSession B     SqlSession C ...
 - 负责执行映射语句、获取 Mapper，以及管理会话级别的提交、回滚和关闭等操作。
 - 默认实现：`DefaultSqlSession`。
 
+---
+
 ### 34.2 核心职责
 
 - 执行 SQL 映射语句。
@@ -1610,11 +1696,15 @@ SqlSession A     SqlSession B     SqlSession C ...
 - 管理当前会话的一级缓存。
 - 关闭会话，释放相关资源。
 
+---
+
 ### 34.3 源码链路
 
 ```text
 SqlSession -> Executor -> StatementHandler -> ParameterHandler / ResultSetHandler -> TypeHandler
 ```
+
+---
 
 ### 34.4 注意
 
@@ -1622,6 +1712,8 @@ SqlSession -> Executor -> StatementHandler -> ParameterHandler / ResultSetHandle
 - 它底层通过执行器等组件使用 JDBC 连接执行 SQL。
 - 不同会话有各自的会话状态和一级缓存。
 - 不能随意交给多个线程共享。
+
+---
 
 ### 34.5 生命周期与线程安全
 
@@ -1634,6 +1726,8 @@ SqlSession -> Executor -> StatementHandler -> ParameterHandler / ResultSetHandle
 >   - 不要把同一个 `SqlSession` 保存为全局共享对象。
 >   - 不要让多个线程同时使用同一个 `SqlSession`。
 >   - 使用完毕后应正确关闭会话，释放相关资源。
+
+---
 
 ### 34.6 常用 API
 
@@ -1648,6 +1742,8 @@ void commit();
 void rollback();
 void close();
 ```
+
+---
 
 ### 34.7 一级缓存
 
@@ -1664,6 +1760,8 @@ void close();
   - 同一个 `SqlSession` 内，外部修改并提交后，再次查询可能仍返回旧值。
   - 解决：换 `SqlSession`、执行更新、提交回滚，或设置为 `STATEMENT`。
 
+---
+
 ### 34.8 手动使用模板
 
 ```java
@@ -1679,6 +1777,8 @@ try (SqlSession session = sqlSessionFactory.openSession()) {
     }
 }
 ```
+
+---
 
 ### 34.9 BATCH 模式注意
 
@@ -1697,6 +1797,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
   - 不同 SQL 形态或不同参数绑定方式可能形成不同的批次，不能假设所有操作都合并成同一批。
   - `flushStatements()` 执行批处理，不等于事务提交。事务是否提交，由事务管理机制决定。
   - 批量执行时，不能只检查 Mapper 方法调用有没有立即报错，还要关注批处理执行阶段是否成功。
+
+---
 
 ### 34.10 Spring 项目中
 
@@ -1717,12 +1819,16 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 > [!question] 为什么 Spring 项目不直接注入 `SqlSession`？
 > - `SqlSession` 非线程安全，生命周期短，不能作为单例 Bean 随意共享。
 
+---
+
 ### 34.11 Mapper 接口为什么能直接注入
 
 - `@MapperScan` 会扫描 Mapper 接口。
 - 为每个接口注册 `MapperFactoryBean`。
 - `MapperFactoryBean` 最终通过 `SqlSessionTemplate.getMapper()` 生成代理对象。
 - 调用 Mapper 方法时，实际走的是 MyBatis 的 `MapperProxy`。
+
+---
 
 ### 34.12 Spring 事务和 MyBatis 事务
 
@@ -1731,12 +1837,16 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 - 不需要手动 `commit` / `rollback` / `close`。
 - 手动 `openSession()` 可能绕过 Spring 事务管理，导致连接不一致。
 
+---
+
 ### 34.13 与 SqlSessionFactory 对比表
 
 | 对象 | 定位 | 核心职责 | 生命周期 | 线程安全 | Spring 中 |
 | --- | --- | --- | --- | --- | --- |
 | `SqlSessionFactory` | 会话工厂 | 加载配置、保存 `Configuration`、创建 `SqlSession` | 应用启动构建一次，长期复用 | 通常安全 | 由 MyBatis-Spring 自动配置管理 |
 | `SqlSession` | 数据库会话 | 执行 SQL、获取 Mapper、事务、一级缓存、关闭资源 | 按会话创建，用完关闭 | 不安全 | 由 `SqlSessionTemplate` 代理管理 |
+
+---
 
 ### 34.14 常见坑
 
@@ -1750,6 +1860,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 > - 误以为 `SqlSession` 就是 `Connection`。
 > - 误以为 `SqlSessionFactory` 每次操作都要新建。
 
+---
+
 ### 34.15 面试追问
 
 - **为什么 `SqlSession` 线程不安全？**
@@ -1761,6 +1873,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
   - 二级缓存是 `namespace` 级，需要显式配置。
 - **为什么 Spring 项目不直接注入 `SqlSession`？**
   - 因为 `SqlSession` 非线程安全，Spring 用 `SqlSessionTemplate` 代理管理。
+
+---
 
 ### 34.16 记忆口诀
 
@@ -1779,6 +1893,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 > - 底层主要使用**拦截器**（Interceptor）与**动态代理**实现。插件可以在调用原方法之前、之后执行逻辑，也可以决定是否继续调用原方法。
 > - 核心角色：`Interceptor`（插件逻辑）、`Plugin`（动态代理包装器）、`Invocation`（调用上下文）、`InterceptorChain`（责任链）。
 
+---
+
 ### 35.1 Executor
 
 - **是什么**：SQL 执行器，MyBatis 调度的入口。
@@ -1786,6 +1902,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 - **负责什么**：调用 JDBC、处理一级/二级缓存、事务、延迟加载；向下调用 `StatementHandler`。
 - **可拦截方法**：`update`、`query`、`queryCursor`、`flushStatements` 等。
 - **实际项目**：业务代码一般不直接操作；插件常拦截 `query/update`，如分页、读写分离、SQL 监控。
+
+---
 
 ### 35.2 StatementHandler
 
@@ -1799,6 +1917,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 - **可拦截方法**：`prepare`、`parameterize`、`batch`、`update`、`query`、`queryCursor`。
 - **实际项目**：分页插件常拦截 `prepare` 改写 SQL 加 `limit`；SQL 监控拦截 `query/update` 统计耗时；多租户、数据权限改写 SQL。
 
+---
+
 ### 35.3 ParameterHandler
 
 - **是什么**：参数处理器。
@@ -1808,6 +1928,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 - **实际项目**：参数加密/解密、脱敏、审计、默认值填充、多租户参数注入。
 - **注意**：`SimpleStatementHandler` 不经过它，只有预编译/存储过程场景有效。
 
+---
+
 ### 35.4 ResultSetHandler
 
 - **是什么**：结果集处理器。
@@ -1815,6 +1937,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 - **负责什么**：把 `ResultSet` 映射为 Java 对象 / `List` / `Map` / `Cursor`；处理 `resultMap`、自动映射、嵌套查询/嵌套结果、延迟加载、鉴别器、`TypeHandler`、输出参数。
 - **可拦截方法**：`handleResultSets`、`handleCursorResultSets`、`handleOutputParameters`。
 - **实际项目**：结果脱敏/解密、字典翻译、字段填充、数据权限过滤、逻辑删除、多租户、结果缓存。
+
+---
 
 ### 35.5 Plugin 与 Interceptor
 
@@ -1920,6 +2044,8 @@ public class SqlCostInterceptor implements Interceptor {
 - 不要破坏原对象状态；分页优先考虑 `Executor.query` 或 `StatementHandler.prepare`。
 - 多个插件时注意注册顺序对执行顺序的影响。
 
+---
+
 ### 35.6 分页插件
 
 分页插件是 35.5 节机制的典型落地。MyBatis 默认 `RowBounds` 是**逻辑分页**——先把全部结果加载到内存再截取，大表不可接受。分页插件的目标：在 SQL 到达数据库前改写为**物理分页**。
@@ -2003,6 +2129,8 @@ select * from student order by id limit 0, 10
 | 深分页 | 避免大 `OFFSET`，优先游标分页、延迟关联、限制翻页深度 |
 | 链上位置 | 靠后（较早进入），基于修饰后的 SQL 改写 |
 
+---
+
 ### 35.7 速查表
 
 | 组件 | 接口/默认实现 | 常用拦截方法 | 典型插件 |
@@ -2043,6 +2171,8 @@ select * from student order by id limit 0, 10
 > [!important] 判断主线
 > **生命周期决定作用域，作用域决定是否共享，是否共享决定线程安全。**
 
+---
+
 ### 39.1 生命周期
 
 - **是什么**：一个对象从创建出来，到使用，再到最终销毁/释放资源的整个过程。
@@ -2077,6 +2207,8 @@ select * from student order by id limit 0, 10
 
 > [!tip] 注入的是 Mapper 代理，不是 SqlSession
 > **`@Autowired` 注入的 `studentMapper` 不是 `SqlSession`，而是 MyBatis-Spring 注册到 Spring 容器里的一个 Mapper 代理对象。这个代理默认是单例，生命周期跟 Spring 容器一致；而 `SqlSession` 是短命的，通常是方法级/事务级。**
+
+---
 
 ### 39.2 线程安全
 
@@ -2185,6 +2317,8 @@ Java → TypeHandler → JDBC → 数据库
 > `javaType` / `jdbcType` 不是“开启 TypeHandler”，而是帮助 MyBatis 更明确地确定参数的 JDBC 类型和 TypeHandler。
 >
 > **参数为 `null` 时，Java 端没有具体值可以帮助确定 JDBC 类型，所以显式指定 `jdbcType` 可以帮助 MyBatis/JDBC 正确处理这个 NULL 参数。**
+
+---
 
 ### 40.2 自定义 TypeHandler
 
@@ -2389,6 +2523,8 @@ public class User {
 
 【**MyBatis 核心**】
 
+---
+
 ### 41.1 级别与作用域
 
 - **级别**：`SqlSession`。
@@ -2406,6 +2542,8 @@ public class User {
 > [!note] 一级缓存只属于当前会话
 > 它不是“晚一点才同步给其他 `SqlSession`”，而是**根本不会共享**：每个 `SqlSession` 各有一份 `localCache`，其他会话只能重新查数据库（或命中二级缓存）。
 
+---
+
 ### 41.2 默认状态与 localCacheScope
 
 - **默认**：开启。
@@ -2414,6 +2552,8 @@ public class User {
   - `STATEMENT`：每次查询结束后清空 `localCache`，只在当前语句内有效，跨语句不命中。
   - 配置：`mybatis.configuration.local-cache-scope=STATEMENT`
   - 效果：即使同一个 `SqlSession`、相同 `CacheKey`，跨语句也不命中，接近关闭一级缓存。
+
+---
 
 ### 41.3 命中条件与 CacheKey
 
@@ -2432,6 +2572,8 @@ public class User {
 > [!important] 命中判定
 > **一级缓存命中 = 同一个 `SqlSession` 的 `localCache` 中存在 `equals` 的 `CacheKey`。**
 
+---
+
 ### 41.4 失效条件
 
 - **不同 `SqlSession`**。
@@ -2447,6 +2589,8 @@ public class User {
 > [!tip] 核心规则
 > - 同一个 `SqlSession` + 相同查询 → 可能命中一级缓存。
 > - 执行增删改 → **默认清空**一级缓存。增删改可能影响多个缓存查询结果，因此 MyBatis 默认清空当前 `SqlSession` 的整个一级缓存，避免继续使用可能过期的结果。
+
+---
 
 ### 41.5 与 Spring 事务的关系
 
@@ -2480,6 +2624,8 @@ mapper.selectById(1)
 
 【**MyBatis 核心**】
 
+---
+
 ### 42.1 基本概念与适用场景
 
 - **级别**：`namespace`。
@@ -2494,6 +2640,8 @@ mapper.selectById(1)
 > [!warning] 二级缓存的边界
 > - **MyBatis 二级缓存只能可靠地感知经过 MyBatis 自己执行的缓存相关操作，无法自动感知外部程序直接修改数据库。**
 > - **数据被多个系统/程序频繁修改时，要谨慎使用 MyBatis 二级缓存。**
+
+---
 
 ### 42.2 开启方式与配置
 
@@ -2537,6 +2685,8 @@ mapper.selectById(1)
 
 > [!note] 序列化要求
 > 默认 `readOnly=false` 时，实体需实现 `Serializable`。
+
+---
 
 ### 42.3 查询与写入流程
 
@@ -2582,6 +2732,8 @@ TransactionalCache flush 到 delegate（真正的二级缓存）
 >
 > [DefaultSqlSession 源码](https://mybatis.org/mybatis-3/xref/org/apache/ibatis/session/defaults/DefaultSqlSession.html) · [CachingExecutor 源码](https://mybatis.org/mybatis-3/xref/org/apache/ibatis/executor/CachingExecutor.html) · [SqlSessionTemplate 源码](https://mybatis.org/spring/xref/org/mybatis/spring/SqlSessionTemplate.html)
 
+---
+
 ### 42.4 TransactionalCache（事务缓存）
 
 - **位置**：`org.apache.ibatis.cache.decorators.TransactionalCache`。
@@ -2598,6 +2750,8 @@ TransactionalCache flush 到 delegate（真正的二级缓存）
   - `rollback`：清空 `entriesToAddOnCommit`，不写入。
 - **意义**：把缓存写入和失效延迟到缓存事务提交，避免共享未提交写入产生的查询结果。
 
+---
+
 ### 42.5 命中与失效
 
 - **命中**：
@@ -2610,12 +2764,16 @@ TransactionalCache flush 到 delegate（真正的二级缓存）
   - 不同 `namespace` 默认隔离。
   - `<cache-ref namespace="..."/>` 可共享其他 namespace 缓存。
 
+---
+
 ### 42.6 readOnly 对比
 
 | readOnly | 是否序列化 | 返回结果 | 安全性 | 性能 |
 | --- | --- | --- | --- | --- |
 | `false`（默认） | 需要，实体实现 `Serializable` | **副本**（为调用方提供可独立修改的对象） | 安全 | 较低 |
 | `true` | 不需要 | 同一实例 | 不安全 | 高 |
+
+---
 
 ### 42.7 注意事项
 
@@ -2696,6 +2854,8 @@ flowchart LR
 > - **MyBatis 的 `Transaction` 是对事务/`Connection` 的抽象和管理。**
 > - **Spring 的事务管理器则负责更高层次地协调整个事务。**
 
+---
+
 ### 43.2 完整流程
 
 ```mermaid
@@ -2744,6 +2904,8 @@ flowchart TB
     style P3 fill:#faf7ff,stroke:#c9baef,color:#503c7f
 ```
 
+---
+
 ### 43.3 异常回滚路径
 
 **若 ⑨ 或 ⑩ 抛异常**：
@@ -2773,6 +2935,8 @@ flowchart TB
 - 获取数据库元信息：`getMetaData()`。
 - 关闭连接：`close()`。
 
+---
+
 ### 44.2 与 autoCommit 的关系
 
 - `autoCommit` 是 **Connection 的一个属性**。
@@ -2780,6 +2944,8 @@ flowchart TB
 - 默认一般是 `true`。
 - `conn.setAutoCommit(false)` 后，必须手动 `commit()` 或 `rollback()`。
 - 连接池归还连接前，通常要恢复 `autoCommit = true`，避免污染下一个使用者。
+
+---
 
 ### 44.3 生命周期
 
@@ -2802,6 +2968,8 @@ Connection A
 > [!warning] 三种生命周期不要混淆
 > **事务生命周期 ≠ Connection 对象生命周期 ≠ Connection 池生命周期。**
 
+---
+
 ### 44.4 连接池
 
 - 物理连接创建昂贵，所以用池复用。
@@ -2823,6 +2991,8 @@ Connection A
 | 获取连接等待时间明显增加 | 连接池是否耗尽、连接是否长期被占用 |
 | 获取连接很快，SQL 执行时间很长 | SQL、索引、执行计划、锁等待 |
 | SQL 本身很快，但整个事务持续很久 | 事务范围、业务逻辑、外部调用 |
+
+---
 
 ### 44.5 使用示例与注意
 
@@ -2864,6 +3034,8 @@ try (Connection conn = dataSource.getConnection()) {
 | `autoCommit = true`（默认） | 每条 SQL 单独成一个事务，执行完自动提交。无法把多条 SQL 一起回滚。 |
 | `autoCommit = false` | 开启手动事务。多条 SQL 属于同一事务，必须显式 `commit()` 才生效，或 `rollback()` 撤销。 |
 
+---
+
 ### 45.2 JDBC 示例
 
 ```java
@@ -2878,6 +3050,8 @@ try {
     conn.setAutoCommit(true); // 连接池中尤其要恢复
 }
 ```
+
+---
 
 ### 45.3 关键点
 
@@ -2935,6 +3109,8 @@ public class StudentService {
 - `try-catch` 吞掉异常会导致不回滚。
 - 自调用会导致代理失效。
 
+---
+
 ### 46.2 回滚规则
 
 - **默认回滚**：`RuntimeException`、`Error`。
@@ -2950,6 +3126,8 @@ public class StudentService {
 
 > [!tip] 判断回滚的边界
 > Spring 判断回滚，看的不是“整个调用链后来有没有异常”，而是**事务边界内的方法执行过程**中，异常是否以符合回滚规则的方式传播出来。
+
+---
 
 ### 46.3 常见失效场景
 
@@ -3039,12 +3217,16 @@ public class StudentService {
 > [!important] 核心结论
 > **JDBC Connection 是物理事务载体，MyBatis Transaction 是 MyBatis 对事务的抽象；在 Spring 集成后，MyBatis Transaction 变成适配器，连接和提交/回滚都交给 Spring 管。**
 
+---
+
 ### 47.1 两种形态
 
 - **原生 MyBatis**：
   - **一个 MyBatis Transaction 通常对应一个 JDBC Connection，并由它控制该连接的事务边界。**
 - **MyBatis-Spring**：
   - **MyBatis Transaction 只是适配器，真正的 Connection 和事务边界由 Spring 控制。**
+
+---
 
 ### 47.2 对比表
 
@@ -3055,6 +3237,8 @@ public class StudentService {
 | 提交/回滚 | MyBatis 自己调 | Spring 事务管理器调 |
 | 连接复用 | 一般一个 SqlSession 一个连接 | 同一 Spring 事务内多个 Mapper 复用同一连接 |
 | 关闭连接 | MyBatis 关 | Spring 事务结束后统一清理 |
+
+---
 
 ### 47.3 关系图
 
@@ -3073,6 +3257,8 @@ flowchart LR
     end
 ```
 
+---
+
 ### 47.4 总结
 
 - **JDBC Connection**：真正执行 SQL 和数据库事务的物理连接。
@@ -3087,6 +3273,8 @@ flowchart LR
 > [!important] 核心定位
 > **`TransactionSynchronizationManager` 是 Spring 用于 ==管理当前线程事务上下文中事务资源及事务同步信息== 的核心工具。它将当前事务的资源（如 Connection）与当前线程关联，使同一事务中的组件能够获取和复用正确的事务资源。**
 
+---
+
 ### 48.1 核心功能
 
 - **资源绑定**：`bindResource / getResource / unbindResource`。
@@ -3094,6 +3282,8 @@ flowchart LR
 - **事务同步**：`isSynchronizationActive / registerSynchronization`。
   - 在事务提交、回滚前后执行自定义逻辑。
 - **事务状态**：`isActualTransactionActive / getCurrentTransactionName / isCurrentTransactionReadOnly` 等。
+
+---
 
 ### 48.2 典型用法：事务提交后发消息
 
@@ -3110,12 +3300,16 @@ if (TransactionSynchronizationManager.isSynchronizationActive()) {
 }
 ```
 
+---
+
 ### 48.3 注意
 
 - 注册前先判断 `isSynchronizationActive()`，否则可能抛异常。
 - 它基于 `ThreadLocal`，**不跨线程传播**。
 - 手动 `bindResource` 后必须 `unbindResource`，防止资源泄漏。
 - 更推荐用 `@TransactionalEventListener(phase = AFTER_COMMIT)` 替代手写同步器。
+
+---
 
 ### 48.4 初略理解
 
@@ -3132,6 +3326,8 @@ TransactionSynchronizationManager
 MyBatis-Spring
 → 让 MyBatis 使用 Spring 管理的事务资源
 ```
+
+---
 
 ### 48.5 深入理解
 
@@ -3157,6 +3353,8 @@ flowchart TD
 > **`ThreadLocal` 为每个线程保存一份独立的事务资源映射，让同一线程内的多个 DAO / Mapper 复用同一个 `Connection`，不同线程互不干扰。**
 
 最关键的是 `resources`：**它决定了当前线程用哪个数据库连接。**
+
+---
 
 ### 49.1 绑定、复用、解绑流程
 
@@ -3185,6 +3383,8 @@ TransactionSynchronizationManager.unbindResource(dataSource)
 清理 ThreadLocal，关闭连接并归还连接池
 ```
 
+---
+
 ### 49.2 为什么能保证同一事务同一 Connection
 
 因为整个事务期间：
@@ -3193,6 +3393,8 @@ TransactionSynchronizationManager.unbindResource(dataSource)
 - 后续所有 `DataSourceUtils.getConnection()` 都从当前线程的 `ThreadLocal` 里拿。
 - MyBatis-Spring 的 `SpringManagedTransaction` 也是走 `DataSourceUtils`。
 - 所以多个 Mapper、多个 DAO 最终拿到的是同一个 `Connection`。
+
+---
 
 ### 49.3 为什么线程池下必须清理
 
@@ -3204,6 +3406,8 @@ TransactionSynchronizationManager.unbindResource(dataSource)
 
 所以 Spring 在事务完成后一定会触发 `afterCompletion`，清理 `ThreadLocal`。
 
+---
+
 ### 49.4 ThreadLocal 不跨线程
 
 > [!warning] 不跨线程
@@ -3212,6 +3416,8 @@ TransactionSynchronizationManager.unbindResource(dataSource)
 > Spring JDBC 事务绑定到当前线程。异步任务切换线程后，原事务不会传播过去。需要同一次提交或回滚的数据库操作应在原事务线程执行。异步任务需要事务时，应在执行任务的线程建立自己的事务。
 >
 > [Spring @Transactional 文档](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/annotation/Transactional.html)
+
+---
 
 ### 49.5 功能总结
 
@@ -3236,11 +3442,15 @@ TransactionSynchronizationManager.unbindResource(dataSource)
 > [!important] 核心定位
 > `SqlSessionTemplate` 是 MyBatis-Spring 提供的**线程安全的 `SqlSession` 实现**，是 Mapper 调用 MyBatis 的入口代理，负责让 MyBatis 正确接入 Spring 事务。
 
+---
+
 ### 50.1 解决什么问题
 
 1. **`SqlSession` 线程不安全**，不能多线程共享。
 2. **需要与 Spring 事务集成**，同一事务复用同一个 `Connection`。
 3. **自动管理 `SqlSession` 生命周期**，不用手动 open / close / commit / rollback。
+
+---
 
 ### 50.2 核心机制
 
@@ -3250,6 +3460,8 @@ TransactionSynchronizationManager.unbindResource(dataSource)
   - **有 Spring 事务**：从 `TransactionSynchronizationManager` 取，复用并绑定。
   - **无事务**：新建一个，用完关闭。
 - 底层使用 `SpringManagedTransaction`，连接从 `DataSourceUtils` 获取，提交/回滚交给 Spring。
+
+---
 
 ### 50.3 工作流程
 
@@ -3269,10 +3481,14 @@ Executor
 Connection
 ```
 
+---
+
 ### 50.4 生命周期
 
 - **无事务**：一次调用一个 `SqlSession`，用完即关。
 - **有事务**：整个事务共用一个 `SqlSession`，事务结束后由同步回调关闭。
+
+---
 
 ### 50.5 使用与注意
 
@@ -3292,6 +3508,8 @@ Connection
 > Spring 管理的 `SqlSession` 由 `SqlSessionUtils` 创建、绑定、复用、关闭。
 > **有 Spring 事务：一个事务共用一个 SqlSession；无 Spring 事务：一次 Mapper 调用一个 SqlSession。**
 
+---
+
 ### 51.1 解决什么问题
 
 原生 MyBatis 需要手动 `openSession()` / `commit()` / `close()`，且 `SqlSession` 非线程安全；与 Spring 整合后还要求**同一事务内多个 Mapper 复用同一个 `Connection`**，提交 / 回滚交给 Spring。
@@ -3302,6 +3520,8 @@ Connection
 Mapper → MapperProxy → SqlSessionTemplate → SqlSessionInterceptor
   → SqlSessionUtils.getSqlSession() → 当前事务 SqlSession / 新建 SqlSession
 ```
+
+---
 
 ### 51.2 SqlSessionHolder 是什么
 
@@ -3317,6 +3537,8 @@ Mapper → MapperProxy → SqlSessionTemplate → SqlSessionInterceptor
 | --- | --- |
 | `SqlSessionFactory` | `SqlSessionHolder` |
 | `DataSource` | `ConnectionHolder` |
+
+---
 
 ### 51.3 获取与复用流程
 
@@ -3334,6 +3556,8 @@ Mapper 调用
 
 - 有事务：同一 `SqlSessionFactory` + 同一 `ExecutorType`，整个事务复用一个 `SqlSession`；事务中切换 `ExecutorType` 会抛异常。
 - 无事务：不绑定 holder，直接新建，用完关闭。
+
+---
 
 ### 51.4 生命周期
 
@@ -3353,6 +3577,8 @@ Mapper 调用
 
 即：一次调用一个临时 `SqlSession`，自动提交，用完关闭。
 
+---
+
 ### 51.5 `closeSqlSession()` 的语义
 
 ```java
@@ -3365,12 +3591,16 @@ if (holder != null && holder.getSqlSession() == session) {
 
 事务性 `SqlSession` 的真正关闭由 `afterCompletion()` 统一执行。
 
+---
+
 ### 51.6 关键点
 
 - `SqlSession` 非线程安全，`SqlSessionTemplate` 线程安全。
 - 有事务：一个事务一个 `SqlSession`；无事务：一次调用一个 `SqlSession`。
 - 绑定 key：`SqlSessionHolder` 用 `SqlSessionFactory`，`ConnectionHolder` 用 `DataSource`。
 - 不要手动关闭 Spring 管理的 `SqlSession`；不要混用原生 `SqlSession` 和 `SqlSessionTemplate`。
+
+---
 
 ### 51.7 事务与 SqlSession 协作
 
@@ -3397,6 +3627,8 @@ if (holder != null && holder.getSqlSession() == session) {
 > - `SpringManagedTransaction` 是 MyBatis `Transaction` 接口在 MyBatis-Spring 中的适配器：连接从 Spring 拿，提交 / 回滚交给 Spring。
 > - **`SpringManagedTransaction` 负责让 MyBatis 的事务操作适配 Spring 的事务管理方式，而不是另起一套独立事务。**
 
+---
+
 ### 52.1 定位与核心字段
 
 | 字段 | 含义 |
@@ -3405,6 +3637,8 @@ if (holder != null && holder.getSqlSession() == session) {
 | `connection` | 当前 MyBatis 使用的 JDBC Connection |
 | `isConnectionTransactional` | 连接是否由 Spring 事务管理 |
 | `autoCommit` | 获取连接时的 autoCommit 状态 |
+
+---
 
 ### 52.2 核心方法
 
@@ -3424,6 +3658,8 @@ if (connection != null && !isConnectionTransactional && !autoCommit) {
 
 **`getTimeout()`**：从 `ConnectionHolder` 读取事务剩余超时时间，超时由 Spring 事务管理器控制。
 
+---
+
 ### 52.3 有 Spring 事务 vs 无 Spring 事务
 
 | 场景 | getConnection | commit/rollback | close |
@@ -3434,6 +3670,8 @@ if (connection != null && !isConnectionTransactional && !autoCommit) {
 > [!note] 无事务时
 > 无事务时 `SqlSessionTemplate` 会执行 `commit(true)`，此时 `isConnectionTransactional = false`，会真正提交。
 
+---
+
 ### 52.4 与 JdbcTransaction 对比
 
 | 维度 | `JdbcTransaction` | `SpringManagedTransaction` |
@@ -3441,6 +3679,8 @@ if (connection != null && !isConnectionTransactional && !autoCommit) {
 | 连接来源 | 自己从 DataSource 获取 | `DataSourceUtils.getConnection()` |
 | 提交 / 回滚 | MyBatis 自己调 | 有事务时交给 Spring |
 | 事务边界 | MyBatis 控制 | Spring 控制 |
+
+---
 
 ### 52.5 完整链路
 
@@ -3456,6 +3696,8 @@ Mapper → SqlSessionTemplate → SqlSessionInterceptor
 [无事务] 直接经 SpringManagedTransaction 取新 Connection，
   执行后 commit(true) → 释放 Connection
 ```
+
+---
 
 ### 52.6 关键点
 
@@ -3473,6 +3715,8 @@ Mapper → SqlSessionTemplate → SqlSessionInterceptor
 > 传播行为解决的是：**当前方法被调用时，事务该怎么处理？**
 > 是加入已有事务，还是新建一个事务，还是不要事务？
 
+---
+
 ### 53.1 七种传播行为
 
 | 传播行为 | 含义 | 有事务时 | 无事务时 |
@@ -3484,6 +3728,8 @@ Mapper → SqlSessionTemplate → SqlSessionInterceptor
 | `MANDATORY` | 必须有事务 | 加入当前事务 | 抛异常 |
 | `NEVER` | 必须无事务 | 抛异常 | 非事务执行 |
 | `NESTED` | 嵌套事务 | 创建嵌套事务（保存点） | 新建事务 |
+
+---
 
 ### 53.2 重点区分
 
@@ -3530,6 +3776,8 @@ NEVER：有事务就抛异常
 NOT_SUPPORTED：有事务就挂起，非事务执行
 ```
 
+---
+
 ### 53.3 使用示例
 
 ```java
@@ -3556,6 +3804,8 @@ public class LogService {
 }
 ```
 
+---
+
 ### 53.4 关键点
 
 - **默认是 `REQUIRED`**。
@@ -3575,10 +3825,14 @@ public class LogService {
 > [!important] 核心
 > **缓存是否跟事务走，取决于缓存层级。**
 
+---
+
 ### 54.1 MyBatis 一级缓存
 
 - **增删改默认清空一级缓存**。
 - 回滚不会单独回滚缓存，但随 `SqlSession` 销毁而消失。
+
+---
 
 ### 54.2 MyBatis 二级缓存
 
@@ -3587,6 +3841,8 @@ public class LogService {
 - 提交：暂存操作真正生效。
 - 回滚：暂存操作丢弃，二级缓存不被污染。
 - 结论：**二级缓存只在事务提交后生效，回滚安全。**
+
+---
 
 ### 54.3 Spring 缓存抽象
 
@@ -3601,6 +3857,8 @@ public class LogService {
   - `@TransactionalEventListener(phase = AFTER_COMMIT)`。
   - 先提交事务，再操作缓存。
 
+---
+
 ### 54.4 数据库缓存
 
 代表：InnoDB 缓冲池等。
@@ -3609,6 +3867,8 @@ public class LogService {
 - 提交：持久化并更新缓冲池。
 - 回滚：撤销修改，恢复缓冲池。
 - 应用层无需处理。
+
+---
 
 ### 54.5 Redis / 本地缓存
 
@@ -3621,6 +3881,8 @@ public class LogService {
   - 事务提交后删除缓存。
   - 延迟双删。
   - 订阅 binlog 异步更新，达到最终一致。
+
+---
 
 ### 54.6 总结表
 
@@ -3656,6 +3918,8 @@ public class LogService {
 - `#{offset}`：从第几条开始。
 - `#{size}`：查询多少条。
 
+---
+
 ### 55.2 PageHelper
 
 【**第三方扩展**】
@@ -3665,6 +3929,8 @@ PageHelper.startPage(pageNum, pageSize);
 List<Student> list = studentMapper.selectAll();
 PageInfo<Student> pageInfo = new PageInfo<>(list);
 ```
+
+---
 
 ### 55.3 MyBatis-Plus 分页
 
