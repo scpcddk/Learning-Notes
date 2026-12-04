@@ -27,7 +27,7 @@ from markdown_it.token import Token
 from PIL import Image
 
 from interactive_labs import discover_labs
-from site_navigation import build_navigation
+from site_navigation import build_navigation, quick_index_image, quick_index_panel
 
 
 PAGE_ROOT = Path(__file__).resolve().parent
@@ -2053,8 +2053,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         prefix = "../" if slug else ""
         card_count = len(cards)
         if index_panel is not None:
-            position, panel = index_panel
-            cards = [*cards[:position], panel, *cards[position:]]
+            cards = [index_panel, *cards]
         if hero:
             hero_art = f'<img class="catalog-cover" src="{escape(hero, quote=True)}" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchpriority="high">'
         else:
@@ -2131,7 +2130,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
     candidates.sort(key=lambda p: (list(boards).index(p.name) if p.name in boards else len(boards), p.name))
     for index, path in enumerate(candidates, 1):
         slug, description, symbol = boards.get(path.name, ("section-"+hashlib.sha256(path.name.encode()).hexdigest()[:8], "按目录查阅这个板块的学习笔记。", "·"))
-        index_links.append(f'<li><a href="{escape(slug, quote=True)}/"><span aria-hidden="true">{index:02d}</span>{escape(path.name)}</a></li>')
+        index_links.append((index, path.name, slug + "/"))
         if path.name=="数学":
             root_cards.append(card(path.name, description, "math/", "选择数学科目", ("高等数学", "线性代数", "离散数学"), "math/阅读资源/"+catalog_covers["math"], number="01 / MATHEMATICS"))
             continue
@@ -2227,11 +2226,10 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
             continue
         child_cards = [card(child.stem if child.is_file() else child.name, "打开仓库目录，查看原始笔记与学习资料。" if child.is_dir() else "查阅仓库中的原始学习文件。", repository_url(child), "查看仓库目录" if child.is_dir() else "查看原文件", ("目录" if child.is_dir() else child.suffix[1:].upper() or "文件",), symbol=symbol) for child in children]
         page(slug, path.name, escape(path.name)+'，<br>沿着目录<em>继续探索。</em>', description, child_cards, path, "LEARNING NOTES / "+slug.upper(), (str(len(children))+" 个目录与文件", "原始学习记录"), "directory-catalog", hero="阅读资源/"+catalog_covers[slug] if cover else None)
-    quick_index = ('<nav class="quick-index" aria-label="板块速查"><div class="index-heading">'
-                   '<strong>板块速查</strong><span lang="en">QUICK INDEX</span></div><ol>'
-                   + ''.join(index_links) + '</ol></nav>')
-    cloud_position = next((index for index, path in enumerate(candidates) if path.name == "云原生"), len(root_cards))
-    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "从数学推演到工程实践，按学科翻阅笔记、例题与项目记录。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续整理中"), "root-catalog", "首页按仓库一级板块组织。先选择板块，再选择科目或目录。", index_panel=(cloud_position, quick_index))
+    index_art = "quick-index-art.webp"
+    shutil.copyfile(PAGE_ROOT / "shared" / index_art, output / index_art)
+    quick_index = quick_index_panel("板块速查", "QUICK INDEX", index_links, quick_index_image(index_art, (1728, 910)))
+    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "从数学推演到工程实践，按学科翻阅笔记、例题与项目记录。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续整理中"), "root-catalog", "首页按仓库一级板块组织。先选择板块，再选择科目或目录。", index_panel=quick_index)
     print(f"Packaged learning catalog: {len(root_cards)} repository boards and a mathematics subject directory.")
 
 

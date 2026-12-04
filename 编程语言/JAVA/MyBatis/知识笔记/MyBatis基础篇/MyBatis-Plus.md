@@ -544,7 +544,21 @@ q.eq(className != null && !className.isBlank(),
 
 有班级值时添加 `class_name = ?`；未填写时跳过该条件。两参数 `eq(column, value)` 相当于 `condition=true`，不会自动判断值是否为空。
 
-Lambda 版同样支持三参数形式，可组合多个可选筛选项：
+`LambdaQueryWrapper` 的 `eq` 用 getter 方法引用指定字段。例如，课程查询允许省略 `teacherId`。
+
+```java
+LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
+wrapper.eq(teacherId != null, Course::getTeacherId, teacherId);
+```
+
+只考虑这一项筛选时，`courseMapper.selectList(wrapper)` 的 SQL 如下。
+
+| `teacherId` | `condition` | SQL | 绑定参数 |
+|---|---|---|---|
+| `3L` | `true` | `SELECT * FROM course WHERE teacher_id = ?` | `3(Long)` |
+| `null` | `false` | `SELECT * FROM course` | 无 |
+
+也可以组合多个可选筛选项。
 
 ```java
 String name = "张";         // 可能为空

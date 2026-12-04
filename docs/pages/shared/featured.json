@@ -2,6 +2,7 @@
   {
     "path": "云原生/运维与服务部署/换热站项目/站点乱码问题排查与修复全记录.md",
     "title": "换热站站点名称乱码排查",
+    "index_title": "换热站站点乱码排查",
     "summary": "对照 MySQL 行值、JAR 资源和 JSON 码点，追查重启后再次出现的乱码。",
     "subject": "云原生",
     "tags": ["MySQL", "字符编码", "JAR"],
@@ -11,6 +12,7 @@
   {
     "path": "编程语言/JAVA/实战日志/心跳与事件接口测试复盘.md",
     "title": "Spring Boot 心跳与事件接口回归",
+    "index_title": "Spring Boot 回归",
     "summary": "从 Swagger 响应追到 H2 表，区分已修复的规则冲突与仍可复现的重复告警。",
     "subject": "编程语言",
     "tags": ["Spring Boot", "H2", "接口回归"],
@@ -20,6 +22,7 @@
   {
     "path": "AI/基础知识/补充理解/错误处理.md",
     "title": "流式 LLM 客户端的失败回滚与限流重试",
+    "index_title": "流式 LLM 回滚与重试",
     "summary": "用 13 项离线测试检查 SSE 完整性、消息历史和 Retry-After 的边界。",
     "subject": "AI",
     "tags": ["SSE", "限流重试", "Python"],
@@ -29,6 +32,7 @@
   {
     "path": "软件工程与计算机基础/软件测试/软件测试实践记录/MySQL 测试实践.md",
     "title": "选课系统 MySQL 约束与种子数据验收",
+    "index_title": "选课 MySQL 验收",
     "summary": "核对 11 张表的初始化结果，用反例验证唯一键、CHECK 与外键，并查询回滚后的授课周。",
     "subject": "数据库",
     "tags": ["MySQL", "种子数据", "约束与回滚"],
@@ -38,6 +42,7 @@
   {
     "path": "云原生/运维与服务部署/换热站项目/云平台部署与运维踩坑手册.md",
     "title": "换热站 Nginx 502 与上游连通性排查",
+    "index_title": "Nginx 502 排障",
     "summary": "从 Nginx 错误日志追到容器内的直连结果，核对上游地址、端口和实际加载的配置。",
     "subject": "云原生",
     "tags": ["Nginx", "Docker", "systemd"],
@@ -47,6 +52,7 @@
   {
     "path": "云原生/运维与服务部署/换热站项目/EMQX 物联网中间件部署与验证实录.md",
     "title": "EMQX 接入与 MQTT 消息收发验证",
+    "index_title": "EMQX 消息收发验证",
     "summary": "分步核对监听器、WebSocket 路径与认证，再用 MQTTX 实测主题发布与订阅。",
     "subject": "云原生",
     "tags": ["EMQX", "MQTT", "WebSocket"],

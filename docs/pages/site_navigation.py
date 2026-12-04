@@ -40,6 +40,7 @@ HOME_LABS = {
     2: ("COMBINATIONAL LOGIC", "圈选卡诺图，联动门电路和波形，观察一致项消除毛刺。", ("卡诺图", "竞争冒险", "一致项")),
     3: ("SEQUENTIAL LOGIC", "用上升沿驱动状态机，并与时钟波形的采样点对照。", ("触发器", "Moore / Mealy", "时序约束")),
     5: ("DIGITAL MODULES", "比较三种进位结构，观察多体交叉编址怎样重叠访存。", ("RCA / CLA", "前缀树", "多体交叉")),
+    6: ("MIPS ARCHITECTURE", "拆解 MIPS 指令，逐步追踪分支跳转、函数调用和栈帧变化。", ("MIPS 指令", "分支跳转", "栈帧")),
 }
 CASE_SUBJECTS = {"云原生": "CLOUD NATIVE", "编程语言": "BACKEND", "数据库": "DATABASE", "AI": "AI ENGINEERING"}
 HERO_CASES = (
@@ -82,6 +83,25 @@ def home_hero_index(board_count, practice_count, labs, routes):
     )
 
 
+def quick_index_image(image, size):
+    width, height = size
+    return (f'<img class="quick-index-art" src="{escape(image, quote=True)}" alt="" '
+            f'width="{width}" height="{height}" loading="lazy" decoding="async">')
+
+
+def quick_index_panel(title, label, entries, artwork=""):
+    links = "".join(
+        f'<li><a href="{escape(url, quote=True)}"><span aria-hidden="true">{number:02d}</span>{escape(text)}</a></li>'
+        for number, text, url in entries
+    )
+    return (
+        f'<nav class="quick-index" aria-label="{escape(title, quote=True)}">'
+        f'{artwork}'
+        f'<div class="index-heading"><strong>{escape(title)}</strong><span lang="en">{escape(label)}</span></div>'
+        f'<ol>{links}</ol></nav>'
+    )
+
+
 def collection_card(kind, url, eyebrow, title, summary, tags, action, illustration):
     art = f'<div class="art collection-art">{illustration}</div>' if illustration else ""
     chips = "".join(f"<span>{escape(tag)}</span>" for tag in tags)
@@ -101,13 +121,19 @@ def collection_section(section, title, directory, text, count, cards):
 
 def home_collections(features, routes, labs, practice_count):
     labs_by_chapter = {lab.chapter: lab for lab in labs if lab.subject == "计算机组成原理"}
-    lab_cards = []
+    lab_entries = [(chapter, lab.title, lab.url) for chapter, lab in sorted(labs_by_chapter.items())]
+    lab_cards = [quick_index_panel("实验速查", "LAB INDEX", lab_entries,
+                                   quick_index_image("shared/lab-index-art.webp", (1774, 887)))]
     for chapter, (name, summary, tags) in HOME_LABS.items():
         lab = labs_by_chapter.get(chapter)
         if lab:
             lab_cards.append(collection_card("home-lab", lab.url, f"LAB {chapter:02d} / {name}", lab.title,
                                              summary, tags, "启动交互实验", lab_art(chapter)))
-    case_cards = []
+    case_entries = [
+        (index, item.get("index_title", item["title"]), routes[item["path"]])
+        for index, item in enumerate(features, 1)
+    ]
+    case_cards = [quick_index_panel("实战速查", "CASE INDEX", case_entries)]
     for index, item in enumerate(features, 1):
         subject = CASE_SUBJECTS.get(item["subject"])
         eyebrow = f"CASE {index:02d}" + (f" / {subject}" if subject else "")
@@ -123,6 +149,8 @@ def home_collections(features, routes, labs, practice_count):
 def build_navigation(output, repo, templates, github, branch, data_pattern, labs):
     install_labs(repo, output, labs)
     shared = output / "shared"
+    for name in ("lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp"):
+        (shared / name).write_bytes((templates / "shared" / name).read_bytes())
     asset_paths = {}
     for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "practice-filter.js"):
         data = (templates / "shared" / name).read_bytes()
