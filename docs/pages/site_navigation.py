@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from urllib.parse import quote, unquote
 
+from card_art import case_art, lab_art
 from interactive_labs import embed_lab, install_labs
 from practice_archive import collect_practices, practice_page
 
@@ -32,38 +33,60 @@ def relative(path, directory):
     return Path(os.path.relpath(path, directory)).as_posix()
 
 
+HOME_LABS = {
+    7: ("CPU DESIGN", "逐拍追踪 CPU 数据通路，辨认流水线前递、停顿和关键路径。", ("五级流水线", "冒险与前递", "关键路径")),
+    8: ("MEMORY & I/O", "沿信号线跟踪 TLB、页表和两级 Cache，再观察缺失回填。", ("Cache", "地址翻译", "AMAT")),
+    1: ("DIGITAL LOGIC", "点动 CMOS 门的输入，沿上拉和下拉网络观察输出。", ("CMOS", "位级补码", "溢出判定")),
+    2: ("COMBINATIONAL LOGIC", "圈选卡诺图，联动门电路和波形，观察一致项消除毛刺。", ("卡诺图", "竞争冒险", "一致项")),
+    3: ("SEQUENTIAL LOGIC", "用上升沿驱动状态机，并与时钟波形的采样点对照。", ("触发器", "Moore / Mealy", "时序约束")),
+    5: ("DIGITAL MODULES", "比较三种进位结构，观察多体交叉编址怎样重叠访存。", ("RCA / CLA", "前缀树", "多体交叉")),
+}
+CASE_SUBJECTS = {"云原生": "CLOUD NATIVE", "编程语言": "BACKEND", "数据库": "DATABASE", "AI": "AI ENGINEERING"}
+
+
+def collection_card(kind, url, eyebrow, title, summary, tags, action, illustration):
+    art = f'<div class="art collection-art">{illustration}</div>' if illustration else ""
+    chips = "".join(f"<span>{escape(tag)}</span>" for tag in tags)
+    return (f'<a class="subject {kind}-card" href="{escape(url, quote=True)}">{art}'
+            f'<div class="subject-copy"><span class="number" lang="en">{escape(eyebrow)}</span>'
+            f'<h3>{escape(title)}</h3><p>{escape(summary)}</p><div class="chips">{chips}</div>'
+            f'<strong>{action}<span aria-hidden="true">→</span></strong></div></a>')
+
+
+def collection_section(section, title, directory, text, count, cards):
+    return (f'<section id="{section}" class="home-collection" aria-labelledby="{section}-title">'
+            f'<div class="shelf-heading collection-heading"><h2 id="{section}-title">{title}</h2>'
+            f'<a class="interactive-badge collection-link" href="{directory}/">{text} · {count} '
+            f'<span aria-hidden="true">→</span></a></div>'
+            f'<div class="subjects root-catalog collection-grid">{"".join(cards)}</div></section>')
+
+
 def home_collections(features, routes, labs, practice_count):
-    cards = []
-    for item in features:
-        url = routes[item["path"]]
-        tags = "".join(f"<li>{escape(tag)}</li>" for tag in item["tags"])
-        cards.append(f'<a class="case-card" href="{escape(url)}">'
-                     f'<h3>{escape(item["title"])}</h3><p>{escape(item["summary"])}</p>'
-                     f'<ul class="case-tags" aria-label="技术栈">{tags}</ul>'
-                     '<span class="case-cta">阅读完整复盘 <span aria-hidden="true">→</span></span></a>')
+    labs_by_chapter = {lab.chapter: lab for lab in labs if lab.subject == "计算机组成原理"}
     lab_cards = []
-    for lab in labs:
-        chapter = f"第 {lab.chapter} 章" if lab.chapter and lab.subject == "计算机组成原理" else lab.subject
-        lab_cards.append(f'<li><a class="home-lab-card" href="{escape(lab.url)}">'
-                         f'<div class="home-lab-heading"><h3>{escape(lab.title)}</h3>'
-                         f'<span>{escape(chapter)}</span></div>'
-                         f'<p>{escape(lab.summary)}</p></a></li>')
-    return ('<div class="home-collections"><section id="cases" class="case-collection" aria-labelledby="cases-title">'
-            '<div class="case-heading"><h2 id="cases-title">精选工程实战与排障复盘</h2>'
-            f'<a class="interactive-badge practice-link" href="practice/">全部实战 · {practice_count} 篇 '
-            '<span aria-hidden="true">→</span></a></div>'
-            '<div class="case-grid">' + ''.join(cards) + '</div></section>'
-            '<section id="all-labs" class="lab-collection" aria-labelledby="labs-title"><div class="labs-heading">'
-            '<h2 id="labs-title">交互式实验室</h2>'
-            f'<a class="interactive-badge" href="labs/">实验目录 · {len(labs)} 项</a></div>'
-            '<ul class="home-lab-grid">' + ''.join(lab_cards) + '</ul></section></div>')
+    for chapter, (name, summary, tags) in HOME_LABS.items():
+        lab = labs_by_chapter.get(chapter)
+        if lab:
+            lab_cards.append(collection_card("home-lab", lab.url, f"LAB {chapter:02d} / {name}", lab.title,
+                                             summary, tags, "启动交互实验", lab_art(chapter)))
+    case_cards = []
+    for index, item in enumerate(features, 1):
+        subject = CASE_SUBJECTS.get(item["subject"])
+        eyebrow = f"CASE {index:02d}" + (f" / {subject}" if subject else "")
+        illustration = case_art(index, item["diagram"]) if "diagram" in item else ""
+        case_cards.append(collection_card("case", routes[item["path"]], eyebrow, item["title"],
+                                          item.get("card_summary", item["summary"]), item["tags"], "阅读完整复盘", illustration))
+    return ('<div class="home-collections">'
+            + collection_section("cases", "精选工程实战与排障复盘", "practice", "全部实战", f"{practice_count} 篇", case_cards)
+            + collection_section("all-labs", "交互式实验室", "labs", "实验目录", f"{len(labs)} 项", lab_cards)
+            + "</div>")
 
 
 def build_navigation(output, repo, templates, github, branch, data_pattern, labs):
     install_labs(repo, output, labs)
     shared = output / "shared"
     asset_paths = {}
-    for name in ("reader-tools.js", "reader-tools.css", "navigation.css"):
+    for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "practice-filter.js"):
         data = (templates / "shared" / name).read_bytes()
         (shared / name).write_bytes(data)
         asset_paths[name] = f"{name}?v={sha256(data).hexdigest()[:12]}"
@@ -126,10 +149,12 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
     practices = collect_practices(repo, config, features, routes, source_prefix)
     archive = output / "practice"
     archive.mkdir(exist_ok=True)
-    (archive / "index.html").write_text(practice_page(practices, assets("../shared")), encoding="utf-8", newline="\n")
+    (archive / "index.html").write_text(
+        practice_page(practices, assets("../shared"), asset_paths["practice-filter.js"]), encoding="utf-8", newline="\n"
+    )
     practice_count = sum(map(len, practices.values()))
     index.append(dict(title="全部工程实战", subject="站点导航", url="practice/",
-                      text="排障复盘、项目部署、数据库设计与工程实战归档"))
+                      text="换热站项目、后端服务与数据库、AI 工程、基础设施部署手册与排障复盘"))
     home = output / "index.html"
     markup = home.read_text(encoding="utf-8")
     markup = markup.replace("<!--HOME_COLLECTIONS-->", home_collections(features, routes, labs, practice_count))

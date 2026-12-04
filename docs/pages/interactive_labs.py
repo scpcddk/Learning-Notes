@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
+from card_art import lab_art
+
 
 SUBJECTS = {
     "计算机组成原理": "软件工程与计算机基础/计算机组成原理",
@@ -116,7 +118,9 @@ def gallery(repo, labs, *, offline):
         href = quote(lab.source.relative_to(repo).as_posix()) if offline else quote(lab.source.name)
         tags = "".join(f"<li>{escape(tag)}</li>" for tag in lab.tags)
         number = f"第 {lab.chapter} 章" if lab.chapter else lab.subject
-        return (f'<a class="lab-card" href="{href}"><header><span>{escape(number)}</span>'
+        illustration = lab_art(lab.chapter) if not offline and lab.subject == "计算机组成原理" else ""
+        visual = f'<div class="lab-card-visual">{illustration}</div>' if illustration else ""
+        return (f'<a class="lab-card" href="{href}">{visual}<header><span>{escape(number)}</span>'
                 f'<span class="lab-badge">可交互演示</span></header><h3>{escape(lab.title)}</h3>'
                 f'<p class="lab-summary">{escape(lab.summary)}</p>'
                 f'<ul class="lab-tags">{tags}</ul></a>')

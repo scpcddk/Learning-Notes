@@ -2063,8 +2063,8 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                   "MORE_TITLE": "从目录，走向理解", "MORE_TEXT": escape(more or "沿着目录选择内容，再结合原笔记、代码与练习逐步阅读。"),
                   "SOURCE_URL": escape(repository_url(source), quote=True),
                   "INTRO_CLASS": "home-intro" if not slug else "with-cover" if hero else "",
-                  "HOME_NAV": ('<nav class="home-nav" aria-label="首页栏目"><a href="#all-labs">交互实验室</a>'
-                               '<a href="#cases">实战复盘</a></nav>') if not slug else "",
+                  "HOME_NAV": ('<nav class="home-nav" aria-label="首页栏目"><a href="#cases">实战复盘</a>'
+                               '<a href="#all-labs">交互实验室</a></nav>') if not slug else "",
                   "HOME_SEARCH": ('<button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" '
                                   'aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">'
                                   '<span class="ln-search-glyph" aria-hidden="true"></span>'

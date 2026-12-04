@@ -4,71 +4,118 @@ from html import escape
 import re
 from urllib.parse import quote
 
+from markdown_it import MarkdownIt
 
 GROUPS = {
-    "troubleshooting": "排障与回归",
-    "deployment": "项目部署与运维",
-    "database": "数据库设计与验证",
-    "engineering": "工程实战与集成",
+    "heat-station": ("物联网与云原生全栈实战（换热站项目）", "换热站项目"),
+    "backend": ("后端服务与数据库系统工程", "后端与数据库"),
+    "ai": ("AI 工程与大模型应用实践", "AI 工程"),
+    "infrastructure": ("基础设施与环境部署手册", "基础设施"),
 }
+MARKDOWN = MarkdownIt("commonmark").enable("table")
+FRONT_MATTER = re.compile(r"\A---\s*\n.*?\n---\s*\n", re.DOTALL)
+CALLOUT = re.compile(r"^\[![A-Za-z]+\][ \t]*[^\n]*\n?")
+METADATA = re.compile(r"^(?:文档路径|修订日期|更新时间|版本|关联笔记|笔记定位|维护人|服务器|环境)\s*[：:]")
+
+
+def note_blocks(markdown):
+    tokens = MARKDOWN.parse(FRONT_MATTER.sub("", markdown, count=1))
+    for parent, inline in zip(tokens, tokens[1:]):
+        if parent.type not in {"heading_open", "paragraph_open"} or inline.type != "inline":
+            continue
+        parts = []
+        for token in inline.children:
+            if token.type in {"text", "code_inline"}:
+                parts.append(token.content)
+            elif token.type in {"softbreak", "hardbreak"}:
+                parts.append("\n")
+        text = CALLOUT.sub("", "".join(parts))
+        yield parent.type, text.strip()
+
+
+def note_summary(blocks, anchor):
+    collecting = not anchor
+    excerpt = []
+    for kind, text in blocks:
+        if not collecting:
+            start = text.find(anchor)
+            if start == -1:
+                continue
+            collecting = True
+            text = text[start:]
+        if kind != "paragraph_open":
+            continue
+        for line in text.splitlines():
+            line = " ".join(line.split())
+            if (METADATA.match(line) or line.startswith(("运行命令前", "批量命令使用", "在本地执行 SQL"))
+                    or len(line) < 12 or not re.search(r"[\u3400-\u9fff]", line)):
+                continue
+            for sentence in re.split(r"(?<=[。！？；])", line):
+                excerpt.append(sentence.strip())
+                description = " ".join(excerpt)
+                if len(description) < 35:
+                    continue
+                if len(description) <= 50:
+                    return description
+                end = max(description.rfind(mark, 34, 49) for mark in "，、。； ")
+                return description[:end if end >= 34 else 49].rstrip() + "…"
+    return " ".join(excerpt)
 
 
 def collect_practices(repo, config, features, routes, source_prefix):
-    candidates = {}
-    for folder, group in config["folders"].items():
-        for path in sorted((repo / folder).rglob("*.md")):
-            candidates[path.relative_to(repo).as_posix()] = group
-    candidates.update(config["notes"])
-
-    featured = {item["path"]: (position, item) for position, item in enumerate(features)}
-    # Prefer the site's canonical reader when two source copies have the same body.
-    paths = sorted(candidates, key=lambda path: (
-        path not in routes, featured.get(path, (len(features),))[0], path.casefold()
-    ))
-    excluded = set(config["exclude"])
+    if config.keys() != GROUPS.keys():
+        raise ValueError("工程实战归档的分类配置与栏目不一致")
+    featured = {item["path"]: item for item in features}
     seen, included = set(), set()
     sections = {group: [] for group in GROUPS}
-
-    for name in paths:
-        if name in excluded:
-            continue
-        path = repo / name
-        text = path.read_text(encoding="utf-8-sig").strip()
-        digest = sha256(text.encode()).digest()
-        if not text or digest in seen:
-            continue
-        seen.add(digest)
-        included.add(name)
-        feature = featured[name][1] if name in featured else {}
-        heading = re.search(r"(?m)^# +(.+)$", text)
-        title = (feature.get("title") or config["titles"].get(name)
-                 or (heading[1].strip() if heading else path.stem))
-        parts = path.relative_to(repo).parts
-        location = " · ".join(dict.fromkeys((parts[0], parts[-2]))) if len(parts) > 1 else ""
-        href = "../" + routes[name] if name in routes else source_prefix + quote(name)
-        sections[candidates[name]].append(dict(title=title, href=href, location=location,
-                                              summary=feature.get("summary", "")))
+    for group in sections:
+        for note in config[group]:
+            name = note["path"]
+            path = repo / name
+            text = path.read_text(encoding="utf-8-sig").strip()
+            digest = sha256(text.encode()).digest()
+            if name in included or digest in seen:
+                raise ValueError(f"工程实战归档存在重复笔记：{name}")
+            blocks = list(note_blocks(text))
+            feature = featured.get(name, {})
+            heading = next((text for kind, text in blocks if kind == "heading_open"), path.stem)
+            title = note.get("title") or feature.get("title") or heading
+            summary = note_summary(blocks, note.get("from"))
+            tags = note.get("tags") or feature.get("tags")
+            if not summary or not tags:
+                raise ValueError(f"工程实战笔记缺少可提取的摘要或技术标签：{name}")
+            href = "../" + routes[name] if name in routes else source_prefix + quote(name)
+            sections[group].append(dict(title=title, href=href, label=note["label"], summary=summary, tags=tags))
+            seen.add(digest)
+            included.add(name)
     if missing := featured.keys() - included:
         raise ValueError(f"首页精选缺少实战归档条目：{', '.join(sorted(missing))}")
     return sections
 
 
-def practice_page(sections, assets):
+def practice_page(sections, assets, filter_script):
     count = sum(map(len, sections.values()))
-    links, groups = [], []
+    links = [f'<a href="#all" aria-current="location">全部显示 <span>{count}</span></a>']
+    groups = []
     for group, entries in sections.items():
         if not entries:
             continue
-        title = GROUPS[group]
-        links.append(f'<a href="#{group}">{title} <span>{len(entries)}</span></a>')
+        title, short = GROUPS[group]
+        heading, paren, qualifier = title.partition("（")
+        if qualifier:
+            heading += f'<span>{paren}{qualifier}</span>'
+        links.append(f'<a href="#{group}">{short} <span>{len(entries)}</span></a>')
         cards = []
         for item in entries:
-            summary = f'<p class="lab-summary">{escape(item["summary"])}</p>' if item["summary"] else ""
+            tags = "".join(f"<li>{escape(tag)}</li>" for tag in item["tags"])
             cards.append(f'<a class="lab-card" href="{escape(item["href"])}">'
-                         f'<span class="practice-location">{escape(item["location"])}</span>'
-                         f'<h3>{escape(item["title"])}</h3>{summary}</a>')
-        groups.append(f'<section class="lab-group" aria-labelledby="{group}"><h2 id="{group}">'
-                      f'{title}</h2><div class="lab-grid">{"".join(cards)}</div></section>')
+                         f'<span class="practice-location">{escape(item["label"])}</span>'
+                         f'<h3>{escape(item["title"])}</h3>'
+                         f'<p class="lab-summary">{escape(item["summary"])}</p>'
+                         f'<ul class="lab-tags">{tags}</ul></a>')
+        groups.append(f'<section class="lab-group" id="{group}" aria-labelledby="{group}-title">'
+                      f'<div class="practice-heading"><h2 id="{group}-title">{heading}</h2>'
+                      f'<span>{len(entries)} 篇</span></div><div class="lab-grid">{"".join(cards)}</div></section>')
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -80,6 +127,7 @@ def practice_page(sections, assets):
   <link rel="stylesheet" href="../shared/labs.css">
   <script src="../shared/theme.js"></script>
   {assets}
+  <script defer src="../shared/{filter_script}"></script>
 </head>
 <body class="practice-index">
   <div class="lab-layout">
@@ -90,13 +138,16 @@ def practice_page(sections, assets):
         <button type="button" class="catalog-theme">切换主题</button>
       </nav>
     </header>
-    <main>
+    <main id="all">
       <div class="lab-hero">
         <h1>全部工程实战</h1>
-        <p>{count} 篇笔记，按排障、部署、数据库和工程集成查阅。</p>
+        <p>项目记录、排障复盘与可复用的部署手册。</p>
       </div>
-      <nav class="practice-groups" aria-label="归档分类">{"".join(links)}</nav>
-      {"".join(groups)}
+      <div class="practice-toolbar">
+        <nav class="practice-groups" aria-label="按分类筛选">{"".join(links)}</nav>
+        <p class="practice-count" role="status">共 {count} 篇</p>
+      </div>
+      <div class="practice-sections">{"".join(groups)}</div>
     </main>
   </div>
 </body>
