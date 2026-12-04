@@ -10,7 +10,7 @@
 
 ---
 
-## 阅读导航
+## 0. 阅读导航
 
 正文按知识领域分类，先查看下方目录；开发时也可以直接使用第 116 节问题索引。学习计划覆盖与术语索引放在第 120 节，不作为篇目分类。
 
@@ -39,11 +39,10 @@
 
 # 第一篇：AI 与 LLM 的整体认知
 
----
-
 ## 1. AI、机器学习、深度学习与 LLM
 
-【基础原理】AI 是让机器完成通常需要智能的任务的广泛领域。机器学习通过数据学习规律；深度学习主要使用多层神经网络；LLM 是大规模语言模型。
+> [!info] 基础原理
+> AI 是让机器完成通常需要智能的任务的广泛领域。机器学习通过数据学习规律；深度学习主要使用多层神经网络；LLM 是大规模语言模型。
 
 ```text
 AI 人工智能
@@ -62,13 +61,16 @@ AI 应用工程：使用模型、数据、工具和普通软件构建系统
 | LLM | 对语言等序列建模 | 总结、对话、生成代码 |
 | AI 应用 | 把模型接到业务流程 | 检索笔记、调用后端、生成结构化报告 |
 
-⚠️ **易混淆**：写一个 AI 应用，不要求先训练大模型；训练一个模型，也不等于已经交付一个可维护的应用。
+> [!warning] 易混淆：用 AI ≠ 训练模型
+> 写一个 AI 应用，不要求先训练大模型；训练一个模型，也不等于已经交付一个可维护的应用。
 
 ---
 
 ## 2. LLM 是什么，知识在哪里
 
-LLM（Large Language Model）通过训练调整大量参数，学习语言和数据中的模式。对于本文讨论的自回归语言模型，生成时根据前文计算下一个 Token 的分布。
+LLM（Large Language Model）通过训练调整**大量参数**，学习语言和数据中的模式。
+
+对于本文讨论的**自回归语言模型**，生成时根据前文计算下一个 Token 的分布。
 
 ```text
 训练文本 → 预测 → 与真实后续内容比较 → 计算损失 → 更新参数
@@ -85,6 +87,8 @@ LLM（Large Language Model）通过训练调整大量参数，学习语言和数
 | 正确性 | 取决于数据、查询和约束 | 还受生成误差、上下文、任务影响 |
 
 **模型、API、聊天产品也不同**：模型是计算系统，API 是调用接口，聊天产品还包括历史管理、文件处理、工具、检索等功能。网页能上传文件，不代表相应模型 API 会自动读取你本地的文件。
+
+---
 
 ### 2.1 训练与推理的展开流程
 
@@ -143,7 +147,7 @@ Tokenizer 解码
 生成回答
 ```
 
-> [!note]
+> [!note] 位置编码的说明
 > 流程中的“Embedding + 位置编码”表示加入位置信息这个概念步骤。RoPE 等架构的具体位置处理发生在 Q/K 等计算中，见第 85 节；并不都在输入处直接相加。
 
 ---
@@ -156,7 +160,7 @@ Tokenizer 解码
 | Inference 推理 | 使用已训练模型处理输入 | 普通推理不更新权重 | 预测或生成结果 |
 | Fine-tuning 微调 | 在已有模型上继续训练 | 更新全部或部分参数 | 适配后的模型 |
 
-一次多轮对话中“记住上一轮”，通常来自再次提供历史或产品侧状态管理。它不等于每聊一句就训练一次模型。
+一次多轮对话中“记住上一轮”，通常来自再次提供历史或**产品侧状态管理**。它不等于每聊一句就训练一次模型。
 
 ```text
 应用保存历史 → 再次发给模型 → 模型利用历史回答
@@ -169,7 +173,7 @@ Tokenizer 解码
 
 ## 4. Token、Tokenizer、Vocabulary 与 Token ID
 
-Token 是模型处理序列的单位，可能是一个词、子词、字节片段或符号。Tokenizer 按自己的规则将文本转换成 Token ID 序列。
+Token 是**模型处理序列的单位**，可能是一个词、子词、字节片段或符号。Tokenizer 按自己的规则将文本转换成 Token ID 序列。
 
 | 组件 | 职责 | 不要误解成 |
 |---|---|---|
@@ -184,13 +188,16 @@ ID 序列 → Embedding 查表 → 模型计算
 生成的新 ID 序列 → Tokenizer.decode → 文本
 ```
 
-> [!Example]
->
+> [!example] 示例：playing 的切分
 > 例如“playing”**在某种切分下**可能拆为“play”“ing”；具体结果由 Tokenizer 决定。不同模型对同一文本的 Token 数可能不同。
 
-⚠️ **易混淆**：ID 100 与 101 相邻，不代表含义相近；编号不承担语义距离。Token 的位置也不是 Token ID，同一 Token 出现在不同位置时 ID 可以相同。
+> [!warning] 易混淆：Token ID 不表含义
+> ID 100 与 101 相邻，不代表含义相近；编号不承担语义距离。Token 的位置也不是 Token ID，同一 Token 出现在不同位置时 ID 可以相同。
 
-**为什么要学**：上下文长度、请求费用、生成长度和吞吐经常以 Token 为单位，不能用字符数精确替代。
+> [!question] 为什么要学 Token？
+> 上下文长度、请求费用、生成长度和吞吐经常以 Token 为单位，不能用字符数精确替代。
+
+---
 
 ### 4.1 Token 编码到文本解码
 
@@ -236,23 +243,20 @@ Tokenizer.decode() 解码
 | Unigram | 从候选片段及其概率出发，选择文本的切分方式 | 同一字符串可能有多条候选切分路径 |
 | SentencePiece | 训练和使用 Tokenizer 的工具库，可支持 BPE、Unigram 等 | 不是与 BPE 并列的唯一一种切分算法 |
 
-> [!Example]
->
+> [!example] 示例：BPE 合并规则
 > 例如在一个教学语料中，若 `u` 与 `g` 经常相邻，BPE 训练可能先学出 `u + g → ug`，再学习更长组合。模型实际如何切分“学习”“playing”，要使用它自己的 Tokenizer 查看，不能照此例子猜。[算法说明](https://huggingface.co/docs/transformers/main/tokenizer_summary)、[SentencePiece 项目](https://github.com/google/sentencepiece)
 
 **训练与编码分开看**：BPE 训练常按语料中相邻片段的频次迭代合并；编码时复用合并规则。WordPiece 编码常采用从左到右的较长词表匹配。
 
-> [!Example]
->
+> [!example] 示例：词内续接标记
 > 例如词表允许时，`playing` 可拆成 `play + ##ing`，其中 `##` 是某些实现表示词内续接的约定，不是所有 Tokenizer 的通用字符。
 
-Unigram 将候选片段赋予概率，在训练中精简词表；编码可比较不同切分路径的得分。
+Unigram 将**候选片段**赋予概率，在训练中精简词表；编码可比较不同切分路径的得分。
 
-> [!Example]
->
+> [!example] 示例：切分路径打分
 > 例如一个词存在 `[ab,c]` 与 `[a,bc]` 两条路径，若片段概率分别为 `0.2×0.1` 与 `0.1×0.3`，后者乘积更大；实际通常用对数分数计算，并可能提供采样选项。具体切分还受规范化、预切分和模型设置影响。
 
-> [!important]
+> [!important] Tokenizer 输入约定
 > Tokenizer 的词表、合并规则、规范化方式与模型一起构成输入约定。不能随意换一个 Tokenizer，再把得到的 ID 发给原模型。
 
 ---
@@ -267,7 +271,7 @@ Unigram 将候选片段赋予概率，在训练中精简词表；编码可比较
 | UNK | 无法表示的未知单位 | 并不是所有 Tokenizer 都依赖同样的未知词机制 |
 | 角色/消息控制标记 | 标明 user、assistant、消息结束等 | 不同模型的实际字符串和 ID 不同 |
 
-`<eos>` 等写法只是示意名称，真实系统应从 Tokenizer 配置读取。把普通文本字符串 `"<EOS>"` 拼进去，不保证它会被识别为对应特殊 Token。
+`<eos>` 等写法只是示意名称，真实系统应**从 Tokenizer 配置读取**。把普通文本字符串 `"<EOS>"` 拼进去，不保证它会被识别为对应特殊 Token。
 
 **Padding 与 Truncation**：Padding 把同一批中的短序列补齐，Truncation 截断过长输入；前者不增加有效语义，后者会丢信息。Attention Mask 描述哪些输入位置有效，训练标签还要另行决定哪些位置参与 Loss。[补齐与截断说明](https://huggingface.co/docs/transformers/main/pad_truncation)
 
@@ -277,7 +281,7 @@ Unigram 将候选片段赋予概率，在训练中精简词表；编码可比较
 
 ### 4.4 Chat Template：messages 如何变成模型序列
 
-API 中的 `messages` 是应用层数据结构。模型需要的是按其训练约定序列化的输入：角色边界、内容、结束标记，以及需要开始生成回答的位置。
+API 中的 `messages` 是**应用层数据结构**。模型需要的是按其训练约定序列化的输入：角色边界、内容、结束标记，以及需要开始生成回答的位置。
 
 ```text
 [{role: user, content: 问题}]
@@ -331,22 +335,21 @@ HTTP / SDK 调用模型服务
 | Tool Calling | 请求执行程序能力 | 业务方法调用入口 |
 | 应用代码 | 校验、权限、状态、事务与展示 | Controller / Service 等职责组织 |
 
-类比只帮助划分职责，不能把模型当成数据库或 Mapper。模型提出“应该更新订单”不等于数据库已经更新。
+类比只帮助**划分职责**，不能把模型当成数据库或 Mapper。模型提出“应该更新订单”不等于数据库已经更新。
 
-> [!tip]
+> [!tip] 生成与执行的边界
 > 第一篇记忆：模型负责生成，应用负责组织、验证和执行；上下文中的记忆与权重中的知识分开理解。
 
 ---
 
 # 第二篇：语言模型的工作原理与核心组件
 
----
-
 ## 6. Embedding：把离散身份变成向量
 
-【基础原理】模型不能直接对“苹果”这两个汉字做矩阵运算，先用 Token ID 查出对应向量。Embedding 表可以理解为一个由训练学到的数值表。
+> [!info] 基础原理
+> 模型不能直接对“苹果”这两个汉字做矩阵运算，先用 Token ID 查出对应向量。Embedding 表可以理解为一个由训练学到的数值表。
 
-> [!Example]
+> [!example] 示例：查表得到向量
 >
 > ```text
 > Token ID = 7
@@ -364,7 +367,8 @@ HTTP / SDK 调用模型服务
 
 **向量为什么能表达信息**：向量各维一起参与计算，训练会调整它们，使模型更容易完成目标任务。相似性是否对应语义，要看训练目标和使用方式。
 
-⚠️ **易混淆**：不能把第 1 维固定解释为“水果程度”，第 2 维解释为“颜色程度”。单个维度通常没有这样稳定的人类可读语义。Embedding 也不是无损压缩，不能保证把向量还原为原文。
+> [!warning] 易混淆：维度语义
+> 不能把第 1 维固定解释为“水果程度”，第 2 维解释为“颜色程度”。单个维度通常没有这样稳定的人类可读语义。Embedding 也不是无损压缩，不能保证把向量还原为原文。
 
 ---
 
@@ -376,7 +380,9 @@ HTTP / SDK 调用模型服务
 | Context Window | 一次处理的 Token 预算有多大 | 输入、生成及厂商规定的相关预算 |
 | Position | Token 处于什么位置或相对关系 | “我喜欢你”和“你喜欢我”顺序不同 |
 
-上下文通常包含系统指令、当前问题、历史、工具结果、检索材料，以及已生成内容。具体输入/输出限制和推理 Token 计入方式，要查模型接口。
+上下文通常包含系统指令、当前问题、历史、工具结果、检索材料，以及已生成内容。
+
+**具体输入/输出限制和推理 Token 计入方式，要查模型接口**。
 
 ```text
 可供输入的预算 ≈ 总上下文预算 − 预留生成预算 − 必要开销
@@ -384,19 +390,19 @@ HTTP / SDK 调用模型服务
 
 **窗口大不等于所有信息都被同样有效地使用**。长内容会带来费用、延迟和干扰；应选取相关信息，而不是直接塞满。
 
-Position 提供顺序信息；Context 提供可用信息；Attention 在表示之间计算关联。三者职责不同。
+Position 提供顺序信息；Context 提供可用信息；Attention 在表示之间计算关联。三者**职责不同**。
 
 ---
 
 ## 8. Attention：按相关性聚合信息
 
-Attention 让一个位置根据与其他位置的匹配程度，获取并汇总信息。
+Attention 让一个位置根据与其他位置的匹配程度，**获取并汇总信息**。
 
-> [!Example]
+> [!example] 示例：代词指代
 >
 > 以“学生把书放进书包，因为它很重”为例，模型需要结合上下文处理“它”与前面词语的关系。
 
-Attention 是实现信息交互的计算机制之一。
+Attention 是实现**信息交互**的计算机制之一。
 
 ```text
 当前表示 → 生成 Query
@@ -407,7 +413,8 @@ Query 与各 Key 匹配 → 分数 → 权重
 
 **Embedding 与 Attention 的关系**：初始 Embedding 提供输入表示，Attention 基于当前表示计算信息交互。经过多层后，下一层接收的已是上一层输出，不会每层都重新从最初的静态词向量开始。
 
-⚠️ **易混淆**：Attention 权重不能直接当成模型结论的完整解释，更不能当作答案可信度。
+> [!warning] 易混淆：权重不是解释
+> Attention 权重不能直接当成模型结论的完整解释，更不能当作答案可信度。
 
 ---
 
@@ -419,7 +426,7 @@ Query 与各 Key 匹配 → 分数 → 权重
 | K | Key | 我的哪些特征可供匹配 | 与 Query 计算分数 |
 | V | Value | 我真正提供什么信息 | 被加权并汇总 |
 
-典型 Self-Attention 中，当前层输入为 X：
+典型 Self-Attention 中，**当前层输入为 X**：
 
 ```text
 Q = XWq
@@ -427,12 +434,12 @@ K = XWk
 V = XWv
 ```
 
-Wq、Wk、Wv 是学到的参数。Q/K/V 是输入经过参数变换后得到的本次计算结果；Token ID 只是查表编号。
+Wq、Wk、Wv 是**学到的参数**。Q/K/V 是输入经过参数变换后得到的本次计算结果；Token ID 只是查表编号。
 
 **Self-Attention**：Q、K、V 来自同一序列的表示。
 **Cross-Attention**：Q 来自一侧，K/V 来自另一侧，例如解码器利用编码器输出。
 
-> [!note]
+> [!note] 分工只是直觉
 > “Q 找什么、K 能匹配什么、V 提供什么”是直觉。真实向量并不逐项写着这些中文标签。
 
 ---
@@ -441,7 +448,7 @@ Wq、Wk、Wv 是学到的参数。Q/K/V 是输入经过参数变换后得到的�
 
 **点积 Dot Product**：对应位置相乘，再相加。
 
-> [!Example]
+> [!example] 示例：点积相加
 >
 > ```text
 > [1, 2] · [3, 4] = 1×3 + 2×4 = 11
@@ -459,11 +466,13 @@ $$
 \operatorname{Attention}(Q,K,V)=\operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}}+M\right)V
 $$
 
-M 是可选掩码；允许位置加 0，禁止位置加负无穷。第一遍可以先不研究矩阵，只完成一个 Query 的计算。
+M 是**可选掩码**；允许位置加 0，禁止位置加负无穷。第一遍可以先不研究矩阵，只完成一个 Query 的计算。
+
+---
 
 ### 10.1 一个不需要矩阵知识的例子
 
-> [!Example]
+> [!example] 示例：手算一个 Query
 >
 > 设 `d_k=1`，Q=[1]，K1=[1]，K2=[0]，V1=[2,0]，V2=[0,4]。
 >
@@ -487,9 +496,10 @@ M 是可选掩码；允许位置加 0，禁止位置加负无穷。第一遍可�
 > print([round(x, 3) for x in out])      # [1.462, 1.076]
 > ```
 
-为什么除以 √d_k：当向量维度增大时，点积的数值尺度可能增大，使 Softmax 过于集中。缩放帮助控制分数尺度；它与 LayerNorm 不是同一个操作。
+为什么除以 √d_k：当向量维度增大时，点积的数值尺度可能增大，使 Softmax 过于集中。缩放**帮助控制分数尺度**；它与 LayerNorm 不是同一个操作。
 
-⚠️ **易混淆**：先由 Q/K 算权重，再用权重汇总 V。不是先看输出离哪个 V 近，再反推出关注谁。
+> [!warning] 易混淆：先算权重再汇总
+> 先由 Q/K 算权重，再用权重汇总 V。不是先看输出离哪个 V 近，再反推出关注谁。
 
 ---
 
@@ -502,31 +512,35 @@ M 是可选掩码；允许位置加 0，禁止位置加负无穷。第一遍可�
 | Residual Connection | 把当前子层输入加入子层输出 | 认为永远加最初的 Embedding |
 | LayerNorm | 对单个位置的特征维度归一化，并作可学习缩放/平移 | 认为只是把数字变小 |
 
+---
+
 ### 11.1 FFN
 
-Attention 在可见位置之间聚合信息，FFN 对已经融合上下文的表示做进一步的非线性变换。基础 FFN 对每个位置分别计算，同一层的各位置共享一组参数。设 $x$ 是某个位置送入 FFN 的向量，$\sigma$ 是激活函数。 [Transformer 原论文 §3.3](https://arxiv.org/html/1706.03762#S3.SS3)
+Attention 在可见位置之间聚合信息，FFN 对已经融合上下文的表示做进一步的**非线性变换**。基础 FFN 对每个位置分别计算，同一层的各位置共享一组参数。设 $x$ 是某个位置送入 FFN 的向量，$\sigma$ 是激活函数。 [Transformer 原论文 §3.3](https://arxiv.org/html/1706.03762#S3.SS3)
 
 $$
 \operatorname{FFN}(x)=\sigma(xW_1+b_1)W_2+b_2
 $$
 
-> [!Example]
+> [!example] 示例：FFN 加工表示
 >
 > 在「发布新手机的公司是苹果」中，Attention 让「苹果」的位置聚合「手机」「公司」的线索。FFN 再变换该位置的表示。
 
-**为什么需要激活函数？** 去掉中间的激活函数后，两层 Linear 可以合并为一次仿射变换。
+> [!question] 为什么需要激活函数？
+> 去掉中间的激活函数后，两层 Linear 可以合并为一次仿射变换。
 
 $$
 (xW_1+b_1)W_2+b_2=x(W_1W_2)+(b_1W_2+b_2)
 $$
 
-加入 ReLU 这类非线性激活后，FFN 能表达更丰富的关系。ReLU 将负值置零，保留正值。
+加入 ReLU 这类**非线性激活**后，FFN 能表达更丰富的关系。ReLU 将**负值置零，保留正值**。
 
-> [!Example]
+> [!example] 示例：先升维再降维
 >
 > **为什么常先升维再降维？** 以 `4 维 → 16 维 → 4 维` 为例，升维让网络能从同一个输入**学习更多中间特征**，并分别对它们应用激活函数。降回原维度后，FFN 的输出就能与残差分支逐元素相加。
 
-⚠️ **易混淆**：Attention 的 Softmax 也引入了非线性，用来计算跨位置聚合的权重。
+> [!warning] 易混淆：Softmax 也是非线性
+> Attention 的 Softmax 也引入了非线性，用来计算跨位置聚合的权重。
 
 ---
 
@@ -534,19 +548,19 @@ $$
 
 `Y=X+F(X)`。
 
-> [!Example]
+> [!example] 示例：残差相加
 >
 > 比如 X=[1,2]，F(X)=[0.5,-0.5]，Y=[1.5,1.5]。
 
-下一子层的残差使用它自己的当前输入 Y：`Z=Y+G(Y)`，不是再机械地加最早的 X。形状必须兼容，残差也有助于梯度传播与优化。
+下一子层的残差使用它自己的当前输入 Y：`Z=Y+G(Y)`，**不是再机械地加最早的 X**。形状必须兼容，残差也有助于梯度传播与优化。
 
 ---
 
 ### 11.3 LayerNorm
 
-假设某个 Token 的当前向量有 D 个特征，LayerNorm 在这 D 个特征上计算均值和方差，规范化后再使用可学习参数调整。
+假设某个 Token 的当前向量有 D 个特征，LayerNorm 在这 D 个特征上**计算均值和方差**，规范化后再使用可学习参数调整。
 
-它不是把一句话中所有 Token 混在一起求一次均值，也不保证所有值都缩小。第二遍再学习公式和与 BatchNorm 的差别。
+它不是把一句话中所有 Token 混在一起求一次均值，**也不保证所有值都缩小**。第二遍再学习公式和与 BatchNorm 的差别。
 
 ---
 
@@ -570,7 +584,9 @@ Transformer 是由多个部件组成的神经网络架构。本文先用 **Pre-N
                     Logits → 选择下个 Token
 ```
 
-现代模型也可能用 RMSNorm、SwiGLU、MoE、RoPE、GQA；不要把此图当成所有模型的逐行源码。
+现代模型也可能用 RMSNorm、SwiGLU、MoE、RoPE、GQA。
+
+**不要把此图当成所有模型的逐行源码**。
 
 | 架构 | 注意力可见性 | 典型用途 |
 |---|---|---|
@@ -578,11 +594,14 @@ Transformer 是由多个部件组成的神经网络架构。本文先用 **Pre-N
 | Decoder-only | 因果可见，只能利用当前位置及之前 | 自回归生成 |
 | Encoder-Decoder | 编码器处理输入，解码器结合其输出生成 | 翻译、摘要等序列转换 |
 
-原始 Transformer 论文提出了编码器与解码器架构；本文先学的 Decoder-only 图是为理解生成式 LLM 选择的教学入口。[原论文](https://arxiv.org/abs/1706.03762)
+> [!quote] 原论文与教学入口
+> 原始 Transformer 论文提出了编码器与解码器架构；本文先学的 Decoder-only 图是为理解生成式 LLM 选择的**教学入口**。[原论文](https://arxiv.org/abs/1706.03762)
+
+---
 
 ### 12.1 整体计算图
 
-图中的 Next Token Prediction 包含后续选择和追加；位置信息的实际注入方式依架构而异。
+图中的 Next Token Prediction 包含后续选择和追加；**位置信息的实际注入方式依架构而异**。
 
 $$
 \begin{array}{c}
@@ -615,7 +634,7 @@ x &= x + \text{FFN}(\text{LN}(x))
 \end{aligned}
 $$
 
-> [!tip]
+> [!tip] 四个部件分工
 > Attention → 根据上下文决定从哪些 Token 获取信息。
 > FFN → 对已经获得的信息进一步加工。
 > Residual Connection → 保留当前子层输入，同时加入新的加工结果。
@@ -642,15 +661,18 @@ $$
 | Top-k | 限定分数最高的 k 个候选 | 不是 RAG 的检索 Top-K |
 | Top-p | 保留累计概率达到阈值的一组候选 | 不是固定候选个数 |
 
-Temperature T>0 时可理解为 `softmax(logits/T)`。T 越小越集中，越大越平；T=0 在很多 API 中表示特殊的贪心设置，不能直接代入除法公式。
+Temperature T>0 时可理解为 `softmax(logits/T)`。**T 越小越集中，越大越平**；T=0 在很多 API 中表示特殊的贪心设置，不能直接代入除法公式。
 
 **自回归 Autoregressive**：把自己刚生成的结果作为下一步输入的一部分。模型通常不是先生成整篇文章再分片播放；应用层的 Streaming 负责把服务端增量及时交给用户。
 
-⚠️ **易混淆**：低温度不保证答案正确，也不保证跨硬件、服务更新和多次请求完全一致。某些模型或思考模式根本不应用 Temperature。
+> [!warning] 易混淆：低温度不保证正确
+> 低温度不保证答案正确，也不保证跨硬件、服务更新和多次请求完全一致。某些模型或思考模式根本不应用 Temperature。
+
+---
 
 ### 13.1 自回归生成的概率表达
 
-保留原笔记对 Autoregressive Generation 的展开：根据已有上下文逐个预测下一个 Token，并把生成结果追加回上下文，循环直到结束。
+保留原笔记对 Autoregressive Generation 的展开：根据已有上下文**逐个预测下一个 Token**，并把生成结果追加回上下文，循环直到结束。
 
 $$
 P(x_1,\ldots,x_T)=\prod_{t=1}^{T}P(x_t\mid x_{<t})
@@ -737,15 +759,19 @@ flowchart TB
 | 语音对话 | 音频/文本 → 文本/音频 | 模态格式、流式事件与延迟口径不同 |
 | 图像生成 | 文本等 → 图像 | 可能使用扩散等其他机制，不应全都归结为文本 Next Token Prediction |
 
-部分模型把非文本内容转成离散 Token，另一些使用连续特征与文本表示融合。多模态 Next Token Prediction 是一种建模思路，不是所有多模态架构都采用完全相同的流程。
+部分模型把非文本内容转成**离散 Token**，另一些使用**连续特征**与文本表示融合。多模态 Next Token Prediction 是一种建模思路，不是所有多模态架构都采用完全相同的流程。
 
-多模态接口中的 `content` 可能是带类型的内容块列表；图像数据、音频数据或 URL 怎样传入，由目标 API/Processor 规定。本文第 22、27 节客户端只接受纯文本路径，不能直接把其 `content` 类型检查原样用于所有多模态事件。[多模态输入说明](https://huggingface.co/docs/transformers/main/chat_templating_multimodal)
+多模态接口中的 `content` 可能是带类型的内容块列表；图像数据、音频数据或 URL 怎样传入，**由目标 API/Processor 规定**。
+
+本文第 22、27 节客户端只接受纯文本路径，不能直接把其 `content` 类型检查原样用于所有多模态事件。[多模态输入说明](https://huggingface.co/docs/transformers/main/chat_templating_multimodal)
 
 ---
 
 ## 14. 幻觉、能力边界与第一遍验收
 
-**Hallucination**：生成了看似合理、却不受事实或证据支持的内容。原因不止“缺少最新数据”，还可能是输入歧义、证据不足、错误关联、错误推断。
+**Hallucination**：生成了看似合理、却不受事实或证据支持的内容。
+
+原因不止“缺少最新数据”，还可能是输入歧义、证据不足、**错误关联、错误推断**。
 
 | 问题 | 应用层处理 |
 |---|---|
@@ -755,24 +781,23 @@ flowchart TB
 | 证据不足 | 返回不足，或向用户澄清 |
 | 要严格业务结果 | 程序计算、校验，模型负责表达 |
 
-RAG 和工具能改善证据与能力边界，不能保证完全消除错误。引用存在也不代表引用支持结论。
+RAG 和工具能改善证据与能力边界，**不能保证完全消除错误**。引用存在也不代表引用支持结论。
 
 **第一遍验收**：不看笔记，用自己的话解释 Token/ID/Embedding、Q/K/V、加权求和、Block、FFN、残差、归一化、Logits 与自回归生成，并完成第 10 节手算。暂时不要求推导反向传播。
 
-> [!tip]
+> [!tip] 本篇记忆
 > 第二篇记忆：ID 管身份，Embedding 管表示，Attention 管交互，FFN 管变换，残差接当前输入，生成一步接一步。
 
 ---
 
 # 第三篇：Python 与 LLM API
 
----
-
 ## 15. Python 项目最小环境
 
-【应用开发】目标是自己理解 HTTP 调用，再逐步用 SDK 简化。Python SDK 是对接口的封装，不是另一个模型。
+> [!tip] 应用开发
+> 目标是自己理解 HTTP 调用，再逐步用 SDK 简化。Python SDK 是对接口的封装，不是另一个模型。
 
-> [!Example]
+> [!example] 示例：创建虚拟环境
 >
 > 在新建的练习目录运行：
 >
@@ -784,9 +809,9 @@ RAG 和工具能改善证据与能力边界，不能保证完全消除错误。�
 > .\.venv\Scripts\python.exe hello_ai.py
 > ```
 
-若没有 3.11，用已安装且满足项目要求的 Python；IDE 解释器、终端解释器和测试解释器应核对一致。
+若没有 3.11，用已安装且满足项目要求的 Python；IDE 解释器、终端解释器和测试解释器应**核对一致**。
 
-> [!Example]
+> [!example] 示例：最小项目目录
 >
 > ```text
 > ai-chat/
@@ -797,7 +822,7 @@ RAG 和工具能改善证据与能力边界，不能保证完全消除错误。�
 >  └── requirements.txt  # 记录实际使用的依赖版本
 > ```
 
-依赖先按所需能力安装；项目跑通后锁定已验证版本。不要一次把 RAG、训练和部署依赖全部装进最小聊天项目。
+依赖先按所需能力安装；项目跑通后**锁定已验证版本**。不要一次把 RAG、训练和部署依赖全部装进最小聊天项目。
 
 ---
 
@@ -812,7 +837,7 @@ RAG 和工具能改善证据与能力边界，不能保证完全消除错误。�
 | Method | HTTP 请求方法 | GET、POST |
 | HTTPX | Python HTTP 客户端库 | `client.post(...)` |
 
-GET 常用于读取资源，POST 常用于提交数据或处理任务；具体接口以约定为准。不是“GET 不安全、POST 天然安全”，传输保护需要 HTTPS 等机制。
+**GET 常用于读取资源，POST 常用于提交数据或处理任务**；具体接口以约定为准。不是“GET 不安全、POST 天然安全”，传输保护需要 HTTPS 等机制。
 
 ```text
 HTTP：通信规则
@@ -868,7 +893,7 @@ print(response.json())
 
 这里 `json=body` 表示**将 body 转成 JSON 请求体发送**；`response.json()` 则是**将返回的 JSON 响应体解析为 Python 对象**。后面的 `httpx.post(...)` 是直接指定 POST 方法的常见写法。
 
-> [!Example]
+> [!example] 示例：HTTP 请求报文
 >
 > **对应的 HTTP 请求报文形式**：
 >
@@ -890,9 +915,13 @@ print(response.json())
 | Response | Headers | 实际响应格式、追踪标识等 |
 | Response | Body | 正常结果、错误信息或事件流 |
 
-⚠️ **易混淆**：请求头 `Content-Type: application/json` 描述你发出的 Body，不保证服务端一定返回 JSON。响应需检查自己的 `Content-Type`、实际数据和状态。
+> [!warning] 易混淆：请求头不描述响应
+> 请求头 `Content-Type: application/json` 描述你发出的 Body，不保证服务端一定返回 JSON。响应需检查自己的 `Content-Type`、实际数据和状态。
 
-**排错顺序**：先状态，再响应格式，再实际结构，最后核对提取字段的代码。不要一看 `KeyError: choices` 就修改 JSON 路径。
+> [!bug] `KeyError: choices` 的排错顺序
+> **先状态，再响应格式，再实际结构，最后核对提取字段的代码**。不要一看 `KeyError: choices` 就修改 JSON 路径。
+
+---
 
 ### 17.1 常用状态码
 
@@ -907,7 +936,7 @@ print(response.json())
 | 500 | 服务端内部错误 | 保留请求 ID，按规则有限处理 |
 | 502 / 503 / 504 | 上游/暂不可用/网关超时等 | 结合代理、上游状态与重试预算 |
 
-不同服务商可能有额外状态与业务错误码；HTTP 成功不等于模型回答经过事实验证。
+不同服务商可能有额外状态与业务错误码；**HTTP 成功不等于模型回答经过事实验证**。
 
 ---
 
@@ -931,7 +960,7 @@ print(result["choices"][0]["message"]["content"])
 
 实际响应还可能带有 `id`、`object`、`model` 和 `usage`。候选中的 `index` 标记候选编号，`finish_reason` 说明结束原因。`usage` 中的输入、输出和总 Token 数可用于观察用量。
 
-> [!important]
+> [!important] 响应中的三个层次
 > 请求时使用 `messages`；本文普通响应从 `choices` 读取。返回的 Response 对象、解码后的 dict、最终文本是三个不同层次。
 
 ---
@@ -939,6 +968,8 @@ print(result["choices"][0]["message"]["content"])
 ## 18. JSON、Python 对象与嵌套提取
 
 JSON（JavaScript Object Notation）是轻量的**文本数据交换格式**。
+
+---
 
 ### 18.1 JSON 语法与类型
 
@@ -952,7 +983,7 @@ JSON（JavaScript Object Notation）是轻量的**文本数据交换格式**。
 | 顺序 | 成员顺序不承载业务含义 | 元素有序，Python 从下标 `0` 开始访问 |
 | 空容器 | `{}` | `[]` |
 
-对象的成员与数组的元素都用逗号分隔，末尾不能加逗号。对象的值和数组的元素可以是任意 JSON 类型，例如 `["Python", 3.12, true, null]`。
+对象的成员与数组的元素都用逗号分隔，**末尾不能加逗号**。对象的值和数组的元素可以是任意 JSON 类型，例如 `["Python", 3.12, true, null]`。
 
 **四种基本值**
 
@@ -967,7 +998,7 @@ JSON（JavaScript Object Notation）是轻量的**文本数据交换格式**。
 
 #### 18.1.1 字符串类型与转义
 
-JSON 字符串可包含中文，也可以为空（`""`）。给数字或布尔字面量加上双引号后，解码得到的就是字符串。
+JSON 字符串可包含中文，也可以为空（`""`）。给数字或布尔字面量加上双引号后，**解码得到的就是字符串**。
 
 | 带双引号的 JSON 值 → Python 类型 | 不带双引号的 JSON 值 → Python 类型 |
 |---|---|
@@ -1027,7 +1058,7 @@ JSON 的 Number 使用十进制写法，不加引号。Python 的 `json.loads()`
 
 #### 18.1.3 布尔值与条件判断
 
-JSON 布尔值只有小写的 `true` 和 `false`。Python 解码后分别得到 `True` 和 `False`，类型都是 `bool`。带双引号的 `"false"` 则解码为 `str`。
+JSON 布尔值**只有小写的 `true` 和 `false`**。Python 解码后分别得到 `True` 和 `False`，类型都是 `bool`。带双引号的 `"false"` 则解码为 `str`。
 
 | JSON 值 | Python 解码类型 | 条件判断 |
 |---|---|---|
@@ -1040,7 +1071,7 @@ JSON 布尔值只有小写的 `true` 和 `false`。Python 解码后分别得到 
 > [!warning] 条件判断前先校验布尔类型
 > `0` 和 `False` 在条件判断中都为假，但布尔字段只应接受 `bool`。当字段用于决定是否重试或切换流程时，先用 `isinstance(value, bool)` 校验，再进入相应分支。
 
-Python 的 `bool` 是 `int` 的子类，因此 `0 == False` 会得到 `True`，而且 `isinstance(False, int)` 也会通过。处理 JSON 解码后的值时，如果业务只接受 Python 整数，可用 `type(value) is int` 排除布尔值。[Python 内置类型](https://docs.python.org/3.11/library/stdtypes.html#numeric-types-int-float-complex)
+Python 的 **`bool` 是 `int` 的子类**，因此 `0 == False` 会得到 `True`，而且 `isinstance(False, int)` 也会通过。处理 JSON 解码后的值时，如果业务只接受 Python 整数，可用 `type(value) is int` 排除布尔值。[Python 内置类型](https://docs.python.org/3.11/library/stdtypes.html#numeric-types-int-float-complex)
 
 > [!example] 用模型输出选择复习路径
 > ```python
@@ -1062,7 +1093,7 @@ Python 的 `bool` 是 `int` 的子类，因此 `0 == False` 会得到 `True`，�
 
 #### 18.1.4 null、零值与缺失字段
 
-JSON 用小写 `null` 表示显式空值，Python 解码为 `None`。
+JSON 用小写 `null` 表示**显式空值**，Python 解码为 `None`。
 
 | JSON 文本 | Python 中的 `value` | 含义 |
 |---|---|---|
@@ -1094,9 +1125,11 @@ JSON 用小写 `null` 表示显式空值，Python 解码为 `None`。
 >
 > 字段是否必填和是否可空需要分别约定。[第 32 节：JSON Schema](#32-json-schema描述数据结构)
 
+---
+
 ### 18.2 双向转换图
 
-JSON 文本可以作为 API 请求体，也可以保存到文件。发送方将本地对象序列化，接收方再按自己的数据结构解码，例如 Python 的 `dict` 或 Java 的 `Map`。
+JSON 文本可以作为 API 请求体，也可以保存到文件。发送方将本地对象**序列化**，接收方再按自己的数据结构**解码**，例如 Python 的 `dict` 或 Java 的 `Map`。
 
 ```mermaid
 flowchart LR
@@ -1123,7 +1156,7 @@ flowchart LR
 
 #### 18.2.1 从 JSON 文本到 Python 对象
 
-`text = '{"name":"Tom","age":20}'` 外层的单引号是 Python 字符串字面量的边界。实际文本从 `{` 开始，内部键名仍带 JSON 要求的双引号。字符串按字符下标读取，字典按键读取，因此 `text["name"]` 会触发 `TypeError`。
+`text = '{"name":"Tom","age":20}'` 外层的单引号是 Python 字符串字面量的边界。实际文本从 `{` 开始，内部键名仍带 JSON 要求的双引号。**字符串按字符下标读取，字典按键读取**，因此 `text["name"]` 会触发 `TypeError`。
 
 > [!example] 对比字符下标与字典键
 > ```python
@@ -1138,11 +1171,11 @@ flowchart LR
 > print(result["name"])        # Tom
 > ```
 
-返回类型由 JSON 的顶层值决定。对象解码为 `dict`，数组解码为 `list`，其他值见[第 18.1 节的类型对照](#181-json-语法与类型)。在流式聊天中，`json.loads(data)` 负责解码 SSE 事件数据，读取 `choices` 和 `delta` 属于后续取值步骤。[第 18.4 节：LLM 响应取值](#184-httpx-响应与模型输出的两层-json)
+**返回类型由 JSON 的顶层值决定**。对象解码为 `dict`，数组解码为 `list`，其他值见[第 18.1 节的类型对照](#181-json-语法与类型)。在流式聊天中，`json.loads(data)` 负责解码 SSE 事件数据，读取 `choices` 和 `delta` 属于后续取值步骤。[第 18.4 节：LLM 响应取值](#184-httpx-响应与模型输出的两层-json)
 
 #### 18.2.2 用 json.dumps() 序列化
 
-`json.dumps(data)` 返回 JSON 文本，变量类型是 `str`。当输入是字典时，文本内容采用 JSON Object 的结构。序列化时，`True` / `False` 写成 `true` / `false`，`None` 写成 `null`。
+`json.dumps(data)` 返回 JSON 文本，**变量类型是 `str`**。当输入是字典时，文本内容采用 JSON Object 的结构。序列化时，`True` / `False` 写成 `true` / `false`，`None` 写成 `null`。
 
 > [!example] 观察字典、JSON 文本与解码结果的类型
 > ```python
@@ -1163,13 +1196,15 @@ flowchart LR
 >
 > 解码后，`result["mastered"]` 得到布尔值 `True`。
 
-输出时，`ensure_ascii=False` 可让中文等非 ASCII 字符直接显示，`indent=2` 可按两空格缩进。它们调整的是文本表现，解码后相应字段的类型和值保持一致。
+输出时，`ensure_ascii=False` 可让中文等非 ASCII 字符直接显示，`indent=2` 可按两空格缩进。它们**调整的是文本表现**，解码后相应字段的类型和值保持一致。
+
+---
 
 ### 18.3 嵌套提取与解码错误
 
 #### 18.3.1 对象与数组的四种组合
 
-解码后逐层看当前容器。遇到 `dict` 用字符串键，遇到 `list` 用从 `0` 开始的下标。下面的 `result` 是对应 JSON 解码后的值。
+解码后**逐层看当前容器**。遇到 `dict` 用字符串键，遇到 `list` 用从 `0` 开始的下标。下面的 `result` 是对应 JSON 解码后的值。
 
 | 嵌套方式 | JSON 示例 | 读取路径与结果 |
 |---|---|---|
@@ -1211,7 +1246,7 @@ else:
     print(json.dumps(order, ensure_ascii=False, indent=2))
 ```
 
-将 `raw_json` 临时换成 `'{"success": true,}'`，尾随逗号会触发 `JSONDecodeError`。`msg` 是错误说明，`lineno`、`colno` 从 `1` 开始，`pos` 是原始文本中从 `0` 开始的字符下标。[Python 3.11 JSONDecodeError](https://docs.python.org/3.11/library/json.html#json.JSONDecodeError)
+将 `raw_json` 临时换成 `'{"success": true,}'`，**尾随逗号会触发 `JSONDecodeError`**。`msg` 是错误说明，`lineno`、`colno` 从 `1` 开始，`pos` 是原始文本中从 `0` 开始的字符下标。[Python 3.11 JSONDecodeError](https://docs.python.org/3.11/library/json.html#json.JSONDecodeError)
 
 > [!warning] 解码成功后仍需检查结构
 > - **解码失败**时，`JSONDecodeError` 提供语法错误的位置。
@@ -1240,7 +1275,7 @@ else:
 | `{"score":"90"}` | 成功，得到字典 | `score` 是 `str`，校验失败 |
 | `{"score":90}` | 成功，得到字典 | `score` 是 `int`，通过类型检查 |
 
-先确认顶层是字典且存在 `score`，再用 `type(result["score"]) is int` 检查类型。必填项、类型和取值范围均符合约定后，再进入业务处理。[第 32 节：JSON Schema](#32-json-schema描述数据结构)
+**先确认顶层是字典且存在 `score`**，再用 `type(result["score"]) is int` 检查类型。必填项、类型和取值范围均符合约定后，再进入业务处理。[第 32 节：JSON Schema](#32-json-schema描述数据结构)
 
 #### 18.3.4 在取值前检查必填字段
 
@@ -1311,14 +1346,16 @@ else:
 >
 > 例如，第二项的 `score` 为 `true` 时会报告 `weaknesses[1].score 必须是整数`。若要单独报告长度错误，可在 `except json.JSONDecodeError` 之后捕获 `ValueError`。
 
+---
+
 ### 18.4 HTTPX 响应与模型输出的两层 JSON
 
-HTTPX 的 `json=body` 接收 Python 对象并自动序列化，未手动设置 `Content-Type` 时会补上 `application/json`。`response.json()` 则负责解码响应，业务状态仍需按接口约定检查。[HTTPX QuickStart](https://www.python-httpx.org/quickstart/#sending-json-encoded-data)
+HTTPX 的 `json=body` 接收 Python 对象并**自动序列化**，未手动设置 `Content-Type` 时会补上 `application/json`。`response.json()` 则负责解码响应，**业务状态仍需按接口约定检查**。[HTTPX QuickStart](https://www.python-httpx.org/quickstart/#sending-json-encoded-data)
 
 > [!warning] 向 json 参数传入原始 Python 对象
 > `json=json.dumps(body)` 会把已生成的 JSON 文本再次序列化，接收端解码后得到的是字符串。如果已经准备好 JSON 文本并要原样发送，可用 `content=text`，同时设置 `Content-Type: application/json`。
 
-Chat Completions 请求体中的 `messages` 是由消息对象组成的数组。普通文本消息用 `role` 和 `content` 表示角色和正文。在 Python 中，可通过 `body["messages"][0]["content"]` 读取首条文本消息的正文。
+Chat Completions 请求体中的 `messages` 是**由消息对象组成的数组**。普通文本消息用 `role` 和 `content` 表示角色和正文。在 Python 中，可通过 `body["messages"][0]["content"]` 读取首条文本消息的正文。
 
 | 响应形式 | 解码步骤 | 首个候选的文本路径 |
 |---|---|---|
@@ -1330,7 +1367,7 @@ Chat Completions 请求体中的 `messages` 是由消息对象组成的数组。
 - **外层是接口响应。** API 服务用 `choices`、`message` 和 `content` 封装结果，字段由接口定义。
 - **内层是业务数据。** 应用约定业务字段，模型生成对应的 JSON 文本。对本文使用的 Chat Completions 文本响应，`content` 仍是字符串。[Chat Completions 响应文档](https://api-docs.deepseek.com/api/create-chat-completion/)
 
-请求体、外层响应和业务结果各用一个变量名，例如 `body`、`response_data` 和 `result`。三者都可能是字典，按用途命名便于看出当前应该读取哪些字段。
+请求体、外层响应和业务结果**各用一个变量名**，例如 `body`、`response_data` 和 `result`。三者都可能是字典，按用途命名便于看出当前应该读取哪些字段。
 
 例如，原始响应里的 `"content": "{\"score\":85}"` 在外层解码后，取出的值是字符串 `'{"score":85}'`。下面接续一次已成功返回完整文本的请求。
 
@@ -1342,7 +1379,7 @@ content = response_data["choices"][0]["message"]["content"]  # str，正文
 result = json.loads(content)  # dict，业务数据
 ```
 
-校验字段后，用 `result["score"]` 读取分数。本例中的值是整数 `85`，类型为 `int`。字段类型由内层 JSON 的值决定。[数字写法与类型检查](#1812-数字写法与类型检查)
+校验字段后，用 `result["score"]` 读取分数。本例中的值是整数 `85`，类型为 `int`。**字段类型由内层 JSON 的值决定**。[数字写法与类型检查](#1812-数字写法与类型检查)
 
 输出模式的区别见 [第 31.1 节](#311-json-mode-与其他输出约束)。
 
@@ -1398,9 +1435,11 @@ flowchart TB
     class Content textNode;
 ```
 
-流式事件中的 `content` 是本次增量。读取前先确认 `choices` 非空且 `delta` 含文本。事件组装、无文本事件及结束标记的处理见[第 26 节](#26-sse先组装事件再解析-json)。
+流式事件中的 `content` 是本次增量。读取前**先确认 `choices` 非空且 `delta` 含文本**。事件组装、无文本事件及结束标记的处理见[第 26 节](#26-sse先组装事件再解析-json)。
 
-如果模型生成的是 JSON 文本，等流式调用完整结束后，再对拼接好的正文执行 `json.loads()`。下一节的两个示例分别演示如何读取内层的对象和数组。
+如果模型生成的是 JSON 文本，**等流式调用完整结束后**，再对拼接好的正文执行 `json.loads()`。下一节的两个示例分别演示如何读取内层的对象和数组。
+
+---
 
 ### 18.5 AI 应用中的对象与数组
 
@@ -1422,7 +1461,7 @@ print(category, topic)  # 技术学习 Python
 
 #### 18.5.2 提取多个名称用数组
 
-从「今天学习了 Redis、Docker 和 MySQL」中提取技术名时，可以约定模型按出现顺序返回字符串数组。Python 解码后可遍历其中每个名称。
+从「今天学习了 Redis、Docker 和 MySQL」中提取技术名时，可以约定模型**按出现顺序返回字符串数组**。Python 解码后可遍历其中每个名称。
 
 ```python
 import json
@@ -1438,7 +1477,7 @@ for name in technologies:
 > [!note] 数组的输出约定
 > 这个任务要求元素都是字符串，并用 `[]` 表示没有提取结果。接口要求顶层为对象时，可把数组放进 `technologies` 字段，例如 `{"technologies":["Redis","Docker","MySQL"]}`。
 
-实际接入时，先校验解码结果，再用于统计或筛选。[第 31 节：从 JSON 解析到输出校验](#31-为什么自然语言回答还不够)
+实际接入时，**先校验解码结果**，再用于统计或筛选。[第 31 节：从 JSON 解析到输出校验](#31-为什么自然语言回答还不够)
 
 ---
 
@@ -1450,9 +1489,9 @@ for name in technologies:
 
 **授权（Authorization）**：检查该身份能否访问目标资源或执行指定操作，例如调用某个模型。服务端根据资源的权限规则决定是否放行。
 
-调用 DeepSeek 的 Chat Completions 接口时，客户端通过 `Authorization: Bearer <API_KEY>` 请求头提交身份凭证。这里的 `Authorization` 是 HTTP 请求头的名称，其值携带服务端用于认证的 API Key。[DeepSeek 对话 API 调用示例](https://api-docs.deepseek.com/zh-cn/#调用对话-api)
+调用 DeepSeek 的 Chat Completions 接口时，客户端通过 `Authorization: Bearer <API_KEY>` 请求头提交身份凭证。这里的 **`Authorization` 是 HTTP 请求头的名称**，其值携带服务端用于认证的 API Key。[DeepSeek 对话 API 调用示例](https://api-docs.deepseek.com/zh-cn/#调用对话-api)
 
-> [!Example]
+> [!example] 示例：认证与授权判断
 >
 > 假设某个 AI 平台提供普通模型和高级模型，当前账户仅获准调用普通模型。
 >
@@ -1473,7 +1512,7 @@ for name in technologies:
 
 #### 19.2.1 进程作用域与子进程继承
 
-环境变量是进程环境中的字符串键值对。以 `api_key = os.environ.get("DEEPSEEK_API_KEY")` 为例：
+环境变量是**进程环境中的字符串键值对**。以 `api_key = os.environ.get("DEEPSEEK_API_KEY")` 为例：
 
 - `DEEPSEEK_API_KEY`：当前 Python 进程要查找的环境变量名。
 - `api_key`：保存读取结果的 Python 变量。
@@ -1481,9 +1520,9 @@ for name in technologies:
 
 读取的是**当前进程可见的值**。[Python 3.11 `os.environ` 文档](https://docs.python.org/3.11/library/os.html#os.environ)
 
-在 Windows PowerShell 中，`$env:` 修改当前 PowerShell 进程的环境。从该会话启动的子进程默认继承启动时的一份环境副本。[Windows 进程环境变量文档](https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables)
+在 Windows PowerShell 中，`$env:` 修改当前 PowerShell 进程的环境。从该会话启动的子进程**默认继承启动时的一份环境副本**。[Windows 进程环境变量文档](https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables)
 
-> [!Example]
+> [!example] 示例：会话环境互相隔离
 >
 > 两个 PowerShell 窗口彼此独立，只有窗口 A 临时设置了 `DEEPSEEK_API_KEY`。假设用户级、系统级和窗口 B 的启动配置都没有提供同名变量。
 >
@@ -1549,7 +1588,7 @@ for name in technologies:
 | 关闭原终端后 | 当前进程的设置随之结束，仍在运行的子进程保留已继承的值 | 配置持续保留 |
 | 后续启动 Python 时 | 从已设置变量的 PowerShell 启动时默认继承，独立终端使用自己的环境 | 从已加载新配置的终端或 IDE 启动时可读到新值，仍在运行的应用可能沿用旧值 |
 
-> [!Example]
+> [!example] 示例：持久设置用户变量
 >
 > 以 `DEMO_MODE=test` 为例，可以在 Windows 的「高级系统设置 → 高级 → 环境变量」中新增用户变量，也可以在 PowerShell 中任选下面一种方式写入当前用户的持久配置。
 >
@@ -1563,9 +1602,9 @@ for name in technologies:
 >
 > 持久配置的写入与进程环境的读取是两个步骤。保存后，重新打开负责启动 Python 的 PowerShell 或 IDE，再到实际启动的 Python 中检查 `DEMO_MODE`。[Microsoft `setx` 文档](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/setx) · [PowerShell 7.5 持久环境变量设置](https://learn.microsoft.com/zh-cn/powershell/module/microsoft.powershell.core/about/about_environment_variables?view=powershell-7.5)
 
-临时变量和持久变量都可以用同一段 Python 代码读取。`os.environ.get()` 查询当前 Python 进程中的值，所以同一份 `main.py` 在不同终端或 IDE 运行配置下可能读到不同结果。
+临时变量和持久变量都可以用同一段 Python 代码读取。`os.environ.get()` 查询当前 Python 进程中的值，所以同一份 `main.py` **在不同终端或 IDE 运行配置下可能读到不同结果**。
 
-> [!Example]
+> [!example] 示例：设置环境变量
 >
 > 在运行程序的 PowerShell 会话中设置变量，再启动 Python。
 >
@@ -1585,7 +1624,7 @@ for name in technologies:
 
 #### 19.2.3 按作用域检查 API Key
 
-在 Windows 中，`GetEnvironmentVariable()` 的 `User` 和 `Machine` 分别读取当前用户和本机的持久配置。`$env:` 读取当前 PowerShell 进程实际拥有的值。直接读取会得到变量的原始内容，检查 API Key 时用 `[bool]` 只显示是否有非空值。[.NET `GetEnvironmentVariable` 文档](https://learn.microsoft.com/en-us/dotnet/api/system.environment.getenvironmentvariable?view=net-9.0) · [PowerShell 布尔转换规则](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_booleans?view=powershell-7.5)
+在 Windows 中，`GetEnvironmentVariable()` 的 `User` 和 `Machine` 分别读取当前用户和本机的持久配置。`$env:` 读取当前 PowerShell 进程实际拥有的值。直接读取会得到变量的原始内容，**检查 API Key 时用 `[bool]` 只显示是否有非空值**。[.NET `GetEnvironmentVariable` 文档](https://learn.microsoft.com/en-us/dotnet/api/system.environment.getenvironmentvariable?view=net-9.0) · [PowerShell 布尔转换规则](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_booleans?view=powershell-7.5)
 
 ```powershell
 # 用户级持久配置
@@ -1598,7 +1637,7 @@ for name in technologies:
 [bool]$env:DEEPSEEK_API_KEY
 ```
 
-`True` 表示对应范围有非空值，`False` 表示缺少变量或值为空。两个 `True` 可以对应不同的值，API Key 是否有效仍由服务端验证。
+`True` 表示对应范围有非空值，`False` 表示缺少变量或值为空。两个 `True` 可以对应不同的值，**API Key 是否有效仍由服务端验证**。
 
 | 现象 | 重点检查 |
 |---|---|
@@ -1609,7 +1648,7 @@ for name in technologies:
 | 有 Key 仍然 401 | Key 是否有效、服务商是否匹配、Header 是否正确 |
 | 403 | 权限、组织、模型访问等服务端限制 |
 
-通过环境变量提供 API Key，可以在切换运行环境时更换凭证而无需修改代码。环境变量的值通常以明文存放，持久设置会让凭证在会话结束后继续留在本机配置中。两种方式都需要保护进程环境，并避免在终端历史、日志、截图或前端暴露真实 Key。[Microsoft Learn 的密钥配置说明](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0#environment-variables)
+通过环境变量提供 API Key，可以在切换运行环境时更换凭证而无需修改代码。**环境变量的值通常以明文存放**，持久设置会让凭证在会话结束后继续留在本机配置中。两种方式都需要保护进程环境，并避免在终端历史、日志、截图或前端暴露真实 Key。[Microsoft Learn 的密钥配置说明](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0#environment-variables)
 
 ---
 
@@ -1623,9 +1662,9 @@ for name in technologies:
 | `.env` | 保存本地配置的普通文件，需要由加载工具或配置系统显式读取。 |
 | `.gitignore` | 告诉 Git 哪些未跟踪的文件或目录应被忽略，降低它们被意外加入版本管理的风险。 |
 
-Python 项目通常将源代码、非敏感配置和测试代码纳入版本管理。虚拟环境、字节码缓存和可能含密钥的本地配置由 `.gitignore` 排除。已有 `.gitignore` 时，先查看并合并需要的规则。使用 Windows 用户级环境变量的项目可直接从进程环境读取 Key。[Git `.gitignore` 文档](https://git-scm.com/docs/gitignore)
+Python 项目通常将源代码、非敏感配置和测试代码纳入版本管理。虚拟环境、字节码缓存和**可能含密钥的本地配置由 `.gitignore` 排除**。已有 `.gitignore` 时，先查看并合并需要的规则。使用 Windows 用户级环境变量的项目可直接从进程环境读取 Key。[Git `.gitignore` 文档](https://git-scm.com/docs/gitignore)
 
-> [!Example]
+> [!example] 示例：最小忽略规则
 >
 > ```gitignore
 > # 示例 .gitignore：忽略本地环境、密钥和缓存。
@@ -1637,9 +1676,10 @@ Python 项目通常将源代码、非敏感配置和测试代码纳入版本管�
 > *.pyc
 > ```
 
-`#` 开头的行是注释。`__pycache__/` 匹配该名称的目录，`*.pyc` 匹配字节码文件。`.env.*` 同样覆盖 `.env.local`、`.env.production` 等变体。`!.env.example` 放在后面，为只包含变量名和占位值的模板保留例外。
+`#` 开头的行是注释。`__pycache__/` 匹配该名称的目录，`*.pyc` 匹配字节码文件。`.env.*` 同样覆盖 `.env.local`、`.env.production` 等变体。`!.env.example` 放在后面，**为只包含变量名和占位值的模板保留例外**。
 
-⚠️ **易混淆**：`.gitignore` 不会自动取消已经跟踪的文件。文件状态与旧提交的处理见 [第 19.4 节](#194-api-key-误入-git-时的处理)。
+> [!warning] 易混淆：忽略不等于取消
+> `.gitignore` 不会自动取消已经跟踪的文件。文件状态与旧提交的处理见 [第 19.4 节](#194-api-key-误入-git-时的处理)。
 
 #### 19.3.2 初始化仓库与核对暂存内容
 
@@ -1676,7 +1716,7 @@ Python 项目通常将源代码、非敏感配置和测试代码纳入版本管�
 git add -- .gitignore config.py main.py
 ```
 
-`git add .` 会批量暂存当前目录及子目录中的新增、修改和删除，匹配忽略规则的未跟踪文件会被跳过。列出具体路径可以控制本次提交的范围，例如先暂存配置与主程序，待审查后再暂存其他文件。
+`git add .` 会批量暂存当前目录及子目录中的新增、修改和删除，匹配忽略规则的未跟踪文件会被跳过。**列出具体路径可以控制本次提交的范围**，例如先暂存配置与主程序，待审查后再暂存其他文件。
 
 也可以指定整个目录。`git add -- tests/` 只更新 `tests/` 下的暂存内容，包含未被忽略的新文件、已跟踪文件的修改和删除。匹配忽略规则的未跟踪 `__pycache__/` 会跳过。[Git add 路径规则](https://git-scm.com/docs/git-add)
 
@@ -1714,9 +1754,9 @@ git add -- .gitignore config.py main.py
 - **`main.py`**。用 `git diff --cached -- main.py` 核对凭证从哪里来。`os.environ.get("DEEPSEEK_API_KEY")` 从运行环境取值，`f"Bearer {api_key}"` 在运行时构造认证头。同时查看其他位置是否留有调试用的真实 Token 或密码。
 - **`tests/`**。用 `git diff --cached -- tests/` 查看目录下的暂存改动。检查测试数据、调试打印和失败输出中的真实凭证与私人信息。模拟测试使用 `"mock-test-key"` 之类的虚构值。检查环境变量时，只输出固定状态或 `bool(api_key)` 的结果。显示“已设置”时，只能确认当前进程读到了非空值。凭证是否获服务端接受由实际认证判断，见第 19.2 节。
 
-差异只展示相对旧版本的改变。要审查完整的暂存版本，可在本地用 `git show :config.py` 读取索引中的文件。截图或粘贴内容若被截断，判断范围以所见部分为准。[Git 索引路径语法](https://git-scm.com/docs/gitrevisions)
+差异只展示相对旧版本的改变。**要审查完整的暂存版本**，可在本地用 `git show :config.py` 读取索引中的文件。截图或粘贴内容若被截断，判断范围以所见部分为准。[Git 索引路径语法](https://git-scm.com/docs/gitrevisions)
 
-`.gitignore` 按路径匹配。即使忽略了 `.env`，写进 `config.py` 的真实密钥仍可能进入提交。`.env` 若已暂存，见第 19.4 节。
+`.gitignore` 按路径匹配。即使忽略了 `.env`，写进 `config.py` 的**真实密钥仍可能进入提交**。`.env` 若已暂存，见第 19.4 节。
 
 ##### 19.3.2.6 撤销暂存并保留工作区文件
 
@@ -1725,11 +1765,11 @@ git add -- .gitignore config.py main.py
 | 已有提交 | `git restore --staged -- .gitignore` 将该路径的暂存状态恢复到 `HEAD`，保留磁盘上的文件。 |
 | 首次提交前，新文件的暂存内容与磁盘一致 | `git rm --cached -- .gitignore` 只从索引移除文件。若路径未被忽略，`git status` 会再次将它列为未跟踪。 |
 
-可用 `Test-Path -LiteralPath .gitignore` 确认文件仍在。普通 `git rm` 会同时移除工作区文件。对旧提交已跟踪的路径使用 `git rm --cached` 会暂存一项删除，取消普通修改的暂存时应用 `git restore --staged`。[Git restore](https://git-scm.com/docs/git-restore) · [Git rm](https://git-scm.com/docs/git-rm)
+可用 `Test-Path -LiteralPath .gitignore` 确认文件仍在。**普通 `git rm` 会同时移除工作区文件**。对旧提交已跟踪的路径使用 `git rm --cached` 会暂存一项删除，取消普通修改的暂存时应用 `git restore --staged`。[Git restore](https://git-scm.com/docs/git-restore) · [Git rm](https://git-scm.com/docs/git-rm)
 
 ##### 19.3.2.7 创建并核对首次本地提交
 
-审查暂存内容后，不带路径执行 `git commit -m`，Git 会根据当前索引创建本地提交快照和对应的 commit ID。`-m` 指定提交说明，之后会显示在历史里。远程同步由 `git push` 另行完成。[Git commit](https://git-scm.com/docs/git-commit)
+审查暂存内容后，**不带路径执行 `git commit -m`**，Git 会根据当前索引创建本地提交快照和对应的 commit ID。`-m` 指定提交说明，之后会显示在历史里。远程同步由 `git push` 另行完成。[Git commit](https://git-scm.com/docs/git-commit)
 
 ```powershell
 git commit -m "Initial commit: CLI AI Chat"
@@ -1744,7 +1784,7 @@ git status
 | `git log --oneline -1` 的一行输出 | 核对当前分支最新提交的 ID 缩写和说明。 |
 | `working tree clean` | 默认状态检查下，暂存区与当前提交一致，工作区也没有未暂存的已跟踪变更或未忽略的新文件。 |
 
-日志中的 `HEAD -> main` 表示 `HEAD` 指向当前分支 `main`，再由 `main` 指向这一条提交。可用 `git log --oneline --decorate -1` 明确显示引用名称。[Git log](https://git-scm.com/docs/git-log)
+日志中的 `HEAD -> main` 表示 **`HEAD` 指向当前分支 `main`**，再由 `main` 指向这一条提交。可用 `git log --oneline --decorate -1` 明确显示引用名称。[Git log](https://git-scm.com/docs/git-log)
 
 若提交时报 `Author identity unknown`，先核对当前仓库实际使用的 `user.name` 和 `user.email`，确认提交应采用的身份后再配置。[Git log](https://git-scm.com/docs/git-log) · [Git status](https://git-scm.com/docs/git-status)
 
@@ -1762,11 +1802,11 @@ git status
 
 例如在工作区给 `main.py` 增加一行注释、尚未暂存时，`git status` 会将它列为未暂存的修改，`git diff -- main.py` 中以 `+` 开头的行显示新增内容。这里比较的是**工作区与索引**，在索引与 `HEAD` 一致时，也就是相对于当前提交的差异。[Git diff](https://git-scm.com/docs/git-diff)
 
-差异段头形如 `@@ -10,3 +10,4 @@`，表示旧侧从第 10 行起有 3 行，新侧同处有 4 行。段头的行数包括同时显示的上下文。
+差异段头形如 `@@ -10,3 +10,4 @@`，表示旧侧从第 10 行起有 3 行，新侧同处有 4 行。**段头的行数包括同时显示的上下文**。
 
 ##### 19.3.3.3 从暂存区恢复工作区文件
 
-`git restore -- main.py` 默认以索引为来源，覆盖工作区中该文件的全部未暂存改动，保留暂存内容和已有提交。索引与 `HEAD` 一致时，文件就会恢复到当前提交中的版本。先用 `git diff -- main.py` 确认要舍弃的内容。只恢复其中一处时可用 `git restore -p -- main.py` 逐块选择。[Git restore](https://git-scm.com/docs/git-restore)
+`git restore -- main.py` **默认以索引为来源**，覆盖工作区中该文件的全部未暂存改动，保留暂存内容和已有提交。索引与 `HEAD` 一致时，文件就会恢复到当前提交中的版本。先用 `git diff -- main.py` 确认要舍弃的内容。只恢复其中一处时可用 `git restore -p -- main.py` 逐块选择。[Git restore](https://git-scm.com/docs/git-restore)
 
 > [!example] 已暂存的修改也会出现在恢复后的文件里
 >
@@ -1778,15 +1818,15 @@ git status
 
 ##### 19.3.3.4 恢复后的核对
 
-恢复后，`git diff -- main.py` 为空表示工作区与索引一致。`git diff --cached -- main.py` 也为空时，索引与 `HEAD` 中的版本同样一致。再用 `git status` 核对整个仓库是否还有其他改动。[Git diff](https://git-scm.com/docs/git-diff) · [Git status](https://git-scm.com/docs/git-status)
+恢复后，`git diff -- main.py` 为空表示**工作区与索引一致**。`git diff --cached -- main.py` 也为空时，索引与 `HEAD` 中的版本同样一致。再用 `git status` 核对整个仓库是否还有其他改动。[Git diff](https://git-scm.com/docs/git-diff) · [Git status](https://git-scm.com/docs/git-status)
 
 ##### 19.3.3.5 远程副本的用途
 
-本地提交、比较和恢复都可离线完成。GitHub 等远程仓库提供异机副本、设备同步和协作。磁盘损坏时，可以从远程恢复已推送的版本。仅保存在本机的提交和未提交改动需要独立备份。[Pro Git 的本地操作与快照](https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F)
+本地提交、比较和恢复都可离线完成。GitHub 等远程仓库提供异机副本、设备同步和协作。磁盘损坏时，可以从远程恢复已推送的版本。**仅保存在本机的提交和未提交改动需要独立备份**。[Pro Git 的本地操作与快照](https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F)
 
 ##### 19.3.3.6 查看 Git 对象占用
 
-Git 用哈希标识对象。每次提交引用一份项目快照，相同的文件内容可以复用已有对象。Git 还会压缩并打包对象。以源码、配置和测试脚本为主的项目通常占用较小。大模型权重、数据集或视频曾经进入提交时，即使后来从工作区删除，仍可能由旧提交引用并占用空间。CPU 和内存主要在执行 Git 命令时使用。[Pro Git 对象模型](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects) · [打包机制](https://git-scm.com/book/en/v2/Git-Internals-Packfiles)
+Git 用哈希标识对象。每次提交引用一份项目快照，**相同的文件内容可以复用已有对象**。Git 还会压缩并打包对象。以源码、配置和测试脚本为主的项目通常占用较小。大模型权重、数据集或视频曾经进入提交时，即使后来从工作区删除，仍可能由旧提交引用并占用空间。CPU 和内存主要在执行 Git 命令时使用。[Pro Git 对象模型](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects) · [打包机制](https://git-scm.com/book/en/v2/Git-Internals-Packfiles)
 
 在仓库中用 `git count-objects -vH` 查看对象统计。`-H` 以便于阅读的单位显示磁盘占用。
 
@@ -1796,7 +1836,7 @@ Git 用哈希标识对象。每次提交引用一份项目快照，相同的文�
 | `in-pack` / `packs` | 已打包对象数量、包文件数量。 |
 | `size-pack` | 包文件占用空间。 |
 
-`count` 统计所有松散对象，暂存时新写入的松散文件内容对象也会计入。提交次数应通过提交历史查看。
+`count` 统计所有松散对象，暂存时新写入的松散文件内容对象也会计入。**提交次数应通过提交历史查看**。
 
 > [!note] 对象库与仓库总大小
 >
@@ -1814,7 +1854,7 @@ $bytes / 1KB
 
 ##### 19.3.4.1 从当前目录确认仓库
 
-在普通工作树中，Git 从当前目录向上查找最近的仓库入口。假设 `python-practice/` 和子目录 `AI_API/` 各有自己的 `.git/`，两者分别维护对象库、提交历史、分支、暂存区和远程配置。
+在普通工作树中，Git **从当前目录向上查找最近的仓库入口**。假设 `python-practice/` 和子目录 `AI_API/` 各有自己的 `.git/`，两者分别维护对象库、提交历史、分支、暂存区和远程配置。
 
 | 运行 `git rev-parse --show-toplevel` 的位置 | 返回路径的末尾 |
 |---|---|
@@ -1825,7 +1865,7 @@ $bytes / 1KB
 
 ##### 19.3.4.2 Commit ID 指定一个版本
 
-Commit ID 是提交对象的十六进制标识。提交对象引用该版本的根目录树和父提交，并保存作者、提交者、时间与说明。首次提交没有父提交，合并提交可以有多个。用 `git show <commit-id>` 查看提交说明和改动。缩写需要能在当前仓库中唯一解析。[Pro Git 对象模型](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects) · [Git show](https://git-scm.com/docs/git-show)
+Commit ID 是提交对象的十六进制标识。**提交对象引用该版本的根目录树和父提交**，并保存作者、提交者、时间与说明。首次提交没有父提交，合并提交可以有多个。用 `git show <commit-id>` 查看提交说明和改动。缩写需要能在当前仓库中唯一解析。[Pro Git 对象模型](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects) · [Git show](https://git-scm.com/docs/git-show)
 
 ##### 19.3.4.3 上级仓库如何记录子目录
 
@@ -1837,7 +1877,7 @@ Commit ID 是提交对象的十六进制标识。提交对象引用该版本的�
 | 独立仓库，`HEAD` 指向提交 | 通常提示 `adding embedded git repository`，并记录模式为 `160000` 的 **gitlink**。它只保存当前检出的 commit ID。 |
 | 独立仓库，`HEAD` 尚无提交 | 报错 `does not have a commit checked out`。该路径的暂存失败，子目录的普通文件也不会因此被自动暂存。 |
 
-子仓库即使已经暂存了文件，也要完成首次提交，`HEAD` 才有可供引用的版本。文件树和历史由子仓库提供。可在上级用 `git ls-files --stage -- AI_API` 核对索引记录。[Git add](https://git-scm.com/docs/git-add) · [Git ls-files](https://git-scm.com/docs/git-ls-files) · [Git 子模块](https://git-scm.com/docs/gitsubmodules)
+子仓库即使已经暂存了文件，**也要完成首次提交**，`HEAD` 才有可供引用的版本。文件树和历史由子仓库提供。可在上级用 `git ls-files --stage -- AI_API` 核对索引记录。[Git add](https://git-scm.com/docs/git-add) · [Git ls-files](https://git-scm.com/docs/git-ls-files) · [Git 子模块](https://git-scm.com/docs/gitsubmodules)
 
 > [!important] 子仓库私有与上级仓库的跟踪范围是两回事
 >
@@ -1860,13 +1900,13 @@ Commit ID 是提交对象的十六进制标识。提交对象引用该版本的�
 >
 > 上级提交记录的是 `AI_API → A2`。子仓库新增提交 `A3` 后，上级当前提交仍指向 `A2`。要改为 `A3`，确认子仓库当前检出的是 `A3`，再从上级暂存并提交更新后的 gitlink。
 
-直接把目录压成 ZIP 时，压缩范围由工具和选项决定。打包前应单独检查是否包含 `.git/` 历史、密钥、缓存或私人文件。
+直接把目录压成 ZIP 时，压缩范围由工具和选项决定。**打包前应单独检查**是否包含 `.git/` 历史、密钥、缓存或私人文件。
 
 ---
 
 ### 19.4 API Key 误入 Git 时的处理
 
-真实 API Key 已泄露或暴露范围不明时，先在 API 服务商处撤销旧 Key 或轮换凭证，再处理 Git 记录。[GitHub 敏感数据清理指南](https://docs.github.com/zh/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
+真实 API Key 已泄露或暴露范围不明时，**先在 API 服务商处撤销旧 Key 或轮换凭证**，再处理 Git 记录。[GitHub 敏感数据清理指南](https://docs.github.com/zh/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
 
 #### 19.4.1 凭证从工作区到远程仓库的流转
 
@@ -1926,7 +1966,7 @@ flowchart TB
     class R remote;
 ```
 
-图中以 `.env` 实际被加入暂存区为例。匹配忽略规则的未跟踪 `.env` 会被 `git add .` 默认跳过。
+图中以 `.env` 实际被加入暂存区为例。**匹配忽略规则的未跟踪 `.env` 会被 `git add .` 默认跳过**。
 
 #### 19.4.2 按凭证所在位置处理
 
@@ -1942,7 +1982,8 @@ flowchart TB
 
 ### 19.5 基础 Secret 安全意识
 
-Secret（敏感凭证）是需要保密的认证或签名材料。凭证泄露后，其他人可能在其权限范围内冒用它。例如，泄露的 DeepSeek API Key 可能被用于调用接口，消耗账户额度或产生费用。[OWASP Secret 管理指南](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
+> [!danger] 凭证泄露的后果
+> Secret（敏感凭证）是**需要保密的认证或签名材料**。凭证泄露后，其他人可能在其权限范围内冒用它。例如，泄露的 DeepSeek API Key 可能被用于调用接口，消耗账户额度或产生费用。[OWASP Secret 管理指南](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
 
 | 凭证类型 | 示例 |
 |---|---|
@@ -1951,7 +1992,7 @@ Secret（敏感凭证）是需要保密的认证或签名材料。凭证泄露�
 | Access Token | 调用 API 的访问令牌 |
 | 私钥 | SSH 私钥、用于签名的私钥 |
 
-> [!important]
+> [!important] Secret 安全的三条原则
 >
 > **1. 存储安全**
 >
@@ -1967,13 +2008,13 @@ Secret（敏感凭证）是需要保密的认证或签名材料。凭证泄露�
 
 #### 19.5.1 安全排查 HTTP 401
 
-排查时先用 [第 19.2.2 节](#1922-临时设置与持久设置)的 Python 示例检查 `bool(api_key)`。`False` 时回查实际启动程序的终端或 IDE 配置。`True` 表示当前进程已读到非空值，这时再检查凭证是否有效，以及发送的 `Authorization` 请求头是否正确。[DeepSeek 错误码](https://api-docs.deepseek.com/zh-cn/quick_start/error_codes/)
+排查时先用 [第 19.2.2 节](#1922-临时设置与持久设置)的 Python 示例检查 `bool(api_key)`。`False` 时回查实际启动程序的终端或 IDE 配置。**`True` 表示当前进程已读到非空值**，这时再检查凭证是否有效，以及发送的 `Authorization` 请求头是否正确。[DeepSeek 错误码](https://api-docs.deepseek.com/zh-cn/quick_start/error_codes/)
 
 ---
 
 ## 20. messages、角色与无状态接口
 
-> [!Example]
+> [!example] 示例：带角色的消息数组
 >
 > ```json
 > [
@@ -1991,9 +2032,10 @@ Secret（敏感凭证）是需要保密的认证或签名材料。凭证泄露�
 | assistant | 历史回复或本次生成 | 模型输出，由应用保存 |
 | tool | 工具执行结果 | 程序实际执行后产生 |
 
-本文的 Chat Completions 示例每次提供所需历史。有的产品/API 提供服务端会话状态；这属于接口能力，不能据此说模型权重自动记住了聊天。
+本文的 Chat Completions 示例每次提供所需历史。有的产品/API 提供服务端会话状态；这属于接口能力，**不能据此说模型权重自动记住了聊天**。
 
-⚠️ **易混淆**：把不可信网页放进 `system` 并不会让它变可靠；角色组织不能代替程序权限检查。
+> [!warning] 易混淆：角色不等于权限
+> 把不可信网页放进 `system` 并不会让它变可靠；角色组织不能代替程序权限检查。
 
 ---
 
@@ -2013,11 +2055,13 @@ Secret（敏感凭证）是需要保密的认证或签名材料。凭证泄露�
 
 **示例是接口族，不是通用协议标准**：有的 API 使用 `input`、`max_output_tokens` 或不同事件类型；不能只改 Base URL 就认定全部功能兼容。
 
-DeepSeek 对话接口文档说明，`temperature` 在思考模式下不生效，`top_p` 的行为取决于模型和模式。本文基础客户端在实验需要时才发送这些可选采样参数。[DeepSeek 对话接口文档](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/)
+DeepSeek 对话接口文档说明，**`temperature` 在思考模式下不生效**，`top_p` 的行为取决于模型和模式。本文基础客户端在实验需要时才发送这些可选采样参数。[DeepSeek 对话接口文档](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/)
+
+---
 
 ### 21.1 参数实验：一次改变一个条件
 
-先固定模型/模式、Prompt、历史内容与其他生成参数，再观察一个参数的影响。每次使用同一份消息副本，避免把上一轮回答加入下一次实验，使“参数变化”和“上下文变化”混在一起。
+**先固定模型/模式、Prompt、历史内容与其他生成参数**，再观察一个参数的影响。每次使用同一份消息副本，避免把上一轮回答加入下一次实验，使“参数变化”和“上下文变化”混在一起。
 
 下表每次只调整“改变什么”这一列中的参数，其他条件保持不变。
 
@@ -2027,7 +2071,7 @@ DeepSeek 对话接口文档说明，`temperature` 在思考模式下不生效，
 | 输出 Token 限制 | 选较小与较大输出预算 | 是否截断、`finish_reason`、实际用量、要点完整程度 |
 | top_p | 单独改变候选概率范围，先核对模型支持情况 | 输出分布如何变化 |
 
-> [!Example]
+> [!example] 示例：只改变一个参数
 >
 > ```python
 > # 形式示例：client 复用第 22 节，messages 是本次固定的实验输入。
@@ -2041,15 +2085,15 @@ DeepSeek 对话接口文档说明，`temperature` 在思考模式下不生效，
 
 **实验记录**：模型 / 模式与版本、固定输入、参数、输出、结束原因、usage、耗时、你的判断。
 
-单次差异可能只是采样波动，应在相同条件下观察多次；低 Temperature 也不能保证绝对确定或事实正确。
+单次差异可能只是采样波动，**应在相同条件下观察多次**；低 Temperature 也不能保证绝对确定或事实正确。
 
 ---
 
 ### 21.2 `temperature` 对输出的影响
 
-`temperature` 调整下一 Token 的采样分布。温度降低时，概率更集中在高分候选上。温度升高时，分布更平缓，原本低概率的候选有更多机会被采样。原理见 [第 13 节](#13-logits概率temperature-与-next-token-prediction)。
+`temperature` 调整下一 Token 的采样分布。温度降低时，概率**更集中在高分候选上**。温度升高时，**分布更平缓**，原本低概率的候选有更多机会被采样。原理见 [第 13 节](#13-logits概率temperature-与-next-token-prediction)。
 
-> [!Example]
+> [!example] 示例：温度改变候选概率
 >
 > 假设某一步只有三个候选 Token，温度为 `1` 时的概率分别为 `70%`、`20%` 和 `10%`。固定这一步的模型分数，按 `softmax(logits / T)` 计算。
 >
@@ -2061,15 +2105,15 @@ DeepSeek 对话接口文档说明，`temperature` 在思考模式下不生效，
 >
 > 这是单步采样的教学示例。三行里 A 都是概率最高的候选，变化的是它领先的程度。
 
-如果接口与模式支持这个参数，可以用 `0.1` 作为低温实验值。对「解释 MyBatis 中 `SqlSession` 的作用」这类任务，比较重复请求的措辞和结构是否更稳定。对生成 AI 应用创意的任务，可以提高温度来观察方案是否更多样，再单独评价创意质量。回答长度和事实准确性也需要分别检查。
+如果接口与模式支持这个参数，可以用 `0.1` 作为低温实验值。对「解释 MyBatis 中 `SqlSession` 的作用」这类任务，比较重复请求的措辞和结构是否更稳定。对生成 AI 应用创意的任务，可以提高温度来观察方案是否更多样，再单独评价创意质量。**回答长度和事实准确性也需要分别检查**。
 
 ---
 
 ### 21.3 `max_tokens` 与输出上限
 
-在 DeepSeek 的 Chat Completions 接口中，`max_tokens` 设置本次生成的最大 Token 数，实际可用空间还受模型上下文长度限制。模型可以在预算用完前自然结束。`max_tokens=500` 给出的是生成预算，实际用量可看 `usage.completion_tokens`。Token 和汉字的对应关系取决于分词器，见 [第 4 节](#4-tokentokenizervocabulary-与-token-id)。[DeepSeek 对话接口文档](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/)
+在 DeepSeek 的 Chat Completions 接口中，**`max_tokens` 设置本次生成的最大 Token 数**，实际可用空间还受模型上下文长度限制。模型可以在预算用完前自然结束。`max_tokens=500` 给出的是生成预算，实际用量可看 `usage.completion_tokens`。Token 和汉字的对应关系取决于分词器，见 [第 4 节](#4-tokentokenizervocabulary-与-token-id)。[DeepSeek 对话接口文档](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/)
 
-> [!Example] 同一个问题，不同输出预算
+> [!example] 同一个问题，不同输出预算
 >
 > 以「什么是 MyBatis？」为例。预算为 20 Token 时，回答可能在「它能够帮助开发者……」处截断。预算为 500 Token 时，模型可以讲完框架的作用，再提前结束。这里的回答是教学示意，实际用量看 `usage.completion_tokens`。
 
@@ -2085,7 +2129,7 @@ CLI 的处理方式见 [第 27.1 节](#271-这份代码的设计边界)。[DeepS
 
 ### 21.4 按任务搭配 `temperature` 和 `max_tokens`
 
-先在 `messages` 中明确任务、上下文和输出要求，再用 `temperature` 调整采样的多样性，用 `max_tokens` 为所需内容留出生成空间。比如要五个创意并附简短介绍，应把数量和格式写进提示词。
+先在 `messages` 中明确任务、上下文和输出要求，再用 `temperature` 调整采样的多样性，用 `max_tokens` 为所需内容留出生成空间。比如要五个创意并附简短介绍，**应把数量和格式写进提示词**。
 
 | 任务 | `temperature` 示例 | `max_tokens` 示例 | 参数选择依据 |
 |---|---:|---:|---|
@@ -2093,17 +2137,19 @@ CLI 的处理方式见 [第 27.1 节](#271-这份代码的设计边界)。[DeepS
 | 给出五个 AI Agent 创意，每个附简短介绍 | `0.8` | `1000` | 适当提高温度，观察方案是否更多样，并为五个条目预留篇幅。 |
 | 分析 Spring Boot 启动失败日志 | `0.1` | `800` | 用偏低温度保持分析风格相对稳定，给原因说明和排查步骤留出空间。 |
 
-这些数值是支持采样温度时的教学起点。实际项目要结合模型和模式、任务复杂度、真实输出及 `finish_reason` 调整。技术问答还需要单独核对事实和排查步骤。
+这些数值是支持采样温度时的教学起点。实际项目要结合模型和模式、任务复杂度、真实输出及 `finish_reason` 调整。**技术问答还需要单独核对事实和排查步骤**。
 
 ---
 
 ## 22. 第一份完整客户端：聊天客户端.py
 
-客户端封装通信、状态检查和普通响应解析，供后续 CLI、结构化输出和 Agent 复用。
+客户端封装通信、状态检查和普通响应解析，**供后续 CLI、结构化输出和 Agent 复用**。
 
-依赖：`httpx`。环境：`LLM_API_URL`、`LLM_MODEL`、`LLM_API_KEY`；兼容从 `DEEPSEEK_API_KEY` 读取凭证。模型名必须自行配置，不把它写死在代码里。
+依赖：`httpx`。环境：`LLM_API_URL`、`LLM_MODEL`、`LLM_API_KEY`；兼容从 `DEEPSEEK_API_KEY` 读取凭证。**模型名必须自行配置，不把它写死在代码里**。
 
 **完整源码** → [聊天客户端.py](../AI实践记录/聊天客户端.py)
+
+---
 
 ### 22.1 变量与调用职责
 
@@ -2121,9 +2167,9 @@ with ChatClient(Settings.from_env()) as client:
 
 **组件职责**：Settings 保存本程序配置；ChatClient 管 HTTP；`first_choice` 管协议结构；业务层决定拿结果做什么。HTTPX Client 能复用连接，关闭由 `with` 统一处理。[Client 文档](https://www.python-httpx.org/advanced/clients/)
 
-本文从 API 文档核对了 `messages`、`choices`、`finish_reason` 和流式终止等接口字段；实际支持的结束原因与参数仍以目标 Endpoint 为准。[Chat Completions 参考](https://api-docs.deepseek.com/api/create-chat-completion/)
+本文从 API 文档核对了 `messages`、`choices`、`finish_reason` 和流式终止等接口字段；**实际支持的结束原因与参数仍以目标 Endpoint 为准**。[Chat Completions 参考](https://api-docs.deepseek.com/api/create-chat-completion/)
 
-> [!tip]
+> [!tip] 第三篇记忆口诀
 > 第三篇记忆：配置先检查，请求先构造，状态先判断，JSON 再解析，结构再验证，文本最后提取。
 
 #### 22.1.2 变量在请求和响应中的位置
@@ -2151,17 +2197,16 @@ response
 → 服务器返回的 Response
 ```
 
-原笔记中用于逐行解释的 `//` 注释已在可执行 Python 示例中改为 `#`。变量职责保留，完整代码统一使用前面的 `ChatClient`，避免同一套请求逻辑散落多份。
+原笔记中用于逐行解释的 `//` 注释已在可执行 Python 示例中改为 `#`。变量职责保留，完整代码统一使用前面的 `ChatClient`，**避免同一套请求逻辑散落多份**。
 
 ---
 
 # 第四篇：多轮对话、Streaming 与 CLI 项目
 
----
-
 ## 23. 多轮对话的状态由谁保存
 
-【应用开发】在本文的无状态接口中，程序保存 `messages`，每轮重新提供所需历史。
+> [!tip] 应用开发
+> 在本文的无状态接口中，程序保存 `messages`，每轮重新提供所需历史。
 
 ```text
 已确认历史 H
@@ -2171,7 +2216,8 @@ response
   └── 失败：H 保持不变
 ```
 
-**为什么先构造候选历史**：网络失败、流被中断或输出被截断时，不把失败的一轮混入后续对话。这样通常比修改全局列表后再补救更清楚。
+> [!question] 为什么先构造候选历史？
+> 网络失败、流被中断或输出被截断时，不把失败的一轮混入后续对话。这样通常比修改全局列表后再补救更清楚。
 
 | 状态 | 作用 | 典型生命周期 |
 |---|---|---|
@@ -2181,7 +2227,8 @@ response
 | answer_parts | 尚未确认完整的增量 | 本次流读取 |
 | 最终 assistant | 已确认完成的回答 | 成功后写入会话 |
 
-⚠️ **易混淆**：屏幕已经打印部分文本，不代表它已保存到历史；程序恢复历史，也不能把已显示内容从用户记忆中抹去。展示状态与会话状态分开管理。
+> [!warning] 易混淆：显示 ≠ 已保存
+> 屏幕已经打印部分文本，不代表它已保存到历史；程序恢复历史，也不能把已显示内容从用户记忆中抹去。展示状态与会话状态分开管理。
 
 ---
 
@@ -2189,7 +2236,7 @@ response
 
 ### 24.1 裁剪的单位是完整轮次
 
-不要机械保留最后 6 条消息，导致开头只剩 assistant 或拆散工具调用链。普通聊天可以按“user + assistant”保存轮次；带工具时应把 assistant 工具请求和所有相关 tool 结果作为一组。
+不要机械保留最后 6 条消息，导致开头只剩 assistant 或拆散**工具调用链**。普通聊天可以按“user + assistant”保存轮次；带工具时应把 assistant 工具请求和所有相关 tool 结果**作为一组**。
 
 | 策略 | 优点 | 代价 |
 |---|---|---|
@@ -2204,7 +2251,7 @@ response
 
 ### 24.2 浅拷贝到底复制了什么
 
-> [!Example]
+> [!example] 示例：浅拷贝行为
 >
 > ```python
 > # 独立示例：外层列表独立，内部字典共享。
@@ -2217,13 +2264,13 @@ response
 > print(backup[0]["content"])       # 改过
 > ```
 
-`list.copy()` 可以隔离追加/删除外层元素，不能隔离嵌套字典修改。需要递归隔离时考虑 `deepcopy()`。更简单的策略是：历史消息创建后不再原地改内容，每轮构造新的候选列表。
+`list.copy()` 可以隔离追加/删除外层元素，**不能隔离嵌套字典修改**。需要递归隔离时考虑 `deepcopy()`。更简单的策略是：历史消息创建后不再原地改内容，**每轮构造新的候选列表**。
 
 ---
 
 ### 24.3 按 Token 预算裁剪完整轮次
 
-第 27 节字符数限制用于入门。进一步实现时，先得到匹配目标输入约定的计数函数，再计算 `输入预算 = 上下文限制 − 预留输出 − 其他预留`。应先检查“system + 本次问题”能否放下，再逐轮删除最早的完整历史。
+第 27 节字符数限制用于入门。进一步实现时，先得到匹配目标输入约定的**计数函数**，再计算 `输入预算 = 上下文限制 − 预留输出 − 其他预留`。应先检查“system + 本次问题”能否放下，再**逐轮删除最早的完整历史**。
 
 下面是裁剪函数的实现。它接收计数函数，支持真实 Tokenizer 与离线测试。
 
@@ -2271,7 +2318,7 @@ def fit_history(system, turns, question, counter, context_limit,
         selected.pop(0)
 ```
 
-> [!Example]
+> [!example] 示例：接入计数函数
 >
 > 接入第 4.4 节的 Tokenizer 时，计数器可以写成：
 >
@@ -2288,14 +2335,14 @@ def fit_history(system, turns, question, counter, context_limit,
 
 在 `流式聊天.py` 中，用 `fit_history(...)` 替换构造候选消息的调用即可；**只替换裁剪，不改变“完整成功后才提交历史”的策略**。有的模型不支持 system 角色，需要先按模型约定组织指令，不能强行套用模板。
 
-> [!note]
+> [!note] 本地计数只是估计
 > 远程服务没有公开完整序列化方式时，本地计数是估计。设置预留、检查服务商实际 usage，并处理超上下文错误；不能拿任意 Tokenizer 的结果当账单依据。
 
 ---
 
 ## 25. Streaming 到底流的是什么
 
-普通请求等待完整响应；流式请求持续读取事件并展示增量。它主要改善用户看到第一段内容的等待时间，不保证缩短整段生成总耗时。
+普通请求等待完整响应；流式请求持续读取事件并展示增量。它主要改善用户看到**第一段内容的等待时间**，不保证缩短**整段生成总耗时**。
 
 | 概念 | 所在层次 | 不能默认什么 |
 |---|---|---|
@@ -2310,10 +2357,12 @@ def fit_history(system, turns, question, counter, context_limit,
      → 事件 data → JSON 解析 → delta → 展示/累积
 ```
 
-使用 `httpx.iter_lines()` 时，HTTPX 已负责解码和分行，不需要再手动把每个字符串 `.decode()`。直接读取原始字节时才需要自行处理跨块 UTF-8 等问题。
+使用 `httpx.iter_lines()` 时，HTTPX **已负责解码和分行**，不需要再手动把每个字符串 `.decode()`。直接读取原始字节时才需要自行处理跨块 UTF-8 等问题。
 
 **普通响应路径**：`choices[0].message.content`。
 **本文流式接口路径**：事件 JSON 中的 `choices[0].delta.content`。
+
+---
 
 ### 25.1 逐步显示的检查表
 
@@ -2331,9 +2380,9 @@ HTTPX 的 `iter_lines()` 返回 `str`，requests 的逐行接口通常返回字�
 
 ## 26. SSE：先组装事件，再解析 JSON
 
-SSE 通常使用 `Content-Type: text/event-stream`。空行分隔事件；多条 `data:` 行组成同一个事件的数据，以换行连接；冒号开头的行是注释。
+SSE 通常使用 `Content-Type: text/event-stream`。**空行分隔事件**；多条 `data:` 行组成同一个事件的数据，以换行连接；**冒号开头的行是注释**。
 
-> [!Example]
+> [!example] 示例：SSE 事件样例
 >
 > ```text
 > : keep-alive
@@ -2346,7 +2395,7 @@ SSE 通常使用 `Content-Type: text/event-stream`。空行分隔事件；多条
 >
 > ```
 
-`[DONE]` 是本文接口使用的结束数据，不是 JSON 文本。SSE 标准本身并没有强制所有服务使用这个标记。接收完最后一个完整事件不等于获得了完整回答，还要检查业务结束原因。[SSE 事件解析规范](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream)
+`[DONE]` 是本文接口使用的结束数据，**不是 JSON 文本**。SSE 标准本身并没有强制所有服务使用这个标记。接收完最后一个完整事件**不等于获得了完整回答**，还要检查业务结束原因。[SSE 事件解析规范](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream)
 
 完整实现也随 [流式聊天.py](../AI实践记录/流式聊天.py) 提供。
 
@@ -2386,7 +2435,9 @@ if __name__ == "__main__":
     print(list(iter_sse_data(sample)))  # ['第一行\n第二行', '[DONE]']
 ```
 
-这不是包含重连、Last-Event-ID 和事件类型分发的完整 SSE 客户端，但覆盖本文 data-only 读取路径。不要把 JSON 解析失败统一当成“空片段”跳过，否则可能把缺失的回答误当完整结果。
+这不是包含重连、Last-Event-ID 和事件类型分发的完整 SSE 客户端，但覆盖本文 data-only 读取路径。不要把 JSON 解析失败统一当成“空片段”跳过，否则可能把缺失的回答**误当完整结果**。
+
+---
 
 ### 26.1 `.get()` 与 `[DONE]`
 
@@ -2399,11 +2450,21 @@ if __name__ == "__main__":
 
 ## 27. 完整流式聊天项目：流式聊天.py
 
-在「AI 实践记录」目录运行 `python 流式聊天.py`。脚本复用同目录的聊天客户端，运行前按第 22 节配置环境变量。
+在「AI 实践记录」目录运行 `python 流式聊天.py`。脚本**复用同目录的聊天客户端**，运行前按第 22 节配置环境变量。
 
-功能：保留 system、按完整轮次裁剪、逐段显示、检查结束状态、失败不提交历史、Ctrl+C 取消当前轮、exit 退出。
+功能：
+
+- 保留 system
+- 按完整轮次裁剪
+- 逐段显示
+- 检查结束状态
+- 失败不提交历史
+- Ctrl+C 取消当前轮
+- exit 退出
 
 **完整源码** → [流式聊天.py](../AI实践记录/流式聊天.py)
+
+---
 
 ### 27.1 这份代码的设计边界
 
@@ -2442,7 +2503,7 @@ turns = (turns + [(question, answer)])[-5:]
 | 裁剪之后不能仅靠旧长度恢复 | 不先修改已确认的 turns，失败自然保持原状态 |
 | 超时、HTTP、网络错误、Ctrl+C | 保留分类提示，并且不提交失败轮次 |
 
-> [!note]
+> [!note] 改动：先组装再解析
 > 原代码直接对每行 JSON 解析和跳过坏块的地方，已改成先组装 SSE 事件、协议错误明确失败；这是为防止把丢片段的回答误认为完整。核心对话与回滚意图保留。
 
 ---
@@ -2459,7 +2520,7 @@ turns = (turns + [(question, answer)])[-5:]
 | 有 `[DONE]`，但结束原因是 `length` | 生成达到限制、回答截断 | 基础 CLI 不当作完整答案保存 |
 | 文本已打印，但用户按 Ctrl+C | 用户取消当前尝试 | 清理资源并恢复历史，允许重新提问 |
 
-> [!Example]
+> [!example] 示例：旧式列表回滚
 >
 > **采用旧式 `messages` 列表时的回滚形式**如下。这里只展示一轮的状态变化，发送、解析和打印复用第 27 节的 `stream_text()`：
 >
@@ -2496,11 +2557,13 @@ turns = (turns + [(question, answer)])[-5:]
 | 生成结果 | 空内容、截断、拒绝、工具请求 | 作为明确结果状态处理 |
 | 业务 | 年龄越界、引用不存在 | 业务验证失败，不直接写库 |
 
-HTTPX 中 `TimeoutException` 属于 `RequestError` 的子类，`HTTPStatusError` 是另一条分支。要分别处理超时，就先捕获更具体的异常。[异常层级](https://www.python-httpx.org/exceptions/)
+HTTPX 中 `TimeoutException` 属于 `RequestError` 的子类，`HTTPStatusError` 是另一条分支。要分别处理超时，就**先捕获更具体的异常**。[异常层级](https://www.python-httpx.org/exceptions/)
+
+---
 
 ### 28.1 try / except / else / finally / raise
 
-> [!Example]
+> [!example] 示例：异常控制流
 >
 > ```python
 > # 独立示例：观察控制流，不访问网络。
@@ -2521,13 +2584,13 @@ HTTPX 中 `TimeoutException` 属于 `RequestError` 的子类，`HTTPStatusError`
 > print(parse_age("18"))
 > ```
 
-`else` 仅在 try 没有异常时执行；`finally` 用于收尾，通常在离开作用域时执行。不要在 finally 中 `return`，以免覆盖原返回值或异常。`except Exception: pass` 会隐藏程序缺陷；只在能够解释并处理的层次捕获，顶层记录异常也不要泄露凭证和私人文本。
+`else` 仅在 try 没有异常时执行；`finally` 用于收尾，通常在离开作用域时执行。**不要在 finally 中 `return`**，以免覆盖原返回值或异常。`except Exception: pass` 会隐藏程序缺陷；只在**能够解释并处理的层次**捕获，顶层记录异常也不要泄露凭证和私人文本。
 
 ---
 
 ### 28.2 dict.get() 不是类型校验
 
-> [!Example]
+> [!example] 示例：字典默认值
 >
 > ```python
 > # 独立示例：默认值只在 key 缺失时使用。
@@ -2536,9 +2599,9 @@ HTTPX 中 `TimeoutException` 属于 `RequestError` 的子类，`HTTPStatusError`
 > print({"choices": None}.get("choices", [])) # None
 > ```
 
-空列表 `[0]` 是 `IndexError`；对 None 调 `.get()` 是 `AttributeError`；缺字典键用 `[]` 是 `KeyError`。协议处理要检查类型与长度，不靠捕获所有异常“兼容”任意数据。
+空列表 `[0]` 是 `IndexError`；对 None 调 `.get()` 是 `AttributeError`；缺字典键用 `[]` 是 `KeyError`。协议处理要**检查类型与长度**，不靠捕获所有异常“兼容”任意数据。
 
-`json.JSONDecodeError` 继承自 `ValueError`。要给 JSON 解码失败单独提示，可以把 `except json.JSONDecodeError` 放在 `except ValueError` 前面。两者写在同一个捕获元组中时，父类已覆盖子类。[Python 3.11 JSONDecodeError](https://docs.python.org/3.11/library/json.html#json.JSONDecodeError)
+`json.JSONDecodeError` 继承自 `ValueError`。要给 JSON 解码失败单独提示，可以把 `except json.JSONDecodeError` 放在 `except ValueError` 前面。两者写在同一个捕获元组中时，**父类已覆盖子类**。[Python 3.11 JSONDecodeError](https://docs.python.org/3.11/library/json.html#json.JSONDecodeError)
 
 ---
 
@@ -2554,9 +2617,9 @@ HTTPX 中 `TimeoutException` 属于 `RequestError` 的子类，`HTTPStatusError`
    └─ 状态通过后，再做 JSON、响应结构和业务结果校验
 ```
 
-HTTPX 的这项检查以 2xx 为成功范围，非 2xx 还包括重定向等情况，不能把它理解成仅检查 500。它不会重新发送请求、自动重试，也不会验证回答内容。`response.json()` 解析成功同样不代表 HTTP 成功。[HTTPX 状态检查](https://www.python-httpx.org/quickstart/#response-status-codes)
+HTTPX 的这项检查**以 2xx 为成功范围**，非 2xx 还包括重定向等情况，不能把它理解成仅检查 500。它不会重新发送请求、自动重试，**也不会验证回答内容**。`response.json()` 解析成功同样不代表 HTTP 成功。[HTTPX 状态检查](https://www.python-httpx.org/quickstart/#response-status-codes)
 
-> [!Example]
+> [!example] 示例：模拟 429 响应
 >
 > **429 的最小模拟**只需构造响应对象，不必真实访问服务或故意触发限流：
 >
@@ -2575,7 +2638,7 @@ HTTPX 的这项检查以 2xx 为成功范围，非 2xx 还包括重定向等情�
 >     print("建议等待：", exc.response.headers.get("Retry-After"))
 > ```
 
-给手工 Response 关联 Request，是为了让状态异常带有完整请求上下文；否则手工构造的对象可能先报“缺少 request”的使用错误。将 429 改为 401、500，比较异常类型与状态码；改为 200 时，该状态检查不抛异常。
+给手工 Response 关联 Request，是为了让状态异常带有完整请求上下文；否则手工构造的对象可能先报“缺少 request”的使用错误。将 429 改为 401、500，**比较异常类型与状态码**；改为 200 时，该状态检查不抛异常。
 
 ---
 
@@ -2602,7 +2665,7 @@ httpx.HTTPError
 
 上图只列本阶段关注的分支。`ConnectError` 表示建立连接失败，**不等于服务器返回 500，也不等于 ConnectTimeout**；`TimeoutException` 表示相应操作等待超时。要分别提示它们，应先捕获具体子类，最后捕获 `RequestError` 作这一类错误的兜底。[HTTPX 异常继承关系](https://www.python-httpx.org/exceptions/)
 
-> [!Example]
+> [!example] 示例：模拟连接失败
 >
 > ```python
 > import httpx
@@ -2658,11 +2721,12 @@ def ask_ai(client, messages):
     return None
 ```
 
-`TimeoutException`、`ConnectError` 写在 `RequestError` 前，才会进入各自的具体提示。`HTTPStatusError` 是另一条分支，不会被 `except RequestError` 捕获。上层仅在 `answer is not None` 时提交候选历史；流式 CLI 的交互提示仍可放在第 27 节的外层循环。
+> [!bug] 异常捕获顺序
+> `TimeoutException`、`ConnectError` **写在 `RequestError` 前**，才会进入各自的具体提示。`HTTPStatusError` 是另一条分支，不会被 `except RequestError` 捕获。上层仅在 `answer is not None` 时提交候选历史；流式 CLI 的交互提示仍可放在第 27 节的外层循环。
 
 **调试时分两层看**：用户看到可理解的提示；开发日志保留 request_id、异常类别与状态码等诊断字段。不要把 Key、完整 Header 或私人消息原文直接打印给用户。
 
-HTTP `401` 表示请求缺少目标资源认可的身份凭证。CLI 可记录不含凭证的 `ERROR` 日志，并提示检查认证配置。保留已确认的历史，丢弃本轮候选并返回 `None`。凭证问题处理好后再发起请求，重试规则见第 29.2 节。[HTTP 401 定义](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.2)
+HTTP `401` 表示请求缺少目标资源认可的身份凭证。CLI 可记录不含凭证的 `ERROR` 日志，并提示检查认证配置。**保留已确认的历史**，丢弃本轮候选并返回 `None`。凭证问题处理好后再发起请求，重试规则见第 29.2 节。[HTTP 401 定义](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.2)
 
 ---
 
@@ -2678,7 +2742,7 @@ HTTP `401` 表示请求缺少目标资源认可的身份凭证。CLI 可记录�
 | pool | 从本地连接池获取连接 | 应用并发超出连接资源 |
 | 整体 deadline | 整个业务任务 | 多轮、重试、工具累计耗时 |
 
-`timeout=60` 不是“从请求开始最多 60 秒”的保证。不断收到数据的流可能持续更久。HTTPX 的分阶段超时与业务总预算应分别设计。[超时定义](https://www.python-httpx.org/advanced/timeouts/)
+`timeout=60` 不是“从请求开始最多 60 秒”的保证。不断收到数据的流可能持续更久。HTTPX 的**分阶段超时**与**业务总预算**应分别设计。[超时定义](https://www.python-httpx.org/advanced/timeouts/)
 
 ---
 
@@ -2699,11 +2763,11 @@ HTTP `401` 表示请求缺少目标资源认可的身份凭证。CLI 可记录�
 | 固定等待（Fixed Backoff） | 每次重试前等待相同的时间 | 2、2、2 秒 | `time.sleep(2)` |
 | 指数退避（Exponential Backoff） | 随着连续失败次数增加，按指数增大等待时间 | 1、2、4、8 秒 | `time.sleep(2 ** attempt)` |
 
-这里 `attempt` 从 0 开始，`2 ** attempt` 表示 2 的 attempt 次方；两种写法按需要选择一种，放在失败分支中、下一次请求之前。`time.sleep()` 只负责等待，重新发送请求仍由重试循环完成；次数耗尽时应退出，不再等待。
+这里 `attempt` 从 0 开始，`2 ** attempt` 表示 2 的 attempt 次方；两种写法按需要选择一种，放在失败分支中、下一次请求之前。`time.sleep()` **只负责等待**，重新发送请求仍由**重试循环**完成；次数耗尽时应退出，不再等待。
 
 **Retry-After**：服务器通过响应头提示客户端何时重试，值可以是等待秒数或 HTTP 日期。客户端先把秒数字符串转换成数值，或根据日期计算剩余等待时间。[RFC 9110 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
 
-例如，收到 `429` 和 `Retry-After: 5` 时，即使本地退避算出 2 秒，也应至少等 5 秒再发请求。重试次数已经用完时，直接退出。
+例如，收到 `429` 和 `Retry-After: 5` 时，即使本地退避算出 2 秒，也应**至少等 5 秒**再发请求。重试次数已经用完时，直接退出。
 
 **等待上限与随机抖动**：可在等待时间上加入少量随机变化，避免大量客户端同时重试；还应设置最大次数、最大等待和总预算。如果 `Retry-After` 超出预算，应退出或排队，不能为了快速重试而缩短服务器要求的等待。
 
@@ -2751,15 +2815,15 @@ def text_with_retry(client, messages):
     raise RuntimeError("不可达：重试循环未返回结果")
 ```
 
-这份示例不重试协议错误，也不用于执行写工具。即使没有返回答案，服务端也可能已计算或计费；重试不是“免费重新开始”。
+这份示例不重试协议错误，也不用于执行写工具。即使没有返回答案，服务端也可能已计算或计费；重试**不是“免费重新开始”**。
 
 ---
 
 ### 29.3 超时配置、异常捕获与无等待模拟
 
-连接超时发生在建立连接时。读取超时发生在等待响应数据时，流式聊天已经输出几个片段后仍可能出现 `ReadTimeout`。HTTP 500 属于已收到服务端响应的路径。
+**连接超时**发生在建立连接时。**读取超时**发生在等待响应数据时，流式聊天已经输出几个片段后仍可能出现 `ReadTimeout`。HTTP 500 属于已收到服务端响应的路径。
 
-> [!Example]
+> [!example] 示例：分阶段超时配置
 >
 > ```python
 > # 配置形式：默认阶段限时 30 秒；连接 5 秒、连接池等待 2 秒单独设置。
@@ -2767,9 +2831,9 @@ def text_with_retry(client, messages):
 > # 交给第 22 节的 httpx.Client(timeout=timeout, ...) 使用。
 > ```
 
-这些数值是练习起点，不是适用于所有模型的统一标准。结合网络、首字返回时间、片段间隔和交互目标调整；不能为了避免报错就直接无限等待。分阶段限时也不能替代第 27 节的业务总预算。[HTTPX 超时定义](https://www.python-httpx.org/advanced/timeouts/)
+这些数值是**练习起点**，不是适用于所有模型的统一标准。结合网络、首字返回时间、片段间隔和交互目标调整；不能为了避免报错就直接无限等待。分阶段限时也不能替代第 27 节的业务总预算。[HTTPX 超时定义](https://www.python-httpx.org/advanced/timeouts/)
 
-> [!Example]
+> [!example] 示例：模拟两类超时
 >
 > 沿用第 28.4 节的 MockTransport 写法，将故障函数换成以下形式，即可立即观察两种超时分支：
 >
@@ -2794,7 +2858,7 @@ def text_with_retry(client, messages):
 >
 > 这里主动抛出超时异常，只测试**捕获和恢复逻辑**，没有实际等待，也没有验证超时计时器。给 MockTransport 的处理函数简单加 `sleep()`，不能据此证明 HTTPX 的真实网络读取计时行为。
 
-超时后仍按第 27.3 节处理历史：候选历史不提交，或恢复本轮修改前的快照。即便服务端可能已经收到问题，客户端也不能凭半段内容确认本轮完整成功；可以继续接受用户下一次输入。
+超时后仍按第 27.3 节处理历史：**候选历史不提交**，或恢复本轮修改前的快照。即便服务端可能已经收到问题，客户端也不能凭半段内容确认本轮完整成功；可以继续接受用户下一次输入。
 
 ---
 
@@ -2806,13 +2870,16 @@ $$
 
 第 29.2 节的 `range(3)` 表示**最多请求 3 次：首次 1 次，加重试 2 次**，不是首次请求之外再重试 3 次。最后一次仍失败时向上抛出异常；401 等不适合重试的错误直接交给分类提示。
 
-**按轮累计重试次数。** 一次用户提问和它的自动重试共用一个计数。每轮从 0 开始，每发起一次重试就加 1。
+#### 29.4.1 按轮累计计数
 
-收到 `200 OK` 或部分正文后仍沿用本轮计数。中途清零会让反复断流绕过重试上限。各阶段的完成条件见 [第 30.4 节](#304-http-响应状态与应用完成)。
+- **按轮累计重试次数**：一次用户提问和它的自动重试共用一个计数。每轮从 0 开始，每发起一次重试就加 1。
+- **收到 `200 OK` 或部分正文后仍沿用本轮计数**：**中途清零**会让反复断流绕过重试上限。各阶段的完成条件见 [第 30.4 节](#304-http-响应状态与应用完成)。
 
-> [!Example] 允许断流后重试
+> [!example] 允许断流后重试
 >
 > 假设上限为 2 次，三次请求均在收到 `200 OK` 后断流。已重试次数依次为 `0 → 1 → 2`。第三次请求断流后结束本轮，丢弃候选历史。
+
+#### 29.4.2 结束条件与等待上限
 
 **自动重试通常有三个结束条件**：
 
@@ -2822,7 +2889,12 @@ $$
 | 遇到不适合重试的错误，例如无效 API Key 导致 401 | 立即停止，进行错误处理 |
 | 可重试错误持续出现，达到最大请求次数 | 停止重试，报告失败 |
 
-**额外限制**：实际项目还可以设置累计等待时间上限，即使请求次数尚未用完，若下一次等待会使累计等待时间超过上限，也应提前终止重试；累计等待时间只统计各次等待间隔，整个任务的总耗时还包括请求执行时间。
+> [!important] 额外限制：累计等待时间上限
+> 实际项目还可以设置累计等待时间上限：即使请求次数尚未用完，若下一次等待会使累计等待时间超过上限，也应提前终止重试。
+>
+> **累计等待时间只统计各次等待间隔**，整个任务的总耗时还包括请求执行时间。
+
+#### 29.4.3 调用链与接入 ask_ai()
 
 ```text
 原始请求 client.text()
@@ -2834,9 +2906,14 @@ $$
 外层 CLI 继续交互
 ```
 
-若使用第 28.5 节的 `ask_ai()`，需要重试时，把其 try 内的 `client.text(messages)` **替换**为 `text_with_retry(client, messages)`；不要同时调用两次。若先捕获 429 并返回 `None`，外层重试函数就收不到该异常，也无法按状态决定是否重试。
+**若使用第 28.5 节的 `ask_ai()`，需要重试时**：
 
-> [!Example]
+- 需要重试时，把其 try 内的 `client.text(messages)` **替换**为 `text_with_retry(client, messages)`；**不要同时调用两次**。
+- 若先捕获 429 并返回 `None`，外层重试函数就收不到该异常，也无法按状态决定是否重试。
+
+#### 29.4.4 测试重试
+
+> [!example] 示例：重试结果对照
 >
 > | 模拟的结果顺序 | 预期请求次数 | 预期行为 |
 > |---|---|---|
@@ -2846,11 +2923,14 @@ $$
 > | 500 | 1，按当前示例 | 当前白名单仅含 429、502、503、504；是否加入 500 要明确规则 |
 > | 协议结构错误 | 1 | 不当作暂时限流重试 |
 
-可用 `Mock.side_effect` 按顺序提供异常/成功值，测试时替换 `time.sleep` 记录等待而不真实暂停。HTTP 429 本身的构造复用第 28.3 节，不用复制整套请求程序。
+> [!tip] 用 Mock 测试重试
+> 可用 `Mock.side_effect` 按顺序提供异常/成功值，测试时替换 `time.sleep` 记录等待而不真实暂停。HTTP 429 本身的构造复用第 28.3 节，不用复制整套请求程序。
 
-**正文已显示时的断流处理。** 本文 CLI 会结束本轮、标注失败并保留已确认的历史。
+#### 29.4.5 正文已显示时的断流处理
 
-用户重新提问时，新请求可能生成不同的文本。单独显示新回答，完整成功后再提交这一轮。
+本文 CLI 会结束本轮、标注失败并保留已确认的历史。
+
+用户重新提问时，新请求可能生成不同的文本。单独显示新回答，**完整成功后再提交这一轮**。
 
 ---
 
@@ -2867,8 +2947,10 @@ tests/：纯解析、失败路径、协议契约
 
 日志的配置、分级和诊断字段见 [第 30.3.6 节](#3036-日志与用户提示)。
 
-> [!tip]
+> [!tip] 第四篇记忆口诀
 > 第四篇记忆：事件先组装，增量再提取；成功才保存，失败留证据；重试有上限，历史有边界。
+
+---
 
 ### 30.1 全链路
 
@@ -2894,13 +2976,13 @@ Python 解析
 业务逻辑
 ```
 
-这个流程是开发排错的主线：先判断错在通信、解析、模型结果还是业务，再修改对应层。
+这个流程是**开发排错的主线**：先判断错在通信、解析、模型结果还是业务，再修改对应层。
 
 ---
 
 ### 30.2 HTTP 请求与传输层隔离
 
-HTTPX 客户端把发送和接收交给传输层。使用 `MockTransport` 时，请求交给本地处理函数，由它提供可控的响应或抛出异常。这样可以独立观察客户端的解析、超时处理和历史回滚逻辑。凭证是否被服务端接受、服务端实际返回哪些字段，取决于真实交互。[HTTPX 自定义 Transport](https://www.python-httpx.org/advanced/transports/)
+HTTPX 客户端把发送和接收交给**传输层**。使用 `MockTransport` 时，请求交给本地处理函数，由它提供可控的响应或抛出异常。这样可以独立观察客户端的解析、超时处理和历史回滚逻辑。凭证是否被服务端接受、服务端实际返回哪些字段，取决于真实交互。[HTTPX 自定义 Transport](https://www.python-httpx.org/advanced/transports/)
 
 ---
 
@@ -2908,7 +2990,8 @@ HTTPX 客户端把发送和接收交给传输层。使用 `MockTransport` 时，
 
 #### 30.3.1 配置、程序逻辑与运行状态
 
-【应用开发】**配置决定程序使用什么参数；程序逻辑决定程序如何完成工作；运行状态记录当前进行到了哪里。**
+> [!tip] 应用开发
+> **配置决定程序使用什么参数；程序逻辑决定程序如何完成工作；运行状态记录当前进行到了哪里。**
 
 例如，把输出预算从 500 调整为 1000，改变的是参数值，发送请求、解析 SSE 和处理异常的流程通常不需要重写。更换模型时还要核对接口与模式是否兼容，见 [第 21 节](#21-常用参数与接口兼容边界)。
 
@@ -2925,7 +3008,7 @@ HTTPX 客户端把发送和接收交给传输层。使用 `MockTransport` 时，
 
 **判断依据是职责。** 同样是 Python 变量，`model` 决定使用哪个模型，`messages` 则随着对话不断变化。生成参数即使按请求调整，仍属于调用配置；不能因为它也是变量，就把它与聊天历史一起放进配置模块。
 
-配置散落在多个函数中时，调整参数容易遗漏。集中管理可以减少重复，让多个功能复用同一份设置，并便于按开发、测试、部署环境提供不同值。
+配置散落在多个函数中时，调整参数容易遗漏。**集中管理可以减少重复**，让多个功能复用同一份设置，并便于按开发、测试、部署环境提供不同值。
 
 #### 30.3.2 最小改造：先只迁移 MODEL
 
@@ -2944,7 +3027,7 @@ from config import MODEL
 data = {"model": MODEL, "messages": messages}
 ```
 
-`"model": MODEL` 左侧是接口约定的字段名，右侧是从普通 Python 模块导入的名称。替换原有 `"model": model` 后，旧的 `model` 若已无引用，就可以删掉其定义。全大写加下划线是常量命名约定，解释器仍允许重新赋值。凭证管理见第 19 节。[Python 3.11 模块教程](https://docs.python.org/3.11/tutorial/modules.html) · [PEP 8 常量命名](https://peps.python.org/pep-0008/#constants)
+`"model": MODEL` 左侧是接口约定的字段名，右侧是从普通 Python 模块导入的名称。替换原有 `"model": model` 后，旧的 `model` 若已无引用，就可以删掉其定义。**全大写加下划线是常量命名约定**，解释器仍允许重新赋值。凭证管理见第 19 节。[Python 3.11 模块教程](https://docs.python.org/3.11/tutorial/modules.html) · [PEP 8 常量命名](https://peps.python.org/pep-0008/#constants)
 
 #### 30.3.3 多个配置的导入方式与模块缓存
 
@@ -2961,25 +3044,33 @@ data = {"model": MODEL, "messages": messages}
 
 #### 30.3.4 语法检查与运行验证的边界
 
-`py_compile` 将指定源码编译为字节码。下面的命令以两个 Python 文件为例。
+**语法检查**：`py_compile` 将指定源码编译为字节码。下面的命令以两个 Python 文件为例。
 
 ```powershell
 python -m py_compile config.py main.py
 ```
 
-命令成功结束且退出码为 0，说明指定文件通过编译检查。它不执行这些文件的顶层业务代码，不验证实际导入，也不调用 DeepSeek API。默认会生成 `__pycache__` 中的字节码文件，因此“只检查语法”不表示完全没有文件输出。[Python 3.11 py_compile 文档](https://docs.python.org/3.11/library/py_compile.html)
+> [!note] 编译检查的三条边界
+> 命令成功结束且退出码为 0，说明指定文件通过编译检查。它**不执行这些文件的顶层业务代码**，不验证实际导入，也不调用 DeepSeek API。
+>
+> 默认会生成 `__pycache__` 中的字节码文件，因此“只检查语法”不表示完全没有文件输出。[Python 3.11 py_compile 文档](https://docs.python.org/3.11/library/py_compile.html)
 
-`-c` 执行引号中的 Python 代码。下面这条语句会实际导入 `config` 并读取 `MODEL`。[Python 3.11 命令行选项](https://docs.python.org/3.11/using/cmdline.html#cmdoption-c)
+**运行验证**：`-c` 执行引号中的 Python 代码。下面这条语句会实际导入 `config` 并读取 `MODEL`。[Python 3.11 命令行选项](https://docs.python.org/3.11/using/cmdline.html#cmdoption-c)
 
 ```powershell
 python -c "import config; print(config.MODEL)"
 ```
 
-成功读取属性只说明该导入和属性访问成立。调用方仍可能在执行时遇到错误，例如写了 `import config`，却在函数里直接使用未定义的 `MAX_TOKENS`。这段源码可以通过编译，执行到该行时会触发 `NameError`。正确的模块属性访问是 `config.MAX_TOKENS`。
+> [!important] 运行验证的边界
+> 成功读取属性只说明**该导入和属性访问成立**，调用方仍可能在执行时遇到错误。
+>
+> - 例如写了 `import config`，却在函数里直接使用未定义的 `MAX_TOKENS`。
+> - 这段源码可以通过编译，执行到该行时会触发 `NameError`。
+> - 正确的模块属性访问是 `config.MAX_TOKENS`。
 
 #### 30.3.5 接回已有 Settings 与 CLI
 
-第 19 节已说明环境变量和 `.gitignore`，第 22 节的 Settings 已承担配置读取职责。上面的 `config.py` 用于理解拆分方法；复用本文完整项目时，应以现有 Settings 为统一入口，再按需要集中管理生成参数与超时策略，避免维护两套重复的配置。
+第 19 节已说明环境变量和 `.gitignore`，第 22 节的 Settings 已承担配置读取职责。上面的 `config.py` 用于理解拆分方法；复用本文完整项目时，**应以现有 Settings 为统一入口**，再按需要集中管理生成参数与超时策略，避免维护两套重复的配置。
 
 ```mermaid
 %%{init: {
@@ -3042,7 +3133,7 @@ flowchart TB
 - **状态与资源**：会话历史、当前回答和 HTTP 客户端仍由各自职责层管理；可配置超时数值，不等于要把连接池也放进配置文件。
 - **凭证保护**：`.env.example` 只放变量名和占位内容；真实凭证不随 `config.py` 提交。忽略规则及泄露处理集中见第 19 节。
 
-已有 CLI 的请求、SSE 解析、异常处理和历史提交逻辑继续复用；配置拆分时只调整取值位置及必要的导入。项目结构能表达这些职责即可，入门阶段无需为分层引入复杂框架。
+已有 CLI 的请求、SSE 解析、异常处理和历史提交逻辑继续复用；配置拆分时**只调整取值位置及必要的导入**。项目结构能表达这些职责即可，入门阶段无需为分层引入复杂框架。
 
 ##### 30.3.5.1 集中管理其余配置
 
@@ -3074,13 +3165,13 @@ MAX_HISTORY_MESSAGES = 6  # 正整数，供按消息数裁剪的练习使用
 
 ##### 30.3.5.2 排查程序仍使用旧配置
 
-配置通过调用方的引用生效。重试循环可用 `range(config.MAX_RETRIES + 1)`，其中 `+ 1` 计入首次请求。将 `config.MAX_WAIT_SECONDS` 读入 `max_wait_seconds` 后，等待上限判断和提示文案都使用它，避免调整配置后提示仍显示旧值。各阶段超时与任务总预算的关系见第 29 节。
+配置**通过调用方的引用生效**。重试循环可用 `range(config.MAX_RETRIES + 1)`，其中 `+ 1` 计入首次请求。将 `config.MAX_WAIT_SECONDS` 读入 `max_wait_seconds` 后，等待上限判断和提示文案都使用它，避免调整配置后提示仍显示旧值。各阶段超时与任务总预算的关系见第 29 节。
 
 #### 30.3.6 日志与用户提示
 
 ##### 30.3.6.1 日志与终端交互
 
-`print()` 负责 CLI 的交互显示，例如输入提示、退出提示和流式回答。流式增量用 `print(text, end="", flush=True)` 连续展示，`end=""` 省去片段之间的换行，`flush=True` 立即刷新输出。`logging` 负责记录请求、重试、失败等运行事件。使用默认终端输出时，日志写到 `stderr`，`print()` 写到 `stdout`，两者可能在屏幕上交错。需要回查历史事件时，可以让日志写入文件，或由运行环境收集输出。[Python 3.11 日志教程](https://docs.python.org/3.11/howto/logging.html) · [StreamHandler](https://docs.python.org/3.11/library/logging.handlers.html#logging.StreamHandler)
+`print()` 负责 CLI 的交互显示，例如输入提示、退出提示和流式回答。流式增量用 `print(text, end="", flush=True)` 连续展示，`end=""` 省去片段之间的换行，`flush=True` 立即刷新输出。`logging` 负责记录请求、重试、失败等运行事件。使用默认终端输出时，日志写到 **`stderr`**，`print()` 写到 **`stdout`**，两者可能在屏幕上交错。需要回查历史事件时，可以让日志写入文件，或由运行环境收集输出。[Python 3.11 日志教程](https://docs.python.org/3.11/howto/logging.html) · [StreamHandler](https://docs.python.org/3.11/library/logging.handlers.html#logging.StreamHandler)
 
 ##### 30.3.6.2 日志级别与使用场景
 
@@ -3111,7 +3202,7 @@ flowchart LR
 
 ##### 30.3.6.3 在入口配置日志
 
-`basicConfig()` 配置根记录器的级别、格式和输出等。根记录器默认门槛为 `WARNING`，设置 `level=logging.INFO` 后，`INFO` 及更高级别可通过，`DEBUG` 会被过滤。在入口调用一次，并放在首次记录日志之前。模块级的 `logging.info()` 等函数可在根记录器没有处理器时自动配置它，即使该条日志随后被过滤。根记录器已有处理器时，`basicConfig()` 默认保留现有配置。[Python 3.11 基础配置](https://docs.python.org/3.11/library/logging.html#logging.basicConfig) · [日志级别](https://docs.python.org/3.11/library/logging.html#logging-levels)
+`basicConfig()` 配置根记录器的级别、格式和输出等。根记录器默认门槛为 `WARNING`，设置 `level=logging.INFO` 后，`INFO` 及更高级别可通过，`DEBUG` 会被过滤。在入口调用一次，并放在**首次记录日志之前**。模块级的 `logging.info()` 等函数可在根记录器没有处理器时自动配置它，即使该条日志随后被过滤。根记录器已有处理器时，`basicConfig()` 默认保留现有配置。[Python 3.11 基础配置](https://docs.python.org/3.11/library/logging.html#logging.basicConfig) · [日志级别](https://docs.python.org/3.11/library/logging.html#logging-levels)
 
 ```python
 import logging
@@ -3132,7 +3223,7 @@ if __name__ == "__main__":
 
 ##### 30.3.6.4 模块记录器与第三方日志
 
-`getLogger(__name__)` 按当前模块名获取记录器。`main.py` 直接执行时，记录器名是 `__main__`。通过 `import main` 加载时，它叫 `main`。同一进程用相同名称调用会得到同一个记录器，省略名称会得到根记录器。业务模块通常沿用根记录器的有效级别，并通过传播将记录交给根处理器。[Python 3.11 getLogger](https://docs.python.org/3.11/library/logging.html#logging.getLogger) · [日志传播](https://docs.python.org/3.11/library/logging.html#logging.Logger.propagate)
+`getLogger(__name__)` **按当前模块名**获取记录器。`main.py` 直接执行时，记录器名是 `__main__`。通过 `import main` 加载时，它叫 `main`。同一进程用相同名称调用会得到同一个记录器，省略名称会得到根记录器。业务模块通常沿用根记录器的有效级别，并通过传播将记录交给根处理器。[Python 3.11 getLogger](https://docs.python.org/3.11/library/logging.html#logging.getLogger) · [日志传播](https://docs.python.org/3.11/library/logging.html#logging.Logger.propagate)
 
 `INFO | httpx | HTTP Request: ...` 是 HTTPX 发出的记录。可以用 `logging.getLogger("httpx").setLevel(logging.WARNING)` 单独提高它的门槛。[HTTPX 日志](https://www.python-httpx.org/logging/)
 
@@ -3151,11 +3242,11 @@ logger.warning("HTTP 429，准备第 %s 次重试，等待 %s 秒", attempt + 1,
 
 `logging` 会在输出时将参数填入 `%s`。若在重试耗尽分支记录 `attempt + 1`，它表示已发出的总请求次数，包含初始请求。重试预算见第 29.4 节。日志记录之后，由业务分支继续等待、返回或处理历史。终端可按需保留简短的用户提示。[Python 3.11 日志参数说明](https://docs.python.org/3.11/howto/logging.html#logging-variable-data) · [Logger.exception](https://docs.python.org/3.11/library/logging.html#logging.Logger.exception)
 
-记录 `request_id` 可以串联同一次请求的不同阶段。常用诊断字段还包括模型、状态码、尝试次数、耗时、结束原因、usage 和异常类型，解析失败时可记录 `type(exc).__name__`。Traceback 包含调用位置、异常类型和消息，分享前应检查敏感路径和请求信息。日志中排除完整 API Key、`Authorization` 和私人原文，凭证处理见第 19.5 节。
+记录 `request_id` 可以**串联同一次请求的不同阶段**。常用诊断字段还包括模型、状态码、尝试次数、耗时、结束原因、usage 和异常类型，解析失败时可记录 `type(exc).__name__`。Traceback 包含调用位置、异常类型和消息，分享前应检查敏感路径和请求信息。日志中排除完整 API Key、`Authorization` 和私人原文，凭证处理见第 19.5 节。
 
 #### 30.3.7 配置集中管理的边界
 
-能否把某个值变成配置，取决于调用方是否支持它对应的行为。比如只实现了 SSE 解析的 CLI 要使用 `stream=True`。如果允许设为 `False`，还要提供普通响应的解析路径。
+能否把某个值变成配置，**取决于调用方是否支持它对应的行为**。比如只实现了 SSE 解析的 CLI 要使用 `stream=True`。如果允许设为 `False`，还要提供普通响应的解析路径。
 
 #### 30.3.8 简单项目结构：入口、配置与测试
 
@@ -3201,7 +3292,7 @@ print(sys.path)
 1. 解析并加载父包 `tests`。
 2. 定位并执行指定模块。它的 `__name__` 为 `"__main__"`。
 
-`-m` 只指定一个执行入口。父包或入口用到的其他模块按代码中的导入语句加载。
+`-m` **只指定一个执行入口**。父包或入口用到的其他模块按代码中的导入语句加载。
 
 > [!note] `import main` 的名称仍是 `"main"`
 >
@@ -3237,19 +3328,18 @@ print(sys.path)
 
 各层检查通过后才提交对话历史。任何一层失败时，按 [第 27.3 节](#273-流式失败后显示历史与下一轮分别处理) 保留先前已确认的历史。
 
-在 CLI 中，回答结束前出现首段文本，说明用户可以提前看到输出。输入提示再次出现，说明本轮调用已结束，主循环能够继续。成功与失败都可能回到输入循环，回答是否完整仍由流式协议和应用校验决定。
+在 CLI 中，回答结束前出现首段文本，说明用户可以提前看到输出。输入提示再次出现，说明本轮调用已结束，主循环能够继续。成功与失败都可能回到输入循环，回答是否完整仍**由流式协议和应用校验决定**。
 
 ---
 
 # 第五篇：Structured Output 与 Prompt
 
----
-
 ## 31. 为什么自然语言回答还不够
 
-【应用开发】Structured Output（结构化输出）让模型按事先约定的字段、类型和取值约束返回数据。应用解析并校验输出，再根据字段执行统计、入库或通知等业务操作。
+> [!tip] 应用开发
+> Structured Output（结构化输出）让模型按事先约定的字段、类型和取值约束返回数据。应用解析并校验输出，再根据字段执行统计、入库或通知等业务操作。
 
-> [!Example]
+> [!example] 示例：自然语言转结构化
 >
 > ```text
 > “张三十八岁，计划学 RAG”
@@ -3259,7 +3349,7 @@ print(sys.path)
 > 可供程序使用的数据
 > ```
 
-> [!Example] 根据故障反馈决定是否通知
+> [!example] 根据故障反馈决定是否通知
 >
 > 「这是一条技术故障反馈，情况比较紧急」适合直接给人看。需要自动发通知时，可以约定 `category` 为预先定义的类别之一，`urgent` 为布尔值。
 >
@@ -3317,7 +3407,9 @@ flowchart TB
     class store,logic,automation rose;
 ```
 
-在[第 32 节](#32-json-schema描述数据结构)用 Schema 表达字段约定。校验失败时停止本次业务操作，按[第 36 节](#36-结构化输出失败如何处理阶段项目怎么选)报告错误或有限修正。
+在[第 32 节](#32-json-schema描述数据结构)用 Schema 表达字段约定。**校验失败时停止本次业务操作**，按[第 36 节](#36-结构化输出失败如何处理阶段项目怎么选)报告错误或有限修正。
+
+---
 
 ### 31.1 JSON Mode 与其他输出约束
 
@@ -3334,7 +3426,8 @@ flowchart TB
 
 例如，`{"score":"85"}` 是合法 JSON 对象，可以满足 JSON Mode 的格式要求。解析后 `score` 是字符串，要求整数的 Schema 会拒绝它。[Python 校验示例](#3231-用-jsonschema-校验-python-数据)
 
-⚠️ **易混淆**：合法 JSON ≠ 合法业务对象；结构符合 Schema ≠ 内容真实；结构化输出 ≠ 模型拥有写库权限。
+> [!warning] 易混淆：合法 JSON ≠ 业务有效
+> 合法 JSON ≠ 合法业务对象；结构符合 Schema ≠ 内容真实；结构化输出 ≠ 模型拥有写库权限。
 
 ---
 
@@ -3342,13 +3435,13 @@ flowchart TB
 
 ### 32.1 Schema 与 JSON 实例
 
-JSON Schema 用来声明 JSON 数据的结构和约束。Schema 是可复用的规则，实例是某次实际收到或存储的 JSON 数据。同一份 Schema 可以校验多份学习记录。
+JSON Schema 用来声明 JSON 数据的**结构和约束**。**Schema 是可复用的规则**，实例是某次实际收到或存储的 JSON 数据。同一份 Schema 可以校验多份学习记录。
 
-可以从 MySQL 表结构类比。列名对应属性名，`VARCHAR`、`INT` 可以帮助理解 `string`、`integer`，`CHECK` 可以帮助理解取值范围等约束。
+可以从 MySQL 表结构类比。**列名对应属性名**，`VARCHAR`、`INT` 可以帮助理解 `string`、`integer`，`CHECK` 可以帮助理解取值范围等约束。
 
 MySQL 在适用的插入场景会采用列的 `DEFAULT` 值。JSON Schema 的 `default` 是注解，字段缺失时由应用决定是否补值。[MySQL 默认值](https://dev.mysql.com/doc/refman/8.4/en/data-type-defaults.html) · [JSON Schema 注解](https://json-schema.org/understanding-json-schema/reference/annotations)
 
-> [!Example] 学习信息的 JSON Schema
+> [!example] 学习信息的 JSON Schema
 >
 > ```json
 > {
@@ -3363,6 +3456,8 @@ MySQL 在适用的插入场景会采用列的 `DEFAULT` 值。JSON Schema 的 `d
 >   "additionalProperties": false
 > }
 > ```
+
+---
 
 ### 32.2 字段与取值约束
 
@@ -3381,7 +3476,7 @@ MySQL 在适用的插入场景会采用列的 `DEFAULT` 值。JSON Schema 的 `d
 | `uniqueItems` | 是否要求元素互不重复 | 设为 `true` 时拒绝重复标签 |
 | `additionalProperties` | **控制额外属性** | 设为 **`false` 时拒绝未定义的键** |
 
-数组的元素类型和元素数量是两条规则，分别用 `items` 和 `minItems`、`maxItems` 表达。[JSON Schema 数组](https://json-schema.org/understanding-json-schema/reference/array#length) · [JSON Schema 字符串](https://json-schema.org/understanding-json-schema/reference/string#length)
+数组的元素类型和元素数量是**两条规则**，分别用 `items` 和 `minItems`、`maxItems` 表达。[JSON Schema 数组](https://json-schema.org/understanding-json-schema/reference/array#length) · [JSON Schema 字符串](https://json-schema.org/understanding-json-schema/reference/string#length)
 
 #### 32.2.2 字段、类型与必填
 
@@ -3389,7 +3484,7 @@ MySQL 在适用的插入场景会采用列的 `DEFAULT` 值。JSON Schema 的 `d
 
 Field 是**对象中的一个具体数据项**，例如 `topic`。
 
-`properties` 用字段名关联各自的规则。字段内的 `description` 是说明用途的注解。在 API 将它用于引导模型时，它可以帮助模型理解字段含义，数据能否通过校验仍由 `type` 等约束决定。[JSON Schema 注解](https://json-schema.org/understanding-json-schema/reference/annotations)
+`properties` 用字段名关联各自的规则。字段内的 `description` 是**说明用途的注解**。在 API 将它用于引导模型时，它可以帮助模型理解字段含义，数据能否通过校验仍由 `type` 等约束决定。[JSON Schema 注解](https://json-schema.org/understanding-json-schema/reference/annotations)
 
 ##### 32.2.2.2 Type（类型）
 
@@ -3409,10 +3504,10 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 
 **`type` 可以写成一个字符串或一组字符串**。
 
-> [!example]
+> [!example] 示例：联合类型写法
 > `"type":["string","null"]` 允许字符串和显式空值。
 
-> [!warning]
+> [!warning] 注意：类型名与值的区别
 > Schema 里的 `"null"` 是类型名称，实例里的 `null` 是值。
 
 **为什么 `85.0` 通过 Schema，却被 Python 严格校验拒绝？**
@@ -3420,7 +3515,7 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 - **JSON Schema 看数值。按数学意义判断。** 自 Draft 6 起，`integer` 接受小数部分为零的数。`85`、`85.0` 和 `8.5e1` 都表示整数 85，所以都通过。字段若还允许 `85.5` 这样的数，就用 `number`。[JSON Schema Draft 6 的 `type`](https://json-schema.org/draft-06/draft-wright-json-schema-validation-01#rfc.section.6.25)
 - **Python 严格校验看解码后的类型。** 默认的 `json.loads()` 把 `85` 解码为 `int`，把 `85.0` 和 `8.5e1` 解码为 `float`。因此 `type(value) is int` 只接受这三个写法中的 `85`。[第 18.1.2 节：数字写法与类型检查](#1812-数字写法与类型检查)
 
-表中的「严格整数」指 `type(value) is int` 或 Pydantic 2 的 `StrictInt`。这两种检查对表中输入的结果相同。[Pydantic 类型转换表](https://pydantic.dev/docs/validation/latest/concepts/conversion_table/)
+表中的「**严格整数**」指 `type(value) is int` 或 Pydantic 2 的 `StrictInt`。这两种检查对表中输入的结果相同。[Pydantic 类型转换表](https://pydantic.dev/docs/validation/latest/concepts/conversion_table/)
 
 | JSON 输入 | Python 解码类型 | Schema `integer` | 严格整数 | `isinstance(value, int)` |
 |---|---|---|---|---|
@@ -3432,7 +3527,7 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 
 **`true` 为什么会通过最后一列？** JSON Schema 把 `true` 归为 `boolean`。Python 把它解码为 `True`，而 `bool` 是 `int` 的子类，所以 `isinstance(True, int)` 返回 `True`。若用 `isinstance(value, int)` 接受整数和它的子类，同时要求排除布尔值，就要再检查 `value` 是否为 `bool`。[第 18.1.3 节：布尔值与条件判断](#1813-布尔值与条件判断)
 
-> [!Example] 网关放行 85.0 后，后端怎么接收
+> [!example] 网关放行 85.0 后，后端怎么接收
 >
 > 如果接口允许 `{"score":85.0}`，后端可以在交给严格整数字段之前，把符合约定的数值统一转成 `int`。
 >
@@ -3443,9 +3538,9 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 
 ##### 32.2.2.3 Required Field（必填字段）
 
-`required` 决定键是否必须出现，`type` 决定键出现时允许哪些值。`properties` 中的字段默认可省略。在 `required` 中列出某个字段并允许其类型为 `null`，就能表达「键必须出现，值可以为空」。[JSON Schema 必填属性](https://json-schema.org/understanding-json-schema/reference/object#required-properties)
+**`required` 决定键是否必须出现**，`type` 决定键出现时允许哪些值。`properties` 中的字段默认可省略。在 `required` 中列出某个字段并允许其类型为 `null`，就能表达「键必须出现，值可以为空」。[JSON Schema 必填属性](https://json-schema.org/understanding-json-schema/reference/object#required-properties)
 
-> [!Example] 可省略的备注与显式空值
+> [!example] 可省略的备注与显式空值
 >
 > ```json
 > {
@@ -3467,11 +3562,11 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 | `{"topic":"Python","score":null}` | 失败，`score` 的键存在，但值必须是整数 |
 | `{"topic":"Python"}` | 失败，缺少必填字段 `score` |
 
-空字符串、空数组、字段缺失和值为 `null` 是不同情况。Python 中区分缺键与显式空值见[第 18.1.4 节](#1814-null零值与缺失字段)。
+空字符串、空数组、字段缺失和值为 `null` 是**不同情况**。Python 中区分缺键与显式空值见[第 18.1.4 节](#1814-null零值与缺失字段)。
 
 ##### 32.2.2.4 额外字段
 
-标准 JSON Schema 默认允许额外属性。上例在对象层设置了 `"additionalProperties": false`，因此给一个有效实例增加未声明的 `summary` 字段会导致校验失败。是否必填仍由 `required` 决定，省略 `remark` 依然有效。[JSON Schema 额外属性](https://json-schema.org/understanding-json-schema/reference/object#additional-properties)
+标准 JSON Schema **默认允许额外属性**。上例在对象层设置了 `"additionalProperties": false`，因此给一个有效实例增加未声明的 `summary` 字段会导致校验失败。是否必填仍由 `required` 决定，省略 `remark` 依然有效。[JSON Schema 额外属性](https://json-schema.org/understanding-json-schema/reference/object#additional-properties)
 
 **在 Python 里直接写 Schema 时**，字典中使用 `"additionalProperties": False`。如果规则保存在 JSON 文件中，文件里写小写 `false`，读取时会解码成 Python 的 `False`。[第 18.1.3 节](#1813-布尔值与条件判断)
 
@@ -3481,7 +3576,7 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 
 **声明式校验**把规则集中写在 Schema 里，由支持 JSON Schema 的工具解释和执行。[第 18.3.4 节](#1834-在取值前检查必填字段)用 Python 分步检查 `score` 是否存在以及解码后的类型。在 Schema 中，可以用 `required` 声明该键必须出现，再用 `properties.score.type` 声明取值类型。
 
-> [!Example] 用取值范围表达业务要求
+> [!example] 用取值范围表达业务要求
 >
 > 假设一份成绩 Schema 只要求 `score` 出现且为整数，`{"score":150}` 会通过校验。
 >
@@ -3502,13 +3597,15 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 
 第 32.1 节的 `level` 字段接受 `"beginner"`。`"Beginner"` 是字符串，会通过 `type`。`enum` 匹配区分大小写，所以 `"Beginner"` 会校验失败。[第 32.1 节的 Schema 示例](#321-schema-与-json-实例)
 
-设计分类字段时，先确定允许哪些类别，再确定一条记录能选几个。候选集合需要覆盖业务允许的类别，也可以为未列出的类别约定「其他」。单选可用字符串，多选可用数组。[第 32.2.5 节](#3225-数组与元素约束)
+**设计分类字段时，先确定允许哪些类别，再确定一条记录能选几个。** 候选集合需要覆盖业务允许的类别，也可以为未列出的类别约定「其他」。
+
+单选可用字符串，多选可用数组。[第 32.2.5 节](#3225-数组与元素约束)
 
 #### 32.2.5 数组与元素约束
 
-`"type": "array"` 检查字段的值是不是数组，`items` 用同一份规则逐项检查数组元素。[JSON Schema `items`](https://json-schema.org/understanding-json-schema/reference/array#items)
+`"type": "array"` 检查字段的值是不是数组，**`items` 用同一份规则逐项检查数组元素**。[JSON Schema `items`](https://json-schema.org/understanding-json-schema/reference/array#items)
 
-> [!Example] 至少一个标签，每个标签只能出现一次
+> [!example] 至少一个标签，每个标签只能出现一次
 >
 > ```json
 > {
@@ -3534,7 +3631,7 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 ]
 ```
 
-这两个对象的 `name` 相同。按名称校验唯一性时，需要取出各项的 `name` 比较，见 [第 32.4 节](#324-业务校验与事实核验)。
+这两个对象的 `name` 相同。**按名称校验唯一性**时，需要取出各项的 `name` 比较，见 [第 32.4 节](#324-业务校验与事实核验)。
 
 #### 32.2.6 Object 嵌套结构
 
@@ -3542,7 +3639,7 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 
 外层检查这一层有哪些键、哪些键必填。内层对象的规则写在该字段的子 Schema 中，检查对象内部的键。[对象属性规则](https://json-schema.org/draft/2020-12/json-schema-core#section-10.3.2) · [必填属性](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.5.3)
 
-> [!Example] 学习主题与分析结果
+> [!example] 学习主题与分析结果
 >
 > `{"topic":"Python","analysis":{"score":85,"mastered":true}}` 符合下面的 Schema。
 >
@@ -3575,9 +3672,11 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 - `properties.weaknesses` 放数组规则，例如元素数量和 `uniqueItems`。
 - `properties.weaknesses.items` 放每项的对象规则。用 `properties` 声明 `name` 和 `priority`，用 `required` 要求这两个键必填，再用 `additionalProperties: false` 禁止额外键。[JSON Schema `items` 规则](https://json-schema.org/draft/2020-12/json-schema-core#section-10.3.1.2)
 
+---
+
 ### 32.3 生成约束与程序校验
 
-Schema 定义规则，规则何时生效取决于使用它的工具。
+Schema 定义规则，**规则何时生效取决于使用它的工具**。
 
 - **模型生成阶段**。API 支持相应的 Schema 约束时，应用显式启用该模式并传入 Schema，服务端在生成期间约束输出。配置前核对服务商支持的关键字。
 - **程序校验阶段**。应用拿到模型返回的 JSON 文本后，通常先用 `json.loads()` 解码，再把解码后的数据交给校验器。有些工具把这两步封装在同一个方法里。
@@ -3633,7 +3732,7 @@ flowchart TB
 
 #### 32.3.1 用 jsonschema 校验 Python 数据
 
-`jsonschema` 按已有的 JSON Schema 校验 Python 数据。本例只检查 `score` 是否存在、是否为整数。[jsonschema 安装文档](https://python-jsonschema.readthedocs.io/en/stable/#installation)
+`jsonschema` 按已有的 JSON Schema 校验 Python 数据。本例**只检查 `score`** 是否存在、是否为整数。[jsonschema 安装文档](https://python-jsonschema.readthedocs.io/en/stable/#installation)
 
 ```powershell
 python -m pip install jsonschema
@@ -3659,6 +3758,8 @@ print(data["score"])  # 85
 
 接入接口时，从完整响应中提取 `content`，按同样的顺序解析、校验，再读取字段。[第 18.4 节](#184-httpx-响应与模型输出的两层-json) · [第 36.1 节](#361-按失败阶段定位)
 
+---
+
 ### 32.4 业务校验与事实核验
 
 假设成绩在 0～100 之间、`mastered` 是布尔值，`{"score":30,"mastered":true}` 满足这两条字段规则。如果达到 60 分才算掌握，这份结果与业务规则冲突。
@@ -3675,13 +3776,14 @@ if len(set(names)) < len(names):
 
 去重后数量减少，说明有同名项。第 32.2.5 节中两个名为「索引」的对象会触发这个错误。
 
-需要外部信息的判断由应用完成。课程 ID 的类型可以用 Schema 检查，是否对应一门已存在的课程要以 MySQL 中的课程数据为准。学习分析是否符合事实，要与原始学习记录或测验结果核对。
+需要外部信息的判断**由应用完成**。课程 ID 的类型可以用 Schema 检查，是否对应一门已存在的课程要以 MySQL 中的课程数据为准。学习分析是否符合事实，要与原始学习记录或测验结果核对。
 
 ---
 
 ## 33. 用 Pydantic 校验，不用猜字段
 
-【第三方工具】Pydantic 根据 Python 类型注解验证数据，适合 API 输出、工具参数、应用请求等场景。以下使用 Pydantic 2 API。[模型与校验文档](https://docs.pydantic.dev/latest/concepts/models/)
+> [!note] 第三方工具
+> Pydantic 根据 Python 类型注解验证数据，适合 API 输出、工具参数、应用请求等场景。以下使用 Pydantic 2 API。[模型与校验文档](https://docs.pydantic.dev/latest/concepts/models/)
 
 ```python
 # 独立示例：依赖 pydantic>=2,<3，不访问模型。
@@ -3733,7 +3835,7 @@ except ValidationError:
 - **Chat Completions** 的 `response_format.type` 列出 `text` 和 `json_object`。本例用 `json_object` 生成 JSON，再由 Pydantic 校验字段。[Chat Completions 文档](https://api-docs.deepseek.com/api/create-chat-completion/)
 - **Responses API** 的 `text.format.type` 支持 `json_object` 和 `json_schema`。使用 `json_schema` 时还要提供 `name` 与 `schema`。[Responses API 文档](https://api-docs.deepseek.com/zh-cn/api/create-response/)
 
-启用本例的 JSON Mode 时，在 Prompt 中写明 `json` 并提供一个输出样例，同时留足输出 Token。DeepSeek 的 `content` 可能只含空格，即使 `finish_reason` 是 `stop` 也要检查正文。[DeepSeek JSON Output 指南](https://api-docs.deepseek.com/zh-cn/guides/json_mode/#注意事项)
+启用本例的 JSON Mode 时，在 Prompt 中写明 `json` 并提供一个输出样例，同时**留足输出 Token**。DeepSeek 的 `content` **可能只含空格**，即使 `finish_reason` 是 `stop` 也要检查正文。[DeepSeek JSON Output 指南](https://api-docs.deepseek.com/zh-cn/guides/json_mode/#注意事项)
 
 ```python
 # extract_plan.py：接续 聊天客户端.py 与 schemas.py；需实际 API 配置。
@@ -3779,7 +3881,7 @@ if __name__ == "__main__":
 
 ## 35. Prompt 的结构、Few-shot 与调试
 
-Prompt（提示词）是提供给模型、用于引导本次生成的输入信息。一句「请解释 Python 的异常处理」就可以作为 Prompt。任务更复杂时，可以补充背景、约束和输出要求。
+Prompt（提示词）是提供给模型、**用于引导本次生成的输入信息**。一句「请解释 Python 的异常处理」就可以作为 Prompt。任务更复杂时，可以补充背景、约束和输出要求。
 
 在本文的 Chat Completions 示例中，`messages` 承载提示词和对话上下文。应用可以在 `system` 消息中给出任务与输出约定，在 `user` 消息中提供本次问题或待分析材料，并按需附上历史。[第 20 节：messages 与消息角色](#20-messages角色与无状态接口)
 
@@ -3794,7 +3896,7 @@ Prompt（提示词）是提供给模型、用于引导本次生成的输入信�
 
 **Zero-shot / One-shot / Few-shot**：不给样例、给一个样例、给少量样例。样例要包含正常情况与易错边界；错误示例会把错误模式一起教给模型。
 
-> [!Example]
+> [!example] 示例：判断条目是否完成
 >
 > ```text
 > 任务：判断笔记条目是否已经完成。
@@ -3815,7 +3917,9 @@ Prompt（提示词）是提供给模型、用于引导本次生成的输入信�
 
 ### 36.1 按失败阶段定位
 
-收到 `200 OK` 后，先确认外层响应可读、模型输出完整，再解析正文、校验结构和检查业务结果。[第 30.4 节](#304-http-响应状态与应用完成)
+收到 `200 OK` 后，**先确认外层响应可读、模型输出完整**，再解析正文、校验结构和检查业务结果。[第 30.4 节](#304-http-响应状态与应用完成)
+
+#### 36.1.1 七个失败阶段
 
 | 失败阶段 | 短例子 | 错误或处理 |
 |---|---|---|
@@ -3827,22 +3931,35 @@ Prompt（提示词）是提供给模型、用于引导本次生成的输入信�
 | 数据校验 | `{"score":"85"}` 的成绩是字符串 | 整数规则触发 `ValidationError` |
 | 业务检查 | 课程 ID 在数据库中不存在 | 按业务规则报告错误 |
 
-`jsonschema.validate()` 先检查 Schema 本身，再检查数据。若校验抛出异常，`try` 块中后续的代码会被跳过。把取值、入库等操作放在校验通过的路径上。[jsonschema 校验文档](https://python-jsonschema.readthedocs.io/en/stable/validate/#jsonschema.validate)
+#### 36.1.2 校验顺序与 try 范围
 
-按阶段划定 `try` 的范围。本文由客户端检查外层响应，取得完整的 `content` 后再捕获正文解码和 Schema 校验异常。这样提示「正文 JSON 解析失败」时，可以直接定位到内层文本。
+- `jsonschema.validate()` **先检查 Schema 本身，再检查数据**。若校验抛出异常，`try` 块中后续的代码会被跳过。**把取值、入库等操作放在校验通过的路径上**。[jsonschema 校验文档](https://python-jsonschema.readthedocs.io/en/stable/validate/#jsonschema.validate)
+- **按阶段划定 `try` 的范围**。本文由客户端检查外层响应，取得完整的 `content` 后再捕获正文解码和 Schema 校验异常。这样提示「正文 JSON 解析失败」时，可以直接定位到内层文本。
 
-捕获 `ValidationError` 或 `SchemaError` 后，可以用 `exc.message` 查看主要错误说明。定位数据校验错误时，还可以查看 `exc.path` 和 `exc.validator`，分别找到出错位置和规则。错误说明可能包含原始值，记录或回传前按需要脱敏。[jsonschema 异常文档](https://python-jsonschema.readthedocs.io/en/stable/errors/)
+#### 36.1.3 校验异常的定位字段
 
-模型拒绝处理时按独立状态处理。正文夹带说明文字或代码围栏时按格式错误处理，避免用首尾花括号截取，因为括号也可能出现在字符串或多个对象中。[第 18.3.3 节](#1833-模型输出的语法与字段校验)
+> [!tip] 用异常属性定位错误
+> 捕获 `ValidationError` 或 `SchemaError` 后，可以用 `exc.message` 查看主要错误说明。
+>
+> 定位数据校验错误时，还可以查看 `exc.path` 和 `exc.validator`，分别找到**出错位置**和**规则**。错误说明可能包含原始值，**记录或回传前按需要脱敏**。[jsonschema 异常文档](https://python-jsonschema.readthedocs.io/en/stable/errors/)
+
+#### 36.1.4 模型拒绝与正文夹带
+
+> [!warning] 模型拒绝是独立状态
+> 模型拒绝处理时**按独立状态处理**。正文夹带说明文字或代码围栏时按格式错误处理，**避免用首尾花括号截取**，因为括号也可能出现在字符串或多个对象中。[第 18.3.3 节](#1833-模型输出的语法与字段校验)
+
+---
 
 ### 36.2 何时重试或重新生成
 
 - **请求重试**。遇到网络中断、限流或临时服务故障时，按请求重试规则判断是否再发一次。[第 29.2 节](#292-哪些值得重试)
 - **重新生成**。输出格式或字段错误有机会纠正时，可以把具体要求反馈给模型，例如「`score` 必须是整数」。若输出被截断，先调整任务规模或输出预算。
 
-Schema 本身出错时，先修正规则。业务校验失败时，按原因处理，例如先核实课程 ID 或补充原始资料。
+Schema 本身出错时，**先修正规则**。业务校验失败时，按原因处理，例如先核实课程 ID 或补充原始资料。
 
 两种重试都要限制次数，同一轮的所有调用共同计入总耗时与成本预算。预算耗尽时报告失败，停止后续业务处理。[第 29.4 节](#294-重试次数分类提示与流式输出如何衔接)
+
+---
 
 ### 36.3 阶段练习
 
@@ -3855,18 +3972,17 @@ Schema 本身出错时，先修正规则。业务校验失败时，按原因处�
 
 **阶段 2 验收**：能解释 JSON 与 Schema 的区别，独立写校验模型，处理格式失败，保存 Prompt 版本，并完成至少一个端到端项目。
 
-> [!tip]
+> [!tip] 第五篇记忆要点
 > 第五篇记忆：格式由协议约束，类型由程序验证，事实由证据核对，业务由应用决定。
 
 ---
 
 # 第六篇：Embedding 与语义搜索
 
----
-
 ## 37. 从 Token Embedding 到 Text Embedding
 
-【基础原理】前面学的是“模型如何表示输入 Token”；这一阶段学习“怎样为一段文本得到适合比较与检索的向量”。两者有联系，但输出粒度与训练目标不同。
+> [!info] 基础原理：两种表示粒度
+> 前面学的是“模型如何表示输入 Token”；这一阶段学习“怎样为一段文本得到适合比较与检索的向量”。两者有联系，但 **输出粒度与训练目标不同**。
 
 | 名称 | 输入/输出粒度 | 使用场景 |
 |---|---|---|
@@ -3938,14 +4054,14 @@ flowchart TB
     class R rose;
 ```
 
-> [!important]
+> [!important] 向量必须来自兼容的模型
 > 文档与问题应使用相互兼容的表示方法。同样都是 768 维，不代表来自不同模型的向量可以混在一起比较。
 
 ---
 
 ### 37.1 Pooling：多个 Token 向量怎样汇成文本向量
 
-一句话有 L 个 Token，编码器可能输出 `[L,D]` 个数；检索经常希望得到一个 `[D]` 向量。Pooling 按模型设计把这些位置的表示汇总起来。
+一句话有 L 个 Token，编码器可能输出 `[L,D]` 个数；检索经常希望得到一个 `[D]` 向量。**Pooling** 按模型设计把这些位置的表示汇总起来。
 
 | 方式 | 做法 | 边界 |
 |---|---|---|
@@ -3986,7 +4102,7 @@ if __name__ == "__main__":
 
 ### 37.2 对比学习与 Bi-Encoder / Cross-Encoder
 
-检索模型常利用问题与相关文本构成正样本，同时通过不相关文本等负样本学习区分。对比学习希望正样本匹配更好、负样本匹配更差；负样本选择、任务前缀和领域数据都会影响效果，不是“维度越大越懂语义”。
+检索模型常利用问题与相关文本构成正样本，同时通过不相关文本等负样本学习区分。**对比学习**希望正样本匹配更好、负样本匹配更差；负样本选择、任务前缀和领域数据都会影响效果，不是“维度越大越懂语义”。
 
 | 模式 | 如何输入 | 如何使用 | 主要代价 |
 |---|---|---|---|
@@ -4109,15 +4225,16 @@ ranked = sorted(docs, key=lambda name: cosine(query, docs[name]), reverse=True)
 print(ranked)  # ['A', 'B', 'C']
 ```
 
-这里的二维向量是手工教学数据，不是“输入中文就能语义检索”的真正 Embedding。
+这里的二维向量是**手工教学数据**，不是“输入中文就能语义检索”的真正 Embedding。
 
 ---
 
 ## 39. 调用 Embedding API 与保存结果
 
-【应用开发】聊天模型接口和向量接口分别配置。服务商提供 Chat API，不等于它一定提供 Embedding API。
+> [!tip] 应用开发：两套接口分开配置
+> 聊天模型接口和向量接口分别配置。服务商提供 Chat API，不等于它一定提供 Embedding API。
 
-输入 Endpoint 和模型来自支持该响应结构的向量服务商。聊天接口与向量接口各自配置。
+输入 Endpoint 和模型来自支持该响应结构的向量服务商。**聊天接口与向量接口各自配置**。
 
 完整实现也随 [知识库问答.py](../AI实践记录/知识库问答.py) 提供。
 
@@ -4180,7 +4297,7 @@ if __name__ == "__main__":
 
 **保存时至少记录**：文本、向量、来源、片段 ID、模型/版本或索引版本、维度、生成时间；多用户系统还要记录可见性与所属用户。
 
-> [!warning]
+> [!warning] 换模型需重建索引
 > 更换 Embedding 模型或改变查询/文档编码约定后，通常需要重新生成索引。不能只替换查询模型，继续使用旧空间中的文档向量。
 
 ---
@@ -4198,7 +4315,7 @@ if __name__ == "__main__":
 
 **搜索实现**：文本 A/B/C → 同一模型向量化 → 保存 → 新问题向量化 → 计算相似度 → 取 Top-K。
 
-> [!Example]
+> [!example] 示例：取 Top-K 候选
 >
 > ```python
 > # 接续示例：复用第 49 节 知识库问答.py 中的向量接口和余弦相似度函数。
@@ -4214,7 +4331,7 @@ if __name__ == "__main__":
 >     print(round(score, 4), text)
 > ```
 
-不要把某个固定分数如 0.8 宣称为普适的“语义相同”阈值；模型、语料和问题分布都会影响分数。用自己的标注样例选择阈值。
+不要把某个固定分数如 0.8 宣称为普适的“语义相同”阈值；模型、语料和问题分布都会影响分数。**用自己的标注样例选择阈值**。
 
 ---
 
@@ -4237,13 +4354,12 @@ if __name__ == "__main__":
 
 # 第七篇：RAG 与个人知识库
 
----
-
 ## 42. RAG 的目标与两条流程
 
-【基础原理】RAG（Retrieval-Augmented Generation，检索增强生成）先找与问题有关的外部材料，再让模型结合材料回答。
+> [!info] 基础原理
+> RAG（Retrieval-Augmented Generation，检索增强生成）先找与问题有关的外部材料，再让模型结合材料回答。
 
-它适合私人笔记、企业文档、变化较快的资料、需要引用来源的任务。它通常不需要为每份新文档重新训练生成模型。
+它适合私人笔记、企业文档、**变化较快的资料**、需要引用来源的任务。它通常**不需要为每份新文档重新训练生成模型**。
 
 ```mermaid
 %%{init: {
@@ -4314,7 +4430,8 @@ flowchart TB
     class K,L rose;
 ```
 
-这张图是应用工程中的基础组织方式；RAG 原论文还涉及联合训练等研究设计，不能把所有 RAG 都归结为某一个框架 API。[RAG 原论文](https://arxiv.org/abs/2005.11401)
+> [!quote] RAG 原论文的边界
+> 这张图是**应用工程中的基础组织方式**；RAG 原论文还涉及联合训练等研究设计，不能把所有 RAG 都归结为某一个框架 API。[RAG 原论文](https://arxiv.org/abs/2005.11401)
 
 | 方案 | 改了什么 | 典型用途 |
 |---|---|---|
@@ -4337,7 +4454,7 @@ Document Loader 把不同格式变成文本与元数据。**加载成功不等�
 | 扫描 PDF | OCR 后再整理 | OCR 置信度与页码 |
 | 表格 | 保留表头与记录关系 | 行列语义、单位、来源 |
 
-> [!Example] 预览本地 Markdown
+> [!example] 预览本地 Markdown
 >
 > 在练习目录准备 `data/notes/mybatis.md`，读取后打印前 200 个字符检查编码和内容。
 >
@@ -4352,13 +4469,13 @@ Document Loader 把不同格式变成文本与元数据。**加载成功不等�
 >     print("先把用于练习的笔记副本放到 data/notes/mybatis.md")
 > ```
 
-清洗可以移除重复页眉、不可见噪声和多余空白，但不要删掉代码缩进、表格表头、否定词与版本限制。文档中的“不能跨线程共享”如果被错误清洗成“跨线程共享”，检索再准也会给出错误材料。
+清洗可以移除重复页眉、不可见噪声和多余空白，但**不要删掉代码缩进、表格表头、否定词与版本限制**。文档中的“不能跨线程共享”如果被错误清洗成“跨线程共享”，**检索再准也会给出错误材料**。
 
 ---
 
 ## 44. Chunk Size、Overlap 与切分策略
 
-Chunk 是用于检索的片段。切分要同时考虑可检索性、上下文完整性、Embedding 输入上限和生成模型预算。
+Chunk 是用于检索的片段。切分要同时考虑**可检索性、上下文完整性**、Embedding 输入上限和**生成模型预算**。
 
 | 选择 | 可能收益 | 可能问题 |
 |---|---|---|
@@ -4397,7 +4514,7 @@ print(split_text("abcdefghij", size=5, overlap=2))  # ['abcde', 'defgh', 'ghij']
 
 ## 45. Vector Database、Metadata 与索引更新
 
-向量存储负责保存和检索表示；应用还必须能取回原文、来源和权限信息。
+向量存储负责保存和检索表示；应用还必须能取回**原文、来源和权限信息**。
 
 ```text
 chunk_id
@@ -4421,14 +4538,15 @@ chunk_id
 
 **增量更新流程**：文件哈希变化 → 找出旧文档对应 Chunk → 重切与重算变化部分 → 写入新版本 → 删除失效 Chunk → 切换可见索引版本。只做新增不处理删除，会让旧笔记一直被搜到。
 
-> [!warning]
+> [!warning] 权限过滤要在链路中生效
 > 权限过滤应在检索与生成链路中生效。即使最后隐藏来源，也无法撤回已经被发送给模型的越权原文。
 
 ---
 
 ### 45.1 Chroma 实操：新增、查询、过滤、更新、删除与持久化
 
-【第三方工具】下面选择一种具体工具练习接口。先安装 `chromadb`，保存为 `chroma_crud.py`，运行 `python chroma_crud.py`。示例自行传入二维向量，**不调用向量 API，不下载 Embedding 模型**；这些手工向量只帮助观察数据库行为。
+> [!note] 第三方工具
+> 下面选择一种具体工具练习接口。先安装 `chromadb`，保存为 `chroma_crud.py`，运行 `python chroma_crud.py`。示例自行传入二维向量，**不调用向量 API，不下载 Embedding 模型**；这些手工向量只帮助观察数据库行为。
 
 ```python
 # chroma_crud.py：独立示例；依赖 chromadb；在 data/chroma_practice 创建本地数据。
@@ -4517,7 +4635,7 @@ if __name__ == "__main__":
 
 索引采用 cosine 距离时，返回的 distance 越小越近；不能把它当成“越大越相关”的余弦相似度。持久化还应通过**退出后重新运行、按集合名读取**验证，不能只测试同进程对象。
 
-`owner_id` 必须来自后端验证过的身份，不能直接相信用户在 Prompt 或请求 Body 中填写的值。数据库会执行过滤，但它不会替应用判断用户是否有权声称自己是 u1。
+`owner_id` **必须来自后端验证过的身份**，不能直接相信用户在 Prompt 或请求 Body 中填写的值。数据库会执行过滤，但它不会替应用判断用户是否有权声称自己是 u1。
 
 接口以 Chroma 当前文档为参考，安装版本不同需核对配置形式：[新增](https://docs.trychroma.com/docs/collections/add-data)、[查询](https://docs.trychroma.com/docs/querying-collections/query-and-get)、[更新](https://docs.trychroma.com/docs/collections/update-data)、[删除](https://docs.trychroma.com/docs/collections/delete-data)、[距离配置](https://docs.trychroma.com/docs/collections/configure)。
 
@@ -4527,7 +4645,7 @@ if __name__ == "__main__":
 
 将第 39 节 `embed()` 的真实输出传给 add/upsert，把 `embed([question])[0]` 传给 query，再将返回的 documents/metadatas 交给第 48 节组织上下文。保持**模型、维度、度量、前缀和索引版本一致**。
 
-文件更新时，稳定文档 ID 配合分片 ID/版本处理新增与删除；内容哈希适合判断变化，但只用新的哈希不断 add 会留下旧片段。先在练习集合验证行为，再迁移自己的正式笔记。
+文件更新时，稳定文档 ID 配合分片 ID/版本处理新增与删除；**内容哈希适合判断变化**，但**只用新的哈希不断 add 会留下旧片段**。先在练习集合验证行为，再迁移自己的正式笔记。
 
 ---
 
@@ -4542,7 +4660,7 @@ if __name__ == "__main__":
 | Reranking | 对问题与候选成对细评，再排序 | 比向量近邻更慢，应限制候选数 |
 | Metadata Filtering | 按版本、标签、权限、时间筛选 | 过滤过严可能降低召回 |
 
-> [!Example]
+> [!example] 混合检索融合与重排
 >
 > ```text
 > 问题 → BM25 Top-20 ─┐
@@ -4550,7 +4668,7 @@ if __name__ == "__main__":
 > 问题 → 向量 Top-20 ─┘
 > ```
 
-数字只是示例。Top-K 越大不一定越好：可能召回更多相关内容，也会增加无关内容、重排延迟和生成成本。
+数字只是示例。**Top-K 越大不一定越好**：可能召回更多相关内容，也会增加无关内容、重排延迟和生成成本。
 
 **排查顺序**：目标原文在语料中吗 → 被正确切分了吗 → 是否通过权限/版本过滤 → 是否进入召回 → 重排是否降错 → 是否被预算裁掉 → 模型是否正确使用。
 
@@ -4576,13 +4694,13 @@ if __name__ == "__main__":
 
 ## 48. Context 构造、引用与拒绝回答
 
-上下文构造是把候选材料转成模型能使用的输入，不是直接拼接全部结果。
+上下文构造是把候选材料转成模型能使用的输入，**不是直接拼接全部结果**。
 
 ```text
 去重 → 过滤版本与权限 → 选取证据 → 预算裁剪 → 标注来源 → 构造 Prompt
 ```
 
-> [!Example] 给检索片段标注来源
+> [!example] 给检索片段标注来源
 >
 > ```text
 > [S1]
@@ -4607,9 +4725,9 @@ if __name__ == "__main__":
 
 ### 49.1 项目与运行
 
-`知识库问答.py` 复用同目录的聊天客户端，并包含第 38、39 节的余弦相似度与向量请求逻辑。脚本使用本地 JSON 保存小型向量索引。
+`知识库问答.py` **复用同目录的聊天客户端**，并包含第 38、39 节的余弦相似度与向量请求逻辑。脚本使用**本地 JSON 保存小型向量索引**。
 
-> [!Example]
+> [!example] 项目目录结构
 >
 > ```text
 > personal-rag/
@@ -4622,7 +4740,7 @@ if __name__ == "__main__":
 
 配置两组独立服务：聊天的 `LLM_*` 与向量的 `EMBEDDING_*`。**执行索引会把选定文本发给向量服务，提问会把候选片段发给聊天服务**；只在数据允许这样处理时运行。
 
-> [!Example]
+> [!example] 索引与提问命令
 >
 > ```powershell
 > # 在自己的练习目录运行，不要直接对整个电脑目录建立索引。
@@ -4646,7 +4764,7 @@ rows = sorted(obj["rows"], key=lambda row: cosine(q, row["vector"]), reverse=Tru
 
 ### 49.2 此项目完成了什么，还要补什么
 
-它跑通“读取 → 切分 → 向量化 → 持久化 → 检索 → 上下文 → 生成 → 来源展示”。它的字符切分、全量扫描和单用户索引用于理解流程；不包含生产级权限、PDF、增量事务、并发索引、语义引用验证和检索质量门槛。
+它跑通“读取 → 切分 → 向量化 → 持久化 → 检索 → 上下文 → 生成 → 来源展示”。它的**字符切分、全量扫描和单用户索引**用于理解流程；不包含生产级权限、PDF、增量事务、并发索引、语义引用验证和检索质量门槛。
 
 下一步用自己的 **MySQL、Java、MyBatis、Linux、AI 笔记**逐步扩展语料；先完成标题切分、版本元数据和评估，再引入向量数据库。Embedding 模型若在相同名称下升级，应额外记录版本/索引代号，不能只比较 model 字符串。
 
@@ -4665,24 +4783,23 @@ rows = sorted(obj["rows"], key=lambda row: cosine(q, row["vector"]), reverse=Tru
 | 生成 | Completeness | 是否覆盖必要信息与条件 |
 | 系统 | 延迟、成本、错误率 | 整条链能否持续使用 |
 
-通用 Precision、Recall 和 F1 公式见第 67、118 节。计算检索指标时先确定相关性的标注粒度与 K 值，零分母情况要采用统一约定。
+通用 Precision、Recall 和 F1 公式见第 67、118 节。计算检索指标时**先确定相关性的标注粒度与 K 值**，零分母情况要采用统一约定。
 
 **建立评估集**：问题、预期答案要点、相关文档/片段 ID、来源版本、难度与类别。包含直接查找、跨段组合、相似概念、材料不足、旧版本、越权与间接注入样例。调参用验证集，测试集用于最终比较。
 
-手算与可执行评价见 [第 100.3 节](#1003-检索指标手算位置和相关程度都要看)、[第 100.4 节](#1004-固定-jsonl-数据集与离线评价脚本)。先把检索输出保存为固定 ID 排序，再比较 Chunk、Top-K、混合召回与重排的变化，避免每次随手换问题。
+手算与可执行评价见 [第 100.3 节](#1003-检索指标手算位置和相关程度都要看)、[第 100.4 节](#1004-固定-jsonl-数据集与离线评价脚本)。**先把检索输出保存为固定 ID 排序**，再比较 Chunk、Top-K、混合召回与重排的变化，避免每次随手换问题。
 
-> [!tip]
+> [!tip] 第七篇记忆口诀
 > 第七篇记忆：先确认有证据，再确认找得到，再确认放得进，最后确认模型用对；不能只换更大的模型。
 
 ---
 
 # 第八篇：Tool Calling
 
----
-
 ## 50. Tool Calling / Function Calling 是什么
 
-【应用开发】模型返回“希望调用哪个工具、传什么参数”的结构化请求；实际函数由应用执行。模型说“已查询”不能替代程序真实调用。
+> [!tip] 应用开发：模型提议，程序执行
+> 模型返回“希望调用哪个工具、传什么参数”的结构化请求；实际函数由应用执行。模型说“已查询”不能替代程序真实调用。
 
 ```mermaid
 %%{init: {
@@ -4742,9 +4859,23 @@ sequenceDiagram
     end
 ```
 
-**适合工具**：精确计算、当前时间、天气 API、搜索 API、数据库业务查询、你自己写的 Python 函数与后端 API。
+**适合工具**：
 
-**不适合随意暴露**：任意 Python 执行、原样 SQL、任意 URL 请求、没有业务边界的文件写入。应把“查学生成绩”定义成受控业务能力，而不是“执行任意 SQL”。
+- 精确计算
+- 当前时间
+- 天气 API
+- 搜索 API
+- 数据库业务查询
+- 你自己写的 Python 函数与后端 API
+
+**不适合随意暴露**：
+
+- 任意 Python 执行
+- 原样 SQL
+- 任意 URL 请求
+- 没有业务边界的文件写入
+
+应把“查学生成绩”定义成受控业务能力，而不是“执行任意 SQL”。
 
 ---
 
@@ -4760,7 +4891,7 @@ sequenceDiagram
 | tool_call_id | 将结果对应到某次调用 | 避免多工具结果错配 |
 | tool result | 程序实际执行结果 | found、score、error 等 |
 
-> [!Example]
+> [!example] 示例：工具 Schema
 >
 > ```json
 > {
@@ -4778,9 +4909,9 @@ sequenceDiagram
 > }
 > ```
 
-不同接口对 Schema 支持不同；严格工具模式也不是所有服务都支持。上面只是本文接口族的定义形状。[工具调用文档](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)
+不同接口对 **Schema 支持不同**；**严格工具模式**也不是所有服务都支持。上面只是本文接口族的定义形状。[工具调用文档](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)
 
-> [!Example]
+> [!example] 示例：工具结果消息
 >
 > ```json
 > {
@@ -4796,7 +4927,7 @@ sequenceDiagram
 
 ### 51.1 流式工具调用：按 index 组装参数，结束后执行
 
-普通文本流可以逐段展示，工具参数不能收到一片就执行。`{"student_id":` 和 `1}` 分别都不是完整参数；同一轮可能有多个调用穿插返回。
+普通文本流可以逐段展示，**工具参数不能收到一片就执行**。`{"student_id":` 和 `1}` 分别都不是完整参数；同一轮可能有多个调用穿插返回。
 
 ```text
 SSE Event → JSON chunk → choices[0].delta.tool_calls
@@ -4813,7 +4944,7 @@ SSE Event → JSON chunk → choices[0].delta.tool_calls
 
 ### 51.2 可复用的工具增量组装器：流式工具解析.py
 
-脚本复用同目录的 SSE 解析函数与聊天客户端接口。支持单 choice、多工具调用和普通最终文本。`function.name`、`function.arguments` 以字符串增量传送，`id` 在首次出现时提供完整标识。
+脚本复用同目录的 SSE 解析函数与聊天客户端接口。支持单 choice、**多工具调用**和普通最终文本。`function.name`、`function.arguments` 以字符串增量传送，`id` 在首次出现时提供完整标识。
 
 **完整源码** → [流式工具解析.py](../AI实践记录/流式工具解析.py)
 
@@ -4838,7 +4969,7 @@ return assembler.finish(saw_done)
 
 将第 58 节循环中的 `choice, usage = client.complete(...)` 替换为下面的调用方式，其余白名单、次数预算、结果回传和终止判断保留：
 
-> [!Example]
+> [!example] 示例：接回流式调用
 >
 > ```python
 > # 机制示意：client/messages/TOOLS/options 来自 工具调用助手.py 的当前循环。
@@ -4848,9 +4979,9 @@ return assembler.finish(saw_done)
 > choice = {"message": message, "finish_reason": reason}
 > ```
 
-不要同时保留旧的 `complete()`，否则会向模型发出两次请求。上面的简化适配没有汇总流式 usage，需要费用核算时应同时采集相关事件。仍使用第 58 节的非思考模式作为入门；思考模式要求回传哪些字段，应按厂商约定另行实现。
+不要同时保留旧的 `complete()`，否则会向模型发出**两次请求**。上面的简化适配没有汇总流式 usage，需要费用核算时应同时采集相关事件。仍使用第 58 节的非思考模式作为入门；思考模式要求回传哪些字段，应按厂商约定另行实现。
 
-> [!warning]
+> [!warning] 能解析不等于可执行
 > JSON 能解析只说明参数完整且语法合法，不代表被授权执行。断流、length、缺 ID、非法 Schema、重复写请求都必须在执行前拒绝或按明确恢复策略处理。
 
 ---
@@ -4878,16 +5009,16 @@ return assembler.finish(saw_done)
 | 结果限长 | 工具可能返回超大数据 | 只返回需要字段与行数 |
 | 审计 | 需要追踪实际发生了什么 | 调用 ID、状态、耗时、操作者 |
 
-> [!warning]
+> [!warning] 超时不等于未执行
 > 请求超时不等于服务端没有执行。写操作应具备操作标识、幂等处理与结果查询能力；不能简单循环重试。
 
-向模型回传“参数验证失败”“没有权限”“记录不存在”应是不同状态。不要把数据库报错中的连接串、凭证和内部堆栈原样交给模型或终端用户。
+向模型回传“参数验证失败”“没有权限”“记录不存在”应是**不同状态**。不要把数据库报错中的连接串、凭证和内部堆栈原样交给模型或终端用户。
 
 ---
 
 ## 53. 与 Spring Boot、MyBatis、MySQL 结合
 
-> [!Example]
+> [!example] 示例：多层调用链
 >
 > ```text
 > LLM 请求 get_student(student_id)
@@ -4907,7 +5038,7 @@ return assembler.finish(saw_done)
 | MyBatis | `#{}` 参数绑定、结果映射 | `${}` 原样拼用户输入 |
 | MySQL | 数据约束、事务、并发控制 | 模型“承诺不重复调用” |
 
-查询接口可以返回 `{"found":false}`，不要直接返回空结构再让模型猜。多表写入由 Service 的事务组织，不能把跨多次模型调用当成一个自动原子事务。
+查询接口可以返回 `{"found":false}`，不要直接返回空结构再让模型猜。多表写入由 Service 的事务组织，不能把跨多次模型调用当成一个**自动原子事务**。
 
 **天气/搜索工具**还需要网络超时、服务商限额、结果时间与来源。**日期工具**需要时区；“今天”取用户/业务约定的时区，不是随意使用服务器默认时间。
 
@@ -4915,9 +5046,9 @@ return assembler.finish(saw_done)
 
 ## 54. MCP 与工具协议的关系
 
-MCP（Model Context Protocol）用于连接应用与工具/资源等能力的协议生态。它是“如何接入能力”的一种组织方式，不等于 Agent 本身，也不是 LLM 内部架构。
+MCP（Model Context Protocol）用于连接应用与工具/资源等能力的协议生态。它是“如何接入能力”的一种组织方式，**不等于 Agent 本身**，也不是 LLM 内部架构。
 
-协议中的 Host、Client、Server 分别承担应用承载、连接与能力提供等角色；具体传输与协商能力应核对版本。[MCP 官方规范](https://modelcontextprotocol.io/specification/latest)
+协议中的 **Host、Client、Server** 分别承担应用承载、连接与能力提供等角色；具体传输与协商能力应核对版本。[MCP 官方规范](https://modelcontextprotocol.io/specification/latest)
 
 ```text
 应用 / Agent → 工具适配层 → 本地函数、HTTP API 或 MCP Server
@@ -4930,7 +5061,7 @@ MCP（Model Context Protocol）用于连接应用与工具/资源等能力的协
 | MCP | 客户端与能力提供方如何连接与交换信息 |
 | Agent | 围绕目标如何多步决策和使用能力 |
 
-接入 MCP 不会自动获得权限隔离、内容可信与业务幂等。实现仍要核对当前协议版本、传输方式和服务端能力。
+接入 MCP 不会自动获得**权限隔离**、内容可信与业务幂等。实现仍要核对当前协议版本、传输方式和服务端能力。
 
 **阶段 5 验收**：能让模型决定是否调用工具，理解参数与结果，独立实现一个真实工具，处理未知工具、非法参数、失败和没有权限的场景。
 
@@ -4938,11 +5069,10 @@ MCP（Model Context Protocol）用于连接应用与工具/资源等能力的协
 
 # 第九篇：Agent 与多步执行
 
----
-
 ## 55. Chatbot、Workflow 与 Agent
 
-【基础原理】Agent 围绕目标反复观察状态、选择动作、执行工具、接收反馈，直到完成或达到边界。
+> [!info] 基础原理：三种形式
+> Agent 围绕目标反复观察状态、选择动作、执行工具、接收反馈，直到完成或达到边界。
 
 | 形式 | 步骤由谁主要决定 | 适合什么 |
 |---|---|---|
@@ -4951,7 +5081,7 @@ MCP（Model Context Protocol）用于连接应用与工具/资源等能力的协
 | Agent Loop | 模型在程序允许范围内逐步决策 | 路径不确定、需根据结果继续探索 |
 | Multi-Agent | 多个角色/执行单元协调 | 可明确拆分、确有协作收益的任务 |
 
-一个 Tool Call 不一定需要 Agent；有工具的程序也不一定是自主 Agent。固定流程能完成任务时，通常先用固定流程建立质量与成本基线。
+一个 Tool Call 不一定需要 Agent；有工具的程序也不一定是**自主 Agent**。固定流程能完成任务时，通常先用固定流程建立**质量与成本基线**。
 
 ---
 
@@ -5036,7 +5166,7 @@ flowchart TB
     class STOP,END rose;
 ```
 
-State 不能只存在模型长文本中：预算、权限、工具是否真的执行、写操作 ID，应由程序保存并检查。
+**State** 不能只存在模型长文本中：预算、权限、工具是否真的执行、写操作 ID，应由**程序保存并检查**。
 
 ---
 
@@ -5072,7 +5202,7 @@ State 不能只存在模型长文本中：预算、权限、工具是否真的�
 | 等待人工确认 | 具体动作、参数、审批状态 | 确认内容未变，再允许执行 |
 | 长期记忆 | 偏好/事实、来源、时间、适用范围 | 按相关性与时效选择，不无脑全塞 |
 
-“把 messages 放到全局变量”只能维持当前进程的临时状态。持久化还需要用户隔离、序列化、并发更新、删除与保留规则；框架的内存 checkpointer 也不等于跨进程可靠保存。[LangGraph 对持久化边界的说明](https://docs.langchain.com/oss/python/langgraph/persistence)
+“把 messages 放到全局变量”只能维持当前进程的**临时状态**。持久化还需要**用户隔离**、序列化、并发更新、删除与保留规则；框架的内存 checkpointer 也不等于跨进程可靠保存。[LangGraph 对持久化边界的说明](https://docs.langchain.com/oss/python/langgraph/persistence)
 
 ```mermaid
 %%{init: {
@@ -5145,7 +5275,7 @@ flowchart TB
 
 ### 57.2 SQLite 持久化示例：state_store.py
 
-SQLite 状态存储只依赖标准库。版本号采用乐观并发控制，读取 `revision=0` 后，只有数据库中的版本仍为 0 才能更新到 1。
+SQLite 状态存储只依赖标准库。**版本号**采用**乐观并发控制**，读取 `revision=0` 后，只有数据库中的版本仍为 0 才能更新到 1。
 
 完整实现也随 [会话存储.py](../AI实践记录/会话存储.py) 提供。
 
@@ -5252,15 +5382,16 @@ payload["turns"].append({"user": "什么是 API？", "assistant": "程序之间�
 revision = store.save(key, owner, snapshot["revision"], payload)
 ```
 
-“临时目录会删除”只针对这份演示。自己的正式服务应使用固定受控路径，退出重启后仍保留；想做完整重启验证，可以在进程 A 保存，再用进程 B 读取同一数据库。
+“临时目录会删除”只针对这份演示。自己的正式服务应使用**固定受控路径**，退出重启后仍保留；想做完整重启验证，可以在进程 A 保存，再用进程 B 读取同一数据库。
 
-**长期记忆更新**应记录来源、采集时间、有效期与适用范围；新旧事实冲突时不能直接都加入 Prompt。删除记忆涉及主记录、相关向量索引、缓存和备份保留规则，不能仅把前端聊天清空就宣称所有存储都已删除。
+> [!danger] 删除记忆要覆盖全部存储
+> **长期记忆更新**应记录来源、采集时间、有效期与适用范围；新旧事实冲突时不能直接都加入 Prompt。删除记忆涉及主记录、相关向量索引、缓存和备份保留规则，不能仅把前端聊天清空就宣称所有存储都已删除。
 
 ---
 
 ### 57.4 人工中断恢复与外部操作幂等
 
-可以用同一个 StateStore 保存任务对象：`status=awaiting_approval`、具体工具和参数、operation_id、已执行步骤与剩余预算。恢复流程是：
+可以用**同一个 StateStore** 保存任务对象：`status=awaiting_approval`、具体工具和参数、operation_id、已执行步骤与剩余预算。恢复流程是：
 
 1. 根据真实用户身份读取任务，核对当前 revision。
 2. 展示待执行动作与参数；确认只适用于这份内容，内容变化需重新确认。
@@ -5268,18 +5399,20 @@ revision = store.save(key, owner, snapshot["revision"], payload)
 4. 将 operation_id 传给支持幂等的业务后端，记录实际结果。
 5. 保存 succeeded/failed；若请求已发出但执行结果未知，进入 recovery_required，先查询后端状态。
 
-> [!important]
+> [!important] 检查点不等于恰好一次
 > 本地数据库提交与远程业务执行通常不是同一个原子事务。保存了检查点不代表已经保证“恰好执行一次”；恢复时仍要依赖后端幂等、操作结果查询或相应业务补偿设计。
 
 ---
 
 ## 58. 手写简化 Agent：两个受控工具与有界循环
 
-运行 `python 工具调用助手.py` 前，按第 22 节配置聊天接口，并准备 `pydantic>=2,<3` 和 `httpx`。示例提供四则计算和固定时区日期两个受控工具。
+运行 `python 工具调用助手.py` 前，按第 22 节配置聊天接口，并准备 `pydantic>=2,<3` 和 `httpx`。示例提供四则计算和固定时区日期**两个受控工具**。
 
 **DeepSeek 模式**：官方文档中的思考模式工具消息有额外回传约定。为了先理解基础消息循环，本例在 Endpoint 主机为 `api.deepseek.com` 时显式关闭思考模式；其他厂商不发送该专属参数。
 
 **完整源码** → [工具调用助手.py](../AI实践记录/工具调用助手.py)
+
+---
 
 ### 58.1 保存工具请求并回传结果
 
@@ -5311,13 +5444,14 @@ messages.append({"role": "tool", "tool_call_id": call["id"],
 | Guardrails 护栏 | 不允许的输入、工具和输出 | 规则、分类器、白名单、校验 |
 | Human-in-the-loop | 关键操作需人判断 | 显示具体待执行动作、参数与影响 |
 
-沙箱与护栏不同：沙箱限制执行环境，护栏检查可执行行为。人工确认也不能只问“是否继续”，应展示对象、操作、范围和结果预期。模型说“已完成”仍要和真实工具结果、任务验收条件对应。
+**沙箱**与**护栏**不同：沙箱限制执行环境，护栏检查可执行行为。人工确认也不能只问“是否继续”，应展示对象、操作、范围和结果预期。模型说“已完成”仍要和**真实工具结果**、任务验收条件对应。
 
 ---
 
 ## 60. LangChain、LangGraph 与 Multi-Agent
 
-【第三方工具】框架可以提供模型适配、组件组合、状态图、检查点和执行管理，但不会替你决定正确业务边界。
+> [!note] 第三方工具：框架边界
+> 框架可以提供模型适配、组件组合、状态图、检查点和执行管理，但不会替你决定正确业务边界。
 
 | 工具/模式 | 学习重点 | 不应误解 |
 |---|---|---|
@@ -5327,7 +5461,16 @@ messages.append({"role": "tool", "tool_call_id": call["id"],
 
 **先手写**一次请求、一次检索和工具循环，能解释状态在哪里，再用框架。框架接口变动较快，实践应按所装版本的官方文档写，不照搬旧版本导入路径。
 
-Multi-Agent 可以分为研究、执行、审查角色，但需要：任务依赖、输入输出协议、共享证据、预算分配、失败传播、最终决策者。多个 Agent 互相同意，不是独立事实验证。
+Multi-Agent 可以分为研究、执行、审查角色，但需要：
+
+- 任务依赖
+- 输入输出协议
+- 共享证据
+- 预算分配
+- 失败传播
+- 最终决策者
+
+多个 Agent 互相同意，不是**独立事实验证**。
 
 ---
 
@@ -5347,18 +5490,17 @@ Multi-Agent 可以分为研究、执行、审查角色，但需要：任务依�
 
 **阶段 6 验收**：能比较 Workflow 与 Agent，手写有界循环、接入多个工具、解释 Memory/Planning/Reflection、处理工具失败，并能从日志还原执行过程。
 
-> [!tip]
+> [!tip] 状态与权限落到程序
 > 第九篇记忆：模型可以提议下一步，状态、权限、预算和完成判断都要落到程序。
 
 ---
 
 # 第十篇：机器学习与 Scikit-learn
 
----
-
 ## 62. Data、Feature、Label、Model 与泛化
 
-【基础原理】机器学习从数据中学习输入与目标之间的规律，重点是对未参与训练的数据也有效。
+> [!info] 基础原理与泛化
+> 机器学习从数据中学习输入与目标之间的规律，重点是对未参与训练的数据也有效。
 
 | 名称 | 含义 | 房租预测例子 |
 |---|---|---|
@@ -5410,7 +5552,10 @@ plt.savefig("data_preview.png")
 plt.close()
 ```
 
-**先看数据再建模**：缺失率、重复记录、类别分布、单位、异常值、目标分布和时间范围。箱线图可观察中位数、四分位范围与潜在异常；图上“异常”不一定是错误数据，需结合业务判断。
+**先看数据再建模**：缺失率、重复记录、类别分布、单位、异常值、目标分布和时间范围。
+
+> [!tip] 箱线图与异常值
+> 箱线图可观察中位数、四分位范围与潜在异常；图上“异常”不一定是错误数据，需结合业务判断。
 
 ---
 
@@ -5422,16 +5567,21 @@ plt.close()
 | Validation Set | 选模型、阈值、超参数 | 反复当成完全未见数据 |
 | Test Set | 最终比较 | 调参、挑最好结果再回报 |
 
-**Data Leakage**：训练或调参时使用了预测时不可获得的信息，使离线成绩虚高。
+> [!important] 什么是数据泄漏
+> **Data Leakage**：训练或调参时使用了预测时不可获得的信息，使离线成绩虚高。
 
-常见泄漏：先全量标准化再划分；同一用户重复记录分到训练和测试；用未来信息预测过去；把“退款完成时间”作为预测“是否退款”的特征。
+> [!warning] 常见泄漏四种情形
+> 常见泄漏：先全量标准化再划分；同一用户重复记录分到训练和测试；用未来信息预测过去；把“退款完成时间”作为预测“是否退款”的特征。
 
 ```text
 正确：先划分 → 只在训练集 fit 预处理 → 训练/验证/测试各自 transform
 错误：全量数据 fit 标准化/特征选择 → 再拆分
 ```
 
-独立随机样本可以随机划分；时间序列通常按时间，相关用户/设备记录应按组隔离。交叉验证也要匹配这些依赖。Pipeline 能把预处理放进每次训练流程，减少泄漏。[Scikit-learn 常见陷阱](https://scikit-learn.org/stable/common_pitfalls.html)
+> [!success] 防止数据泄漏的正确做法
+> 独立随机样本可以随机划分；时间序列通常**按时间**，相关用户/设备记录应**按组隔离**。交叉验证也要匹配这些依赖。
+>
+> **Pipeline** 能把预处理放进每次训练流程，减少泄漏。[Scikit-learn 常见陷阱](https://scikit-learn.org/stable/common_pitfalls.html)
 
 ---
 
@@ -5448,7 +5598,8 @@ plt.close()
 | 特征提取 | 从原始数据产生表示 | TF-IDF、Embedding、统计特征 |
 | 特征选择/组合 | 减少噪声、表达业务关系 | 选择过程也应在训练/验证流程内 |
 
-`Pipeline` 把预处理与模型组合；`fit()` 在训练数据上学习，`predict()` 对输入产生预测，`transform()` 将输入转换成新表示。
+> [!note] Pipeline 与三个方法
+> `Pipeline` 把预处理与模型组合；`fit()` 在训练数据上学习，`predict()` 对输入产生预测，`transform()` 将输入转换成新表示。
 
 **参数与超参数**：线性模型学到的权重属于参数；树深度、正则强度、学习率等通常属于训练前选择的超参数。
 
@@ -5456,7 +5607,7 @@ plt.close()
 
 ## 66. 回归：Linear Regression、Loss 与评价
 
-回归预测连续目标，例如价格、温度、耗时。基础线性模型：`ŷ = w·x + b`。
+回归预测**连续目标**，例如价格、温度、耗时。基础线性模型：`ŷ = w·x + b`。
 
 | 指标 | 表达什么 | 主要特点 |
 |---|---|---|
@@ -5490,13 +5641,13 @@ print("最佳超参数：", search.best_params_)
 print("测试 MAE：", round(mean_absolute_error(y_test, pred), 3))
 ```
 
-Scikit-learn 中一些损失型评分用负号，让“分数越大越好”保持统一；`neg_mean_absolute_error` 越接近 0 越好，不是误差可以随意为负。
+Scikit-learn 中一些损失型评分用负号，让“**分数越大越好**”保持统一；`neg_mean_absolute_error` **越接近 0 越好**，不是误差可以随意为负。
 
 ---
 
 ## 67. 分类：Logistic Regression、概率与阈值
 
-分类预测离散标签，如垃圾邮件/正常邮件。Logistic Regression 虽然名字有 Regression，常用于分类，二分类可用 Sigmoid 把分数映射到概率。
+分类预测**离散标签**，如垃圾邮件/正常邮件。Logistic Regression 虽然名字有 Regression，常用于分类，二分类可用 **Sigmoid** 把分数映射到概率。
 
 ```text
 特征 → 模型分数 → 概率 → 阈值/决策规则 → 类别
@@ -5516,7 +5667,8 @@ Scikit-learn 中一些损失型评分用负号，让“分数越大越好”保�
 | ROC-AUC | 正负样本排序区分能力 | 跨阈值区分表现 |
 | PR-AUC | Precision-Recall 曲线面积 | 正类稀少时常有参考价值 |
 
-阈值越低，通常预测更多正类，提高召回同时可能增加误报；它不是模型重新训练。概率是否校准需要单独检查，不能把“预测 0.9”直接当成任何业务下都准确的 90% 置信。
+> [!important] 阈值与概率校准
+> **阈值**越低，通常预测更多正类，提高召回同时可能增加误报；它不是模型重新训练。**概率是否校准**需要单独检查，不能把“预测 0.9”直接当成任何业务下都准确的 90% 置信。
 
 **决策边界**（Decision Boundary）把输入空间划分为预测类别不同的区域。对线性打分函数 `w·x + b`，阈值为零时边界是 `w·x + b = 0`。阈值改变时，边界通常随之移动。非线性打分函数可以产生弯曲或更复杂的边界。
 
@@ -5540,7 +5692,7 @@ model.fit(X_train, y_train)
 print(classification_report(y_test, model.predict(X_test), zero_division=0))
 ```
 
-这里仅练习分类程序，不用于实际医疗判断。多分类/多标签要核对正类、macro/micro/weighted 平均口径；模型不同，`score()` 的默认含义也不同。[指标参考](https://scikit-learn.org/stable/modules/model_evaluation.html)
+这里仅练习分类程序，不用于实际医疗判断。**多分类/多标签**要核对正类、macro/micro/weighted 平均口径；模型不同，`score()` 的**默认含义**也不同。[指标参考](https://scikit-learn.org/stable/modules/model_evaluation.html)
 
 ---
 
@@ -5557,7 +5709,8 @@ print(classification_report(y_test, model.predict(X_test), zero_division=0))
 | DBSCAN | 基于密度发现簇与噪声 | eps、min_samples，对尺度敏感 |
 | Hierarchical Clustering | 逐层合并/拆分关系 | 距离与连接方法影响结果 |
 
-**聚类没有预设类别标签**。簇 0 不自动等于“优秀学生”，需要结合数据解释；不能直接套分类 Accuracy，除非有明确的标签对齐与评估方案。
+> [!warning] 聚类没有预设标签
+> **聚类没有预设类别标签**。簇 0 不自动等于“优秀学生”，需要结合数据解释；不能直接套分类 Accuracy，除非有明确的标签对齐与评估方案。
 
 ```python
 # 独立示例：聚类；依赖 scikit-learn。
@@ -5587,22 +5740,21 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 
 **正则化**限制模型复杂度或偏好某些解：L1 常促进稀疏；L2 惩罚大权重。早停根据验证表现停止训练。Dropout 是神经网络中的训练正则化方式，后文展开。
 
-交叉验证把训练数据轮流划为拟合和验证部分，提供更稳的比较；不能因此反复查看测试集并调参。所有候选、选择标准和最终测试结果都应记录。
+**交叉验证**把训练数据轮流划为拟合和验证部分，提供更稳的比较；不能因此反复查看**测试集**并调参。所有候选、选择标准和最终测试结果都应记录。
 
 **阶段 7 的四类项目**：回归（预测耗时）、分类（文本类别）、聚类（笔记主题）、综合项目（清洗 → Pipeline → 训练 → 验证 → 测试 → 误差分析）。每个项目讲清数据从哪来、特征和标签是什么、为什么选模型、如何训练/评价、是否过拟合、怎么改进。
 
-> [!tip]
+> [!tip] 先管数据再管模型
 > 第十篇记忆：先管数据，再管模型；训练集学习，验证集选择，测试集最后检验；新数据表现才是目标。
 
 ---
 
 # 第十一篇：数学基础与常用计算
 
----
-
 ## 70. 数学与 AI 知识的对应关系
 
-【基础原理】数学服务于正在学习的模型和计算，不需要在当前 API 阶段先完整重学所有课程。
+> [!info] 基础原理
+> 数学服务于正在学习的模型和计算，不需要在当前 API 阶段先完整重学所有课程。
 
 | 数学主题 | 在哪里用 | 最小理解 |
 |---|---|---|
@@ -5617,7 +5769,7 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 
 ## 71. 导数、偏导、梯度与优化
 
-> [!Example]
+> [!example] 导数与梯度
 >
 > 单变量函数 `f(x)=x²` 的导数为 `2x`，描述 x 附近函数变化率。多变量函数 `f(x,y)=x²+3y²` 的偏导为 `2x` 与 `6y`，组成梯度 `(2x,6y)`。
 
@@ -5627,7 +5779,7 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 参数更新：w_new = w_old − learning_rate × gradient
 ```
 
-> [!Example]
+> [!example] 参数更新示例
 >
 > 例如 w=3，损失 L(w)=w²，学习率 0.1，则梯度 6，更新得到 2.4。
 
@@ -5637,9 +5789,9 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 
 ## 72. 链式法则与 Backpropagation
 
-若 `u=g(x)`，`y=f(u)`，则 `dy/dx=(dy/du)(du/dx)`。神经网络是大量复合运算，反向传播沿计算图把局部导数组合起来。
+若 `u=g(x)`，`y=f(u)`，则 `dy/dx=(dy/du)(du/dx)`。神经网络是大量复合运算，**反向传播**沿**计算图**把局部导数组合起来。
 
-> [!Example]
+> [!example] 反向传播示例
 >
 > ```text
 > w → z=2w → y=z² → L
@@ -5661,7 +5813,7 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 | 矩阵 | `[L,D]` | 一段序列的表示 |
 | 高阶张量 | `[B,H,L,D]` | 多头批量注意力 |
 
-矩阵乘法要求相邻维度匹配：`[2,3] @ [3,4] → [2,4]`。逐元素乘法 `*` 与矩阵乘法 `@` 的含义不同；Broadcasting 允许某些维度按规则扩展，不是任意形状都能相乘。
+矩阵乘法要求**相邻维度匹配**：`[2,3] @ [3,4] → [2,4]`。逐元素乘法 `*` 与矩阵乘法 `@` 的含义不同；**Broadcasting** 允许某些维度按规则扩展，不是任意形状都能相乘。
 
 **Transpose** 交换轴，不是随意重排内存；**reshape** 重组形状但不代表改变语义；使用时先说清每个轴代表什么。
 
@@ -5683,25 +5835,24 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 | Maximum Likelihood | 找使观察数据更可能的参数 | 常用对数和避免连乘数值过小 |
 | Statistical Estimation | 从有限样本推断总体性质 | 样本量、偏差、不确定性重要 |
 
-连续变量的概率常通过密度积分得到；`P(X=x)` 通常不等于概率密度函数在 x 的值。样本均值是估计总体期望的一种统计量，不是两个名称可以在所有场景直接互换。
+连续变量的概率常通过**密度积分**得到；`P(X=x)` 通常不等于概率密度函数在 x 的值。**样本均值**是估计总体期望的一种统计量，不是两个名称可以在所有场景直接互换。
 
 **交叉熵**：`H(p,q)=−Σp(x)log q(x)`。
 **KL 散度**：`KL(p||q)=Σp(x)log(p(x)/q(x))`，通常不对称；它不是欧氏距离。
 
-当目标分布固定时，最小化交叉熵与最小化对应 KL 只差目标熵常数。对 one-hot 标签，交叉熵就是正确类别概率的负对数。
+当目标分布固定时，最小化交叉熵与最小化对应 KL 只差**目标熵常数**。对 one-hot 标签，交叉熵就是正确类别概率的**负对数**。
 
-> [!tip]
+> [!tip] 本篇记忆要点
 > 第十一篇记忆：形状决定能否计算，梯度决定更新方向，概率描述不确定性；公式必须连着输入、输出和条件一起理解。
 
 ---
 
 # 第十二篇：深度学习与 PyTorch
 
----
-
 ## 75. 神经网络：Neuron、Layer、Weight、Bias 与激活
 
-【基础原理】一个基础神经元可写为 `y=activation(w·x+b)`。Weight 调整输入各维的影响，Bias 提供偏移，Activation 引入非线性。
+> [!info] 基础原理
+> 一个基础神经元可写为 `y=activation(w·x+b)`。Weight 调整输入各维的影响，Bias 提供偏移，Activation 引入非线性。
 
 | 名称 | 是什么 | 常见混淆 |
 |---|---|---|
@@ -5724,7 +5875,8 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 
 ## 76. PyTorch 核心对象与 Tensor Shape
 
-【第三方工具】PyTorch 提供张量计算、自动微分和神经网络组件。
+> [!note] 第三方工具
+> PyTorch 提供张量计算、自动微分和神经网络组件。
 
 | 对象 | 职责 | 使用时机 |
 |---|---|---|
@@ -5737,7 +5889,7 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 | autograd | 沿计算图求导 | requires_grad 参数参与运算时 |
 | device | CPU/GPU 等运行位置 | 模型和输入需兼容 |
 
-> [!Example]
+> [!example] 示例：张量形状与梯度
 >
 > ```python
 > # 独立示例：依赖 torch；没有 torch 时先安装与本机平台匹配的 PyTorch。
@@ -5754,7 +5906,7 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 > print(w.grad.shape)  # torch.Size([2, 3])
 > ```
 
-`dtype` 不一致可能影响运算或精度；`device` 不一致通常会报错；`requires_grad=True` 让相关运算被自动微分追踪，不代表这个 Tensor 会自动更新。
+**`dtype` 不一致**可能影响运算或精度；**`device` 不一致**通常会报错；`requires_grad=True` 让相关运算被自动微分追踪，不代表这个 Tensor 会自动更新。
 
 ---
 
@@ -5817,7 +5969,7 @@ flowchart TB
     class O rose;
 ```
 
-> [!Example] 单批次训练步骤
+> [!example] 单批次训练步骤
 >
 > ```python
 > # 机制示意：model、optimizer、loss_fn、xb、yb 由训练脚本提供。
@@ -5837,7 +5989,7 @@ flowchart TB
 | Adam | 维护梯度一阶/二阶统计 | 学习率、数值稳定与正则方式 |
 | AdamW | 将权重衰减与梯度更新适当分离 | 不等于任何损失里直接加同样的 L2 都相同 |
 
-上述循环是 PyTorch 教程中的基本职责划分；训练脚本仍要补数据、评价和保存。[优化流程参考](https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html)
+上述循环是 PyTorch 教程中的**基本职责划分**；训练脚本仍要补数据、评价和保存。[优化流程参考](https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html)
 
 ---
 
@@ -5852,13 +6004,23 @@ flowchart TB
 | Learning Rate | 参数更新尺度 | 太大可震荡，太小可进展很慢 |
 | Scheduler | 按策略调整学习率 | 预热、衰减等 |
 
-训练不稳定先查：输入数值尺度、错误标签、Loss 是否匹配、学习率、梯度是否爆炸、NaN/Inf、混合精度设置。梯度裁剪限制梯度范数，但不能代替查找数据或实现错误。
+**训练不稳定先查**：
+
+- 输入数值尺度
+- 错误标签
+- Loss 是否匹配
+- 学习率
+- 梯度是否爆炸
+- NaN/Inf
+- 混合精度设置
+
+梯度裁剪限制梯度范数，但不能代替查找数据或实现错误。
 
 ---
 
 ## 79. 交叉熵、标签与输出维度
 
-分类中 `CrossEntropyLoss` 常接受原始 Logits 与整数类别标签。它内部处理对应的归一化/对数计算，不需要先手动 Softmax。[CrossEntropyLoss 参考](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)
+分类中 `CrossEntropyLoss` 常接受原始 Logits 与整数类别标签。它内部处理对应的归一化/对数计算，**不需要先手动 Softmax**。[CrossEntropyLoss 参考](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)
 
 | 数据 | 常见 shape | dtype/含义 |
 |---|---|---|
@@ -5867,7 +6029,7 @@ flowchart TB
 | 语言模型 Logits | `[B,L,V]` | 每位置对词表的分数 |
 | 语言模型标签 | `[B,L]` | 每位置对应的目标 Token ID |
 
-> [!Example]
+> [!example] 示例：交叉熵损失
 >
 > ```python
 > # 独立示例：依赖 torch；验证输入 logits、标签形状。
@@ -5881,13 +6043,13 @@ flowchart TB
 > print(round(loss.item(), 4))
 > ```
 
-`ignore_index` 可用于忽略不参与损失的位置，例如某些 Padding；注意平均分母与 mask 的口径。回归常用 MSE/MAE 类目标，不要因为看到标签就统一套分类交叉熵。
+`ignore_index` 可用于忽略不参与损失的位置，例如某些 Padding；**注意平均分母与 mask 的口径**。回归常用 MSE/MAE 类目标，不要因为看到标签就统一套分类交叉熵。
 
 ---
 
 ## 80. 完整 PyTorch 训练循环
 
-下面独立脚本用合成二维数据训练分类网络，不下载数据。安装 PyTorch 后可运行；无 GPU 也可使用 CPU。
+下面独立脚本用合成二维数据训练分类网络，**不下载数据**。安装 PyTorch 后可运行；无 GPU 也可使用 CPU。
 
 ```python
 # train_toy.py：独立示例；依赖 torch；输出训练/验证 loss 与验证准确率。
@@ -5964,7 +6126,7 @@ if best_state is not None:
 
 **模型推理保存**通常需要架构、state_dict、Tokenizer/预处理、标签映射、版本信息。**训练恢复**还需优化器、Scheduler、Epoch/Step、随机状态及必要配置。
 
-不要加载来源不明的模型序列化文件；部署前需要核对来源与加载方式。可复现还涉及数据版本、随机种子、算子与硬件，固定一个 seed 并不保证任意平台逐位相同。
+不要加载来源不明的模型序列化文件；部署前需要**核对来源与加载方式**。可复现还涉及数据版本、随机种子、算子与硬件，固定一个 seed 并不保证任意平台逐位相同。
 
 ---
 
@@ -5978,7 +6140,7 @@ if best_state is not None:
 | Attention | 根据匹配程度聚合信息 | 可作为多种架构中的组件 |
 | Transformer | 以 Attention、FFN、归一化等组织序列计算 | 有不同架构与优化变体 |
 
-它们不是“后出现的永远取代前面的”。任务结构、数据、资源和部署约束决定选择。学习顺序用来建立理解，不是所有场景都应从头重新实现每一种网络。
+它们**不是“后出现的永远取代前面的”**。任务结构、数据、资源和部署约束决定选择。学习顺序用来建立理解，不是所有场景都应从头重新实现每一种网络。
 
 **深度学习验收**：解释一次前向、Loss、Backward、Step 的全过程；独立写 DataLoader 和训练循环；观察训练/验证差异；保存并正确使用模型。
 
@@ -5986,11 +6148,10 @@ if best_state is not None:
 
 # 第十三篇：Attention 计算与 Transformer 架构实现
 
----
-
 ## 83. Self-Attention 的矩阵维度
 
-【基础原理】本篇连接前面的直觉与张量实现。先采用标准多头 Self-Attention，约定输入 `X:[B,L,D]`。
+> [!info] 基础原理
+> 本篇连接前面的直觉与张量实现。先采用标准多头 Self-Attention，约定输入 `X:[B,L,D]`。
 
 | 变量 | shape | 含义 |
 |---|---|---|
@@ -6002,9 +6163,9 @@ if best_state is not None:
 | 多头权重 | `[B,H,L,L]` | 每个头独立的匹配分布 |
 | 多头输出 | `[B,H,L,d_v]` | 汇总后的各头表示 |
 
-`K.transpose(-2,-1)` 交换最后两轴；Softmax 沿 Key 所在的最后一轴归一化。对错轴做 Softmax 往往不会报 shape 错误，但语义已经错了。
+`K.transpose(-2,-1)` 交换最后两轴；Softmax **沿 Key 所在的最后一轴**归一化。对错轴做 Softmax 往往不会报 shape 错误，但**语义已经错了**。
 
-> [!Example]
+> [!example] 示例：多头 Attention 矩阵计算
 >
 > ```python
 > # 独立示例：依赖 torch；标准多头 Attention 的核心矩阵计算。
@@ -6032,7 +6193,7 @@ if best_state is not None:
 
 ## 84. Multi-Head Attention、拼接与投影
 
-多头不是“同一个注意力结果复制多份”。不同参数投影可让不同头在不同子空间中建模关系。
+多头不是“同一个注意力结果复制多份”。**不同参数投影**可让不同头在不同**子空间**中建模关系。
 
 ```text
 X:[B,L,D]
@@ -6048,9 +6209,9 @@ X:[B,L,D]
 [B,L,D]
 ```
 
-标准常见设置 `D=H×d_head`，但具体架构可以有不同 Key/Value 维度。拼接后通过输出投影整合各头表示，不是直接把头求平均。
+标准常见设置 `D=H×d_head`，但具体架构可以有不同 Key/Value 维度。拼接后通过**输出投影**整合各头表示，**不是直接把头求平均**。
 
-PyTorch `nn.MultiheadAttention(..., batch_first=True)` 可让输入采用 `[B,L,D]`；其默认 `batch_first=False` 时序列轴位置不同，不能直接套形状。[MultiheadAttention 参考](https://docs.pytorch.org/docs/stable/generated/torch.nn.modules.activation.MultiheadAttention.html)
+PyTorch `nn.MultiheadAttention(..., batch_first=True)` 可让输入采用 `[B,L,D]`；其默认 `batch_first=False` 时序列轴位置不同，**不能直接套形状**。[MultiheadAttention 参考](https://docs.pytorch.org/docs/stable/generated/torch.nn.modules.activation.MultiheadAttention.html)
 
 ---
 
@@ -6072,7 +6233,7 @@ $$
 \begin{bmatrix}x_1\\x_2\end{bmatrix}
 $$
 
-不同维度对使用不同频率。长上下文效果还受训练长度、缩放策略、数据和模型结构影响，不能说使用 RoPE 就自动无限外推。
+**不同维度对**使用**不同频率**。长上下文效果还受训练长度、缩放策略、数据和模型结构影响，**不能说**使用 RoPE 就自动无限外推。
 
 ---
 
@@ -6086,7 +6247,7 @@ $$
 | Decoder Self-Attention | 因果可见 |
 | Encoder-Decoder 的 Cross-Attention | Query 来自 Decoder，K/V 来自 Encoder |
 
-> [!warning]
+> [!warning] Mask 布尔约定可能相反
 > 不同 PyTorch API 的布尔 mask 约定可能相反。`nn.MultiheadAttention` 的布尔 attn_mask 中 True 表示禁止；`scaled_dot_product_attention` 的布尔 mask 中 True 表示允许。写代码前核对目标 API，不靠变量名猜测。
 
 ---
@@ -6104,7 +6265,7 @@ $$
 \operatorname{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta
 $$
 
-μ、σ² 是当前归一化范围内的统计量；γ、β 是可学习参数，ε 用于数值稳定。RMSNorm 使用均方根规范化而不做同样的均值中心化，不能与 LayerNorm 完全画等号。
+μ、σ² 是当前归一化范围内的统计量；γ、β 是**可学习参数**，ε 用于数值稳定。RMSNorm 使用均方根规范化而不做同样的**均值中心化**，不能与 LayerNorm 完全画等号。
 
 **FFN 变体**：传统两层网络常用 ReLU/GELU；门控 FFN 如 SwiGLU 将两路投影以门控方式组合，再投回模型维度。`4D` 中间维度是常见旧式设计经验，不是所有架构固定规则。
 
@@ -6153,22 +6314,22 @@ if __name__ == "__main__":
     print(result.shape)  # torch.Size([2, 10, 64])
 ```
 
-它帮助理解组件关系，不是生产模型的完整实现。没有 Tokenizer、训练数据、输出头和位置机制，不能据此直接开始对话。
+它帮助理解**组件关系**，不是生产模型的**完整实现**。没有 Tokenizer、训练数据、输出头和位置机制，不能据此直接开始对话。
 
 ---
 
 ## 88. Next Token Prediction 的训练对齐
 
-> [!Example]
+> [!example] 示例：输入与目标错位一位
 >
 > ```text
 > 输入位置：   [我] [喜欢] [机器] [学习]
 > 目标位置：   [喜欢] [机器] [学习] [EOS]
 > ```
 
-训练可以在因果 Mask 下同时计算多个位置的预测，但每个位置仍不能看到自己的未来目标。推理时新 Token 未知，通常逐步生成。
+训练可以在因果 Mask 下同时计算多个位置的预测，但每个位置仍不能看到自己的**未来目标**。推理时新 Token 未知，通常**逐步生成**。
 
-> [!Example]
+> [!example] 示例：Logits 与标签对齐
 >
 > ```python
 > # 独立示例：依赖 torch；演示 logits 与下一个 Token 标签对齐。
@@ -6190,13 +6351,15 @@ if __name__ == "__main__":
 > print("loss 为标量：", loss.ndim == 0)
 > ```
 
-不要仅说“标签右移一位”而不给出索引方向，容易把训练目标写反；直接核对“位置 t 的 Logits 预测 Token t+1”。一些库会在模型内部完成 shift，外部再移一次会出错。
+不要仅说“标签右移一位”而不给出**索引方向**，容易把训练目标写反；直接核对“位置 t 的 Logits 预测 Token t+1”。一些库会在**模型内部完成 shift**，外部再移一次会出错。
 
 **Teacher Forcing**：训练时提供真实历史 Token；推理时部分历史来自模型生成，行为分布不同。低训练 Loss 不自动保证长对话任务质量。
 
+---
+
 ### 88.1 从字符到生成：完整微型因果语言模型
 
-前面的 Block 和随机 Logits 分别验证组件与标签方向；下面把它们接成真正的训练闭环。字符级 Tokenizer 只用于看清数据流，不等同于第 4 节的子词算法。
+前面的 Block 和随机 Logits 分别验证组件与标签方向；下面把它们接成**真正的训练闭环**。字符级 Tokenizer 只用于看清数据流，不等同于第 4 节的**子词算法**。
 
 ```text
 文本 → 字符 ID [B,L] → Token Embedding + Position Embedding [B,L,D]
@@ -6304,7 +6467,7 @@ if __name__ == "__main__":
 | Flash Attention | 分块与融合等方式减少中间存储及内存访问 | 精确 Attention 的高效实现，不等于删掉相关性 |
 | Sliding Window Attention | 只关注某个局部窗口 | 长范围访问方式改变，需匹配架构 |
 
-标准实现中 Attention 主体常见时间规模为 `O(L²D)`，显式注意力矩阵存储约 `O(BHL²)`；FFN 常见计算规模为 `O(LD²)`。实际峰值内存与内核、重算和训练/推理方式有关。
+标准实现中 Attention 主体常见**时间规模**为 `O(L²D)`，显式注意力矩阵存储约 `O(BHL²)`；FFN 常见计算规模为 `O(LD²)`。**实际峰值内存**与内核、重算和训练/推理方式有关。
 
 **GQA 的形状**：Q 有 Hq 个头，K/V 有 Hkv 个头，Hq 能按组对应到 Hkv；当 Hkv 既不是 1 也不等于 Hq 时，不能指望普通广播任意扩展。需要显式按组映射、重复对应头，或使用支持 GQA 的内核。[SDPA 接口参考](https://docs.pytorch.org/docs/main/generated/torch.nn.functional.scaled_dot_product_attention.html)
 
@@ -6314,11 +6477,9 @@ if __name__ == "__main__":
 
 # 第十四篇：LLM 训练、微调与推理
 
----
-
 ## 90. Pre-training：数据、目标与规模
 
-预训练用大规模数据学习通用表示和预测能力。自回归语言模型常用下一 Token 预测，不是给每条知识写一条人工规则。
+预训练用大规模数据学习**通用表示和预测能力**。自回归语言模型常用**下一 Token 预测**，不是给每条知识写一条人工规则。
 
 ```text
 数据来源与授权 → 清洗/去重 → Tokenization → 训练样本与 Mask
@@ -6335,7 +6496,7 @@ if __name__ == "__main__":
 | Optimization | 学习率、稳定性、精度与恢复 |
 | Evaluation | 区分语言建模改善与真实任务能力 |
 
-Scaling 关注参数、数据、算力等随规模变化的规律与折中，不是“参数越多一定越好”。当前应用学习阶段不要求自己预训练大模型。
+Scaling 关注**参数、数据、算力等随规模变化的规律与折中**，不是“参数越多一定越好”。当前应用学习阶段**不要求自己预训练大模型**。
 
 ---
 
@@ -6349,15 +6510,16 @@ Scaling 关注参数、数据、算力等随规模变化的规律与折中，不
 | RLHF | 利用人类偏好等反馈改进行为 | 经典流程包含偏好奖励模型与强化学习 |
 | DPO | 从偏好对直接优化策略 | 不需同样的显式 RL 训练环，但仍需偏好数据 |
 
-常见概念流程：预训练 → SFT → 偏好/行为优化 → 评估。实际系统可采用不同顺序和方法，不必把某条经典链当成所有模型强制步骤。
+**常见概念流程**：预训练 → SFT → 偏好/行为优化 → 评估。实际系统可采用**不同顺序和方法**，不必把某条经典链当成所有模型强制步骤。
 
-⚠️ **易混淆**：模型能遵循格式不代表事实知识最新；微调不替代 RAG 的数据更新；DPO 不等于“不需要数据”；Alignment 不是某个单独 API 参数。
+> [!warning] 易混淆：微调与对齐边界
+> 模型能遵循格式不代表事实知识最新；微调不替代 RAG 的数据更新；DPO 不等于“不需要数据”；Alignment 不是某个单独 API 参数。
 
 ---
 
 ## 92. LoRA、PEFT 与 Adapter
 
-PEFT（Parameter-Efficient Fine-Tuning）指只调整少量参数等高效适配方法；LoRA 是其中一种。
+PEFT（Parameter-Efficient Fine-Tuning）指**只调整少量参数**等高效适配方法；**LoRA 是其中一种**。
 
 ```text
 原权重 W 冻结
@@ -6367,9 +6529,9 @@ W' = W + BA
 获得较小的任务适配参数集合
 ```
 
-如果 W 的形状是 `[d_out,d_in]`，LoRA 中可取 `B:[d_out,r]`、`A:[r,d_in]`，r 远小于两边维度。新增参数约 `r(d_in+d_out)`，而不是 `d_in×d_out`。
+如果 W 的形状是 `[d_out,d_in]`，LoRA 中可取 `B:[d_out,r]`、`A:[r,d_in]`，**r 远小于两边维度**。新增参数约 `r(d_in+d_out)`，而不是 `d_in×d_out`。
 
-上图省略了缩放项；常见基本形式为 `W' = W + (alpha/r)BA`，`lora_alpha` 和 r 共同影响增量缩放。变体可能采用不同缩放规则，不能把同样的 alpha 直接视为跨配置相同的更新强度。[LoRA 配置参考](https://huggingface.co/docs/peft/main/package_reference/lora)
+上图省略了缩放项；常见基本形式为 `W' = W + (alpha/r)BA`，`lora_alpha` 和 r 共同影响增量缩放。变体可能采用**不同缩放规则**，不能把同样的 alpha 直接视为**跨配置相同的更新强度**。[LoRA 配置参考](https://huggingface.co/docs/peft/main/package_reference/lora)
 
 | 方法/参数 | 含义 | 边界 |
 |---|---|---|
@@ -6379,11 +6541,13 @@ W' = W + BA
 | Prefix/Prompt Tuning | 学习连续前缀等表示 | 与手写普通 Prompt 不同 |
 | PEFT 工具库 | 组织参数高效训练 | 库名与方法类别要区分 |
 
-LoRA 节省的是可训练参数和相关训练状态等成本；底座权重、激活和推理上下文仍占资源。不是“用了 LoRA 就不需要显存”。实践时应检查底座许可、数据质量、目标模块和回归效果。
+LoRA 节省的是**可训练参数和相关训练状态**等成本；底座权重、激活和推理上下文仍占资源。不是“**用了 LoRA 就不需要显存**”。实践时应检查底座许可、数据质量、目标模块和回归效果。
+
+---
 
 ### 92.1 先做本地预训练模型推理
 
-先验证“模型和 Tokenizer 能正确加载、模板正确、只解码新生成部分”，再训练适配器。本例使用较小的英文指令模型，首次运行需要下载权重并占用本地缓存；速度、内存与实际依赖版本有关。它主要面向英文，不据此评价中文知识问答能力。[官方模型卡](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct)
+先验证“模型和 Tokenizer 能正确加载、模板正确、只解码新生成部分”，**再训练适配器**。本例使用较小的英文指令模型，首次运行需要下载权重并占用本地缓存；速度、内存与实际依赖版本有关。它主要面向英文，**不据此评价中文知识问答能力**。[官方模型卡](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct)
 
 ```python
 # local_infer.py：模型加载与生成的常见写法；第 92.2 节直接复用。
@@ -6427,13 +6591,20 @@ if __name__ == "__main__":
     print(generate_answer(model, tokenizer, "Explain an API in one sentence."))
 ```
 
-`model.eval()` 切换 Dropout 等层行为，`torch.inference_mode()` 关闭推理时不需要的梯度机制，二者作用不同。切换 GPU 时，模型和输入张量必须在同一设备；示例固定 CPU 便于理解。复现实验还应固定模型仓库 revision、库版本与生成配置，不能只记模型名称。
+`model.eval()` 切换 Dropout 等层行为，`torch.inference_mode()` 关闭推理时不需要的梯度机制，**二者作用不同**。切换 GPU 时，模型和输入张量**必须在同一设备**；示例固定 CPU 便于理解。复现实验还应固定模型仓库 revision、库版本与生成配置，不能只记模型名称。
 
 ---
 
 ### 92.2 最小 LoRA：训练、保存、重新加载
 
-下面是**真实反向传播的流程练习**：冻结底座，通过 LoRA 更新少量权重；检查参数确实变化；保存适配器；重新加载同一底座和适配器后生成。仅三条自写问答，不足以证明质量提升，也没有使用完整生产 SFT 数据管线。依赖为 `torch、transformers、peft`，先在独立虚拟环境安装并记录兼容版本；不需要额外安装 Dataset/Trainer 框架。
+下面是**真实反向传播的流程练习**：
+
+- 冻结底座，通过 LoRA 更新少量权重；
+- 检查参数确实变化；
+- 保存适配器；
+- 重新加载同一底座和适配器后生成。
+
+仅三条自写问答，不足以证明质量提升，也没有使用完整生产 SFT 数据管线。依赖为 `torch、transformers、peft`，先在独立虚拟环境安装并记录兼容版本；不需要额外安装 Dataset/Trainer 框架。
 
 ```python
 # train_lora.py：独立示例；需模型缓存/网络；训练输出写入 runs 下唯一目录。
@@ -6548,7 +6719,7 @@ if __name__ == "__main__":
 | Prefill | 处理输入上下文，建立相关状态 | 输入长度、Attention 计算 |
 | Decode | 逐步生成后续 Token | KV 读取、带宽、请求调度 |
 
-KV Cache 保存历史位置的 Key/Value，使生成新 Token 时不用重复计算所有历史 K/V。当前 Query 主要用于本步查询，所以通常不保存成同样用途的长期 Q Cache。
+KV Cache 保存历史位置的 Key/Value，使生成新 Token 时**不用重复计算所有历史 K/V**。当前 Query 主要用于本步查询，所以**通常不保存成同样用途的长期 Q Cache**。
 
 当 Key/Value 每头维度相同为 d，常见 KV 数据量估算：
 
@@ -6556,13 +6727,13 @@ KV Cache 保存历史位置的 Key/Value，使生成新 Token 时不用重复计
 KV 字节数 ≈ 2 × B × L × 层数 × Hkv × d × 每元素字节数
 ```
 
-其中 B 是同时保留的序列数量，L 是保留长度，Hkv 是 K/V 头数，2 表示 K 与 V。若 dk 与 dv 不同，应改用 `(dk+dv)`，不能机械乘 2d。
+其中 B 是同时保留的序列数量，L 是保留长度，Hkv 是 K/V 头数，2 表示 K 与 V。若 dk 与 dv 不同，**应改用 `(dk+dv)`**，**不能机械乘 2d**。
 
-> [!Example]
->
+> [!example] 示例：KV Cache 显存估算
 > **估算例子**：B=1，L=4096，32 层，Hkv=8，d=128，FP16=2 字节，则 `2×1×4096×32×8×128×2=536870912` 字节，约 512 MiB，仅为这部分 K/V 数据，未包含权重、临时工作区等。
 
-⚠️ **易混淆**：KV Cache 是计算中间状态，不是 RAG 文档库，不是答案缓存，也不是对所有用户共享的语义记忆。
+> [!warning] 易混淆：KV Cache 不是记忆
+> KV Cache 是计算中间状态，不是 RAG 文档库，不是答案缓存，也不是对所有用户共享的语义记忆。
 
 ---
 
@@ -6576,13 +6747,13 @@ KV 字节数 ≈ 2 × B × L × 层数 × Hkv × d × 每元素字节数
 | INT8 | 1 | 量化常见格式之一 |
 | INT4 | 0.5 | 理论压缩较高，需考虑打包与额外参数 |
 
-**Quantization** 将数值用较少位数等方式表示；可能作用于权重、激活或 KV Cache，三者不是自动一起改变。
+**Quantization** 将数值用较少位数等方式表示；可能作用于权重、激活或 KV Cache，**三者不是自动一起改变**。
 
-`权重原始容量 ≈ 参数数量 × 每参数字节数` 只是起点。真实显存还包括量化 scale/zero-point、临时缓存、激活、KV、框架和分配器开销。训练还要考虑梯度和优化器状态。
+`权重原始容量 ≈ 参数数量 × 每参数字节数` **只是起点**。真实显存还包括量化 scale/zero-point、临时缓存、激活、KV、框架和分配器开销。训练还要考虑**梯度和优化器状态**。
 
-**CPU / GPU / CUDA**：CPU 擅长通用控制，GPU 提供大量并行计算单元，CUDA 是 NVIDIA 相关计算生态。VRAM 是 GPU 显存，不等于系统内存。使用 GPU 不意味着任意 Python 循环自动变快。
+**CPU / GPU / CUDA**：CPU 擅长通用控制，GPU 提供大量并行计算单元，CUDA 是 NVIDIA 相关计算生态。VRAM 是 GPU 显存，**不等于系统内存**。使用 GPU **不意味着任意 Python 循环自动变快**。
 
-量化可能降低内存和带宽压力，但速度收益取决于硬件与内核支持，质量也需要自己的评估集验证。
+量化可能降低内存和带宽压力，但速度收益**取决于硬件与内核支持**，质量也需要**自己的评估集验证**。
 
 ---
 
@@ -6594,15 +6765,15 @@ KV 字节数 ≈ 2 × B × L × 层数 × Hkv × d × 每元素字节数
 | Distillation 蒸馏 | 用较强模型的输出/信号训练较小模型 | 数据与教师偏差、任务覆盖 |
 | Speculative Decoding 投机解码 | 草稿模型提出候选，大模型批量验证 | 接受率、草稿成本、验证算法 |
 
-MoE “总参数大”不等于每个 Token 都计算全部专家，也不意味着总模型加载与跨设备成本消失。投机解码的正确算法可按目标分布进行接受/修正；不是“小模型乱写，大模型大概看一下”就保证分布不变。
+MoE “总参数大”**不等于每个 Token 都计算全部专家**，也不意味着**总模型加载与跨设备成本消失**。投机解码的正确算法可按目标分布进行接受/修正；不是“小模型乱写，大模型大概看一下”就保证分布不变。
 
-这些是模型结构或推理优化，不要与应用层“同时调用多个聊天模型投票”混成一个概念。
+这些是**模型结构或推理优化**，不要与应用层“同时调用多个聊天模型投票”**混成一个概念**。
 
 ---
 
 ## 96. Perplexity、Benchmark 与训练/推理差异
 
-困惑度 `PPL=exp(平均 Token 负对数似然)`，使用自然对数时如此。平均要按有效目标 Token 计算，并说明屏蔽了什么。
+困惑度 `PPL=exp(平均 Token 负对数似然)`，使用自然对数时如此。**平均要按有效目标 Token 计算**，并说明屏蔽了什么。
 
 | 比较 | Training | Inference |
 |---|---|---|
@@ -6613,7 +6784,7 @@ MoE “总参数大”不等于每个 Token 都计算全部专家，也不意味
 | 并行 | 因果 Mask 下可并行计算多个位置损失 | 自回归新 Token 逐步生成 |
 | KV Cache | 不一定按生成流程使用 | 常用于降低重复计算 |
 
-低 PPL 不等于问答、RAG 或 Agent 更好；不同 Tokenizer 的 PPL 也不能随意直接比较。Benchmark 要看数据污染、任务代表性、评分口径和真实业务差异。
+低 PPL 不等于问答、RAG 或 Agent 更好；不同 Tokenizer 的 PPL 也**不能随意直接比较**。Benchmark 要看**数据污染**、任务代表性、**评分口径**和真实业务差异。
 
 **模型深入验收**：能说明预训练、SFT、偏好优化、PEFT、量化和推理各改了什么；能估算主要资源，并解释离线指标的适用边界。
 
@@ -6621,11 +6792,10 @@ MoE “总参数大”不等于每个 Token 都计算全部专家，也不意味
 
 # 第十五篇：LLM Engineering
 
----
-
 ## 97. Prompt Template、版本管理与回归
 
-【工程实践】工程化 Prompt 是可追踪的应用资产，不能散落在各个函数里，修改后也不知道影响了什么。
+> [!important] 工程实践
+> 工程化 Prompt 是可追踪的应用资产，不能散落在各个函数里，修改后也不知道影响了什么。
 
 | 内容 | 应记录什么 |
 |---|---|
@@ -6640,13 +6810,13 @@ MoE “总参数大”不等于每个 Token 都计算全部专家，也不意味
 修改模板 → 固定集评价 → 对比失败类别 → 通过门槛 → 小范围发布 → 观察 → 扩大或回滚
 ```
 
-模板变量只插入业务允许的数据，不把用户提供的字符串当成应用层配置。Few-shot 也要版本化，因为样例的顺序、覆盖和质量都会改变行为。
+模板变量只插入业务允许的数据，不把用户提供的字符串当成 **应用层配置**。**Few-shot 也要版本化**，因为样例的顺序、覆盖和质量都会改变行为。
 
 ---
 
 ## 98. RAG Engineering：从能搜到到能维护
 
-RAG 工程化不仅是更换向量数据库，还包括资料生命周期、权限、版本、评价和排错。
+**RAG 工程化**不仅是更换向量数据库，还包括资料生命周期、权限、版本、评价和排错。
 
 | 模块 | 需要保证 | 常见工程任务 |
 |---|---|---|
@@ -6659,7 +6829,7 @@ RAG 工程化不仅是更换向量数据库，还包括资料生命周期、权�
 
 **定位质量问题**要把检索结果与最终答案分别保存为可审查证据。目标文档根本没有被召回时，继续润色生成 Prompt 往往解决不了主要问题。
 
-多租户索引还要管理更新期间的可见性：不让用户一会读新向量、一会读旧元数据。可用索引版本/别名切换等方式组织一致的读取入口。
+**多租户索引**还要管理更新期间的可见性：不让用户一会读新向量、一会读旧元数据。可用**索引版本/别名切换**等方式组织一致的读取入口。
 
 ---
 
@@ -6676,7 +6846,7 @@ RAG 工程化不仅是更换向量数据库，还包括资料生命周期、权�
 
 **恢复不等于从头再跑**：重启前应查询写操作状态，不能在不知是否执行过的情况下重复扣款或写记录。工具返回 HTTP 200 也要检查业务状态。
 
-“模型看起来认为完成”与“系统确认任务完成”应分别记录。报告已生成、已保存、已发送，是不同状态。
+“模型看起来认为完成”与“系统确认任务完成”应**分别记录**。报告已生成、已保存、已发送，是**不同状态**。
 
 ---
 
@@ -6700,13 +6870,15 @@ RAG 工程化不仅是更换向量数据库，还包括资料生命周期、权�
 
 **Benchmark** 是标准比较任务；**业务评价集**要代表实际用户的问题和限制。公开榜单高分不能替代“自己的 MyBatis 笔记问答是否可靠”。
 
+---
+
 ### 100.1 LLM-as-judge、成对比较与人工评价
 
-模型辅助评价容易受位置、长度、自我偏好和措辞影响。给定明确量表、证据、输出结构，并用人工标注校准；不能让同一模型随意给自己满分。
+模型辅助评价容易受**位置、长度、自我偏好和措辞**影响。给定明确量表、证据、输出结构，并用**人工标注校准**；不能让同一模型随意给自己满分。
 
-成对比较让评价者判断 A/B 哪个更符合标准，可随机交换顺序降低位置偏差。它常比模糊的绝对分数更便于比较，但仍有偏差与不一致。
+成对比较让评价者判断 A/B 哪个更符合标准，可**随机交换顺序降低位置偏差**。它常比模糊的绝对分数更便于比较，但**仍有偏差与不一致**。
 
-人工评价适合判断细微事实支持、业务可用性和风险边界；应记录标准、争议与复核结果，不能只靠“我觉得回答不错”。
+**人工评价**适合判断细微事实支持、业务可用性和风险边界；应**记录标准、争议与复核结果**，不能只靠“我觉得回答不错”。
 
 ---
 
@@ -6720,13 +6892,13 @@ RAG 工程化不仅是更换向量数据库，还包括资料生命周期、权�
 | 回归测试 | 新版本不能破坏已有能力 | 覆盖正常、边界和失败路径 |
 | 灰度发布 | 控制新版本影响范围 | 是发布策略，不等于已经完成有效 A/B 实验 |
 
-测试集不应被反复当成调参集。模型 judge 的分数也应保留原始评价证据与版本，避免只看一个平均数。
+测试集**不应被反复当成调参集**。模型 judge 的分数也应**保留原始评价证据与版本**，避免只看一个平均数。
 
 ---
 
 ### 100.3 检索指标手算：位置和相关程度都要看
 
-> [!Example]
+> [!example] 示例：检索指标逐项手算
 >
 > 设相关片段是 `A、C`，等级为 `A=3、C=1`；检索前 3 条为 `[B,A,C]`。本文约定等级范围为 0～3，0 表示不相关。
 >
@@ -6741,13 +6913,13 @@ RAG 工程化不仅是更换向量数据库，还包括资料生命周期、权�
 
 **MRR@K 是多条查询的 RR@K 均值**，不是把所有命中位置的倒数相加。本例使用指数增益 `2^grade-1`，有些工具使用原始相关性增益，比较时必须统一约定。标注粒度也要一致：文档级命中不能直接冒充片段级命中。
 
-例如 [Scikit-learn NDCG](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ndcg_score.html) 按传入的相关性数值计算折扣累积增益；要和本例对照，应在完整候选空间中传入对应的指数增益，并明确排序分数与并列项处理，不能直接传等级后要求结果相同。
+例如 [Scikit-learn NDCG](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ndcg_score.html) 按传入的相关性数值计算折扣累积增益；要和本例对照，应在**完整候选空间**中传入对应的指数增益，并明确排序分数与并列项处理，**不能直接传等级后要求结果相同**。
 
 ---
 
 ### 100.4 固定 JSONL 数据集与离线评价脚本
 
-> [!Example] 两条检索评估记录
+> [!example] 两条检索评估记录
 >
 > 保存为 `retrieval_cases.jsonl`。`relevant` 存人工标注的片段 ID 和等级，`ranked_ids` 存检索阶段实际返回的 ID。保留原问题和语料版本。重切分导致片段 ID 变化时，重新核对标注。
 >
@@ -6775,14 +6947,17 @@ python 检索评估.py retrieval_cases.jsonl baseline.json --k 3
 python 检索评估.py candidate_cases.jsonl candidate.json --k 3 --baseline baseline.json
 ```
 
-> [!Example]
+> [!example] 示例：两条查询的均值
 >
 > 两条示例的均值应约为 `Precision=0.5、Recall=1、MRR=0.75、NDCG=0.8221`。
 
-脚本固定 Precision 分母为 K，返回不足 K 条也不改用实际条数；空标注的无答案问题不计入上述均值，报告同时展示有效数量。小样本变化不代表统计上显著；教学门槛是均值不得下降，业务可另设容忍区间，并检查类别、权限与逐条退化。
+脚本固定 Precision 分母为 K，返回不足 K 条也不改用实际条数；空标注的无答案问题不计入上述均值，报告同时展示有效数量。**小样本变化不代表统计上显著**；教学门槛是均值不得下降，业务可另设容忍区间，并检查类别、权限与逐条退化。
 
-> [!warning]
-> 检索指标高，仍可能生成错误答案。另存 `question、retrieved_ids、answer、citations、reference_points、人工评价和版本`；逐条核对证据支持、要点完整、引用正确和材料不足时拒答。延迟、成本、工具执行成功率分别测量，不用“答案包含关键词”代替事实评价。无答案/越权集要单独统计错误回答率，不能从上述均值中消失。
+> [!warning] 指标高不等于答案对
+>
+> 检索指标高，仍可能生成错误答案。另存 `question、retrieved_ids、answer、citations、reference_points、人工评价和版本`；逐条核对证据支持、要点完整、引用正确和材料不足时拒答。
+>
+> 延迟、成本、工具执行成功率分别测量，不用“答案包含关键词”代替事实评价。无答案/越权集要单独统计错误回答率，不能从上述均值中消失。
 
 ---
 
@@ -6795,9 +6970,9 @@ python 检索评估.py candidate_cases.jsonl candidate.json --k 3 --baseline bas
        + Embedding + 重排 + 外部工具 + 自托管资源
 ```
 
-具体服务商会把某些项目合并，不能重复计算。
+具体服务商会把某些项目合并，**不能重复计算**。
 
-> [!Example]
+> [!example] 示例：聊天费按单价拆分
 >
 > 以“每百万 Token 单价”的简单接口为例：
 >
@@ -6807,7 +6982,7 @@ python 检索评估.py candidate_cases.jsonl candidate.json --k 3 --baseline bas
 >        + 输出数/1e6 × 输出单价
 > ```
 
-价格由配置或价格表提供，usage 来自实际响应。不要算完费用再随意减一个“缓存节省”“小模型节省”，导致重复折扣。不同模型与批处理的账单应按真实价格口径分别计算。
+价格由配置或价格表提供，**usage 来自实际响应**。不要算完费用再随意减一个“缓存节省”“小模型节省”，导致重复折扣。不同模型与批处理的账单应**按真实价格口径分别计算**。
 
 | 优化手段 | 适合情况 | 风险/检查 |
 |---|---|---|
@@ -6836,19 +7011,18 @@ CI：静态/单元检查 → 协议失败样例 → 小型评价集 → 质量�
 CD：构建可回滚镜像 → 测试环境验证 → 小范围流量 → 扩大 → 继续监控
 ```
 
-灰度分配应对同一用户/会话保持稳定，使用稳定哈希或实验平台。Python 内建 `hash()` 在不同进程/运行中可能变化，不宜直接当长期稳定的实验分组依据。
+灰度分配应**对同一用户/会话保持稳定**，使用稳定哈希或实验平台。Python 内建 `hash()` 在不同进程/运行中可能变化，**不宜直接当长期稳定的实验分组依据**。
 
-发布时同时记录代码、模型、Prompt、索引、工具协议版本。回滚只改代码但保留不兼容的新索引，可能仍然失败。
+发布时同时记录**代码、模型、Prompt、索引、工具协议版本**。回滚只改代码但保留不兼容的新索引，**可能仍然失败**。
 
 ---
 
 # 第十六篇：AI Engineering 与生产部署
 
----
-
 ## 103. AI 系统架构与职责划分
 
-【工程实践】生产系统既要生成答案，也要管理身份、数据、状态、失败、部署和维护。
+> [!important] 工程实践：生产系统整体职责
+> 生产系统既要生成答案，也要管理身份、数据、状态、失败、部署和维护。
 
 ```mermaid
 %%{init: {
@@ -6928,7 +7102,7 @@ flowchart TB
 | 模型服务 | 推理资源、调度、模型载入 | 全部业务规则 |
 | 评价/观测 | 质量与运行证据 | 未经处理的隐私全文 |
 
-小项目可以先单进程，职责划清后再按资源与团队需要拆服务，不需要为了架构图一开始就部署所有组件。
+小项目可以**先单进程**，职责划清后再按资源与团队需要拆服务，不需要为了架构图一开始就部署所有组件。
 
 ---
 
@@ -6944,7 +7118,7 @@ flowchart TB
 | TGI / Triton | 不同定位的推理服务工具 | 模型格式与运行后端支持范围 |
 | Ollama | 本地模型运行与服务入口 | 模型包、资源、接口能力 |
 
-“兼容某类 API”不代表工具调用、Schema、视觉、上下文和所有参数完全兼容。自托管也不等于自动省钱：GPU 空闲率、运维和可用性都要算。[vLLM 在线服务说明](https://docs.vllm.ai/en/latest/serving/online_serving/)
+“兼容某类 API”不代表工具调用、Schema、视觉、上下文和所有参数**完全兼容**。**自托管也不等于自动省钱**：GPU 空闲率、运维和可用性都要算。[vLLM 在线服务说明](https://docs.vllm.ai/en/latest/serving/online_serving/)
 
 **Online Inference** 面向即时交互；**Batch Inference** 面向大量离线数据，可用队列与批处理优化。动态/连续批处理能提高利用率，但排队、延迟与显存之间需要折中。
 
@@ -6952,7 +7126,8 @@ flowchart TB
 
 ## 105. FastAPI、异步、并发限制与队列
 
-【第三方工具】FastAPI 适合提供 Python HTTP API；Pydantic 负责请求/响应结构。异步主要改善等待 I/O 时的并发利用，不会把 CPU 密集计算自动变快。[FastAPI async 说明](https://fastapi.tiangolo.com/async/)
+> [!note] 第三方工具：FastAPI 与异步边界
+> FastAPI 适合提供 Python HTTP API；Pydantic 负责请求/响应结构。异步主要改善等待 I/O 时的并发利用，不会把 CPU 密集计算自动变快。[FastAPI async 说明](https://fastapi.tiangolo.com/async/)
 
 | 机制 | 解决什么 | 注意 |
 |---|---|---|
@@ -7057,7 +7232,7 @@ async def chat(req: ChatRequest):
                     (time.monotonic() - started) * 1000)
 ```
 
-> [!Example]
+> [!example] 示例：本地启动服务
 >
 > ```powershell
 > # 依赖与服务配置就绪后，在本地运行。
@@ -7065,7 +7240,7 @@ async def chat(req: ChatRequest):
 > python -m uvicorn app:app --host 127.0.0.1 --port 8000
 > ```
 
-> [!Example]
+> [!example] 示例：POST /chat 测试请求
 >
 > 测试请求为 `POST /chat`，JSON Body `{"question":"解释一下 API"}`。
 
@@ -7083,7 +7258,7 @@ async def chat(req: ChatRequest):
 | Metrics | 系统整体趋势怎样 | 每秒请求数、p95、错误率、费用 |
 | Traces | 一次任务在哪些步骤花时间 | 网关→检索→重排→模型→工具 |
 
-Trace 由若干 Span 组成；跨服务传播 trace context，才能把 Java、Python 与外部调用关联起来。OpenTelemetry 提供标准化采集与传播生态，后端存储和分析系统需要另行配置。[OpenTelemetry 概念](https://opentelemetry.io/docs/concepts/observability-primer/)
+Trace 由若干 Span 组成；跨服务传播 **trace context**，才能把 Java、Python 与外部调用关联起来。OpenTelemetry 提供标准化采集与传播生态，后端存储和分析系统需要另行配置。[OpenTelemetry 概念](https://opentelemetry.io/docs/concepts/observability-primer/)
 
 **LLM 专属观测**还应包含：模型与 Prompt 版本、输入/输出 Token、检索候选与索引版本、工具次数、预算、任务成功状态、质量评分与成本归属。
 
@@ -7105,9 +7280,9 @@ Langfuse 是可用于 LLM 应用追踪、Prompt 管理和评价的第三方平�
 | Fallback | 替换可接受的实现路径 | 默默降低质量 |
 | Degradation 降级 | 保住关键能力 | 声称所有功能正常 |
 
-限流可以用令牌桶、滑动窗口等实现；生产多副本需共享或协调状态。单进程中的一个计数器不能控制整个集群。
+限流可以用**令牌桶、滑动窗口**等实现；生产多副本需共享或协调状态。单进程中的一个计数器**不能控制整个集群**。
 
-Fallback 例如大模型失败时改为较小模型，但前提是满足任务的最低质量和数据权限；法律/金额计算等关键路径不应随意换成会猜测的回答。可以退回“只展示检索证据”“暂不可用”“人工处理”等明确信息。
+**Fallback** 例如大模型失败时改为较小模型，但前提是满足任务的**最低质量和数据权限**；法律/金额计算等关键路径不应随意换成会猜测的回答。可以退回“只展示检索证据”“暂不可用”“人工处理”等明确信息。
 
 **基础容灾**：备份主数据与索引生成配置，明确恢复流程、依赖故障处理、回滚策略与恢复时间目标。数据库、向量库和模型服务分别故障时，用户体验应有清楚状态。
 
@@ -7117,7 +7292,7 @@ Fallback 例如大模型失败时改为较小模型，但前提是满足任务�
 
 ### 108.1 威胁模型与信任边界
 
-先识别资产（密钥、私人文档、写权限）、入口（用户、网页、文档、工具结果）、攻击者与影响，再决定防御。STRIDE 可帮助检查身份伪造、篡改、抵赖、信息泄露、拒绝服务和权限提升。
+先识别**资产**（密钥、私人文档、写权限）、**入口**（用户、网页、文档、工具结果）、攻击者与影响，再决定防御。**STRIDE** 可帮助检查身份伪造、篡改、抵赖、信息泄露、拒绝服务和权限提升。
 
 | 风险 | 场景 | 应用防线 |
 |---|---|---|
@@ -7130,7 +7305,7 @@ Fallback 例如大模型失败时改为较小模型，但前提是满足任务�
 | Unsafe Output | 直接执行生成 SQL/HTML/命令 | Schema、参数白名单、编码与受控执行 |
 | Resource Abuse | 超长输入、大量循环和工具请求 | 限长、配额、预算、并发与超时 |
 
-提示注入可以直接来自用户，也可间接来自网页、文档和工具返回。不能只审查用户输入，就把检索结果当可信指令。
+提示注入可以直接来自用户，也可间接来自网页、文档和工具返回。**不能只审查用户输入**，就把检索结果当可信指令。
 
 ---
 
@@ -7142,7 +7317,7 @@ Fallback 例如大模型失败时改为较小模型，但前提是满足任务�
 | 管理员 | 依业务政策 | 不能默认无限权限 | 允许范围内 | 需明确授权与审计 |
 | 模型 | 无独立身份授权 | 无独立身份授权 | 通过受控程序 | 不因 Prompt 自行获得 |
 
-双 LLM 模式让一个生成、另一个审查，可以提高部分错误的发现率，但审查模型也会受偏差或注入影响，不能作为唯一权限边界。
+**双 LLM 模式**让一个生成、另一个审查，可以提高部分错误的发现率，但审查模型也会受偏差或注入影响，**不能作为唯一权限边界**。
 
 ---
 
@@ -7152,7 +7327,7 @@ OWASP 的 LLM 风险清单覆盖提示注入、敏感信息、供应链、投毒
 
 **红队测试**通过对抗性样例找弱点。最小用例应覆盖：直接越狱、间接注入文档、跨用户数据访问、PII 提取、工具参数越界、重复写操作、超预算循环、超长结果、伪造来源与恶意依赖。
 
-普通测试验证预期功能；红队测试主动寻找系统如何偏离预期。二者互补，不是上线后再随意试几句。
+普通测试验证预期功能；红队测试主动寻找系统如何偏离预期。二者**互补**，不是上线后再随意试几句。
 
 ---
 
@@ -7160,7 +7335,7 @@ OWASP 的 LLM 风险清单覆盖提示注入、敏感信息、供应链、投毒
 
 ### 109.1 Linux 与进程
 
-至少会查看日志、进程、端口、文件权限、磁盘、内存和服务配置。不要用“重启后暂时正常”替代查明 OOM、连接耗尽或磁盘满的原因。
+至少会查看日志、进程、端口、文件权限、磁盘、内存和服务配置。不要用“重启后暂时正常”替代查明 **OOM、连接耗尽或磁盘满**的原因。
 
 | 问题 | 排查对象 |
 |---|---|
@@ -7173,7 +7348,7 @@ OWASP 的 LLM 风险清单覆盖提示注入、敏感信息、供应链、投毒
 
 ### 109.2 Docker 基础示例
 
-下面基于第 105 节本地 API。先准备已验证并锁定的 requirements.txt，镜像中包括 `app.py` 与 `聊天客户端.py`，运行时注入环境变量。
+下面基于第 105 节本地 API。先准备**已验证并锁定**的 requirements.txt，镜像中包括 `app.py` 与 `聊天客户端.py`，运行时注入环境变量。
 
 ```dockerfile
 # Dockerfile：教学基础镜像；生产应结合补丁与锁定策略选择。
@@ -7207,15 +7382,15 @@ docker build -t personal-ai-api .
 docker run --rm --env-file .env -p 127.0.0.1:8000:8000 personal-ai-api
 ```
 
-容器共享宿主机内核，比完整虚拟机通常更轻；镜像不等于运行中的容器。持久文档、索引、数据库应使用受控卷或独立服务。运行时密钥不要写入 Dockerfile；构建需要私密凭证时使用构建 Secret 等机制，不用 ARG/ENV 将其固化进镜像。[Docker 构建密钥说明](https://docs.docker.com/build/building/secrets/)
+容器共享宿主机内核，比完整虚拟机通常更轻；**镜像不等于运行中的容器**。持久文档、索引、数据库应使用受控卷或独立服务。运行时密钥不要写入 Dockerfile；构建需要私密凭证时使用构建 Secret 等机制，不用 ARG/ENV 将其固化进镜像。[Docker 构建密钥说明](https://docs.docker.com/build/building/secrets/)
 
 ---
 
 ### 109.3 Nginx 与流式代理
 
-Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核对代理缓冲、读取超时、连接中断和客户端取消。
+Nginx 可负责 **TLS、反向代理与路由**。若实现了 SSE 路由，需核对代理缓冲、读取超时、连接中断和客户端取消。
 
-> [!Example]
+> [!example] 示例：Nginx 流式代理配置
 >
 > ```nginx
 > # 配置片段：仅用于已经实现 /chat/stream 的服务，并非第 105 节自动提供。
@@ -7228,23 +7403,22 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 > }
 > ```
 
-关闭代理缓冲有助于及时转发增量，但应用服务器、上游和浏览器也要实际流式读取。`proxy_read_timeout` 不是整个任务硬 deadline。
+关闭代理缓冲有助于及时转发增量，但应用服务器、上游和浏览器**也要实际流式读取**。`proxy_read_timeout` **不是整个任务硬 deadline**。
 
 ---
 
 ### 109.4 部署验收
 
-检查配置与密钥、认证/权限、健康与就绪状态、资源上限、持久化、日志/指标、质量回归、成本限额、恢复与回滚。分别验证 Python 服务、Spring Boot API、RAG 服务、向量存储和模型依赖；不只检查“首页能打开”。
+检查配置与密钥、认证/权限、健康与就绪状态、资源上限、持久化、日志/指标、质量回归、成本限额、恢复与回滚。分别验证 Python 服务、Spring Boot API、RAG 服务、向量存储和模型依赖；**不只检查“首页能打开”**。
 
 ---
 
 # 第十七篇：项目实战与系统集成
 
----
-
 ## 110. 项目能力与技术模块对应
 
-【应用开发】项目按要验证的能力选择，不用“写了很多文件”代表掌握。
+> [!tip] 应用开发
+> 项目按**要验证的能力**选择，不用“写了很多文件”代表掌握。
 
 | 项目 | 核心输入输出 | 主要知识 | 本文入口 |
 |---|---|---|---|
@@ -7258,13 +7432,13 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 | 神经网络训练 | 样本→训练曲线与模型 | Tensor、梯度、优化器 | 75～82 |
 | AI API 服务 | HTTP 请求→受控模型能力 | 异步、并发、观测、部署 | 103～109 |
 
-每个项目都应能解释输入、处理、输出、状态保存、失败路径和验证方法。根据当前能力逐步实现，不要求一次同时完成全部。
+每个项目都应能解释输入、处理、输出、状态保存、失败路径和**验证方法**。根据当前能力**逐步实现**，不要求一次同时完成全部。
 
 ---
 
 ## 111. 企业/个人文档 RAG 问答项目
 
-> [!Example]
+> [!example] 项目目录结构
 >
 > ```text
 > docs/               原始资料与授权元数据
@@ -7275,7 +7449,12 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 > api/                问题入口、身份、响应与引用
 > ```
 
-**从第 49 节扩展**：先支持 Markdown/TXT，再支持 PDF；固定一批问题作为质量基线；加入文档变更、删除、索引版本和用户权限；最后替换本地 JSON 为合适存储。
+**从第 49 节扩展**：
+
+- 先支持 Markdown/TXT，再支持 PDF
+- 固定一批问题作为质量基线
+- 加入文档变更、删除、索引版本和用户权限
+- 最后替换本地 JSON 为合适存储
 
 | 验收任务 | 应观察到什么 |
 |---|---|
@@ -7293,7 +7472,7 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 
 ## 112. 带工具的报告 Agent 工作流
 
-> [!Example]
+> [!example] 报告任务与流程
 >
 > 任务例子：“查询本月允许访问的销售记录，计算合计，生成报告草稿”。
 >
@@ -7307,9 +7486,20 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 > 若用户要求发送：展示对象与内容，执行受控发送步骤
 > ```
 
-固定的查数、计算和报告步骤可以先做 Workflow；只有需要动态补查时再加入 Agent 决策。数据统计应由 SQL/程序确认，不要求模型凭长表口算。
+固定的查数、计算和报告步骤可以先做 **Workflow**；只有需要动态补查时再加入 Agent 决策。数据统计应由 **SQL/程序确认**，不要求模型凭长表口算。
 
-**验收重点**：空数据、时间范围不明、权限不足、工具超时、部分工具失败、重复写入、报告数字与明细一致、步数和费用上限。生成报告、保存报告、发送报告分别标记状态。
+**验收重点**：
+
+- 空数据
+- 时间范围不明
+- 权限不足
+- 工具超时
+- 部分工具失败
+- 重复写入
+- 报告数字与明细一致
+- 步数和费用上限
+
+生成报告、保存报告、发送报告分别标记状态。
 
 ---
 
@@ -7329,7 +7519,7 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 
 **最小监控面板**应能查看请求量、成功率、p95、Token 量、费用、RAG 检索失败与 Agent 终止原因。故障时能沿同一个 request_id 找到 Java 与 Python 的调用证据。
 
-上线后把实际失败样例按脱敏规则加入评价集，形成“真实问题 → 修复 → 回归”的循环。
+上线后把实际失败样例按**脱敏规则**加入评价集，形成“真实问题 → 修复 → 回归”的循环。
 
 ---
 
@@ -7354,8 +7544,6 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 
 # 第十八篇：生命周期、排错与开发速查
 
----
-
 ## 115. 核心组件的生命周期、线程安全与状态归属
 
 | 组件 | 职责 | 生命周期 | 并发/线程注意 |
@@ -7373,7 +7561,7 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 | PyTorch model | 网络参数与推理/训练状态 | 训练或服务实例 | 并发训练更新、模式切换、缓存要协调 |
 | Optimizer | 梯度更新状态 | 训练过程 | 不等于推理对象 |
 
-共享模型权重、共享 HTTP 连接池、共享用户历史是三种不同的共享；不能因为一个组件能复用，就把所有状态都设为全局单例。
+共享模型权重、共享 HTTP 连接池、共享用户历史是**三种不同的共享**；不能因为一个组件能复用，就把所有状态都设为**全局单例**。
 
 ---
 
@@ -7498,9 +7686,10 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 | Level 3：原理与训练 | ML、数学、PyTorch、Attention、LLM 训练/推理 | 形状、手算、训练循环、误差分析 |
 | Level 4：按需求深化 | 混合检索优化、模型服务、分布式运维与复杂多 Agent | 有测量证据，解释方案收益与代价 |
 
-学习计划建议 Transformer 分两次理解：先直觉与简单计算，后在机器学习/深度学习基础上进入张量与训练。数学按需求补，不提前把三门数学完整重学变成 API 项目的门槛。
+学习计划建议 Transformer **分两次理解**：先直觉与简单计算，后在机器学习/深度学习基础上进入张量与训练。数学**按需求补**，不提前把三门数学完整重学变成 API 项目的门槛。
 
-**自测题索引**：以下保留原笔记“按问题回到知识点”的用法，并把题目放在完整知识体系里。
+> [!abstract] 自测题索引
+> 以下保留原笔记“按问题回到知识点”的用法，并把题目放在完整知识体系里。
 
 | 题组 | 问题 |
 |---|---|
@@ -7526,7 +7715,7 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 | 评价 | judge 有哪些偏差？离线与在线为什么都要？低 PPL 为何不保证任务好？ |
 | 生产 | 怎样追踪一条请求？费用归因怎么做？降级、熔断、限流有何区别？ |
 
-学习方式延续已有协议：讲解一个概念 → 示例 → 小任务 → 自己回答/操作 → 检查纠错 → 再推进。每周约两次正式 AI 学习、一次短复习可以作为时间参考；笔记本身不替用户勾进度，也不改变后端与数学的主线安排。
+学习方式延续**已有协议**：讲解一个概念 → 示例 → 小任务 → 自己回答/操作 → 检查纠错 → 再推进。每周约两次正式 AI 学习、一次短复习可以作为**时间参考**；笔记本身不替用户勾进度，也不改变后端与数学的主线安排。
 
 ---
 
@@ -7569,7 +7758,7 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 
 ### 120.2 中英文术语与正文定位
 
-本表将原笔记和计划中的英文名称连接到正文解释，便于查词；不是另起一套学习阶段。
+本表将原笔记和计划中的英文名称连接到正文解释，**便于查词**；**不是另起一套学习阶段**。
 
 | 英文术语 | 中文含义与定位 |
 |---|---|
@@ -7635,7 +7824,7 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 | 本文示例 | 帮助理解与建立基线 | 教学代码不是完整生产实现 |
 | 社区材料 | 排错线索与经验 | 回到官方依据或自己验证 |
 
-正文中已经就近附上关键来源，进一步阅读：
+正文中已经**就近附上关键来源**，进一步阅读：
 
 - [DeepSeek Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)、[JSON Output](https://api-docs.deepseek.com/zh-cn/guides/json_mode/)、[Tool Calls](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)、[思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)。
 - [HTTPX Client](https://www.python-httpx.org/advanced/clients/)、[超时](https://www.python-httpx.org/advanced/timeouts/)、[异常](https://www.python-httpx.org/exceptions/)、[SSE 规范](https://html.spec.whatwg.org/multipage/server-sent-events.html)。
@@ -7647,13 +7836,13 @@ Nginx 可负责 TLS、反向代理与路由。若实现了 SSE 路由，需核�
 - [Transformers Tokenizer](https://huggingface.co/docs/transformers/main/tokenizer_summary)、[Chat Template](https://huggingface.co/docs/transformers/main/chat_templating)、[SentencePiece](https://github.com/google/sentencepiece)、[PEFT](https://huggingface.co/docs/peft/main/quicktour)。
 - [Sentence Transformers Pooling](https://sbert.net/docs/package_reference/sentence_transformer/modules.html)、[Chroma CRUD](https://docs.trychroma.com/docs/collections/add-data)、[LangGraph 持久化](https://docs.langchain.com/oss/python/langgraph/persistence)。
 
-不要因为本文链接存在，就把某个未来版本接口视为已验证。模型名、价格、上下文、参数与库 API 是优先复查项目；同一地址的文档也会更新。
+不要因为本文链接存在，就把某个未来版本接口**视为已验证**。模型名、价格、上下文、参数与库 API 是**优先复查项目**；同一地址的文档也会更新。
 
 ---
 
 ### 121.2 示例源码索引
 
-从仓库根目录进入实践目录后，可按下表运行示例。有本地模块依赖的脚本需放在同一目录。
+从仓库根目录进入实践目录后，可**按下表运行示例**。有本地模块依赖的脚本需放在**同一目录**。
 
 ```powershell
 Set-Location -LiteralPath 'AI/AI实践记录'
@@ -7669,7 +7858,7 @@ Set-Location -LiteralPath 'AI/AI实践记录'
 | [会话存储.py](../AI实践记录/会话存储.py) | `python 会话存储.py`。使用标准库 SQLite 和临时数据库。 |
 | [检索评估.py](../AI实践记录/检索评估.py) | `python 检索评估.py retrieval_cases.jsonl baseline.json --k 3`。仅用标准库，输入示例见第 100.4 节。 |
 
-短示例的依赖在原章节说明。按需准备 NumPy、Chroma、PyTorch 或 Transformers 等库，再复制相应片段进行练习。
+短示例的依赖在**原章节说明**。**按需准备** NumPy、Chroma、PyTorch 或 Transformers 等库，再复制相应片段进行练习。
 
 ---
 
@@ -7693,5 +7882,5 @@ Set-Location -LiteralPath 'AI/AI实践记录'
 | 配置分离与图解排版 | 2026-11-19 | 补配置 / 逻辑 / 状态区分、单项迁移、两种导入方式与模块缓存、编译检查边界、与 Settings / CLI 的衔接及自测；统一 Mermaid 卡片风格并优化相关段落排版 |
 | 完整示例归档 | 2026-11-19 | 较长练习移入 AI 实践记录，正文保留核心片段与源码链接。补充配置迁移后的硬编码排查。 |
 
-> [!important]
+> [!important] 能力目标与进度
 > 这份笔记用于形成“能解释、能编程、能判断、能调试、能部署”的能力。收录某个知识点不代表已经掌握，学习进度仍由实际理解与实践决定。

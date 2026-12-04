@@ -1,9 +1,14 @@
 # 《MyBatis-Plus 完整学习与开发速查笔记》
 
+> [!info] 阅读说明
+>
 > **示例环境**：基础示例使用 Java 17+、Spring Boot 3.x、MyBatis-Plus 3.5.x、MySQL 8.x。第 17 节另给出 Spring Boot 4.1.1 项目的分页配置。
-> **示例版本**：MyBatis-Plus `3.5.17`（以官方文档中当前展示的稳定版本为例；项目中统一管理版本）。  
-> **定位**：这是**独立的 MyBatis-Plus 补充笔记**，不重复原生 MyBatis 的 XML、事务和核心执行流程。  
-> **标记说明**：  
+>
+> **示例版本**：MyBatis-Plus `3.5.17`（以官方文档中当前展示的稳定版本为例；项目中统一管理版本）。
+>
+> **定位**：这是**独立的 MyBatis-Plus 补充笔记**，不重复原生 MyBatis 的 XML、事务和核心执行流程。
+>
+> **标记说明**：
 > 【MP 增强】= MyBatis-Plus 提供；【原生 MyBatis】= MyBatis 本身具备；⚠️ 易混淆 = 开发中常见错误。
 
 ---
@@ -45,7 +50,8 @@ MP 主要减少常规单表 CRUD 的 Mapper 方法、XML 和简单条件拼接�
 | Spring 事务 | 支持 | 继续使用 Spring 事务 |
 | MyBatis 底层 | MyBatis | **仍然是 MyBatis** |
 
-⚠️ **易混淆**：`BaseMapper`、`IService`、`QueryWrapper`、`LambdaQueryWrapper`、`@TableName`、`@TableLogic` 都不是原生 MyBatis 的 API。
+> [!warning] 易混淆
+> `BaseMapper`、`IService`、`QueryWrapper`、`LambdaQueryWrapper`、`@TableName`、`@TableLogic` 都不是原生 MyBatis 的 API。
 
 ---
 
@@ -95,26 +101,67 @@ mybatis-plus:
     # log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 ```
 
-**配置数据源。** `spring.datasource.url` 中的主机、端口和库名要对应实际的 MySQL 实例与目标库。IDEA 中在 **运行 → 编辑配置 → 当前 Spring Boot 运行配置 → 环境变量** 设置 `DB_USERNAME` 和 `DB_PASSWORD`，共享的 YAML 保留占位符。运行 Mapper 测试时，在对应的测试运行配置中也提供这两个变量。 [Spring Boot 数据源配置](https://docs.spring.io/spring-boot/reference/data/sql.html) · [IDEA 运行环境变量](https://www.jetbrains.com/help/idea/program-arguments-and-environment-variables.html#environment-variables)
+### 3.1 配置数据源
 
-若还没有应用运行配置，可新建 **Application** 配置，将带有 `@SpringBootApplication` 的启动类设为主类。也可以编辑从该类的 `main()` 运行入口生成的临时配置。 [IDEA 运行配置](https://www.jetbrains.com/help/idea/run-debug-configuration.html)
+`spring.datasource.url` 中的**主机、端口和库名**要对应实际的 MySQL 实例与目标库。
 
-**选课系统开发连接。** 已创建业务账号 `student_app`，授权结果显示它具有对 `course_selection_dev` 的查询、新增、修改和删除权限。应用连接待实测。启动前用同一账号通过 TCP 连接开发库，执行 `SELECT DATABASE(), CURRENT_USER();` 和 `SHOW TABLES;`，核对当前库、匹配账号及可见表。
+> [!tip] IDEA 运行环境变量与运行配置
+>
+> 1. IDEA 中在 **运行 → 编辑配置 → 当前 Spring Boot 运行配置 → 环境变量** 设置 `DB_USERNAME` 和 `DB_PASSWORD`，共享的 YAML 保留占位符。
+>
+> 2. 运行 Mapper 测试时，在对应的测试运行配置中也提供这两个变量。 [Spring Boot 数据源配置](https://docs.spring.io/spring-boot/reference/data/sql.html) · [IDEA 运行环境变量](https://www.jetbrains.com/help/idea/program-arguments-and-environment-variables.html#environment-variables)
+>
+> 3. 若还没有应用运行配置，可新建 **Application** 配置，将带有 `@SpringBootApplication` 的启动类设为主类；也可以编辑从该类的 `main()` 运行入口生成的临时配置。 [IDEA 运行配置](https://www.jetbrains.com/help/idea/run-debug-configuration.html)
 
-**验收连接和映射。** Spring Boot 启动后，通过 Mapper 对目标库执行一条只读查询，并核对返回值。用种子数据做 Mapper 验收时，使用对 `course_selection_test` 有查询权限的测试账号，按 `student_no = '20260001'` 查询并核对学生记录和实体映射。
+### 3.2 选课系统开发连接
 
-- `mapper-locations` 定位手写 SQL 的 XML。`classpath:mapper/*.xml` 匹配 `mapper` 的直接子文件，`classpath*:mapper/**/*.xml` 可跨类路径位置匹配 `mapper` 及其子目录中的 XML。`BaseMapper` 的通用方法可直接使用。 [Spring 资源路径规则](https://docs.spring.io/spring-framework/reference/core/resources.html)
-- `mybatis-plus.configuration.map-underscore-to-camel-case` 默认是 `true`，例如把 `student_no` 映射到 `studentNo`。可显式写出团队约定。 [MyBatis-Plus 配置参考](https://baomidou.com/reference/)
-- `type-aliases-package`：给 XML 中使用的结果类型等注册别名。
-- MP 的配置前缀是 `mybatis-plus`，不是原生 Starter 的 `mybatis`。
-- `spring.sql.init.mode: never` 关闭 Spring Boot 的 `schema.sql`、`data.sql` 脚本初始化，适合已通过独立 SQL 初始化的项目。 [Spring Boot SQL 初始化](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
-- JDBC URL 中的 `connectionTimeZone=UTC` 指定 Connector/J 用于时间转换的时区。若还需要显式设置 MySQL 会话时区，可用 `spring.datasource.hikari.connection-init-sql: "SET time_zone = '+00:00'"`，让连接池在建立新物理连接时执行。 [Connector/J 时间属性](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-datetime-types-processing.html) · [HikariCP 连接初始化](https://github.com/brettwooldridge/HikariCP)
+> [!info] 数据库账号权限
+> 已创建**业务账号** `student_app`，授权结果显示它具有对 `course_selection_dev` 的**查询、新增、修改和删除权限**。应用连接待实测。
 
-### 3.1 默认数据源与 `mysql` Profile
+> [!important] 启动前核对连接
+> 启动前用同一账号通过 TCP 连接开发库，执行 `SELECT DATABASE(), CURRENT_USER();` 和 `SHOW TABLES;`，核对**当前库、匹配账号及可见表**。
 
-数据源写在基础 `application.yaml` 中，每次启动都会加载这些参数。选课系统当前用 `spring.config.activate.on-profile: mysql` 限定数据源所在的 YAML 文档，IDEA 的应用运行配置中设置 `SPRING_PROFILES_ACTIVE=mysql` 时加载该文档。默认模式能够无库启动，还依赖项目对数据源自动配置的额外排除。 [Spring Boot 配置文档激活](https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.activation-properties) · [Spring Boot 自动配置排除](https://docs.spring.io/spring-boot/reference/using/auto-configuration.html)
+### 3.3 验收连接和映射
 
-V0.1 如果每次启动都需要同一个开发库，把 `spring.datasource` 放在基础配置里更直接，账号密码仍用环境变量传入。需要无库启动，或要按环境切换开发库与测试库时，再用 Profile 启用相应的数据源配置。
+> [!example] 验收步骤
+>
+> 1. Spring Boot 启动后，通过 Mapper 对目标库执行一条**只读查询**，并核对返回值。
+>
+> 2. 用种子数据做 Mapper 验收时，使用对 `course_selection_test` 有查询权限的**测试账号**，按 `student_no = '20260001'` 查询并核对**学生记录和实体映射**。
+
+### 3.4 配置项说明
+
+- **`mapper-locations`**：定位手写 SQL 的 XML。
+
+  `classpath:mapper/*.xml` 匹配 `mapper` 的**直接子文件**，`classpath*:mapper/**/*.xml` 可**跨类路径位置**匹配 `mapper` 及其子目录中的 XML。`BaseMapper` 的通用方法可直接使用。 [Spring 资源路径规则](https://docs.spring.io/spring-framework/reference/core/resources.html)
+
+- **`mybatis-plus.configuration.map-underscore-to-camel-case`**：**默认是 `true`**，例如把 `student_no` 映射到 `studentNo`。
+
+  可显式写出团队约定。 [MyBatis-Plus 配置参考](https://baomidou.com/reference/)
+
+- **`type-aliases-package`**：给 XML 中使用的结果类型等**注册别名**。
+
+> [!warning] 配置前缀易错
+> MP 的配置前缀是 `mybatis-plus`，不是原生 Starter 的 `mybatis`。
+
+- **`spring.sql.init.mode: never`**：**关闭** Spring Boot 的 `schema.sql`、`data.sql` 脚本初始化，适合**已通过独立 SQL 初始化**的项目。 [Spring Boot SQL 初始化](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
+
+- **JDBC 时区**：JDBC URL 中的 `connectionTimeZone=UTC` 指定 Connector/J 用于**时间转换的时区**。
+
+  若还需要显式设置 MySQL 会话时区，可用 `spring.datasource.hikari.connection-init-sql: "SET time_zone = '+00:00'"`，让连接池**在建立新物理连接时**执行。 [Connector/J 时间属性](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-datetime-types-processing.html) · [HikariCP 连接初始化](https://github.com/brettwooldridge/HikariCP)
+
+### 3.5 默认数据源与 `mysql` Profile
+
+- 数据源写在基础 `application.yaml` 中，**每次启动都会加载**这些参数。
+
+- 选课系统当前用 `spring.config.activate.on-profile: mysql` 限定数据源所在的 YAML 文档，IDEA 的应用运行配置中设置 `SPRING_PROFILES_ACTIVE=mysql` 时加载该文档。
+
+  默认模式能够**无库启动**，还依赖项目对数据源自动配置的**额外排除**。 [Spring Boot 配置文档激活](https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.activation-properties) · [Spring Boot 自动配置排除](https://docs.spring.io/spring-boot/reference/using/auto-configuration.html)
+
+> [!note] V0.1 备选方案
+> 如果每次启动都需要同一个开发库，把 `spring.datasource` 放在基础配置里更直接，账号密码仍用环境变量传入。
+>
+> 需要无库启动，或要按环境切换开发库与测试库时，再用 Profile 启用相应的数据源配置。
 
 ---
 
@@ -189,9 +236,11 @@ public class Student {
 > **实体类是映射配置的入口，`BaseMapper<Student>` 中的 `Student` 告诉 MP 操作哪种实体。**
 
 > [!warning] 易混淆
-> 
+>
 > - **数据库自增 `IdType.AUTO`**：Java 不提供 ID → MySQL 用 `AUTO_INCREMENT` 生成 → MP 回填实体。使用数据库自增机制时，应显式配置该策略。
+>
 > - **MP 分配 `IdType.ASSIGN_ID`**：MP 在 Java 应用侧生成 ID → 随 INSERT 发送给 MySQL。MP 默认策略通常是 `ASSIGN_ID`，不等于数据库自增。
+>
 > - **MP 分配 ID 发生在执行插入的过程中，不是创建 Java 对象时**。若调用 `insert()` 前就需要把 ID 发给其他服务，应提前显式生成并设置 ID。
 
 ---
@@ -220,7 +269,9 @@ Mapper 代理按 MyBatis 原有机制执行 SQL
 ```
 
 - `extends`：让 `StudentMapper` 继承 `BaseMapper` 声明的方法。
+
 - `<Student>`：泛型，限定这一组通用方法操作 `Student` 实体。
+
 - 并非每次调用都“现场手写拼接完整 SQL”；MP 在框架初始化阶段提供通用方法的 SQL 映射定义，执行时由 MyBatis 处理。
 
 ---
@@ -272,7 +323,8 @@ int rows3 = studentMapper.deleteById(1L);
 Student student = studentMapper.selectById(1L);
 ```
 
-⚠️ **易混淆**：`BaseMapper` 的常见增删改方法返回影响行数（`int`），Service 层的 `save`、`updateById` 等方法返回 `boolean`。查询方法则按签名返回实体、集合或计数等结果。
+> [!warning] 易混淆
+> `BaseMapper` 的常见增删改方法返回影响行数（`int`），Service 层的 `save`、`updateById` 等方法返回 `boolean`。查询方法则按签名返回实体、集合或计数等结果。
 
 ---
 
@@ -319,15 +371,19 @@ List<Student> students = studentMapper.selectList(query); // 把条件交给 Map
 
 ### 8.2 条件构造器的实际用途
 
-**① 列表搜索：把页面筛选项转换成数据库查询条件**
+#### ① 列表搜索：把页面筛选项转换成数据库查询条件
 
-学生管理页可按姓名、班级、最低成绩组合筛选，只添加用户已填写的条件。动态条件写法见第 11 节，完整分页案例见第 26 节。
+学生管理页可按姓名、班级、最低成绩组合筛选，只添加用户已填写的条件。
 
-**② 条件更新：一次修改所有符合条件的记录**
+动态条件写法见第 11 节，完整分页案例见第 26 节。
 
-例如，把“一班中成绩达到 90 分的学生”统一调整到“提高班”，无需先查询再逐个更新。`eq`、`ge` 限定范围，`set` 指定新班级；更新示例见第 9.3、22.1 节。
+#### ② 条件更新：一次修改所有符合条件的记录
 
-**③ 条件删除：组合勾选结果与业务范围**
+例如，把“一班中成绩达到 90 分的学生”统一调整到“提高班”，无需先查询再逐个更新。
+
+`eq`、`ge` 限定范围，`set` 指定新班级；更新示例见第 9.3、22.1 节。
+
+#### ③ 条件删除：组合勾选结果与业务范围
 
 例如，页面勾选了一批学生，但本次操作只允许删除其中属于“一班”的记录：
 
@@ -346,9 +402,10 @@ int deletedRows = studentMapper.delete(toDelete);
 
 条件相当于 `WHERE id IN (?, ?, ?) AND class_name = ?`，业务允许操作的班级应由服务端确定。空集合的处理见第 10.1 节，逻辑删除见第 20 节。
 
-**④ 条件统计与分页：同样的筛选需求，选择不同执行入口**
+#### ④ 条件统计与分页：同样的筛选需求，选择不同执行入口
 
 - **统计人数**：构造“一班且成绩达到 60 分”的条件，传给 `studentMapper.selectCount(wrapper)`，获得符合条件的人数，无需把所有学生查回 Java 再计数。
+
 - **分页展示**：构造列表筛选条件，传给 `studentMapper.selectPage(page, wrapper)`；Wrapper 描述筛选和排序，`Page` 提供页码与每页数量，分页插件处理分页 SQL。
 
 ---
@@ -401,9 +458,13 @@ List<Student> students = studentMapper.selectList(lq);
 
 `Student::getClassName` 是**getter 方法引用**，MP 根据实体映射找到 `class_name` 列；这里不是先读取某个学生对象的班级值。
 
-**方法引用指定操作哪一列，`eq()`、`lt()`、`set()` 等方法指定操作类型，后续值参数提供比较值或新值。** 例如，`eq` 表示等值筛选，`lt` 表示小于筛选，更新构造器的 `set` 表示赋值。
+#### 9.2.1 方法引用指定操作哪一列
 
-**方法调用、Lambda 与方法引用的区别：**
+`eq()`、`lt()`、`set()` 等方法指定操作类型，后续值参数提供比较值或新值。
+
+例如，`eq` 表示等值筛选，`lt` 表示小于筛选，更新构造器的 `set` 表示赋值。
+
+#### 9.2.2 方法调用、Lambda 与方法引用的区别
 
 | 写法 | 含义 |
 |---|---|
@@ -413,24 +474,30 @@ List<Student> students = studentMapper.selectList(lq);
 
 后两种写法在 `Function<Student, String>` 等合适的函数式接口目标类型下，可以表达等价行为；声明时都不会立即读取某个学生的姓名。
 
-**但在 MP 中，列参数仍应使用 `Student::getName` 这样的 getter 方法引用。** MP 通过方法引用的元信息确定属性和列，并非执行函数取值，不能据此把列参数直接改成任意 `s -> ...` 表达式。
+#### 9.2.3 列参数的写法要求
 
-**为什么用 `Student::getAge`，不能直接写 `"age"`？**
+- **但在 MP 中，列参数仍应使用 `Student::getName` 这样的 getter 方法引用。**
 
-`"age"` 可以用，但要看构造器类型：**普通版的列参数接收字符串，Lambda 版的列参数要求 getter 方法引用，两者不能直接混用。**
+  MP 通过方法引用的元信息确定属性和列，并非执行函数取值，不能据此把列参数直接改成任意 `s -> ...` 表达式。
 
-```java
-new QueryWrapper<Student>().eq("age", 20); // 普通版：数据库列名
-new LambdaQueryWrapper<Student>().eq(Student::getAge, 20); // Lambda 版：由 getter 找到列
-// new LambdaQueryWrapper<Student>().eq("age", 20); // 参数类型不匹配，无法编译
-```
+- **为什么用 `Student::getAge`，不能直接写 `"age"`？**
 
-前两种写法都表达 `age = 20`。
+  `"age"` 可以用，但要看构造器类型：**普通版的列参数接收字符串，Lambda 版的列参数要求 getter 方法引用，两者不能直接混用。**
 
-**方法引用的优势与边界：**
+  ```java
+  new QueryWrapper<Student>().eq("age", 20); // 普通版：数据库列名
+  new LambdaQueryWrapper<Student>().eq(Student::getAge, 20); // Lambda 版：由 getter 找到列
+  // new LambdaQueryWrapper<Student>().eq("age", 20); // 参数类型不匹配，无法编译
+  ```
+
+  前两种写法都表达 `age = 20`。
+
+#### 9.2.4 方法引用的优势与边界
 
 - 字符串列名不受 Java 编译器检查；重命名实体属性并同步修改 getter 时，IDE 通常可更新方法引用，引用的方法不存在则会编译报错。
+
 - 方法引用不检查数据库中的列是否存在，映射错误仍可能在运行时暴露；`apply / last` 等 SQL 片段也仍需后端控制。
+
 - Lambda 的优势是 Java 层的检查与重构支持，不会额外提升 SQL 性能或通过 Spring 获得数据库访问安全保障。
 
 ### 9.3 UpdateWrapper：分别指定更新值和更新条件
@@ -519,6 +586,7 @@ int rows = studentMapper.update(null, lu);
 `wrapper.in("class_name", classes)` 中 `classes` 为空，**不能直接理解为“查询不到学生”**。应结合 MP 版本检查实际 SQL，并在业务层明确处理：
 
 - **空集合表示“不按班级筛选”**：主动跳过该条件。
+
 - **空集合表示“没有任何允许的班级”**：查询前直接返回空列表（如 `return List.of()`），不要仅靠空集合限制范围，以免条件被跳过后扩大查询范围，甚至退化为全表查询。
 
 ---
@@ -527,7 +595,7 @@ int rows = studentMapper.update(null, lu);
 
 【**重点**】条件可能为空时，无需为每个字段写 XML `<if>`。
 
-**eq 的三参数重载**
+#### 11.1 eq 的三参数重载
 
 `QueryWrapper` 支持 `eq(boolean condition, String column, Object value)`：三个参数依次为**是否加入条件、数据库列名、比较值**。
 
@@ -538,41 +606,41 @@ q.eq(className != null && !className.isBlank(),
      "class_name", className);
 ```
 
-`isBlank()` 是 Java 11+ 的字符串方法：空字符串 `""` 或只含空格、制表符、换行等空白字符时返回 `true`；如 `"一班"` 则返回 `false`。`isEmpty()` 只判断长度是否为 0，因此 `"   ".isEmpty()` 为 `false`，但 `"   ".isBlank()` 为 `true`。
+- `isBlank()` 是 Java 11+ 的字符串方法：**空字符串 `""` 或只含空格、制表符、换行等空白字符时返回 `true`**
+  - 如 `"一班"` 则返回 `false`。
+  - `isEmpty()` **只判断长度是否为 0**，因此 `"   ".isEmpty()` 为 `false`，但 `"   ".isBlank()` 为 `true`。
 
 先判断 `className != null`，再利用 `&&` 短路调用 `isBlank()`，避免空指针异常。
 
 有班级值时添加 `class_name = ?`；未填写时跳过该条件。两参数 `eq(column, value)` 相当于 `condition=true`，不会自动判断值是否为空。
 
-`LambdaQueryWrapper` 的 `eq` 用 getter 方法引用指定字段。例如，课程查询允许省略 `teacherId`。
+#### 11.2 LambdaQueryWrapper 的动态条件
+
+`LambdaQueryWrapper` 用 getter 方法引用指定筛选列和排序列。课程查询可以在同一个方法里组合多个可选条件，并返回 Mapper 查到的列表。
 
 ```java
-LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
-wrapper.eq(teacherId != null, Course::getTeacherId, teacherId);
+public List<Course> findCourses(String courseName, Long teacherId, Integer minCapacity) {
+    LambdaQueryWrapper<Course> wrapper = new LambdaQueryWrapper<>();
+    wrapper.like(courseName != null && !courseName.isBlank(),
+                 Course::getCourseName, courseName)
+           .eq(teacherId != null, Course::getTeacherId, teacherId)
+           .ge(minCapacity != null, Course::getCapacity, minCapacity)
+           .orderByAsc(Course::getId);
+
+    return courseMapper.selectList(wrapper);
+}
 ```
 
-只考虑这一项筛选时，`courseMapper.selectList(wrapper)` 的 SQL 如下。
+`ge(minCapacity != null, Course::getCapacity, minCapacity)` 的三个参数依次是是否添加条件的 `boolean`、指定列的 getter 方法引用、参与比较的值。
+
+`eq`、`like` 和 `ge` 的动态重载都在原有的字段和值前面加这个 `boolean`。
+
+课程名和最低容量都未填写时，教师 ID 的两种取值对应以下 SQL。
 
 | `teacherId` | `condition` | SQL | 绑定参数 |
 |---|---|---|---|
-| `3L` | `true` | `SELECT * FROM course WHERE teacher_id = ?` | `3(Long)` |
-| `null` | `false` | `SELECT * FROM course` | 无 |
-
-也可以组合多个可选筛选项。
-
-```java
-String name = "张";         // 可能为空
-Integer minAge = 18;        // 可能为 null
-
-LambdaQueryWrapper<Student> w = new LambdaQueryWrapper<>();
-w.like(name != null && !name.isBlank(), Student::getName, name)
- .ge(minAge != null, Student::getAge, minAge)
- .orderByDesc(Student::getScore)
- .orderByAsc(Student::getId);
-
-// name="张"、minAge=18 时：WHERE name LIKE '%张%' AND age >= 18（实际走参数绑定）
-List<Student> students = studentMapper.selectList(w);
-```
+| `3L` | `true` | `SELECT * FROM course WHERE teacher_id = ? ORDER BY id ASC` | `3(Long)` |
+| `null` | `false` | `SELECT * FROM course ORDER BY id ASC` | 无 |
 
 > [!warning] 关键细节：不添加条件，不等于返回空结果
 > `condition = false` 表示**不添加该条件**，并不等于“查询不到任何记录”，也不是生成 `字段 = NULL`。其余条件仍正常生效；如果所有筛选条件都被跳过，可能退化为全表查询。用于更新、删除时，同样要检查最终的 WHERE 范围。
@@ -598,12 +666,16 @@ WHERE class_name = '一班'
 ```
 
 - 多个普通链式条件默认用 `AND`。
+
 - `.or()` 使后面相邻条件使用 `OR`。
+
 - `.and(x -> ...)` / `.or(x -> ...)` 便于表达带括号的条件。
 
-**AND 与 OR 的优先级**
+### 12.1 AND 与 OR 的优先级
 
-在这些条件组合中，**括号分组优先，`AND` 的优先级高于 `OR`**。Wrapper 最终生成 SQL，逻辑分组遵循 SQL 规则，不能把 Java 链式调用顺序理解为从左到右依次加括号。[MySQL 官方说明](https://dev.mysql.com/doc/refman/8.0/en/operator-precedence.html)
+在这些条件组合中，**括号分组优先，`AND` 的优先级高于 `OR`**。
+
+Wrapper 最终生成 SQL，逻辑分组遵循 SQL 规则，不能把 Java 链式调用顺序理解为从左到右依次加括号。[MySQL 官方说明](https://dev.mysql.com/doc/refman/8.0/en/operator-precedence.html)
 
 ```text
 A AND B OR C   等价于 (A AND B) OR C
@@ -611,11 +683,15 @@ A OR B AND C   等价于 A OR (B AND C)
 A AND (B OR C) 必须显式添加括号分组
 ```
 
-例如，`class_name = '一班' AND score >= 90 OR score < 60` 会把**其他班级中成绩低于 60 分的学生也查出来**。本节示例通过 `.and(x -> ...)` 生成括号，使两个成绩条件都受到“一班”的限制。
+例如，`class_name = '一班' AND score >= 90 OR score < 60` 会把**其他班级中成绩低于 60 分的学生也查出来**。
 
-### 12.1 nested：独立的括号分组
+本节示例通过 `.and(x -> ...)` 生成括号，使两个成绩条件都受到“一班”的限制。
 
-`nested(x -> ...)` 把内部条件放进一对括号，**自身不强制指定与前面条件使用 AND 还是 OR 连接**。它适合先组织一组条件，再与其他条件组合。
+### 12.2 nested：独立的括号分组
+
+`nested(x -> ...)` 把内部条件放进一对括号，**自身不强制指定与前面条件使用 AND 还是 OR 连接**。
+
+它适合先组织一组条件，再与其他条件组合。
 
 ```java
 LambdaQueryWrapper<Student> query = new LambdaQueryWrapper<>();
@@ -640,7 +716,9 @@ WHERE (age = 18 OR age = 20) AND class_name = '一班'
 | `.or(x -> ...)` | 明确组成 `A OR (...)` |
 | `.nested(x -> ...)` | 只构造 `(...)`，连接方式取决于外部上下文 |
 
-`nested(...)` 放在开头时直接形成首个括号分组；前面已有普通条件时默认用 `AND` 连接，若写成 `.or().nested(...)` 则用 `OR` 连接。也可用 `nested(boolean condition, x -> ...)` 控制是否加入整组条件。[官方说明](https://baomidou.com/guides/wrapper/#nested)
+`nested(...)` 放在开头时直接形成首个括号分组；前面已有普通条件时默认用 `AND` 连接，若写成 `.or().nested(...)` 则用 `OR` 连接。
+
+也可用 `nested(boolean condition, x -> ...)` 控制是否加入整组条件。[官方说明](https://baomidou.com/guides/wrapper/#nested)
 
 > [!note]
 > `x` 是 MP 传入的内部构造器形参，可改名为 `w` 或 `nested`。例如 `.and(nested -> nested.eq(...))` 中的 `nested` 只是变量名，调用的方法仍是 `and`，不是 `nested(...)`。
@@ -658,7 +736,9 @@ LambdaQueryWrapper<Student> w = new LambdaQueryWrapper<Student>()
 List<Student> students = studentMapper.selectList(w); // 返回类型仍是 List<Student>
 ```
 
-上例未读取 `age`、`gender`、`class_name`，结果对象中的对应属性通常为 `null` / 默认值。**这不代表数据库中的值是 NULL，而是本次查询没有读取这些列。** 排序写法见第 9.1 节。
+上例未读取 `age`、`gender`、`class_name`，结果对象中的对应属性通常为 `null` / 默认值。
+
+**这不代表数据库中的值是 NULL，而是本次查询没有读取这些列。** 排序写法见第 9.1 节。
 
 以下进阶方法的示例相互独立。
 
@@ -679,8 +759,11 @@ query.allEq(filters, false); // false 是 null2IsNull：忽略值为 null 的项
 上例条件相当于 `class_name = ? AND age = ?`。使用时注意：
 
 1. **列名要正确**：对于本例的普通 `QueryWrapper`，Map 的键必须是数据库列名，如 `class_name`。
+
 2. **默认保留 NULL 判断**：`allEq(params)` 等同于 `allEq(params, true)`，值为 `null` 的项会生成 `IS NULL`，如 `score IS NULL`。
+
 3. **可跳过 NULL 项**：`allEq(params, false)` 忽略值为 `null` 的条目；这里的 `false` 是 `null2IsNull`，不是整个方法的条件开关。
+
 4. **HashMap 不保证条件顺序**：等值条件通过 `AND` 连接时，顺序变化通常不影响查询逻辑。示例使用 `LinkedHashMap` 保持插入顺序，方便对照生成的 SQL。
 
 如需控制是否添加整组条件，使用 `allEq(boolean condition, map, null2IsNull)`。另外，`Map.of(...)` 不允许 null 键或值，不能用来构造上面包含 null 的示例。
@@ -697,7 +780,7 @@ query.apply("DATE(create_time) = {0}", "2026-10-21");
 
 生成的条件类似 `WHERE DATE(create_time) = ?`。后续参数可用 `{1}`、`{2}` 引用；SQL 片段中写的是数据库列名，即使用 LambdaWrapper 也不会自动把字符串转成实体属性。
 
-**不要直接拼接用户输入：**
+> [!warning] 不要直接拼接用户输入
 
 ```java
 // 不安全：userInput 被直接拼入 SQL 文本，可能引入 SQL 注入
@@ -722,7 +805,9 @@ List<Student> students = studentMapper.selectList(query); // 仍返回 List，�
 
 SQL 类似 `SELECT ... FROM student ORDER BY id ASC LIMIT 1`。
 
-**同一 Wrapper 多次调用 `last()`，通常以后一次设置为准，不会逐次累加。** 其中的文本直接拼接，不是参数绑定。常规分页优先使用 `Page` 与分页插件，避免再手工追加 `LIMIT`。
+**同一 Wrapper 多次调用 `last()`，通常以后一次设置为准，不会逐次累加。** 其中的文本直接拼接，不是参数绑定。
+
+常规分页优先使用 `Page` 与分页插件，避免再手工追加 `LIMIT`。
 
 ### 13.4 exists：筛选存在关联记录的数据
 
@@ -796,7 +881,9 @@ UPDATE student SET score = 95, gender = '男'
 WHERE class_name = '二班';
 ```
 
-默认字段更新策略通常为 `NOT_NULL`，实体中未赋值、为 `null` 的普通属性不会进入 SET。**避免实体和 `wrapper.set(...)` 同时指定同一列，否则可能生成重复赋值。**
+默认字段更新策略通常为 `NOT_NULL`，实体中未赋值、为 `null` 的普通属性不会进入 SET。
+
+**避免实体和 `wrapper.set(...)` 同时指定同一列，否则可能生成重复赋值。**
 
 ### 14.2 显式更新为 NULL
 
@@ -829,7 +916,8 @@ SQL 类似 `UPDATE student SET score = score + ? WHERE id = ?`。
 
 **普通赋值优先使用 `set()`，数据库表达式再考虑 `setSql()`。** SQL 片段由后端编写，值用 `{0}` 等占位符绑定，不要直接拼接用户输入。
 
-⚠️ **更新、删除前检查 WHERE 范围**，否则可能影响全表；可按需配置防全表更新删除插件。
+> [!warning] 更新、删除前检查 WHERE 范围
+> 否则可能影响全表；可按需配置防全表更新删除插件。
 
 ---
 
@@ -892,7 +980,9 @@ List<Student> list = studentService.list(
 ### 16.1 ⚠️ 不要把“通用 Service”当成业务层设计
 
 - 业务规则仍应放到自己写的 `Service` 方法中。
+
 - 跨多个 Mapper 的一致性更新，仍需要 `@Transactional`。
+
 - Controller 不应因为 `IService` 方法方便就越过业务层直接操作数据库。
 
 ---
@@ -961,7 +1051,9 @@ public class MybatisPlusConfig {
 ```
 
 - `@Configuration` 标记配置类。若启动类在 `org.example.mybatis2` 包下，默认组件扫描会覆盖 `config` 子包。
+
 - `@Bean` 将返回的 `MybatisPlusInterceptor` 注册为 Spring Bean，供 MP 接入 MyBatis 插件体系。
+
 - `addInnerInterceptor(...)` 将分页处理器加入插件容器。`DbType.MYSQL` 指定分页方言。使用多个内部拦截器时，分页拦截器最后添加。
 
 ---
@@ -979,7 +1071,9 @@ public class MybatisPlusConfig {
 | 第 3 页 | `LIMIT 10, 5` | 5 |
 | 第 4 页 | `LIMIT 15, 5` | 2 |
 
-页码从 1 开始时，**`offset = (current - 1) * size`**：`current` 是当前页码，`size` 是每页条数，`offset` 是跳过的结果行数。实际查询应有明确的 `ORDER BY`，不要依赖数据库的自然返回顺序。
+页码从 1 开始时，**`offset = (current - 1) * size`**：`current` 是当前页码，`size` 是每页条数，`offset` 是跳过的结果行数。
+
+实际查询应有明确的 `ORDER BY`，不要依赖数据库的自然返回顺序。
 
 ### 18.2 Page：既保存请求参数，也承载查询结果
 
@@ -994,9 +1088,13 @@ IPage<Student> result = studentMapper.selectPage(page, wrapper);
 // 通常包含 COUNT 查询与本页数据查询；数据 SQL 类似 ORDER BY id ASC LIMIT 5, 5
 ```
 
-`Page` 的构造参数是**页码与每页条数，不是 offset**。`selectPage` 的第二个参数是 Wrapper，传 `null` 表示不额外设置条件，本例使用它指定排序。
+#### 18.2.1 Page 的构造参数与 Wrapper 参数
 
-**selectList 与 selectPage 的区别**
+`Page` 的构造参数是**页码与每页条数，不是 offset**。
+
+`selectPage` 的第二个参数是 Wrapper，传 `null` 表示不额外设置条件，本例使用它指定排序。
+
+#### 18.2.2 selectList 与 selectPage 的区别
 
 **分页针对符合 Wrapper 条件的记录。** 筛选条件进入 SQL 的 `WHERE`，数据库对满足条件的结果进行排序和分页，而不是先从全表取出一页，再在 Java 中筛选。
 
@@ -1005,7 +1103,9 @@ IPage<Student> result = studentMapper.selectPage(page, wrapper);
 | `selectList(wrapper)` | 按 Wrapper 查询符合条件的记录列表 | `List<Student>` |
 | `selectPage(page, wrapper)` | 根据页码与每页条数查询指定页 | 分页对象，包含本页记录和分页信息，可用 `IPage<Student>` 接收 |
 
-在本例使用的 MP `3.5.17` 中，传入 `Page<Student>` 时，也可写为 `Page<Student> result = studentMapper.selectPage(page, wrapper)`。如果只需要本页的学生列表，调用 `result.getRecords()`。
+在本例使用的 MP `3.5.17` 中，传入 `Page<Student>` 时，也可写为 `Page<Student> result = studentMapper.selectPage(page, wrapper)`。
+
+如果只需要本页的学生列表，调用 `result.getRecords()`。
 
 ### 18.3 读取分页结果
 
@@ -1032,7 +1132,9 @@ Page<Student> page = new Page<>(2, 3);
 page.setSearchCount(false); // 只关心本页记录时，可跳过自动 COUNT
 ```
 
-分页数据查询负责“取这一页”，COUNT 查询负责“统计一共有多少条”。关闭 COUNT 后，当前页仍能正常查询，但总记录数不会自动统计。
+分页数据查询负责“取这一页”，COUNT 查询负责“统计一共有多少条”。
+
+关闭 COUNT 后，当前页仍能正常查询，但总记录数不会自动统计。
 
 例如，数据库中实际有 8 条符合条件的记录，每页 3 条，查询第 2 页。使用上面新建的 `Page`，且没有手动设置总数时：
 
@@ -1042,7 +1144,9 @@ page.setSearchCount(false); // 只关心本页记录时，可跳过自动 COUNT
 | `getTotal()` | 8，来自总数统计 | 0，保留新对象的默认值 |
 | `getPages()` | 3，根据总数 8 和每页 3 条计算 | 0，根据尚未更新的总数 0 计算 |
 
-**右侧的 0 表示总数没有统计。** 数据库里仍有 8 条记录，第 3 页仍有 2 条，所以不能据此判断“没有记录”或“没有下一页”。需要准确显示总条数、总页数时，应开启 COUNT 或另行提供准确的总数。
+**右侧的 0 表示总数没有统计。** 数据库里仍有 8 条记录，第 3 页仍有 2 条，所以不能据此判断“没有记录”或“没有下一页”。
+
+需要准确显示总条数、总页数时，应开启 COUNT 或另行提供准确的总数。
 
 ### 18.5 overflow：页码超出总页数
 
@@ -1057,7 +1161,9 @@ page.setSearchCount(false); // 只关心本页记录时，可跳过自动 COUNT
 
 分页拦截器的 `maxLimit` 默认未设置。第 17.2 节示例通过 `pagination.setMaxLimit(100L)` 配置单页上限，限制过大的每页条数，例如 `new Page<Student>(1, 1_000_000)`。
 
-Service 层仍应校验 `pageNum >= 1`、`pageSize >= 1` 以及业务允许的最大条数，示例见第 26 节。插件上限用于限制分页 SQL 的数据量，参数是否合法由业务层明确处理。
+Service 层仍应校验 `pageNum >= 1`、`pageSize >= 1` 以及业务允许的最大条数，示例见第 26 节。
+
+插件上限用于限制分页 SQL 的数据量，参数是否合法由业务层明确处理。
 
 在 MP `3.5.17` 中，若单个 `Page` 另设 `maxLimit`，会优先使用该值，因此这些上限应由服务端统一控制。[MP 3.5.17 分页实现](https://github.com/baomidou/mybatis-plus/blob/v3.5.17/mybatis-plus-jsqlparser-support/mybatis-plus-jsqlparser/src/main/java/com/baomidou/mybatisplus/extension/plugins/inner/PaginationInnerInterceptor.java#L153)
 
@@ -1083,7 +1189,9 @@ private LocalDateTime updateTime;
 ```
 
 - `value`：指定数据库列名，例如 Java 属性 `createTime` 对应 `create_time`。MP 默认开启驼峰与下划线映射，符合命名规则时可以省略 `value`，这里显式写出便于理解。
+
 - `fill`：指定自动填充时机，具体策略见下表。
+
 - `LocalDateTime`：Java 8 引入的日期时间类型，不包含时区信息，常用于映射 MySQL 的 `DATETIME`。
 
 | 策略 | 插入时 | 更新时 |
@@ -1102,7 +1210,7 @@ private LocalDateTime updateTime;
 | `insertFill()` | 适用的实体插入操作 | 设置创建时间、初始修改时间 |
 | `updateFill()` | 适用的实体更新操作 | 设置修改时间 |
 
-实现示例：
+#### 19.2.1 实现示例
 
 ```java
 @Component // 注册填充处理器，MP 才能在处理实体时使用它
@@ -1124,12 +1232,14 @@ public class AuditMetaObjectHandler implements MetaObjectHandler {
 }
 ```
 
-**相关导入**：
+#### 19.2.2 相关导入
 
 ```java
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import org.apache.ibatis.reflection.MetaObject;
 ```
+
+#### 19.2.3 strictInsertFill 的四个参数
 
 以 `strictInsertFill(metaObject, "createTime", LocalDateTime.class, now)` 为例，四个参数分别为：
 
@@ -1140,9 +1250,15 @@ import org.apache.ibatis.reflection.MetaObject;
 | `LocalDateTime.class` | 属性类型 |
 | `now` | 希望填入的值，这里来自 `LocalDateTime.now()` |
 
-`strictInsertFill()`、`strictUpdateFill()` 要求属性名、类型和填充策略匹配，默认不覆盖非空属性，填充值为 `null` 时不填充。旧更新时间的问题见第 19.4 节。
+#### 19.2.4 严格填充的匹配要求
+
+`strictInsertFill()`、`strictUpdateFill()` 要求属性名、类型和填充策略匹配，默认不覆盖非空属性，填充值为 `null` 时不填充。
+
+旧更新时间的问题见第 19.4 节。
 
 ### 19.3 执行流程与更新限制
+
+#### 19.3.1 执行流程
 
 以 `studentMapper.insert(student)` 为例：
 
@@ -1152,7 +1268,9 @@ MP 处理实体及其填充标记 → 调用 insertFill() → 给实体属性赋
 
 自动填充是在 SQL 执行前修改实体属性，不会给 MySQL 表创建默认值或触发器。
 
-**更新自动填充需要提供实体。** `MetaObjectHandler` 主要给实体属性赋值，不会直接向 Wrapper 的 `SET` 条件中追加更新时间。
+#### 19.3.2 更新自动填充需要提供实体
+
+`MetaObjectHandler` 主要给实体属性赋值，不会直接向 Wrapper 的 `SET` 条件中追加更新时间。
 
 | 更新方式 | `score` 更新来源 | `updateTime` 自动填充 |
 |---|---|---|
@@ -1160,7 +1278,7 @@ MP 处理实体及其填充标记 → 调用 insertFill() → 给实体属性赋
 | `update(entity, wrapper)` | 实体属性，也可结合 `wrapper.set()` | 满足填充条件时可以 |
 | `updateById(entity)` | 实体属性，按实体主键更新 | 满足填充条件时可以 |
 
-**方案一：提供实体，由处理器填充时间。**
+#### 19.3.3 方案一：提供实体，由处理器填充时间。
 
 ```java
 Student student = new Student();
@@ -1173,7 +1291,7 @@ wrapper.eq(Student::getClassName, "一班");
 studentMapper.update(student, wrapper);
 ```
 
-**方案二：通过 Wrapper 显式设置时间。**
+#### 19.3.4 方案二：通过 Wrapper 显式设置时间。
 
 ```java
 LambdaUpdateWrapper<Student> wrapper = new LambdaUpdateWrapper<>();
@@ -1184,11 +1302,15 @@ wrapper.eq(Student::getClassName, "一班")
 studentMapper.update(null, wrapper);
 ```
 
-方案二不依赖处理器。项目中应统一更新时间管理方式，同一字段避免同时由实体和 Wrapper 赋值（见第 14.1 节）。
+方案二不依赖处理器。
+
+项目中应统一更新时间管理方式，同一字段避免同时由实体和 Wrapper 赋值（见第 14.1 节）。
 
 ### 19.4 不自动刷新，不代表不参与 UPDATE
 
-如果先查询学生，再修改成绩并调用 `updateById(student)`，实体通常带有旧的 `updateTime`。按上述严格填充规则，旧时间不会刷新，SQL 仍可能把它写回：
+如果先查询学生，再修改成绩并调用 `updateById(student)`，实体通常带有旧的 `updateTime`。
+
+按上述严格填充规则，旧时间不会刷新，SQL 仍可能把它写回：
 
 ```sql
 UPDATE student
@@ -1202,6 +1324,7 @@ WHERE id = 1;
 希望每次更新都刷新时间，可以选择：
 
 - 更新时让实体的 `updateTime` 为 `null`，由已配置的严格填充逻辑补入当前时间。这里的 `null` 是填充前的属性值，并不表示最终写入数据库的是 `NULL`。
+
 - 在处理器的 `updateFill()` 中，针对修改时间设计强制覆盖逻辑，不依赖 `strictUpdateFill()` 默认的非空不覆盖规则。
 
 ---
@@ -1232,9 +1355,13 @@ private Integer deleted;
 | `value` | 未删除标记 | `"0"` |
 | `delval` | 已删除标记 | `"1"` |
 
-注解参数使用字符串表示配置，不会改变字段类型。本例 `deleted` 仍是数据库中的 `TINYINT` 列，生成 SQL 时使用数值 `0`、`1`。
+注解参数使用字符串表示配置，不会改变字段类型。
+
+本例 `deleted` 仍是数据库中的 `TINYINT` 列，生成 SQL 时使用数值 `0`、`1`。
 
 ### 20.2 对删除、查询和更新的影响
+
+#### 20.2.1 内置 SQL 的生成流程
 
 以本例的 `@TableLogic(value = "0", delval = "1")` 为例：
 
@@ -1253,7 +1380,11 @@ MP 解析实体的表映射信息
 调用 Service / Mapper → MyBatis 执行对应 SQL → MySQL
 ```
 
-**`@TableLogic` 参与内置 SQL 的生成。** 删除模板在初始化时选定，不是运行时根据记录的 `deleted` 值决定使用 UPDATE 还是 DELETE。[MP 3.5.17 实现](https://github.com/baomidou/mybatis-plus/blob/v3.5.17/mybatis-plus-core/src/main/java/com/baomidou/mybatisplus/core/injector/methods/DeleteById.java)
+- **`@TableLogic` 参与内置 SQL 的生成。**
+
+  删除模板在初始化时选定，不是运行时根据记录的 `deleted` 值决定使用 UPDATE 还是 DELETE。[MP 3.5.17 实现](https://github.com/baomidou/mybatis-plus/blob/v3.5.17/mybatis-plus-core/src/main/java/com/baomidou/mybatisplus/core/injector/methods/DeleteById.java)
+
+#### 20.2.2 删除与查询的行为变化
 
 Service 的 `removeById()` 调用 Mapper 的 `deleteById()`，执行已生成的删除 SQL：
 
@@ -1275,6 +1406,8 @@ WHERE id = ? AND deleted = 0;
 
 `studentService.getById(id)`、`studentService.list()` 等通用查询会添加 `deleted = 0` 条件，排除已删除记录。
 
+#### 20.2.3 与物理删除的对比
+
 **对同一条已删除记录，两种删除方式的区别：**
 
 | 操作 | 物理删除后 | 逻辑删除后 |
@@ -1285,16 +1418,22 @@ WHERE id = ? AND deleted = 0;
 | MySQL 原生 UPDATE | 无记录可更新 | 可以修改保留的记录 |
 | 恢复数据 | 通常需要备份等恢复手段 | 可通过受控操作将删除标记改回 `0` |
 
-**MySQL 本身不知道 Java 中的 `@TableLogic`。** 例如终端执行 `SELECT * FROM student`，仍能查到 `deleted = 1` 的记录；要排除它们，需自行添加 `WHERE deleted = 0`。手写 SQL 也应自行确认逻辑删除条件。
+#### 20.2.4 MySQL 原生操作的注意事项
 
-**逻辑删除也不会在数据库层面禁止更新。** 例如，直接执行以下原生 SQL，仍可修改已逻辑删除记录的成绩：
+- **MySQL 本身不知道 Java 中的 `@TableLogic`。**
 
-```sql
-UPDATE student SET score = 100
-WHERE id = 1 AND deleted = 1;
-```
+  例如终端执行 `SELECT * FROM student`，仍能查到 `deleted = 1` 的记录；要排除它们，需自行添加 `WHERE deleted = 0`。手写 SQL 也应自行确认逻辑删除条件。
 
-原生 SQL 修改或恢复逻辑删除数据，应有明确的权限和业务规则，不能因记录仍在表中就随意操作。
+- **逻辑删除也不会在数据库层面禁止更新。**
+
+  例如，直接执行以下原生 SQL，仍可修改已逻辑删除记录的成绩：
+
+  ```sql
+  UPDATE student SET score = 100
+  WHERE id = 1 AND deleted = 1;
+  ```
+
+  原生 SQL 修改或恢复逻辑删除数据，应有明确的权限和业务规则，不能因记录仍在表中就随意操作。
 
 ### 20.3 需要物理删除时怎么办？
 
@@ -1314,7 +1453,9 @@ public interface StudentMapper extends BaseMapper<Student> {
 int rows = studentMapper.physicalDeleteById(1L); // 执行 DELETE，可删除已逻辑删除的记录
 ```
 
-这个手写 DELETE 与 MySQL 终端执行的 DELETE 都可物理删除记录，不会仅因 `@TableLogic` 改成 UPDATE。应通过独立入口和权限区分日常逻辑删除与彻底清理。
+这个手写 DELETE 与 MySQL 终端执行的 DELETE 都可物理删除记录，不会仅因 `@TableLogic` 改成 UPDATE。
+
+应通过独立入口和权限区分日常逻辑删除与彻底清理。
 
 > [!warning]
 > **逻辑删除不等于事务回滚，也不等于数据库真正删除。** 如果业务经常需要查询归档/删除数据，应重新评估是否适合用逻辑删除。
@@ -1323,7 +1464,7 @@ int rows = studentMapper.physicalDeleteById(1L); // 执行 DELETE，可删除已
 
 以下用独立的 `user` 表说明，不需要修改前文的 `student` 表设计。
 
-**① 只有用户名唯一：逻辑删除后仍占用用户名。**
+#### ① 只有用户名唯一：逻辑删除后仍占用用户名。
 
 ```sql
 UNIQUE KEY uk_username (username)
@@ -1331,15 +1472,17 @@ UNIQUE KEY uk_username (username)
 
 注册 `zhangsan` 后再逻辑删除，原记录仍在表中。即使 MP 普通查询已查不到它，再插入同名用户仍会违反唯一约束，出现 `Duplicate entry`。
 
-**② 改成联合唯一索引：固定的 0 / 1 标记仍有限制。**
+#### ② 改成联合唯一索引：固定的 0 / 1 标记仍有限制。
 
 ```sql
 UNIQUE KEY uk_username_deleted (username, deleted)
 ```
 
-此时 `(zhangsan, 0)` 与 `(zhangsan, 1)` 可以共存，因此删除后能重新注册。但再次删除新用户时，也要改成 `(zhangsan, 1)`，会与旧记录冲突。**它只能保留一条同名的已删除记录。**
+此时 `(zhangsan, 0)` 与 `(zhangsan, 1)` 可以共存，因此删除后能重新注册。
 
-**③ 一种方案：让历史记录使用不同的删除标记。**
+但再次删除新用户时，也要改成 `(zhangsan, 1)`，会与旧记录冲突。**它只能保留一条同名的已删除记录。**
+
+#### ③ 一种方案：让历史记录使用不同的删除标记。
 
 将 `deleted` 设计为 `BIGINT NOT NULL DEFAULT 0`，配合上述联合唯一索引：正常记录固定为 `0`，已删除记录使用自身非零主键 ID。例如：
 
@@ -1382,7 +1525,9 @@ private Integer version;
 | `@TableLogic` | 逻辑删除字段 |
 | `@Version` | 乐观锁版本号字段 |
 
-对于整数版本号，插件按 **`newVersion = oldVersion + 1`** 计算新值：旧值加入更新条件，新值写入记录并回填实体。仅添加注解还不够，必须配置插件。[官方说明](https://baomidou.com/plugins/optimistic-locker/)
+对于整数版本号，插件按 **`newVersion = oldVersion + 1`** 计算新值：旧值加入更新条件，新值写入记录并回填实体。
+
+仅添加注解还不够，必须配置插件。[官方说明](https://baomidou.com/plugins/optimistic-locker/)
 
 ### 21.2 在同一个插件容器中加入乐观锁
 
@@ -1412,7 +1557,11 @@ import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInt
 
 ### 21.3 插件如何处理更新
 
-假设查到 ID 为 30 的学生，成绩为 90、版本号为 1，现在只想将成绩改为 95。可以用一个新实体明确本次更新内容，同时携带读到的旧版本号：
+#### 21.3.1 更新示例
+
+假设查到 ID 为 30 的学生，成绩为 90、版本号为 1，现在只想将成绩改为 95。
+
+可以用一个新实体明确本次更新内容，同时携带读到的旧版本号：
 
 ```java
 Student snapshot = studentMapper.selectById(30L); // 读取旧版本号，实际业务应先检查结果是否为 null
@@ -1428,9 +1577,15 @@ if (rows == 0) {
 }
 ```
 
-**MP 默认不会记录你调用了哪个 setter，而是按实体属性值和字段策略决定 SET 内容。** 查询得到的对象即使只调用了 `setScore()`，其他属性仍保留原值，也可能参与更新。
+#### 21.3.2 SET 内容的决定方式
 
-**完整实体与部分实体的对照：** “部分实体”仍是 `Student` 对象，只给必要属性赋值；未设置 Java 初值的其他引用类型属性保持 `null`。
+- **MP 默认不会记录你调用了哪个 setter，而是按实体属性值和字段策略决定 SET 内容。**
+
+  查询得到的对象即使只调用了 `setScore()`，其他属性仍保留原值，也可能参与更新。
+
+#### 21.3.3 完整实体与部分实体的对照
+
+“部分实体”仍是 `Student` 对象，只给必要属性赋值；未设置 Java 初值的其他引用类型属性保持 `null`。
 
 | 对比 | 使用完整实体 | 使用部分实体 |
 |---|---|---|
@@ -1439,7 +1594,11 @@ if (rows == 0) {
 | 版本检查 | 使用查询得到的版本号 | 须从查询结果复制旧版本号 |
 | 更新时间 | 旧值非空时，`strictUpdateFill()` 默认不覆盖 | 初始为 null，满足填充规则时可填入当前时间 |
 
-因此，新实体能减少无关字段被旧值写回的风险。**乐观锁能检测遵循同一版本规则的并发更新，无法保证绕过版本检查的原生 SQL 等操作也受保护。**
+因此，新实体能减少无关字段被旧值写回的风险。
+
+**乐观锁能检测遵循同一版本规则的并发更新，无法保证绕过版本检查的原生 SQL 等操作也受保护。**
+
+#### 21.3.4 生成的 SQL 与影响行数
 
 若逻辑删除和第 19 节的自动填充均已配置并生效，SQL 核心逻辑类似（数值和时间仅作示例，实际使用参数绑定）：
 
@@ -1455,12 +1614,15 @@ WHERE id = 30 AND version = 1 AND deleted = 0;
 
 上表中的普通属性 `null` 表示跳过更新；若要主动把数据库列改为 NULL，应使用字段策略或 Wrapper 的显式 `set(..., null)`，见第 14.2 节。
 
-⚠️ **易混淆**：
-
-- 生效需要 **`@Version` + 插件 + 实体携带有效旧版本号 + 受支持的更新方式**，不能认为所有 UPDATE 都自动受到保护。
-- 乐观锁不能代替 `@Transactional`。
-- `update(entity, wrapper)` 使用过的 Wrapper 不建议复用。
-- 自动生成的乐观锁条件不意味着所有手写 XML 都会自动获得并发保护。
+> [!warning] 易混淆
+>
+> - 生效需要 **`@Version` + 插件 + 实体携带有效旧版本号 + 受支持的更新方式**，不能认为所有 UPDATE 都自动受到保护。
+>
+> - 乐观锁不能代替 `@Transactional`。
+>
+> - `update(entity, wrapper)` 使用过的 Wrapper 不建议复用。
+>
+> - 自动生成的乐观锁条件不意味着所有手写 XML 都会自动获得并发保护。
 
 ### 21.4 与 MySQL 锁的联系
 
@@ -1488,7 +1650,9 @@ studentMapper.insert(student);
 
 **如果生成的 INSERT 省略了 `version` 列**，MySQL 会按本例的 `DEFAULT 0` 写入版本号；若表定义为 `DEFAULT 1`，则写入 1。[MySQL 默认值说明](https://dev.mysql.com/doc/refman/8.0/en/data-type-defaults.html)
 
-**数据库中的记录和 Java 对象，是两份数据。数据库设置了默认值，不会自动修改 Java 对象。** 因此上例中数据库的 `version` 已是 `0`，原对象的 `student.getVersion()` 仍可能为 `null`。自增 `id` 能回填是专门的主键回填机制，不代表其他默认值也会回填。
+**数据库中的记录和 Java 对象，是两份数据。数据库设置了默认值，不会自动修改 Java 对象。** 因此上例中数据库的 `version` 已是 `0`，原对象的 `student.getVersion()` 仍可能为 `null`。
+
+自增 `id` 能回填是专门的主键回填机制，不代表其他默认值也会回填。
 
 后续测试乐观锁时，先重新查询，再基于读到的版本号更新：
 
@@ -1542,13 +1706,17 @@ boolean removed = studentService.removeByIds(ids); // 返回操作结果，不�
 ```
 
 - 未启用逻辑删除时，SQL 语义类似 `DELETE FROM student WHERE id IN (1, 2, 3)`；配置了 `@TableLogic` 时，按逻辑删除规则修改删除标记。
+
 - Mapper 层对应 `studentMapper.deleteByIds(ids)`，返回 `int` 影响行数；按业务条件删除则使用 `studentService.remove(wrapper)`。
+
 - 实际请求中先校验主键集合非空，并确认允许操作的记录范围。
 
 ### 22.3 与原生 MyBatis <foreach> 的区别
 
 - 具体是**逐条执行/批处理发送**还是**拼接为单条多 VALUES SQL**，不能只靠 `saveBatch` 方法名推断。
+
 - 超大批次可能占用大量内存、连接资源、锁资源；要考虑合理分批、事务范围和驱动行为。
+
 - **复杂批量插入 SQL** 仍可自己写 XML `<foreach>`。
 
 ---
@@ -1601,8 +1769,11 @@ List<Student> b = studentMapper.selectExcellentStudents(
 ### 23.1 自定义 SQL 的注意事项
 
 - 自己写的 SQL 仍要处理 `#{}` / `${}`、`resultMap`、`@Param`、索引、SQL 注入等问题。
+
 - `@TableLogic` 的过滤条件不一定自动作用于每一条手写 SQL。
+
 - 部分 MP 插件（例如分页）可以处理符合约定的自定义 Mapper 查询，但需正确声明分页参数并验证生成 SQL。
+
 - 不要给 `BaseMapper` 原生通用方法写冲突的 XML statement。
 
 ---
@@ -1740,15 +1911,22 @@ public IPage<Student> searchStudents(String name,
 
 ---
 
-## 官方参考文档
+## 28. 官方参考文档
 
 - 安装与依赖：https://baomidou.com/getting-started/install/
+
 - 条件构造器：https://baomidou.com/guides/wrapper/
+
 - Mapper / Service 接口：https://baomidou.com/guides/data-interface/
+
 - 注解配置：https://baomidou.com/reference/annotation/
+
 - 分页插件：https://baomidou.com/plugins/pagination/
+
 - 自动填充：https://baomidou.com/guides/auto-fill-field/
+
 - 逻辑删除：https://baomidou.com/guides/logic-delete/
+
 - 乐观锁：https://baomidou.com/plugins/optimistic-locker/
 
 ---

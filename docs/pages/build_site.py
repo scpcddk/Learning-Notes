@@ -2113,14 +2113,14 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
          "阅读资源/programming-hero.webp")
 
     boards = {
-        "数学": ("math", "高等数学、线性代数、离散数学与概率统计。", "∑"),
-        "算法": ("algorithms", "数据结构课程、竞赛专题、源码与分类练习。", "⌘"),
-        "编程语言": ("programming-languages", "C 与 C++、Java 等语言知识与实践记录。", "</>"),
-        ENGINEERING_BOARD: ("software-engineering", "从数字逻辑与计算机组成，到软件需求、建模与设计。", "⌗"),
-        "前端基础": ("front-end", "页面结构、样式、交互与前端基础知识。", "〈〉"),
-        "Linux": ("linux", "操作系统使用、命令、配置与实践。", "$"),
         "云原生": ("cloud-native", "容器、服务部署与云原生实践。", "☁"),
         "AI": ("ai", "人工智能基础、工具与学习记录。", "✧"),
+        "编程语言": ("programming-languages", "C 与 C++、Java 等语言知识与实践记录。", "</>"),
+        ENGINEERING_BOARD: ("software-engineering", "从数字逻辑与计算机组成，到软件需求、建模与设计。", "⌗"),
+        "Linux": ("linux", "操作系统使用、命令、配置与实践。", "$"),
+        "数学": ("math", "高等数学、线性代数、离散数学与概率统计。", "∑"),
+        "算法": ("algorithms", "数据结构课程、竞赛专题、源码与分类练习。", "⌘"),
+        "前端基础": ("front-end", "页面结构、样式、交互与前端基础知识。", "〈〉"),
         "学习计划": ("learning-plans", "学习目标、阶段计划与进度记录。", "✓"),
         "通识与拓展": ("general-studies", "跨学科阅读、通识知识与延伸思考。", "∞"),
     }
@@ -2132,10 +2132,10 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         slug, description, symbol = boards.get(path.name, ("section-"+hashlib.sha256(path.name.encode()).hexdigest()[:8], "按目录查阅这个板块的学习笔记。", "·"))
         index_links.append((index, path.name, slug + "/"))
         if path.name=="数学":
-            root_cards.append(card(path.name, description, "math/", "选择数学科目", ("高等数学", "线性代数", "离散数学"), "math/阅读资源/"+catalog_covers["math"], number="01 / MATHEMATICS"))
+            root_cards.append(card(path.name, description, "math/", "选择数学科目", ("高等数学", "线性代数", "离散数学"), "math/阅读资源/"+catalog_covers["math"], number=f"{index:02d} / MATHEMATICS"))
             continue
         if path.name=="算法":
-            root_cards.append(card(path.name, description, "algorithms/", "进入算法阅读", ("9 章课程", "19 篇专题与源码", "8 份题单"), "algorithms/algorithms-hero.webp", number="02 / ALGORITHMS"))
+            root_cards.append(card(path.name, description, "algorithms/", "进入算法阅读", ("9 章课程", "19 篇专题与源码", "8 份题单"), "algorithms/algorithms-hero.webp", number=f"{index:02d} / ALGORITHMS"))
             continue
         if path.name=="Linux":
             root_cards.append(card(path.name, "从文件与权限到 Shell 脚本，沿着命令、补充理解与习题逐步实践。", "linux/", "进入 Linux 阅读", ("核心知识", "Shell", "补充理解与习题"), "linux/linux-hero.webp", number=str(index).zfill(2)+" / LINUX"))
