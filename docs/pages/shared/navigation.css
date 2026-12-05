@@ -392,6 +392,7 @@
 }
 .card-illustration .art-small { font-size: 13px; letter-spacing: .04em; }
 .card-illustration .art-micro { fill: var(--art-data); font-size: 10px; }
+.card-illustration .art-fault-note { fill: var(--art-fault); font-size: 13px; letter-spacing: .02em; }
 .card-illustration .art-node { font: 650 16px var(--sans); letter-spacing: .01em; }
 .card-illustration .art-caption { fill: var(--art-legend-ink); font: 600 17.5px var(--sans); letter-spacing: .03em; }
 .lab-card-visual { overflow: hidden; aspect-ratio: 16/10; border-radius: var(--radius-sm); margin-bottom: 14px; }
@@ -530,6 +531,27 @@
   .catalog-page:has(.home-intro) { --home-gutter: max(var(--page-gutter), 76px); }
   .catalog-page:has(.home-intro) > .catalog-ornament {
     --corner-size: clamp(26px, calc((100vw - var(--home-width)) / 2 - var(--frame-inset) - 18px), 168px);
+    --side-vine-width: clamp(24px, calc(var(--corner-size) * .44), 64px);
+    --side-vine-offset: calc(var(--corner-size) * .12 - var(--side-vine-width) / 2);
+  }
+  .catalog-ornament .side-vine {
+    position: absolute; inset-block: calc(var(--corner-size) + 14px);
+    width: var(--side-vine-width);
+    background: url("../catalog-medieval-vine.webp") center / 100% auto;
+    background-repeat: no-repeat space;
+    opacity: .72;
+  }
+  .side-vine-left { left: var(--side-vine-offset); }
+  .side-vine-right { right: var(--side-vine-offset); transform: scaleX(-1); }
+  :root[data-theme="dark"] .catalog-ornament .side-vine { filter: brightness(1.24); opacity: .55; }
+
+  /* Keep the glass within the reading column so it clears both corner flourishes. */
+  .home-masthead { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .home-masthead[data-scrolled] { border-bottom-color: transparent; }
+  .home-masthead[data-scrolled] > header {
+    background: var(--masthead-glass);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-bottom-color: var(--masthead-line);
   }
 }
 @media (min-width: 901px) {

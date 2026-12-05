@@ -2040,10 +2040,12 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         shutil.copytree(PAGE_ROOT / slug / "阅读资源", output / slug / "阅读资源", dirs_exist_ok=True)
     ornament = "catalog-corner.webp"
     shutil.copyfile(PAGE_ROOT / "shared" / ornament, output / ornament)
+    vine = "catalog-medieval-vine.webp"
+    shutil.copyfile(PAGE_ROOT / "shared" / vine, output / vine)
     ornaments = '<div class="catalog-ornament" aria-hidden="true">' + ''.join(
         f'<img class="corner-{corner}" src="{ornament}" alt="" width="160" height="160" loading="lazy" decoding="async">'
         for corner in ("top-left", "top-right", "bottom-left", "bottom-right")
-    ) + '</div>'
+    ) + '<span class="side-vine side-vine-left"></span><span class="side-vine side-vine-right"></span></div>'
 
     def repository_url(path):
         if path == REPO:

@@ -982,7 +982,7 @@ public class GlobalExceptionHandler {
 | `@AssertTrue` | `Boolean`、`boolean` | 必须为 `true` |
 | `@AssertFalse` | `Boolean`、`boolean` | 必须为 `false` |
 | `@Email` | `String` | 符合邮箱格式 |
-| `@Pattern(regexp)` | `String` | 匹配正则表达式 |
+| `@Pattern(regexp)` | `CharSequence` | 整个值匹配正则表达式。`null` 通过校验 |
 | `@Past` | 日期类型（`Date`、`LocalDate` 等） | 必须为过去时间 |
 | `@Future` | 日期类型 | 必须为未来时间 |
 
@@ -1014,8 +1014,21 @@ public class UserDTO {
 }
 ```
 
+**学生新增请求的字段校验与业务校验**
+
+- **学号 `studentNo`**（`String`）用 `@NotBlank` 拒绝 `null`、空串和纯空白，用 `@Pattern(regexp = "[0-9]{8}")` 要求恰好 8 位 ASCII 数字。`@Pattern` 放行 `null`，必填字段需组合校验。
+- **姓名 `name`**（`String`）用 `@NotBlank` 要求至少一个非空白字符。对应数据库的 `VARCHAR(100)`，用 `@Size(max = 100)` 检查原始字符串长度。
+- **`majorId` 和 `entryYear`** 使用数值包装类型并加 `@NotNull`，让缺失字段或显式传入的 `null` 触发必填校验。字段约束从 `jakarta.validation.constraints` 导入，Spring Boot 项目可通过 `spring-boot-starter-validation` 引入校验支持。
+- **字段校验**在 Controller 执行前完成。`@RequestBody` 将 JSON 绑定为 `CreateStudentRequest`，`@Valid` 触发字段约束。Controller 通过构造器注入 `StudentService`，字段校验通过后调用 Service。
+- **跨字段业务校验**在 Service 中比较 `studentNo.substring(0, 4)` 和 `String.valueOf(entryYear)`。取前四位依赖上游保证学号为 8 位数字，入学年份由 `@NotNull` 保证非空。`"20260001"` 配 `2025` 时两个字段各自合法，组合应返回 `400`。年份匹配后，再按 `majorId` 检查专业是否存在及其招生状态。
+- `ResponseStatusException(HttpStatus.BAD_REQUEST, ...)` 可由 Spring MVC 映射为 HTTP `400`。已有统一业务异常映射时可沿用项目约定。[Spring 异常解析器](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/annotation/ResponseStatusExceptionResolver.html)
+- **MockMvc 字段校验用例**覆盖合法请求回显学号，以及学号含字母、姓名全空格、缺少 `majorId`、缺少 `entryYear` 各返回 `400`。还可用七位学号和末尾带空格的学号验证正则边界。最初的合法用例断言 `201`，仅校验并回显的版本应断言 `200`。
+- **验证范围**：上述 5 个用例覆盖 Controller 和 DTO。用 MockMvc 验证跨字段规则时需执行真实 Service。完整 Maven 打包因本地依赖 JAR 访问错误未完成，错误原因待确认。[Spring MockMvc 文档](https://docs.spring.io/spring-framework/reference/testing/mockmvc.html)
+
 > [!WARNING]
-> ⚠️ **注意**：`@NotNull`、`@Min`、`@Max` 在 `String` 上也能用（如 `@Min(1)` 表示字符串长度 ≥ 1），但语义不清晰，推荐字符串用 `@Size`，数值用 `@Min/@Max`，各司其职
+> **姓名先校验长度，再去掉首尾空格。** `@Size` 会计入首尾空格。即使去掉首尾空格后符合长度限制，原值超长也会在进入 Service 前被拒绝。校验通过后，Service 可在入库前调用 `request.getName().trim()`。
+
+字符串长度用 `@Size` 校验，`@Min` 和 `@Max` 校验的是数值大小。
 
 ---
 

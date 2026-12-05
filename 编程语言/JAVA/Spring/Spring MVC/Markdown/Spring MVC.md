@@ -452,20 +452,28 @@ public String getOrder(@PathVariable Long userId, @PathVariable Long orderId) {
 
 ### 5.5 **`@RequestBody`（JSON/XML 请求体）**
 
-- `@RequestBody` 将 **HTTP 请求体**自动绑定为方法参数对象，常用于**接收 JSON 并转为 Java 对象**
+Spring MVC 先匹配 Controller 方法，再**反序列化请求体、校验 DTO**，通过后执行方法体。两个注解的书写顺序可以互换。
 
 ```java
 @PostMapping
 public Result save(@RequestBody @Valid User user) {
-    // 依赖 HttpMessageConverter (Jackson) 反序列化 JSON
     userService.save(user);
     return Result.success();
 }
 ```
 
-- 必须设置 `Content-Type: application/json`
-- 搭配 `@Valid` 或 `@Validated` 可触发`Bean Validation`
+- **`@RequestBody` 读取请求体**，由 `HttpMessageConverter` 将内容转换为参数对象。发送 JSON 时使用 `Content-Type: application/json`，Spring Boot 通常通过 Jackson 将 JSON 反序列化为 DTO。 [请求体](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html) · [Spring Boot JSON 支持](https://docs.spring.io/spring-boot/reference/features/json.html)
+- 普通 DTO 参数省略 `@RequestBody` 时，若无其他参数解析器处理，Spring MVC 会按隐式 `@ModelAttribute` 从查询参数、表单字段等来源绑定。此时字段值取决于绑定结果和对象默认值。 [模型属性](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/modelattrib-method-args.html)
+- **`@Valid` 触发字段校验**，在 DTO 反序列化后应用 `@NotBlank`、`@Pattern` 等约束。普通请求体参数仅声明字段约束时，**Spring MVC 不会自动触发这一步**。**`@Validated` 也可触发校验，并支持显式选择校验组**。 [Spring MVC 校验](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html)
 - `POST`、`PUT`、`PATCH` 常用请求体。GET 请求体没有普遍定义的语义，客户端、代理和服务器支持也不一致，应使用查询参数；不能据此断言 Tomcat 必然忽略或 Spring 绝对无法读取 GET 请求体。
+
+> [!NOTE]
+> **两类失败默认都在进入方法体前返回 `400 Bad Request`。**
+>
+> - JSON 反序列化失败抛出 `HttpMessageNotReadableException`。
+> - DTO 字段校验失败抛出 `MethodArgumentNotValidException`。在 DTO 参数后紧跟 `BindingResult`，可在方法内处理字段校验错误。
+>
+> [请求体校验](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html) · [默认异常状态码](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/support/DefaultHandlerExceptionResolver.html)
 
 ---
 
@@ -581,23 +589,37 @@ public String getUser(@SessionAttribute("userId") Long userId) {
 
 ### 6.1 `@ResponseBody`与`@RestController`
 
-- `@ResponseBody`：方法返回值直接作为 HTTP 响应体，通过`HttpMessageConverter`序列化（**对象 → JSON**）
-- `@RestController`：类上同时标注`@Controller`和 `@ResponseBody`，该类所有方法均自动具备`@ResponseBody`
+- **`@ResponseBody`** 将方法返回值经 `HttpMessageConverter` 写入 HTTP 响应体。具体格式由内容协商和可用的转换器决定，普通对象或 `Map` 可由 Jackson 序列化为 JSON。[Spring 响应体文档](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responsebody.html)
+- **`@RestController`** 组合了 `@Controller` 和 `@ResponseBody`，使该类的请求处理方法默认写入响应体。
 
 ---
 
 ### 6.2 `ResponseEntity`
 
-提供更细粒度的响应控制（状态码、头）：
+**`ResponseEntity<T>`** 可同时指定 HTTP 状态码、响应头和响应体，`T` 是响应体的 Java 类型。[Spring `ResponseEntity` 文档](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responseentity.html)
+
+类上的 `@RequestMapping` 指定公共路径，方法上的无路径 `@PostMapping` 直接匹配 **`POST /api/v1/admin/students`**。示例仅验证请求绑定和校验链路，`message` 和 `studentNo` 均为字符串，响应体用 `Map<String, String>` 表达。[Spring 请求映射文档](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html)
 
 ```java
-@GetMapping("/custom")
-public ResponseEntity<String> custom() {
-    return ResponseEntity.status(HttpStatus.CREATED)
-            .header("X-Custom", "test")
-            .body("created success");
+@RestController
+@RequestMapping("/api/v1/admin/students")
+public class StudentController {
+
+    @PostMapping
+    public ResponseEntity<Map<String, String>> createStudent(
+            @Valid @RequestBody CreateStudentRequest request) {
+        return ResponseEntity.ok(Map.of(
+                "message", "参数校验通过",
+                "studentNo", request.getStudentNo()
+        ));
+    }
 }
 ```
+
+`Map.of(...)` 从 Java 9 起可用于创建**不可修改的 `Map`**，键和值都必须非空。[Java `Map` API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html#unmodifiable)
+
+> [!IMPORTANT]
+> **资源创建成功后才返回 `201 Created`。** 仅验证参数时可返回 `200 OK`。接入 Service 并成功创建学生后，可用 `ResponseEntity.status(HttpStatus.CREATED).body(...)` 返回学生 ID。有新资源 URI 时，`ResponseEntity.created(uri).body(...)` 会同时设置 `201` 和 `Location` 响应头。[HTTP 201](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.2) · [Spring `ResponseEntity` API](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseEntity.html#created(java.net.URI))
 
 ---
 

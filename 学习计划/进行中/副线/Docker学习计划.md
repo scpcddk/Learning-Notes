@@ -203,8 +203,8 @@ docker logs
 - [x] `-p`
 - [x] `-e`
 - [x] `--env-file`
-- [ ] `-v`
-- [ ] `--mount`
+- [x] `-v`
+- [x] `--mount`
 - [ ] `--network`
 - [ ] `--restart`
 - [ ] `--memory`

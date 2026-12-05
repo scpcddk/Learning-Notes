@@ -610,29 +610,11 @@ Docker Desktop 使用 WSL 2 后端时，Docker Engine 在专用的 `docker-deskt
 
 ##### 2.5.2.3 在终端检查文件与内核版本
 
-**在两个窗口查看同一个文件**
+**在终端检查文件与内核版本**
 
-假设两个窗口进入同一个 Ubuntu WSL 2 发行版，并使用同一 Linux 用户的家目录。
+同一 Ubuntu 发行版的两个终端使用同一个 `~` 家目录：窗口 A 执行 `touch ~/docker-test.txt` 后，窗口 B 用 `ls ~/docker-test.txt` 能看到它。两个窗口的 Shell 会话各自独立，但 `~` 都展开为同一文件系统中的同一家目录。 [Bash 的波浪号展开规则](https://www.gnu.org/software/bash/manual/html_node/Tilde-Expansion.html)
 
-```bash
-# 窗口 A：创建文件
-touch ~/docker-test.txt
-
-# 窗口 B：查看文件
-ls ~/docker-test.txt
-```
-
-窗口 A 成功创建文件后，窗口 B 能列出它。两个窗口各有自己的 Shell 会话，但 `~` 都展开为同一个 Ubuntu 文件系统中的同一家目录，因此两条命令访问的是同一个路径。 [Bash 的波浪号展开规则](https://www.gnu.org/software/bash/manual/html_node/Tilde-Expansion.html)
-
-**查看内核版本**
-
-在两个 Ubuntu 终端中运行以下命令，可以比较它们看到的内核发行版本。
-
-```bash
-uname -r
-```
-
-相同的输出只表明内核发行版本相同。判断是否共享同一个内核实例，要看两个终端所在的发行版是否运行于同一台 WSL 2 虚拟机。 [GNU `uname` 命令参考](https://www.gnu.org/software/coreutils/manual/html_node/uname-invocation.html)
+`uname -r` 输出相同只说明内核发行版本相同；判断是否共享同一个内核实例，要看两个终端所在的发行版是否运行于同一台 WSL 2 虚拟机。 [GNU `uname` 命令参考](https://www.gnu.org/software/coreutils/manual/html_node/uname-invocation.html)
 
 ---
 
@@ -1206,11 +1188,12 @@ Volume 和 Bind Mount 的数据不属于普通容器可写层，其保留与清�
 | `--name` | 指定容器名称。 |
 | `-e 变量=值` | 设置容器环境变量，见 [§4.3](#311--e)。 |
 | `--env-file 文件` | 从文件批量读取环境变量，见 [§4.3](#311--e)。 |
-| `-v 宿主机目录:容器目录` | 挂载宿主机目录，持久化数据。 |
+| `-v 宿主机目录:容器目录` | 挂载宿主机目录或数据卷，持久化数据，见 [§7.1](#42-数据挂载三种方式)。 |
+| `--mount type=…,source=…,target=…` | 显式声明挂载参数，见 [§7.1.4](#714---mount更明确的挂载写法)。 |
 | `--restart=always` | 设置自动重启策略。 |
 | `-m 512m`（`--memory=512m`） | 设置 512 MiB 内存硬限制。 |
 | `--cpus="1.5"` | 设置 CPU 配额限制。 |
-| `--network` | 指定容器加入的网络。 |
+| `--network` | 指定容器加入的网络，见 [§6.2.1.4](#6214---network-与--p-的区别)。 |
 | `--network-alias` | 为容器设置在自定义网络中的别名。 |
 | `--rm` | 容器退出后自动移除容器及其关联的匿名卷，见 [§4.2.7](#427---rm容器退出后自动删除)。 |
 
@@ -1346,53 +1329,33 @@ docker run --name alpine-lab alpine:latest echo "Hello from Alpine"
 
 #### 4.2.3 再次启动已有容器
 
-`docker start` 沿用已有容器的 ID 和启动配置，从头运行一个新的主进程。已退出的容器仍占用名称，同名 `docker run` 会在创建阶段报冲突。 [§2.4 名称冲突的排查](#110-docker-基本架构串联) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/)
-
-普通 `docker start alpine-lab` 成功时回显 `alpine-lab`。 [Docker CLI 启动命令实现](https://raw.githubusercontent.com/docker/cli/v29.5.2/cli/command/container/start.go)
-
-启动前，先用下面的列表命令记下 `CONTAINER ID`。启动时以 `NAMES` 列的完整容器名为准，保留原有大小写。 [Engine 容器名称查找](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/daemon/container.go)
+`docker start` 沿用已有容器的 ID 和启动配置，从头运行一个新的主进程。已退出的容器仍占用名称，同名 `docker run` 会在创建阶段报冲突；`docker start` 成功时回显容器名。启动时以 `NAMES` 列的完整容器名为准，保留原有大小写。 [§2.4 名称冲突的排查](#110-docker-基本架构串联) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/)
 
 ```powershell
 docker start -a alpine-lab
-docker ps -a --filter "name=alpine-lab"
 ```
 
-| 选项 | 作用 |
-| :--- | :--- |
-| `docker start -a`（`--attach`） | 将容器的标准输出和标准错误接到当前终端。 |
-| `docker ps -a`（`--all`） | 在列表中包含已停止的容器，可核对 `Exited` 状态。 |
-| `--filter "name=alpine-lab"` | 按容器名筛选，支持部分匹配，以 `NAMES` 确认目标。 |
-
-[`docker start` 选项](https://docs.docker.com/reference/cli/docker/container/start/#options) · [`docker ps` 名称筛选](https://docs.docker.com/reference/cli/docker/container/ls/#name)
-
-预期再次输出 `Hello from Alpine`，随后状态变为 `Exited (0)`，容器 ID 与启动前相同。
+`-a`（`--attach`）把容器的标准输出和标准错误接到当前终端。预期再次输出 `Hello from Alpine`，随后状态变为 `Exited (0)`，容器 ID 与启动前相同（用 `docker ps -a` 核对）。
 
 ---
 
 #### 4.2.4 重启正在运行的容器
 
-用一个定期输出日志的 Alpine 容器观察重启前后的状态。
+用一个每 10 秒输出一行 `heartbeat` 的 Alpine 容器观察重启前后的状态。
 
 ```powershell
 docker run -d --name alpine-ops alpine:latest sh -c 'while true; do echo heartbeat; sleep 10; done'
-docker ps --filter "name=alpine-ops"
 docker restart alpine-ops
 ```
 
 | 命令组成 | 作用 |
 | :--- | :--- |
-| `-d` | 后台运行容器，Docker CLI 输出容器 ID。 |
-| `--name alpine-ops` | 给容器指定名称，后续用这个名称查询和重启。 |
-| `alpine:latest` | 指定创建容器所用的镜像。 |
 | `sh -c '…'` | 让容器内的 Shell 执行引号中的命令。 |
 | `while true` | 让作为容器主进程的 Shell 持续循环。 |
 | `echo heartbeat` | 每轮向标准输出写一行 `heartbeat`。 |
 | `sleep 10` | 每轮等待 10 秒，再进入下一轮。 |
-| `--filter "name=alpine-ops"` | 在运行中的容器列表中按名称筛选。 |
 
-[`docker run` 命令参考](https://docs.docker.com/reference/cli/docker/container/run/)
-
-重启前，确认 `NAMES` 为 `alpine-ops` 的容器状态为 `Up`，并记下容器 ID。重启后用同一条 `docker ps` 查询核对。容器 ID 和可写层沿用原来的。 [§3.5.3 停止、重启与删除后的数据](#353-停止重启与删除后的数据) · [Engine 重启流程](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/daemon/restart.go)
+其余参数见 [§4.1](#41-基础命令)。重启前确认容器状态为 `Up`；重启后容器 ID 和可写层沿用原来的，可用 `docker ps --filter "name=alpine-ops"` 核对。 [§3.5.3 停止、重启与删除后的数据](#353-停止重启与删除后的数据) · [Engine 重启流程](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/daemon/restart.go)
 
 `CREATED` 中的相对时间从容器创建时开始计算，会随着时间继续增长。`STATUS` 中的 `Up` 时长从最近一次启动开始计算，重启后重新计时。要比较重启前后的确切启动时间，可查看 `State.StartedAt`。 [§4.4.1 查看容器配置与运行状态](#441-查看容器配置与运行状态)
 
@@ -1906,23 +1869,16 @@ docker image ls hello-lab:v1
 
 两条查询应分别显示原引用和新引用，`ID` 或 `IMAGE ID` 应一致。 [`docker image ls` 按名称和标签查询](https://docs.docker.com/reference/cli/docker/image/ls/#list-images-by-name-and-tag)
 
-##### 4.5.2.2 用 PowerShell 比较完整镜像 ID
+##### 4.5.2.2 比较完整镜像 ID
 
-用 `docker image inspect --format '{{.Id}}'` 提取完整 ID。两次查询都成功且返回 ID 时，才用 `-eq` 比较。
+用 `docker image inspect --format '{{.Id}}'` 分别提取两个引用的完整 ID：
 
 ```powershell
-$sourceId = docker image inspect --format '{{.Id}}' hello-world:latest
-$sourceExitCode = $LASTEXITCODE
-$targetId = docker image inspect --format '{{.Id}}' hello-lab:v1
-
-if ($sourceExitCode -eq 0 -and $LASTEXITCODE -eq 0 -and $sourceId -and $targetId) {
-    $sourceId -eq $targetId
-} else {
-    throw '无法读取两个镜像的完整 ID，请检查 Docker 输出。'
-}
+docker image inspect --format '{{.Id}}' hello-world:latest
+docker image inspect --format '{{.Id}}' hello-lab:v1
 ```
 
-`True` 表示两个引用当前指向同一个镜像对象，`False` 表示两边的 ID 不同。执行打标签的示例后，预期结果为 `True`。 [Engine 镜像 ID 字段](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/api/types/image/image_inspect.go) · [PowerShell `$LASTEXITCODE`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables#lastexitcode) · [PowerShell `-eq`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_comparison_operators#equality-operators)
+两次输出相同，说明两个引用指向同一个镜像对象。需要脚本判断时，确认两次查询都成功且返回非空，再用 `-eq` 比较；打标签后预期结果为真。 [Engine 镜像 ID 字段](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/api/types/image/image_inspect.go) · [PowerShell `-eq`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_comparison_operators#equality-operators)
 
 ---
 
@@ -1951,34 +1907,29 @@ docker image ls hello-lab:v1
 
 ##### 4.5.3.3 删除本地镜像并验证
 
-选一个本地已有、确认不再需要的镜像。以下以 `ossrs/srs:5` 为例，后续还要做 SRS 实验时，应保留该镜像并换一个目标。同名标签日后可能指向不同内容，需要复用同一版本时可按摘要引用。 [按摘要拉取镜像](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier)
+选一个本地已有、确认不再需要的镜像（例如 `ossrs/srs:5`；后续还要做 SRS 实验时换一个目标）。同名标签日后可能指向不同内容，需要复用同一版本时可按摘要引用。 [按摘要拉取镜像](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier)
+
+删除前记录完整 ID，并确认没有容器在使用它：
 
 ```powershell
 docker image inspect ossrs/srs:5 --format '{{.Id}} {{json .RepoTags}}'
 docker ps -a --filter 'ancestor=ossrs/srs:5'
 ```
 
-| 命令组成 | 作用 |
-| :--- | :--- |
-| `--format '{{.Id}} {{json .RepoTags}}'` | 先显示完整镜像 ID，再以 JSON 数组显示指向该镜像的标签。 |
-| `--filter 'ancestor=ossrs/srs:5'` | 筛选基于该镜像或其派生镜像创建的容器。 |
-
-记录完整 ID，确认 `RepoTags` 中只剩目标标签。容器查询成功且只有表头时，表示没有匹配的容器。 [`docker image inspect` 格式选项](https://docs.docker.com/reference/cli/docker/image/inspect/#options) · [`ancestor` 筛选](https://docs.docker.com/reference/cli/docker/container/ls/#ancestor)
-
-确认上述条件后，按标签执行普通删除即可。
+`--format` 显示完整 ID 和指向该镜像的标签；`--filter 'ancestor=…'` **筛选基于该镜像创建的容器**，结果只有表头时表示没有容器引用。确认后删除：
 
 ```powershell
 docker rmi ossrs/srs:5
 ```
 
-`Untagged` 表示移除了引用。`Deleted` 对应镜像对象或相关数据的删除，可将输出中的 ID 与删除前记录的 ID 对照。仍被其他镜像共用的文件层会保留，实际释放空间取决于删除的数据。若删除报冲突，先查看报错指出的依赖。 [删除命令输出示例](https://docs.docker.com/reference/cli/docker/image/rm/#examples)
+`Untagged` 表示移除了引用，`Deleted` 对应镜像对象或相关数据的删除；仍被其他镜像共用的文件层会保留。若删除报冲突，先查看报错指出的依赖。 [删除命令输出示例](https://docs.docker.com/reference/cli/docker/image/rm/#examples)
 
 ```powershell
 docker image ls ossrs/srs:5
 docker image inspect '替换为删除前记录的完整镜像ID'
 ```
 
-按标签查询无匹配项，说明该标签已移除。再用原 ID 查询，返回 `No such image` 才能确认当前 Engine 已找不到该镜像对象。
+按标签查询无匹配项，说明该标签已移除；用原 ID 查询返回 `No such image`，才能确认当前 Engine 已找不到该镜像对象。
 
 ---
 
@@ -2321,6 +2272,8 @@ docker inspect 容器名 | grep -A 20 "NetworkSettings"
 
 Compose 默认创建 `bridge` 网络，同一网络内的容器可直接用**服务名**作为域名通信。
 
+容器默认拥有各自独立的 Network Namespace（见 [§3.3.4](#334-network-namespace-与端口隔离)）。要让两个容器通信，需让它们接入同一个 Docker 网络；`docker run --network` 就是在创建容器时指定加入哪个网络。
+
 ```yaml
 networks:
   app-net:
@@ -2359,7 +2312,7 @@ docker run -d --name mysql --network app-net \
   -e MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:?请先设置数据库密码}" mysql:8
 ```
 
-此时 `backend` 容器内可以通过 `mysql:3306` 连接数据库。自定义 bridge 网络自带 DNS 解析，容器名可以作为主机名使用。
+此时 `backend` 容器内可以通过 `mysql:3306` 连接数据库。自定义 bridge 网络自带 DNS 解析，容器名可以作为主机名使用。Spring Boot 中对应 `jdbc:mysql://mysql:3306/school`。
 
 > [!tip]
 > **同一个自定义 Docker 网络中的容器，通常不需要通过 `-p` 就能相互访问监听中的服务**
@@ -2405,6 +2358,15 @@ networks:
 | 创建容器时加入网络 | `docker run --network app-net ...` |
 | 给已运行容器补加网络 | `docker network connect app-net 容器名` |
 | 在 Compose 中配置网络 | 服务下使用 `networks:` 字段 |
+
+##### 6.2.1.4 `--network` 与 `-p` 的区别
+
+| 参数 | 主要作用 |
+| :--- | :--- |
+| `--network` | 指定容器连接到哪个网络。 |
+| `-p` | 将容器端口发布到宿主机。 |
+
+MySQL 只供同一自定义网络中的 Spring Boot 访问时，通常不需要给它设置 `-p`：容器之间直接用容器名通信即可，还能避免把数据库端口暴露到宿主机。只有需要从宿主机或外部访问时，才发布端口。
 
 ---
 
@@ -2706,6 +2668,43 @@ docker run -d -p 8081:80 --name web2 nginx
 
 ### 7.1 数据挂载三种方式
 
+**为什么需要 `-v`**：不配置挂载时，数据写入容器的可写层，删除容器时会一并丢失（见 [§3.5.3](#353-停止重启与删除后的数据)）。`-v` 把指定的存储位置挂载到容器路径，让数据独立于可写层。
+
+**语法**：
+
+```text
+-v 来源:容器路径[:访问模式]
+```
+
+冒号左侧的「来源」有两种常见形式：
+
+| 对比 | Bind Mount（绑定挂载） | Volume（数据卷） |
+| :--- | :--- | :--- |
+| 写法 | `-v C:\docker-data:/app/data` | `-v my-data:/app/data` |
+| 来源 | 指定的宿主机路径 | Docker 管理的数据卷 |
+| 存储位置 | 用户指定 | Docker 管理 |
+| 常见用途 | 配置文件、源代码、共享目录 | 数据库、MinIO 等持久化数据 |
+| 能否被多个容器共享 | 能 | 能 |
+| 对宿主机目录结构依赖 | 较强 | 较弱 |
+| 从 Windows 直接编辑 | 方便 | 通常不方便 |
+| 删除容器后 | 宿主机目录中的数据保留 | 命名卷中的数据保留 |
+
+例如 MinIO 常用的 `-v minio-data:/data` 属于 Volume 方式。
+
+两者都让容器通过挂载访问**独立于可写层**的存储。区别在于存储位置由谁指定、谁管理：Bind Mount 直接使用你指定的宿主机目录；Volume 在底层通常也是真实目录，但由 Docker 管理，Linux 上的典型路径为 `/var/lib/docker/volumes/<卷名>/_data`。
+
+这不是 Docker 在两个目录之间同步文件，而是双方通过不同路径访问同一份底层数据。Windows 使用 Docker Desktop 的 WSL 2 后端时，本地卷保存在 Docker 管理的 Linux 存储环境中，通常不在 Windows 的普通目录里。
+
+> [!NOTE]
+> **空挂载的初始化行为不同。** 挂载到已有文件的目录时，空的 Bind Mount 会遮蔽镜像中原有文件；空的 Volume 则默认把镜像中原有文件复制进卷。详见 [Docker 卷文档](https://docs.docker.com/engine/storage/volumes/)。
+
+**选择原则**：需要自己直接管理和编辑的文件优先 Bind Mount；由应用长期生成和维护的数据优先 Volume。
+
+| 使用场景 | 推荐方式 |
+| :--- | :--- |
+| Nginx 配置文件、前端静态资源、需直接编辑的应用配置 | Bind Mount |
+| MySQL 数据库文件、MinIO 对象数据、Redis 持久化数据 | Volume |
+
 ---
 
 <a id="421-匿名卷docker-自动管理"></a>
@@ -2737,6 +2736,8 @@ volumes:
   app-logs:          # 顶层声明
 ```
 
+删除容器后命名卷仍保留；用同名卷创建的新容器可以继续读取原来的数据——数据属于卷，不属于某个容器。
+
 ---
 
 <a id="423-宿主机目录挂载开发调试最常用"></a>
@@ -2764,11 +2765,64 @@ docker run -d \
 | :--- | :--- |
 | `/home/user/site` | 宿主机上的源目录。 |
 | `/usr/share/nginx/html` | 容器内的挂载目标。 |
-| `:ro` / `:rw` | 附加在末尾的可选后缀。`ro` 只读，`rw` 读写，省略时默认读写。 |
+| **`:ro` / `:rw`** | 附加在末尾的可选后缀。**`ro` 只读，`rw` 读写，省略时默认读写**。 |
 
-挂载只遮住目标目录的原有文件，原文件留在原处。容器通过挂载点直接访问同一份宿主机数据。 [Docker Bind Mount 用法](https://docs.docker.com/engine/storage/bind-mounts/)
+挂载只遮住目标目录的原有文件，原文件留在原处。容器通过挂载点直接访问同一份宿主机数据。挂载 Nginx 配置等不希望容器修改的文件时，在末尾加 `:ro` 只读挂载。 [Docker Bind Mount 用法](https://docs.docker.com/engine/storage/bind-mounts/)
 
 挂载视图隔离与数据共享的关系见 [§3.3.5](#335-mount-namespace-与挂载视图隔离)。
+
+#### 7.1.4 `--mount`：更明确的挂载写法
+
+`--mount` 与 `-v` 都能完成挂载，只是参数写法不同：
+
+```bash
+# -v
+-v C:\docker-data:/data
+
+# --mount
+--mount type=bind,source=C:\docker-data,target=/data
+```
+
+**语法**：
+
+```text
+--mount type=挂载类型,source=来源,target=目标路径[,readonly]
+```
+
+| 参数 | 含义 |
+| :--- | :--- |
+| `type` | 挂载类型：`bind`（绑定挂载）、`volume`（数据卷）、`tmpfs`（内存临时文件系统，暂不展开）。 |
+| `source` | 数据来源。 |
+| `target` | 容器内的挂载路径。 |
+| `readonly` | 可选，设为只读挂载。 |
+
+**写法对照**：
+
+| 场景 | `-v` | `--mount` |
+| :--- | :--- | :--- |
+| Bind Mount | `-v C:\docker-data:/data` | `--mount type=bind,source=C:\docker-data,target=/data` |
+| Volume | `-v mysql-data:/var/lib/mysql` | `--mount type=volume,source=mysql-data,target=/var/lib/mysql` |
+| 只读 Bind Mount | `-v C:\docker-data:/data:ro` | `--mount type=bind,source=C:\docker-data,target=/data,readonly` |
+
+`-v` 更简洁，`--mount` 的含义更明确。
+
+**PowerShell 中传入变量**：`source` 用变量（如 `$lab` 表示宿主机目录）时，用双引号包住整个挂载配置；参数之间用英文逗号 `,`，中文逗号会解析失败。
+
+```powershell
+docker run --rm --name alpine-mount --mount "type=bind,source=$lab,target=/data,readonly" alpine:latest cat /data/test.txt
+```
+
+**只读验证**：读取成功；在容器内创建文件会失败，报 `Read-only file system`（如 `touch /data/new.txt`），说明 `readonly` 生效。
+
+> [!WARNING]
+> **源路径不存在时行为不同。** `-v C:\docker-test:/data` 会由 Docker 自动创建缺失的宿主机目录；`--mount type=bind,source=C:\docker-test,target=/data` 默认报错，提示源路径不存在。正式部署时，这能更早暴露路径拼写错误。
+
+| 场景 | 推荐写法 |
+| :--- | :--- |
+| 临时实验、简单挂载 | `-v` |
+| 正式部署、复杂挂载配置 | `--mount` |
+
+两者没有性能优劣；类型和配置相同时，底层挂载机制基本相同。
 
 ---
 

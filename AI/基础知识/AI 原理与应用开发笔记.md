@@ -5,7 +5,7 @@
 > **接口口径**：API 实例以 **Chat Completions 风格的 HTTP 接口**为主；DeepSeek 专属字段明确标出。不同厂商的模型名、参数、结构化输出、流式事件不能直接混用。
 > **标记说明**：【基础原理】= 跨框架知识；【应用开发】= 程序实现；【第三方工具】= 库或框架；【工程实践】= 可靠性、评估、部署。
 > **阅读层次**：第一遍理解与应用；第二遍学习数学、训练和实现。正文收录后期内容，不代表当前必须一起学完。
-> **代码说明**：100 行以内的示例直接保留在正文。较长的完整练习放在「AI 实践记录」，正文保留核心片段和源码链接。各项目的运行入口与依赖见第 121.2 节。
+> **代码说明**：达到 100 行的完整练习放在「AI 实践记录」。注释和空行计入行数，同一练习的相互依赖代码块合计行数。正文保留源码链接和讲解所需的关键片段。各项目的运行入口与依赖见第 121.2 节。
 > **版本核对日期**：2026-10-23。本文不固定“最新模型”和价格；项目运行前按服务商文档填写可用模型、上下文和参数。
 
 ---
@@ -2688,6 +2688,8 @@ httpx.HTTPError
 ---
 
 ### 28.5 将分类提示整合进 ask_ai()
+
+流式聊天中的异常分类、重试和历史恢复见 [错误处理.py](../AI实践记录/错误处理.py)。
 
 通信层保留第 22 节的 `ChatClient`，在调用层按错误类型决定提示。这样不用为每个错误例子重写 HTTP 请求。下面的 `ask_ai()` 成功返回回答字符串，失败返回 `None`，失败提示直接展示给用户，**不当作 assistant 回答加入历史**。
 
@@ -6273,45 +6275,20 @@ $$
 
 ## 87. 简化 Transformer Block 的完整实现
 
+完整实现见 [因果Transformer块.py](../AI实践记录/因果Transformer块.py)。运行后可检查输出形状是否仍为 `[B, L, D]`。
+
+下面是两个残差分支。`blocked` 是在 `forward()` 开头构造的因果掩码，用于屏蔽未来位置。
+
 ```python
-# transformer_block.py：Pre-Norm 因果 Block；第 88.1 节复用。
-import torch
-from torch import nn
-
-
-class Block(nn.Module):
-    def __init__(self, d_model=64, nhead=4, hidden=256):
-        super().__init__()
-        if d_model % nhead:
-            raise ValueError("此实现要求 d_model 可被 nhead 整除")
-        self.norm1 = nn.LayerNorm(d_model)
-        self.attn = nn.MultiheadAttention(d_model, nhead, batch_first=True)
-        self.norm2 = nn.LayerNorm(d_model)
-        self.ffn = nn.Sequential(nn.Linear(d_model, hidden), nn.GELU(), nn.Linear(hidden, d_model))
-
-    def forward(self, x, valid=None):
-        length = x.size(1)
-        # MultiheadAttention：True 表示禁止看该位置。
-        blocked = torch.triu(torch.ones(length, length, device=x.device, dtype=torch.bool), diagonal=1)
-        # Pre-Norm：先做归一化再进入注意力，原始 x 留给残差相加。
-        z = self.norm1(x)
-        # valid=[B,L]；True 表示有效输入，转成 key_padding_mask 时取反。
-        padding = None if valid is None else ~valid
-        attention, _ = self.attn(z, z, z, attn_mask=blocked,
-                                 key_padding_mask=padding, need_weights=False)
-        x = x + attention
-        # FFN 分支保留相同输出维度，才能与残差逐元素相加。
-        x = x + self.ffn(self.norm2(x))
-        return x
-
-
-if __name__ == "__main__":
-    torch.manual_seed(42)
-    block = Block()
-    block.eval()
-    with torch.no_grad():
-        result = block(torch.randn(2, 10, 64))
-    print(result.shape)  # torch.Size([2, 10, 64])
+# Pre-Norm：先做归一化再进入注意力，原始 x 留给残差相加。
+z = self.norm1(x)
+# valid=[B,L]；True 表示有效输入，转成 key_padding_mask 时取反。
+padding = None if valid is None else ~valid
+attention, _ = self.attn(z, z, z, attn_mask=blocked,
+                         key_padding_mask=padding, need_weights=False)
+x = x + attention
+# FFN 分支保留相同输出维度，才能与残差逐元素相加。
+x = x + self.ffn(self.norm2(x))
 ```
 
 它帮助理解**组件关系**，不是生产模型的**完整实现**。没有 Tokenizer、训练数据、输出头和位置机制，不能据此直接开始对话。
@@ -6368,87 +6345,18 @@ if __name__ == "__main__":
 推理：给定前缀 → 最后位置 Logits → 新 Token → 接回前缀
 ```
 
+完整训练和生成流程见 [微型语言模型.py](../AI实践记录/微型语言模型.py)，它复用同目录的 [因果Transformer块.py](../AI实践记录/因果Transformer块.py)。
+
+训练时让每个位置预测下一位置的 Token，并用 `-100` 屏蔽补齐标签。
+
 ```python
-# tiny_lm.py：复用第 87 节的 Block；保留字符编码、训练与生成闭环。
-import torch
-from torch import nn
-from torch.nn import functional as F
-
-
-from transformer_block import Block
-
-
-class TinyLM(nn.Module):
-    def __init__(self, vocab_size, max_length=64, width=32):
-        super().__init__()
-        self.max_length = max_length
-        self.tokens = nn.Embedding(vocab_size, width, padding_idx=0)
-        self.positions = nn.Embedding(max_length, width)
-        self.block = Block(d_model=width, hidden=width * 4)
-        self.norm = nn.LayerNorm(width)
-        # LM Head 将每个位置的隐藏表示投影成整个词表的 Logits。
-        self.head = nn.Linear(width, vocab_size)
-
-    def forward(self, ids, valid):
-        length = ids.shape[1]
-        if not 1 <= length <= self.max_length:
-            raise ValueError("输入长度超出模型位置范围")
-        pos = torch.arange(length, device=ids.device)
-        # 位置表示沿批量维广播，叠加后仍是 [B,L,D]。
-        x = self.tokens(ids) + self.positions(pos)[None, :, :]
-        return self.head(self.norm(self.block(x, valid)))
-
-
-def main():
-    torch.manual_seed(42)
-    texts = ["ai uses data.", "ai predicts tokens.", "a model learns patterns."]
-    # 前三个编号固定给补位、起始和结束标记，普通字符从编号 3 开始。
-    vocab = ["<PAD>", "<BOS>", "<EOS>"] + sorted(set("".join(texts)))
-    stoi = {token: i for i, token in enumerate(vocab)}
-    sequences = [[1] + [stoi[c] for c in text] + [2] for text in texts]
-    ids = torch.zeros(len(sequences), max(map(len, sequences)), dtype=torch.long)
-    for row, seq in enumerate(sequences):
-        ids[row, :len(seq)] = torch.tensor(seq)
-    valid = ids.ne(0)  # 右侧 Padding；不是依据 EOS 的身份屏蔽标签。
-    model = TinyLM(len(vocab))
-    optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
-    # 目标向前对齐一位；Padding 标签设为 -100，真实 EOS 仍参与学习。
-    labels = ids[:, 1:].clone().masked_fill(~valid[:, 1:], -100)
-    model.train()
-    for step in range(60):
-        logits = model(ids, valid)
-        # 去掉末位置的预测，将剩余位置的预测与下一 Token 的标签对齐。
-        loss = F.cross_entropy(logits[:, :-1, :].reshape(-1, len(vocab)),
-                               labels.reshape(-1), ignore_index=-100)
-        if not torch.isfinite(loss):
-            raise RuntimeError("Loss 非有限值，停止训练")
-        optimizer.zero_grad(set_to_none=True)
-        loss.backward()
-        # 更新参数前限制梯度范数，避免一次更新幅度过大。
-        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        optimizer.step()
-        if step % 20 == 0:
-            print("step/loss", step, round(loss.item(), 4))
-
-    # 保存时需一起保存词表、架构配置和权重；这里只有生成演示，不落盘。
-    model.eval()
-    generated = torch.tensor([[1, stoi["a"], stoi["i"]]])
-    with torch.inference_mode():
-        for _ in range(40):
-            if generated.shape[1] >= model.max_length:
-                break
-            scores = model(generated, torch.ones_like(generated, dtype=torch.bool))[:, -1, :]
-            scores[:, :2] = -torch.inf  # 不生成 PAD/BOS；允许 EOS。
-            # 只从最后一个位置选出下一 Token，再把它接回输入继续生成。
-            next_id = scores.argmax(dim=-1, keepdim=True)
-            generated = torch.cat([generated, next_id], dim=1)
-            if next_id.item() == 2:
-                break
-    print("".join(vocab[i] for i in generated[0].tolist() if i >= 3))
-
-
-if __name__ == "__main__":
-    main()
+labels = ids[:, 1:].clone().masked_fill(~valid[:, 1:], -100)
+logits = model(ids, valid)
+loss = F.cross_entropy(
+    logits[:, :-1, :].reshape(-1, len(vocab)),
+    labels.reshape(-1),
+    ignore_index=-100,
+)
 ```
 
 **观察重点**：输入是整数 ID，参数更新发生在浮点矩阵；输出维度最后一维始终等于词表大小；Padding 同时影响注意力与 Loss，但两种 Mask 职责不同；EOS 仍然是需要学习的预测目标。
@@ -6549,46 +6457,12 @@ LoRA 节省的是**可训练参数和相关训练状态**等成本；底座权�
 
 先验证“模型和 Tokenizer 能正确加载、模板正确、只解码新生成部分”，**再训练适配器**。本例使用较小的英文指令模型，首次运行需要下载权重并占用本地缓存；速度、内存与实际依赖版本有关。它主要面向英文，**不据此评价中文知识问答能力**。[官方模型卡](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct)
 
+模型加载、对话模板和生成的完整流程见 [本地模型推理.py](../AI实践记录/本地模型推理.py)。生成后按输入长度截取新增 Token，再解码为文本。
+
 ```python
-# local_infer.py：模型加载与生成的常见写法；第 92.2 节直接复用。
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
-MODEL_ID = "HuggingFaceTB/SmolLM2-135M-Instruct"
-
-
-def load_local_model(model_id=MODEL_ID, revision=None):
-    # Tokenizer 与模型共用仓库及 revision，保持词表和输入约定一致。
-    tokenizer = AutoTokenizer.from_pretrained(
-        model_id, revision=revision, trust_remote_code=False
-    )
-    model = AutoModelForCausalLM.from_pretrained(
-        model_id, revision=revision, trust_remote_code=False, use_safetensors=True
-    ).to("cpu")
-    return model, tokenizer
-
-
-def generate_answer(model, tokenizer, question, max_new_tokens=48):
-    model.eval()
-    inputs = tokenizer.apply_chat_template(
-        [{"role": "user", "content": question}],
-        tokenize=True, add_generation_prompt=True, return_dict=True, return_tensors="pt"
-    ).to(model.device)
-    pad_id = tokenizer.pad_token_id
-    if pad_id is None:
-        pad_id = tokenizer.eos_token_id
-    # 推理无需为反向传播记录梯度，模型行为由上面的 eval() 切换。
-    with torch.inference_mode():
-        output = model.generate(**inputs, max_new_tokens=max_new_tokens,
-                                do_sample=False, pad_token_id=pad_id)
-    # 生成结果含输入前缀；只截取新增部分，避免把问题也当成回答打印。
-    new_ids = output[0, inputs["input_ids"].shape[1]:]
-    return tokenizer.decode(new_ids, skip_special_tokens=True)
-
-
-if __name__ == "__main__":
-    model, tokenizer = load_local_model()
-    print(generate_answer(model, tokenizer, "Explain an API in one sentence."))
+# 生成结果含输入前缀；只截取新增部分，避免把问题也当成回答打印。
+new_ids = output[0, inputs["input_ids"].shape[1]:]
+answer = tokenizer.decode(new_ids, skip_special_tokens=True)
 ```
 
 `model.eval()` 切换 Dropout 等层行为，`torch.inference_mode()` 关闭推理时不需要的梯度机制，**二者作用不同**。切换 GPU 时，模型和输入张量**必须在同一设备**；示例固定 CPU 便于理解。复现实验还应固定模型仓库 revision、库版本与生成配置，不能只记模型名称。
@@ -6606,99 +6480,15 @@ if __name__ == "__main__":
 
 仅三条自写问答，不足以证明质量提升，也没有使用完整生产 SFT 数据管线。依赖为 `torch、transformers、peft`，先在独立虚拟环境安装并记录兼容版本；不需要额外安装 Dataset/Trainer 框架。
 
+完整训练、保存和重新加载流程见 [LoRA微调练习.py](../AI实践记录/LoRA微调练习.py)，它复用同目录的 [本地模型推理.py](../AI实践记录/本地模型推理.py)。
+
+这段代码为示例底座的查询和值投影添加 LoRA 参数。
+
 ```python
-# train_lora.py：独立示例；需模型缓存/网络；训练输出写入 runs 下唯一目录。
-import gc
-import json
-from pathlib import Path
-from uuid import uuid4
-
-import torch
-from peft import LoraConfig, PeftModel, TaskType, get_peft_model
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
-# 复用第 92.1 节的底座加载与生成流程。
-from local_infer import MODEL_ID, generate_answer, load_local_model
-
-
-def main():
-    torch.manual_seed(42)
-    base, tokenizer = load_local_model(MODEL_ID)
-    if tokenizer.pad_token_id is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "right"
-    base.config.pad_token_id = tokenizer.pad_token_id
-    # 关闭训练阶段用不到的生成缓存，重新加载做推理时再打开。
-    base.config.use_cache = False
-    # 只向指定投影层添加低秩适配参数；层名必须与底座架构匹配。
-    config = LoraConfig(task_type=TaskType.CAUSAL_LM, r=4, lora_alpha=8,
-                        target_modules=["q_proj", "v_proj"], lora_dropout=0.05)
-    model = get_peft_model(base, config)
-    model.print_trainable_parameters()
-    trainable = {name: p for name, p in model.named_parameters() if p.requires_grad}
-    if not trainable or any("lora_" not in name for name in trainable):
-        raise RuntimeError("请核对可训练参数与目标模块")
-    # 克隆训练前的参数数值，训练结束后据此检查适配参数是否真的更新。
-    before = {name: p.detach().clone() for name, p in trainable.items()}
-    pairs = [
-        ("What is an API?", "An API is an interface used by programs."),
-        ("What is a token?", "A token is a unit processed by a language model."),
-        ("What is retrieval?", "Retrieval finds relevant information in stored data."),
-    ]
-    rendered = [tokenizer.apply_chat_template(
-        [{"role": "user", "content": q}, {"role": "assistant", "content": a}],
-        tokenize=False, add_generation_prompt=False
-    ) for q, a in pairs]
-    # 模板已经写入所需特殊标记，分词时关闭自动添加以免重复。
-    batch = tokenizer(rendered, add_special_tokens=False, padding=True,
-                      truncation=False, return_tensors="pt")
-    if batch["input_ids"].shape[1] > 128:
-        raise ValueError("练习数据超长；先检查模板和分词，不静默截掉答案")
-    labels = batch["input_ids"].clone()
-    # 按有效位置屏蔽 Padding；本例其余位置都计算 Loss，包含用户问题。
-    labels[batch["attention_mask"] == 0] = -100
-    optimizer = torch.optim.AdamW(trainable.values(), lr=0.0005)
-    model.train()
-    for step in range(3):
-        optimizer.zero_grad(set_to_none=True)
-        # AutoModelForCausalLM 内部完成 shift；这里不再移动 labels。
-        loss = model(**batch, labels=labels).loss
-        if not torch.isfinite(loss):
-            raise RuntimeError("Loss 非有限值")
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(trainable.values(), 1.0)
-        optimizer.step()
-        print("step/loss", step, loss.item())
-    if not any(not torch.equal(before[name], p.detach()) for name, p in trainable.items()):
-        raise RuntimeError("适配参数没有变化，检查梯度与优化器")
-    output_dir = Path("runs") / ("lora_" + uuid4().hex[:10])
-    output_dir.mkdir(parents=True)
-    # PEFT 此处保存适配器；推理仍要加载匹配的底座权重。
-    model.save_pretrained(output_dir, safe_serialization=True)
-    tokenizer.save_pretrained(output_dir)
-    (output_dir / "practice.json").write_text(json.dumps({
-        "base_model": MODEL_ID, "resolved_revision": getattr(base.config, "_commit_hash", None),
-        "objective": "full conversation causal LM; not assistant-only",
-        "steps": 3, "max_training_tokens": 128
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    # 从新的底座实例加载，避免给已有 PEFT 模型重复套适配器。
-    del optimizer, trainable, before, model, base
-    gc.collect()
-    tokenizer = AutoTokenizer.from_pretrained(output_dir, trust_remote_code=False)
-    revision = json.loads((output_dir / "practice.json").read_text(encoding="utf-8"))["resolved_revision"]
-    fresh = AutoModelForCausalLM.from_pretrained(
-        MODEL_ID, revision=revision, trust_remote_code=False, use_safetensors=True
-    )
-    restored = PeftModel.from_pretrained(fresh, output_dir)
-    restored.eval()
-    restored.config.use_cache = True
-    print(generate_answer(restored, tokenizer, "What is an API?", max_new_tokens=40))
-    print("适配器目录：", output_dir)
-
-
-if __name__ == "__main__":
-    main()
+# 只向指定投影层添加低秩适配参数；层名必须与底座架构匹配。
+config = LoraConfig(task_type=TaskType.CAUSAL_LM, r=4, lora_alpha=8,
+                    target_modules=["q_proj", "v_proj"], lora_dropout=0.05)
+model = get_peft_model(base, config)
 ```
 
 **需要分清的四件事**：
@@ -7852,11 +7642,16 @@ Set-Location -LiteralPath 'AI/AI实践记录'
 |---|---|
 | [聊天客户端.py](../AI实践记录/聊天客户端.py) | `python 聊天客户端.py`。需 HTTPX 和聊天接口配置。 |
 | [流式聊天.py](../AI实践记录/流式聊天.py) | `python 流式聊天.py`。复用聊天客户端，包含 SSE 解析与 Token 预算函数。 |
+| [错误处理.py](../AI实践记录/错误处理.py) | `python 错误处理.py`。需 HTTPX 和聊天接口配置，演示流式聊天的异常分类、有限重试和历史恢复。 |
 | [流式工具解析.py](../AI实践记录/流式工具解析.py) | 由上层程序导入 `stream_message()`。解析函数可离线使用。 |
 | [工具调用助手.py](../AI实践记录/工具调用助手.py) | `python 工具调用助手.py`。需 HTTPX、Pydantic 2 和聊天接口配置。 |
 | [知识库问答.py](../AI实践记录/知识库问答.py) | `python 知识库问答.py index` 或 `python 知识库问答.py ask "问题"`。准备 `data/notes`、HTTPX、聊天与向量配置，见第 49.1 节。 |
 | [会话存储.py](../AI实践记录/会话存储.py) | `python 会话存储.py`。使用标准库 SQLite 和临时数据库。 |
 | [检索评估.py](../AI实践记录/检索评估.py) | `python 检索评估.py retrieval_cases.jsonl baseline.json --k 3`。仅用标准库，输入示例见第 100.4 节。 |
+| [因果Transformer块.py](../AI实践记录/因果Transformer块.py) | `python 因果Transformer块.py`。需 PyTorch。运行后打印输入经过因果 Block 后的形状。 |
+| [微型语言模型.py](../AI实践记录/微型语言模型.py) | `python 微型语言模型.py`。需 PyTorch，复用因果 Transformer 块。使用脚本自带的语料离线训练并生成。 |
+| [本地模型推理.py](../AI实践记录/本地模型推理.py) | `python 本地模型推理.py`。需 PyTorch、Transformers 和模型权重，首次运行需要下载模型。 |
+| [LoRA微调练习.py](../AI实践记录/LoRA微调练习.py) | `python LoRA微调练习.py`。需 PyTorch、Transformers、PEFT 和模型权重，复用本地模型推理脚本，输出写入 `runs/`。 |
 
 短示例的依赖在**原章节说明**。**按需准备** NumPy、Chroma、PyTorch 或 Transformers 等库，再复制相应片段进行练习。
 
