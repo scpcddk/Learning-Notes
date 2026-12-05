@@ -214,7 +214,14 @@
         a.href=page.embed||page.pdf||page.download||page.source;
         if(page.download){a.download=page.title+'.zip'}else{a.target='_blank';a.rel='noopener'}
         panel.append(a);$('resource').append(panel);
-        if(page.embed||page.pdf){const frame=document.createElement('iframe');frame.className='resource-frame';frame.title=page.title;if(page.embed){frame.setAttribute('sandbox','allow-scripts');frame.src=page.embed}else{frame.src='<!--PDF_BASE-->pdfjs/web/viewer.html?file='+encodeURIComponent(new URL(page.pdf,location.href).href)+'#zoom=page-width&pagemode=none'}$('resource').append(frame)}
+        if(page.embed||page.pdf){
+          const frame=document.createElement('iframe');
+          frame.className='resource-frame';frame.title=page.title;
+          if(page.embed){frame.setAttribute('sandbox','allow-scripts');frame.src=page.embed}
+          else if(location.protocol==='file:')frame.src=page.pdf;
+          else frame.src='<!--PDF_BASE-->pdfjs/web/viewer.html?file='+encodeURIComponent(new URL(page.pdf,location.href).href)+'#zoom=page-width&pagemode=none';
+          $('resource').append(frame);
+        }
       }
       const sequence=currentTopic?pages.filter(p=>p.section===currentSection.key&&p.topic===currentTopic.key):currentSection?pages.filter(p=>p.section===currentSection.key):pages,index=sequence.indexOf(page),previous=sequence[index-1],next=sequence[index+1],parent=currentTopic||currentSection,back=parent?.id||'overview',backTitle=parent?'返回 '+parent.title:'返回总览';
       $('pager').innerHTML='<a href="#'+(previous?.id||back)+'">← '+escape(previous?.title||backTitle)+'</a><a href="#'+(next?.id||back)+'">'+escape(next?.title||backTitle)+' →</a>';

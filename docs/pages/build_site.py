@@ -960,7 +960,7 @@ def build_discrete(output, github, branch):
     vendor.mkdir(exist_ok=True)
     with zipfile.ZipFile(DISCRETE.parent / "vendor/pdfjs-5.4.624-dist.zip") as archive:
         for entry in archive.infolist():
-            if entry.is_dir() or entry.filename.endswith((".map", ".pdf")):
+            if entry.is_dir() or entry.filename.endswith(".map"):
                 continue
             if not (vendor / entry.filename).resolve().is_relative_to(vendor.resolve()):
                 raise ValueError("PDF.js archive contains an unsafe path")
@@ -1195,7 +1195,7 @@ def build_linux(output, github, branch):
     summary_parts = re.split(r"(?m)^## \[([a-z0-9-]+)\] [^\n]*\n", (source / "精要速查.md").read_text(encoding="utf-8"))
     summaries = {summary_parts[index]: summary_parts[index+1].strip() for index in range(1, len(summary_parts), 2)}
     known = {
-        "核心知识/命令大全.md": "commands", "核心知识/知识图谱.html": "command-map",
+        "核心知识/Linux命令大全.md": "commands", "核心知识/知识图谱.html": "command-map",
         "Shell.md": "shell", "补充理解/补充理解.md": "sticky-bit",
         "补充理解/Linux优越性.md": "linux-benefits",
         "补充理解/WSL 终端文件下载与安装使用笔记.md": "wsl-downloads",
@@ -2082,8 +2082,9 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                   "MORE_TITLE": "从目录，走向理解", "MORE_TEXT": escape(more or "沿着目录选择内容，再结合原笔记、代码与练习逐步阅读。"),
                   "SOURCE_URL": escape(repository_url(source), quote=True),
                   "INTRO_CLASS": "home-intro" if not slug else "with-cover" if hero else "",
-                  "HOME_NAV": ('<nav class="home-nav" aria-label="首页栏目"><a href="#cases">实战复盘</a>'
-                               '<a href="#all-labs">交互实验室</a><a href="#subjects">知识板块</a></nav>') if not slug else "",
+                  "HOME_HEADER_OPEN": '<div class="home-masthead">' if not slug else "",
+                  "HOME_HEADER_CLOSE": '</div>' if not slug else "",
+                  "HOME_NAV": "<!--HOME_NAV-->" if not slug else "",
                   "HOME_SEARCH": ('<button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" '
                                   'aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">'
                                   '<span class="ln-search-glyph" aria-hidden="true"></span>'
@@ -2142,7 +2143,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
     candidates.sort(key=lambda p: (list(boards).index(p.name) if p.name in boards else len(boards), p.name))
     for index, path in enumerate(candidates, 1):
         slug, description, symbol = boards.get(path.name, ("section-"+hashlib.sha256(path.name.encode()).hexdigest()[:8], "按目录查阅这个板块的学习笔记。", "·"))
-        index_links.append((index, path.name, slug + "/"))
+        index_links.append((index, path.name, slug + "/index.html"))
         if path.name=="数学":
             root_cards.append(card(path.name, description, "math/", "选择数学科目", ("高等数学", "线性代数", "离散数学"), "math/阅读资源/"+catalog_covers["math"], number=f"{index:02d} / MATHEMATICS"))
             continue
@@ -2256,7 +2257,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         page(slug, path.name, escape(path.name)+'，<br>沿着目录<em>继续探索。</em>', description, child_cards, path, "LEARNING NOTES / "+slug.upper(), (str(len(children))+" 个目录与文件", "原始学习记录"), "directory-catalog", hero="阅读资源/"+catalog_covers[slug] if cover else None)
     index_art = "quick-index-art.webp"
     shutil.copyfile(PAGE_ROOT / "shared" / index_art, output / index_art)
-    quick_index = quick_index_panel("板块速查", "QUICK INDEX", index_links, quick_index_image(index_art, (1728, 910)))
+    quick_index = quick_index_panel("学科分类", "QUICK INDEX", index_links, quick_index_image(index_art, (1728, 910)))
     page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "从数学推演到工程实践，按学科翻阅笔记、例题与项目记录。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续整理中"), "root-catalog", "首页按仓库一级板块组织。先选择板块，再选择科目或目录。", index_panel=quick_index)
     print(f"Packaged learning catalog: {len(root_cards)} repository boards and a mathematics subject directory.")
 

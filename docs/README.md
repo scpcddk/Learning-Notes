@@ -32,7 +32,7 @@
 
 - **知识板块**按学科组织章节笔记、课件、源码与练习。[查看学科目录](https://scpcddk.github.io/Learning-Notes/#subjects)
 - **工程实战**可按换热站项目、后端与数据库、AI 工程、基础设施筛选。首页精选包括 Nginx 502 排查、选课系统 MySQL 约束与事务验收、流式 LLM 回滚与重试。[查看首页精选](https://scpcddk.github.io/Learning-Notes/#cases) · [浏览全部实战](https://scpcddk.github.io/Learning-Notes/practice/)
-- **交互式实验室**收录计算机组成原理第 1–3、5–8 章的 7 个模拟器，可加载预设并逐步观察状态变化。[查看实验目录](https://scpcddk.github.io/Learning-Notes/labs/) · [CPU 设计](https://scpcddk.github.io/Learning-Notes/labs/07_cpu_design.html) · [存储与 I/O 系统](https://scpcddk.github.io/Learning-Notes/labs/08_memory_system.html)
+- **交互式实验室**分为计算机组成原理、AI 工程实战、数据库工程实战和云原生运维实战。各实验可加载预设、逐步观察状态并调整播放速度。[查看实验目录](https://scpcddk.github.io/Learning-Notes/labs/) · [CPU 设计](https://scpcddk.github.io/Learning-Notes/labs/07_cpu_design.html) · [流式 LLM 回滚与重试](https://scpcddk.github.io/Learning-Notes/labs/llm_stream_recovery.html) · [MySQL 事务并发](https://scpcddk.github.io/Learning-Notes/labs/mysql_mvcc_concurrency.html) · [Nginx 502 排查](https://scpcddk.github.io/Learning-Notes/labs/nginx_502_troubleshooting.html)
 
 ## 目录结构
 
@@ -447,7 +447,7 @@
 ├── Linux/
 │   ├── Shell.md
 │   ├── 核心知识/
-│   │   ├── 命令大全.md
+│   │   ├── Linux命令大全.md
 │   │   └── 知识图谱.html
 │   ├── 补充理解/                                               # WSL、curl 图解及其他补充
 │   │   ├── WSL 终端文件下载与安装使用笔记.md

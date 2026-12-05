@@ -142,13 +142,15 @@ html[data-theme=dark]{color-scheme:dark;--bg:#19221c;--paper:#202b23;--ink:#dce6
         $('pdf-panel').hidden = false;
         $('viewer-hint').textContent = page.ocr ? '可搜索 OCR 识别的文字。公式、矩阵和图中的符号请对照试卷图像。' : '阅读器内可搜索课件正文、选择文字与翻页。';
         const saved = Number(get('discrete-page-'+page.id)) || 1;
-        const reader = '../pdfjs/web/viewer.html?file='+encodeURIComponent(new URL(page.pdf, location.href).href)+'#page='+saved+'&zoom=page-width&pagemode=none';
+        const localFile = location.protocol === 'file:';
+        const reader = localFile ? page.pdf+'#page='+saved
+          : '../pdfjs/web/viewer.html?file='+encodeURIComponent(new URL(page.pdf, location.href).href)+'#page='+saved+'&zoom=page-width&pagemode=none';
         $('download').href = page.pdf;
         $('download').download = page.title+'.pdf';
         $('raw-pdf').href = page.pdf;
         $('open-pdf').href = reader;
-        $('pdf-status').textContent = '正在载入课件…';
-        $('pdf-viewer').onload = async () => {
+        $('pdf-status').textContent = localFile ? '浏览器 PDF 预览' : '正在载入课件…';
+        if (!localFile) $('pdf-viewer').onload = async () => {
           try {
             const win = $('pdf-viewer').contentWindow;
             const app = win.PDFViewerApplication;

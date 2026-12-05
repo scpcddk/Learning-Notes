@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../云原生/运维与服务部署/换热站项目/云平台部署与运维踩坑手册.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="Nginx 502,Docker Bridge,配置重载,分层排障">
+<meta name="lab-summary" content="沿换热站代理链路逐步验证监听、容器可达性、配置重载与端到端恢复。">
+<title>换热站 Nginx 502 与上游连通性排查 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E4D3B'/%3E%3Cpath d='M5 16h7l4-5 4 5h7m-5-4 5 4-5 4' fill='none' stroke='%23E8D29B' stroke-width='1.7'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #F7F5F0; --paper: #fff; --stone: #EFECE4; --stone-edge: #d9d2c1;
+  --ink: #273b32; --muted: #54685d; --forest: #1E4D3B; --wire: #397758; --edge: #d3ddd2;
+  --glass: #f2f5ed; --green-pale: #e4eee4; --gold: #826329; --gold-pale: #f7efd9;
+  --alarm: #C84B31; --fault: #a13b29; --fault-pale: #faede6;
+  --terminal: #f1f3eb; --grid: #8d9e8a52; --metal: #a48953;
+  --shadow: 0 8px 26px #29392c12; --heavy-shadow: #2b483b2e;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --sans: system-ui, "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #18241e; --paper: #222f27; --stone: #2b382e; --stone-edge: #566154;
+  --ink: #ebf3e8; --muted: #b8cabe; --forest: #bbdec8; --wire: #85c6a7; --edge: #45594b;
+  --glass: #293e32; --green-pale: #294a39; --gold: #e6c581; --gold-pale: #423620;
+  --alarm: #ff9c80; --fault: #ffbaa4; --fault-pale: #482e27;
+  --terminal: #1b2a23; --grid: #92ae9563; --metal: #c2aa70;
+  --shadow: 0 8px 26px #101d1690; --heavy-shadow: #101b15c2;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.55 var(--sans); }
+h1, h2, h3, p, pre, dl, dd { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); }
+button:not(:disabled):hover { border-color: var(--wire); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--wire); outline-offset: 2px; }
+code, pre { font-family: var(--mono); }
+.layout { width: min(clamp(1220px, 147vh, 1920px), calc(100% - 44px)); margin-inline: auto; }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--edge); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--forest); font: 700 .92rem var(--serif); text-decoration: none; }
+.brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; color: #e8d29b; background: #1E4D3B; }
+#theme { padding: 4px 9px; color: var(--forest); font-size: .79rem; }
+.hero { padding: 13px 0 10px; }
+.eyebrow { display: block; color: var(--forest); font: 720 .68rem/1.35 var(--mono); letter-spacing: .085em; }
+h1 { margin: 4px 0; font: 700 clamp(1.55rem, 3.1vw, 2.72rem)/1.2 var(--serif); text-wrap: balance; }
+.hero p { color: var(--muted); font-size: .85rem; }
+.panel { min-width: 0; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+.controls { padding: 8px; margin-bottom: 9px; }
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.preset { padding: 5px 8px; text-align: left; min-width: 0; }
+.preset strong, .preset small { display: block; }
+.preset strong { font-size: .84rem; }
+.preset small { font: .68rem/1.4 var(--mono); color: var(--muted); }
+.preset[aria-pressed="true"] { background: var(--green-pale); border-color: var(--wire); color: var(--forest); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
+.toolbar button { padding: 4px 8px; min-height: 32px; font-size: .79rem; }
+.toolbar #next { background: #1E4D3B; border-color: #1E4D3B; color: #fff; }
+.toolbar #replay { color: var(--forest); }
+.speed { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); font-size: .75rem; }
+.speed select { min-height: 32px; padding: 3px 5px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--forest); font: 700 .75rem var(--mono); }
+.position { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: var(--muted); font: .73rem var(--mono); }
+progress { width: 75px; height: 6px; accent-color: var(--forest); }
+
+.stage { overflow: hidden; margin-bottom: 9px; border-color: var(--stone-edge); background: var(--stone); }
+.stage-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 3px 10px;
+  padding: 6px 12px; min-height: 33px; color: #f4f6ec; background: linear-gradient(96deg,#1e4d3b,#2e604c);
+}
+.stage-header h2 { font: 700 .98rem/1.35 var(--serif); }
+.stage-header p { font: .73rem/1.35 var(--mono); color: #e1efdf; }
+.stage-header p[data-tone="fault"] { color: #ffcfbf; }
+.stage-scroll { overflow: auto; scrollbar-width: thin; }
+.topology { display: block; width: 100%; height: auto; min-width: 1040px; }
+.topology text { fill: var(--ink); font-family: var(--sans); pointer-events: none; }
+.topology .node-title { fill: var(--forest); font: 730 17px var(--sans); }
+.topology .diagram-label { fill: var(--muted); font: 650 10.7px var(--mono); letter-spacing: .03em; }
+.topology .node-caption { fill: var(--muted); font: 680 11px var(--sans); }
+.topology .data-text { font: 690 11.5px var(--mono); }
+.topology .frame-corner { fill: none; stroke: var(--metal); stroke-width: 1.15; }
+.topology .engraving { fill: none; stroke: var(--metal); stroke-width: 1.15; opacity: .46; }
+.topology .node-shell { fill: url(#glass); stroke: var(--stone-edge); stroke-width: 1.4; filter: url(#elevation); }
+.topology .shell-edge { fill: none; stroke: var(--paper); stroke-width: 1.1; opacity: .66; }
+.topology .bezel { fill: var(--terminal); stroke: var(--edge); }
+.topology .panel-line { fill: none; stroke: var(--wire); stroke-width: 1.1; opacity: .74; }
+.topology .window-band { fill: var(--green-pale); }
+.topology .nameplate { fill: url(#enamel); }
+.topology .enamel-text { fill: #f8f5e9; font: 740 15px var(--sans); }
+.topology .enamel-caption { fill: #c5e0ce; font: 10px var(--mono); }
+.topology .hardware { fill: url(#glass); stroke: var(--wire); stroke-width: 1; }
+.topology .hardware-light { fill: var(--wire); }
+.topology .faultable { transition: opacity .25s, fill .25s; }
+.topology #backend[data-tone="fault"] .faultable { opacity: .33; }
+.topology .db-spindle { fill: var(--green-pale); stroke: var(--wire); stroke-width: 1.05; }
+.topology .node[data-signal="active"] .node-shell { stroke: var(--wire); stroke-width: 2.7; filter: url(#active-elevation); }
+.topology .node[data-signal="active"] .hardware-light { fill: var(--gold); }
+.topology .node[data-signal="fault"] .node-shell { stroke: var(--alarm); stroke-width: 2.7; }
+.topology .node[data-signal="fault"] .hardware-light { fill: var(--alarm); }
+.topology #gateway[data-mismatch] .worker-slot { fill: var(--fault-pale); stroke: var(--alarm); }
+.topology #db-module[data-ingested] .db-spindle { fill: url(#enamel); }
+.topology #network[data-host] .ns-container { opacity: .36; }
+.topology [data-pad] { fill: var(--stone); stroke: var(--metal); stroke-width: 1; }
+.topology .node { cursor: pointer; outline: none; }
+.topology .node:is(:hover,:focus-visible,[aria-pressed="true"]) .node-shell { stroke: var(--wire); stroke-width: 2.25; }
+.topology .node:focus-visible .node-shell { stroke-dasharray: 5 2; }
+.topology .node[data-tone="fault"] .node-shell { stroke: var(--alarm); }
+.topology .node[data-tone="ok"] .badge-bg { fill: var(--green-pale); }
+.topology .node[data-tone="ok"] .badge-text { fill: var(--forest); }
+.topology .node[data-tone="fault"] .badge-bg { fill: var(--fault-pale); }
+.topology .node[data-tone="fault"] .badge-text { fill: var(--fault); }
+.topology .badge-bg { fill: var(--terminal); }
+.topology .badge-text { fill: var(--muted); font: 750 11px var(--mono); }
+.topology .lamp { fill: var(--wire); stroke: var(--paper); stroke-width: 1.1; }
+.topology #gateway[data-log="true"] .lamp, .topology #backend[data-tone="fault"] .lamp { fill: var(--alarm); filter: drop-shadow(0 0 3px var(--alarm)); }
+.topology .bridge-bound { fill: var(--glass); fill-opacity: .45; stroke: var(--metal); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.topology #network[data-host] .bridge-bound { stroke-dasharray: none; }
+.topology #network[data-host] .namespace-slice { opacity: 0; }
+.topology .namespace-slice { fill: none; stroke: var(--metal); stroke-width: 1; stroke-dasharray: 4 3; }
+.topology .trace-bed { fill: none; stroke: var(--wire); stroke-width: 6; opacity: .13; }
+.topology .rail { fill: none; stroke: var(--wire); stroke-width: 1.45; opacity: .48; }
+.topology .rail[data-route="reply"] { stroke-dasharray: 5 3; stroke-width: 1.2; }
+.topology .rail[data-route="loop"] { stroke: var(--alarm); stroke-dasharray: 5 4; opacity: 0; }
+.topology .rail[data-route="ingest"] { stroke: var(--gold); stroke-dasharray: 4 4; }
+.topology .rail[data-lit] { opacity: 1; stroke-width: 2.3; }
+.topology .rail[data-flow] { stroke-width: 3.1; stroke-dasharray: 9 7; filter: drop-shadow(0 0 2px var(--wire)); }
+.topology .rail[data-tone="fault"][data-flow] { filter: drop-shadow(0 0 3px var(--alarm)); }
+.topology .rail[data-tone="fault"] { stroke: var(--alarm); }
+.topology .rail[data-tone="wait"] { stroke: var(--gold); }
+.topology #packet { pointer-events: none; }
+.topology #packet rect { fill: #1e4d3b; stroke: var(--wire); stroke-width: 1.5; filter: drop-shadow(0 1px 3px #183e3285); }
+.topology #packet text { fill: #fffaf0; font: 760 11px var(--mono); }
+.topology #packet[data-tone="fault"] rect { fill: #9e3421; stroke: var(--alarm); }
+.topology #packet[data-tone="wait"] rect { fill: #725622; stroke: var(--gold); }
+.topology .packet-tail { fill: none; stroke: var(--wire); stroke-width: 5; stroke-linecap: round; opacity: .6; }
+.topology .packet-tail[data-tone="fault"] { stroke: var(--alarm); }
+.topology .packet-tail[data-tone="wait"] { stroke: var(--gold); }
+.topology .signal-head { fill: var(--paper); stroke: var(--wire); stroke-width: 2; }
+.topology #packet[data-tone="fault"] .signal-head { stroke: var(--alarm); }
+.topology #spark { pointer-events: none; }
+.topology #spark path { fill: var(--fault-pale); stroke: var(--alarm); stroke-width: 1.6; }
+.topology #spark circle { fill: none; stroke: var(--alarm); stroke-width: 1.6; }
+.topology .port-dot { fill: var(--paper); stroke: var(--wire); stroke-width: 1.4; }
+.topology .relay { fill: var(--paper); stroke: var(--metal); stroke-width: 1.1; }
+.trace-footer { display: flex; align-items: center; gap: 12px; min-height: 35px; padding: 6px 12px; border-top: 1px solid var(--stone-edge); background: var(--paper); }
+.trace-footer strong { flex: none; color: var(--forest); font-size: .74rem; }
+.trace-footer strong[data-tone="fault"] { color: var(--fault); }
+.trace-footer #trace-progress { flex: 1; max-width: 180px; min-width: 48px; }
+.trace-footer span { color: var(--muted); font-size: .75rem; }
+
+.evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 9px; }
+.column { padding: 10px; }
+.column[data-focused] { border-color: var(--wire); }
+.column-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px; align-items: end; padding-bottom: 6px; margin-bottom: 7px; border-bottom: 1px solid var(--edge); }
+.column h2 { font: 700 1.08rem/1.35 var(--serif); }
+.pill { width: fit-content; padding: 2px 6px; border-radius: 4px; background: var(--glass); color: var(--muted); font: 720 .72rem/1.45 var(--mono); }
+.pill[data-tone="ok"] { background: var(--green-pale); color: var(--forest); }
+.pill[data-tone="fault"] { background: var(--fault-pale); color: var(--fault); }
+.pill[data-tone="wait"] { background: var(--gold-pale); color: var(--gold); }
+.terminal { border: 1px solid var(--edge); background: var(--terminal); border-radius: 8px; padding: 7px; }
+.terminal-head { display: flex; align-items: center; justify-content: space-between; gap: 5px; color: var(--forest); font: 700 .72rem/1.45 var(--mono); margin-bottom: 5px; }
+.terminal-head::before { content: "›_"; display: grid; place-items: center; width: 21px; height: 17px; border-radius: 4px; color: #f5f9f4; background: #1e4d3b; }
+.terminal-head span { margin-right: auto; }
+.terminal pre { white-space: pre-wrap; overflow-wrap: anywhere; font: .75rem/1.5 var(--mono); }
+.terminal #command { padding: 5px 6px; border-radius: 4px; background: var(--paper); color: var(--forest); }
+.terminal #output { margin-top: 6px; min-height: 65px; color: var(--muted); }
+.terminal #output[data-tone="fault"] { color: var(--fault); }
+.terminal #output[data-tone="ok"] { color: var(--forest); }
+.probe-note { margin-top: 7px; color: var(--muted); font-size: .77rem; }
+.log-box { padding: 5px 7px; border: 1px solid var(--edge); border-left: 3px solid var(--wire); border-radius: 6px; background: var(--terminal); }
+.log-box[data-tone="fault"] { border-left-color: var(--alarm); background: var(--fault-pale); }
+.log-box .file { display: block; font: 720 .74rem var(--mono); color: var(--muted); }
+.log-box pre { font: .72rem/1.4 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; color: var(--muted); }
+.log-box pre mark { color: var(--fault); background: transparent; font-weight: 720; }
+.config-compare { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin-top: 7px; }
+.config-face { padding: 5px 6px; min-width: 0; border: 1px solid var(--edge); border-radius: 5px; background: var(--glass); }
+.config-face[data-different] { border-color: var(--alarm); }
+.config-face dt { color: var(--muted); font-size: .72rem; }
+.config-face dd { margin-top: 4px; }
+.config-face code { display: block; margin-top: 3px; color: var(--forest); font-size: .71rem; overflow-wrap: anywhere; }
+#config-note { color: var(--muted); font-size: .73rem; margin-top: 5px; }
+.checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.checks li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; column-gap: 6px; padding: 4px 6px; border: 1px solid var(--edge); border-radius: 5px; background: var(--glass); }
+.checks li[data-tone="ok"] { border-color: color-mix(in srgb, var(--wire) 40%, var(--edge)); }
+.checks li[data-tone="fault"] { border-color: var(--alarm); }
+.check-no { color: var(--muted); font: .71rem var(--mono); }
+.checks strong { font-size: .77rem; }
+.checks p { grid-column: 2 / -1; color: var(--muted); font-size: .7rem; }
+.conclusion { margin-top: 7px; padding: 5px 7px; color: var(--forest); font-size: .77rem; border-left: 3px solid var(--wire); background: var(--green-pale); border-radius: 3px; }
+.caption { margin: 7px 0 14px; color: var(--muted); font-size: .73rem; }
+@media(min-width: 1180px) and (min-height: 900px) {
+  :root { font-size: clamp(16px, calc(8.5px + .81vh), 20px); }
+  .evidence { gap: 12px; }
+  .column { padding: clamp(10px, 1.1vh, 16px); }
+}
+@media(min-width: 1180px) {
+  .controls { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px; }
+  .toolbar { margin: 0; flex-wrap: nowrap; }
+  .position { padding-left: 4px; }
+}
+@media(max-width: 920px) {
+  .layout { width: calc(100% - 30px); }
+  .evidence { grid-template-columns: 1fr; }
+}
+@media(max-width: 530px) {
+  .layout { width: calc(100% - 20px); }
+  .presets { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .toolbar { gap: 4px; }
+  .toolbar button { padding: 3px 5px; }
+}
+@media(prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames still follow their browser preference. */ }
+
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light'
+      ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</head>
+<body>
+<header class="mast layout">
+  <a href="../index.html" class="brand" id="home-link">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 12h7l4-5 4 5h7m-5-4 5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <span>学习笔记 / 运维与排障实战</span>
+  </a>
+  <button type="button" id="theme">切换深色</button>
+</header>
+<main class="layout">
+  <section class="hero" aria-labelledby="title">
+    <span class="eyebrow" lang="en">HEAT STATION / REVERSE PROXY</span>
+    <h1 id="title">换热站 Nginx 502 与上游连通性排查</h1>
+    <p>从浏览器入口追踪同一次请求，用终端、日志和配置核对故障边界。</p>
+  </section>
+  <section class="panel controls" aria-label="场景与步进控制">
+    <div class="presets">
+      <button class="preset" type="button" data-preset="stopped" aria-pressed="true"><strong>上游进程未启动</strong><small>LISTEN / ECONNREFUSED</small></button>
+      <button class="preset" type="button" data-preset="loop" aria-pressed="false"><strong>容器 localhost 陷阱</strong><small>DOCKER / LOOPBACK</small></button>
+      <button class="preset" type="button" data-preset="stale" aria-pressed="false"><strong>改了配置却未重载</strong><small>DISK v2 / WORKER v1</small></button>
+      <button class="preset" type="button" data-preset="healthy" aria-pressed="false"><strong>换热站全链路正常</strong><small>MQTT → API / HTTP 200</small></button>
+    </div>
+    <div class="toolbar">
+      <button id="previous" type="button">单步后退</button><button id="next" type="button">单步前进</button>
+      <button id="play" type="button" aria-pressed="false">自动播放</button><button id="reset" type="button">重置</button>
+      <button id="replay" type="button">↻ 重播信号</button>
+      <label class="speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <div class="position"><progress id="progress" aria-label="步进进度"></progress><span id="position"></span></div>
+    </div>
+  </section>
+  <section class="panel stage" aria-labelledby="stage-heading">
+    <div class="stage-header"><h2 id="stage-heading">四层架构与容器网络边界</h2><p id="signal-label"></p></div>
+    <div class="stage-scroll" tabindex="0" role="region" aria-label="架构图，窄屏可横向滚动">
+      <svg class="topology" viewBox="0 0 1290 266" aria-labelledby="topology-title topology-desc">
+        <title id="topology-title">换热站请求路径</title>
+        <desc id="topology-desc">中间是 HTTP 正向链路，下方是响应轨道。容器回环折返留在 Nginx 一侧。上方是独立的 MQTT 上报轨道。</desc>
+        <defs>
+          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--metal)" stroke-opacity=".24" stroke-width=".7"/><circle cx="0" cy="0" r="1.2" fill="var(--metal)" opacity=".45"/></pattern>
+          <linearGradient id="glass" x2="0%" y2="100%"><stop stop-color="var(--paper)"/><stop offset=".52" stop-color="var(--paper)"/><stop offset="1" stop-color="var(--glass)"/></linearGradient>
+          <linearGradient id="enamel" x2="100%" y2="100%"><stop stop-color="#366b53"/><stop offset=".54" stop-color="#1e4d3b"/><stop offset="1" stop-color="#19392c"/></linearGradient>
+          <radialGradient id="stone-light" cx=".27" cy="0" r=".87"><stop stop-color="var(--paper)" stop-opacity=".88"/><stop offset="1" stop-color="var(--paper)" stop-opacity="0"/></radialGradient>
+          <filter id="elevation" x="-12%" y="-15%" width="124%" height="145%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#293b2e" flood-opacity=".24"/></filter>
+          <filter id="active-elevation" x="-12%" y="-15%" width="124%" height="145%"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#52977a" flood-opacity=".56"/></filter>
+          <marker id="arrow" viewBox="0 0 7 8" refX="6" refY="4" markerWidth="7" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="m1 1 5 3-5 3" fill="none" stroke="var(--wire)" stroke-width="1.5"/></marker>
+          <marker id="fault-arrow" viewBox="0 0 7 8" refX="6" refY="4" markerWidth="7" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="m1 1 5 3-5 3" fill="none" stroke="var(--alarm)" stroke-width="1.5"/></marker>
+          <g id="rj45">
+            <rect width="24" height="19" rx="2" fill="var(--green-pale)" stroke="var(--wire)"/>
+            <path d="M4 3h16v8h-4v4H8v-4H4z" fill="var(--paper)" stroke="var(--wire)"/>
+            <path d="M8 4v5m3-5v5m3-5v5m3-5v5" fill="none" stroke="var(--metal)" stroke-width="1.15"/>
+          </g>
+        </defs>
+        <rect width="1290" height="266" fill="url(#stone-light)"/>
+        <rect width="1290" height="266" fill="url(#grid)"/>
+        <path class="frame-corner" d="M10 29V10h19m1232 0h19v19m0 208v19h-19M29 256H10v-19"/>
+        <path class="engraving" d="M35 25H270l17 17h164m-416-7h218l17 17h33m-13 148v14l-17 17H47m1129 13h47l21-21h26M971 29h112l12 12h153l17 17v37"/>
+        <circle data-pad="" cx="35" cy="25" r="3"/><circle data-pad="" cx="451" cy="42" r="3"/><circle data-pad="" cx="47" cy="231" r="3"/><circle data-pad="" cx="971" cy="29" r="3"/>
+        <path class="trace-bed" d="M247 142H322M590 142H1008M1136 193V237H462V195M411 195V237H143V194"/>
+        <path class="rail" id="request-path" d="M247 142H322" marker-end="url(#arrow)"/>
+        <path class="rail" id="gateway-path" d="M590 142H659" marker-end="url(#arrow)"/>
+        <path class="rail" id="upstream-path" d="M930 142H1008" marker-end="url(#arrow)"/>
+        <path class="rail" id="loop-path" data-route="loop" d="M590 142C633 143 647 167 629 198Q619 214 584 214H557Q543 214 543 195" marker-end="url(#fault-arrow)"/>
+        <path class="rail" id="return-path" data-route="reply" d="M1136 193V225Q1136 237 1124 237H474Q462 237 462 225V195" marker-end="url(#arrow)"/>
+        <path class="rail" id="reply-path" data-route="reply" d="M411 195V225Q411 237 399 237H155Q143 237 143 225V194" marker-end="url(#arrow)"/>
+        <path class="rail" id="fault-reply-path" data-route="loop" d="M411 195V225Q411 237 399 237H155Q143 237 143 225V194" marker-end="url(#fault-arrow)"/>
+        <g id="ingest-track" visibility="hidden">
+          <rect class="hardware" x="664" y="18" width="89" height="21" rx="4"/><text class="diagram-label" x="708" y="32" text-anchor="middle">Jetson</text>
+          <rect class="hardware" x="855" y="18" width="79" height="21" rx="4"/><text class="diagram-label" x="895" y="32" text-anchor="middle">EMQX</text>
+          <path class="rail" id="mqtt-path" data-route="ingest" d="M753 29H855" marker-end="url(#arrow)"/>
+          <path class="rail" id="ingest-path" data-route="ingest" d="M934 29H1124Q1140 29 1140 45V61" marker-end="url(#arrow)"/>
+        </g>
+        <text class="diagram-label" x="284" y="120" text-anchor="middle">HTTP</text>
+        <text class="diagram-label" x="625" y="120" text-anchor="middle">PROXY</text>
+        <text class="diagram-label" x="969" y="120" text-anchor="middle">TCP :8080</text>
+        <text class="diagram-label" x="267" y="253" text-anchor="middle">HTTP 响应 ←</text>
+        <text class="diagram-label" x="822" y="253" text-anchor="middle">上游响应 ←</text>
+        <g id="client" class="node" data-node="client" tabindex="0" role="button" aria-label="浏览器请求证据" aria-pressed="false">
+          <rect class="node-shell" x="27" y="62" width="220" height="132" rx="10"/>
+          <path class="shell-edge" d="M37 65h200q7 0 7 7v109"/>
+          <rect class="bezel" x="37" y="73" width="200" height="102" rx="6"/>
+          <path class="window-band" d="M37 79q0-6 6-6h188q6 0 6 6v17H37z"/>
+          <circle class="hardware-light" cx="46" cy="85" r="2.2"/><circle data-pad="" cx="54" cy="85" r="2.2"/><circle data-pad="" cx="62" cy="85" r="2.2"/>
+          <text class="node-title" x="76" y="90">浏览器请求</text>
+          <rect class="hardware" x="45" y="105" width="181" height="21" rx="4"/>
+          <text class="data-text" x="52" y="119">GET /api/station/realtime</text>
+          <rect class="badge-bg" x="45" y="134" width="181" height="21" rx="4"/>
+          <text class="badge-text" x="52" y="148" id="client-status">等待请求</text>
+          <path class="panel-line" d="M47 164h39m5 0h23m5 0h19"/>
+          <path class="engraving" d="M117 184h40"/>
+          <circle class="port-dot" cx="247" cy="142" r="4"/><circle class="port-dot" cx="143" cy="194" r="4"/>
+        </g>
+        <g id="gateway" class="node" data-node="gateway" tabindex="0" role="button" aria-label="Nginx 代理证据" aria-pressed="false">
+          <path class="node-shell" d="M334 55h244l12 12v116l-12 12H334l-12-12V67z"/>
+          <path class="shell-edge" d="m326 72 10-13h240l10 10v110"/>
+          <rect class="nameplate" x="333" y="67" width="246" height="31" rx="5"/>
+          <text class="enamel-text" x="345" y="87">Nginx Gateway</text><text class="enamel-caption" x="564" y="87" text-anchor="end">REVERSE PROXY</text>
+          <rect class="hardware" x="335" y="107" width="241" height="21" rx="3"/>
+          <text class="data-text" x="344" y="121" id="gateway-target"></text>
+          <rect class="hardware" x="335" y="133" width="106" height="38" rx="4"/>
+          <text class="node-caption" x="344" y="147" id="gateway-disk"></text>
+          <path class="panel-line" d="M345 157h32m4 0h13"/>
+          <rect class="hardware worker-slot" x="449" y="133" width="127" height="38" rx="4"/>
+          <text class="badge-text" x="457" y="147" id="gateway-version"></text>
+          <circle class="lamp hardware-light" cx="460" cy="160" r="3.2"/>
+          <text class="node-caption" x="467" y="164" id="gateway-log"></text>
+          <circle data-pad="" cx="337" cy="182" r="3"/><circle data-pad="" cx="575" cy="182" r="3"/>
+          <path class="engraving" d="M352 181h35m-35 5h35m100-5h34m-34 5h34"/>
+          <circle class="port-dot" cx="322" cy="142" r="4"/><circle class="port-dot" cx="590" cy="142" r="4"/>
+          <circle class="port-dot" cx="411" cy="195" r="4"/><circle class="port-dot" cx="462" cy="195" r="4"/><circle class="port-dot" cx="543" cy="195" r="4"/>
+        </g>
+        <g id="network" class="node" data-node="network" tabindex="0" role="button" aria-label="宿主机与容器网络证据" aria-pressed="false">
+          <path class="node-shell" d="M669 57h250l11 11v117l-11 11H669l-10-11V68z"/>
+          <text class="node-title" x="674" y="81">Host / Docker Bridge</text>
+          <rect class="bridge-bound" x="671" y="91" width="247" height="94" rx="6"/>
+          <path class="namespace-slice" d="M795 96v82"/>
+          <g class="ns-container">
+            <text class="diagram-label" id="scope-title" x="681" y="110"></text>
+            <use href="#rj45" x="702" y="134"/><text class="node-caption" x="681" y="172">代理侧端口</text>
+          </g>
+          <text class="diagram-label" x="809" y="110">宿主网络</text>
+          <use href="#rj45" x="863" y="134"/><text class="node-caption" x="809" y="172" id="scope-address"></text>
+          <path class="rail" id="bridge-path" d="M659 142H724l9 13h125l8-13h64" marker-end="url(#arrow)"/>
+          <path class="rail" id="stale-path" d="M659 142H724l9 13h62" visibility="hidden"/>
+          <circle class="relay hardware-light" cx="795" cy="155" r="5"/>
+          <circle class="port-dot" cx="659" cy="142" r="4"/><circle class="port-dot" cx="930" cy="142" r="4"/>
+        </g>
+        <g id="backend" class="node" data-node="backend" tabindex="0" role="button" aria-label="Spring Boot 监听与数据证据" aria-pressed="false">
+          <path class="node-shell" d="M1019 61h231l12 11v110l-12 11h-231l-11-11V72z"/>
+          <rect class="nameplate" x="1019" y="72" width="232" height="28" rx="4"/>
+          <text class="enamel-text" x="1030" y="91">Spring Boot :8080</text><text class="enamel-caption" x="1238" y="90" text-anchor="end">IOT API</text>
+          <rect class="bezel" x="1019" y="107" width="151" height="73" rx="5"/>
+          <path class="panel-line faultable" d="M1028 119h28m-28 5h28m-28 5h28m7-10h7m-7 5h7m-7 5h7"/>
+          <circle class="lamp hardware-light" cx="1156" cy="124" r="4"/>
+          <text class="node-caption" x="1028" y="145" id="backend-port"></text>
+          <rect class="badge-bg" x="1025" y="153" width="140" height="21" rx="4"/>
+          <text class="badge-text" x="1030" y="167" id="backend-state"></text>
+          <g id="db-module">
+            <path class="panel-line" d="M1169 141h18"/>
+            <path class="db-spindle" d="M1187 120v29c0 12 50 12 50 0v-29z"/><ellipse class="db-spindle" cx="1212" cy="120" rx="25" ry="8"/>
+            <path class="panel-line" d="M1187 130c0 12 50 12 50 0m-50 9c0 12 50 12 50 0"/>
+            <text class="node-caption" x="1212" y="173" text-anchor="middle" id="db-status">MySQL</text>
+          </g>
+          <circle class="port-dot" cx="1008" cy="142" r="4"/><circle class="port-dot" cx="1136" cy="193" r="4"/><circle class="port-dot" cx="1140" cy="61" r="4"/>
+        </g>
+        <g id="spark" visibility="hidden">
+          <circle id="fault-ring" r="15"/><circle r="10"/><path d="m-7-6 5 3 2-7 2 7 6-2-4 5 5 4-7-1-2 6-2-6-6 2 4-5Z"/>
+        </g>
+        <path class="packet-tail" id="packet-tail" visibility="hidden" pointer-events="none"/>
+        <g id="packet" visibility="hidden">
+          <circle class="signal-head" r="4"/>
+          <rect x="-45" y="-22" width="90" height="17" rx="5"/>
+          <text id="packet-text" x="0" y="-10" text-anchor="middle"></text>
+        </g>
+      </svg>
+    </div>
+    <div class="trace-footer">
+      <strong id="trace-title">链路追踪</strong>
+      <progress id="trace-progress" max="1" value="0" aria-label="当前信号进度"></progress>
+      <span id="trace-detail"></span>
+    </div>
+  </section>
+  <div class="evidence">
+    <section class="panel column" id="probes" aria-labelledby="probe-heading">
+      <div class="column-head"><div><span class="eyebrow" lang="en">DIAGNOSTIC PROBES</span><h2 id="probe-heading">终端探针与直连验证</h2></div><span class="pill" id="focus-label"></span></div>
+      <div class="terminal">
+        <div class="terminal-head"><span id="terminal-label"></span></div>
+        <pre id="command"></pre>
+        <pre id="output"></pre>
+      </div>
+      <p class="probe-note" id="probe-note"></p>
+    </section>
+    <section class="panel column" id="logs" aria-labelledby="logs-heading">
+      <div class="column-head"><div><span class="eyebrow" lang="en">LOGS &amp; CONFIG STATE</span><h2 id="logs-heading">错误日志与配置双态</h2></div><span class="pill" id="config-status"></span></div>
+      <div class="log-box" id="log-box"><span class="file" id="log-label"></span><pre id="log-line"></pre></div>
+      <dl class="config-compare">
+        <div class="config-face" id="disk-card"><dt>磁盘 nginx.conf</dt><dd><span class="pill" id="disk-version"></span><code id="disk-target"></code></dd></div>
+        <div class="config-face" id="worker-card"><dt>当前请求的 Worker 内存</dt><dd><span class="pill" id="worker-version"></span><code id="worker-target"></code></dd></div>
+      </dl>
+      <p id="config-note"></p>
+    </section>
+    <section class="panel column" id="checklist" aria-labelledby="check-heading">
+      <div class="column-head"><div><span class="eyebrow" lang="en">LAYERED CHECKLIST</span><h2 id="check-heading">四层边界检查单</h2></div><span class="pill" id="check-count"></span></div>
+      <ol class="checks">
+        <li data-check="listen"><span class="check-no">01</span><strong>进程监听</strong><span class="pill"></span><p></p></li>
+        <li data-check="network"><span class="check-no">02</span><strong>容器网络可达</strong><span class="pill"></span><p></p></li>
+        <li data-check="config"><span class="check-no">03</span><strong>配置重载一致性</strong><span class="pill"></span><p></p></li>
+        <li data-check="entry"><span class="check-no">04</span><strong>端到端回归</strong><span class="pill"></span><p></p></li>
+      </ol>
+      <p class="conclusion" id="conclusion" aria-live="polite"></p>
+    </section>
+  </div>
+  <p class="caption">源自《项目流程》传感器数据链路与《云平台部署与运维踩坑手册》的 502 章节。地址、进程号、日志和 API 路径为离线演示数据。</p>
+  <noscript>请启用 JavaScript 运行离线模拟。</noscript>
+</main>
+<script>
+'use strict';
+
+const apiPath = '/api/station/realtime';
+const publicUrl = 'http://station.example.test' + apiPath;
+const loopback = '127.0.0.1:8080';
+const bridge = '172.20.0.1:8080';
+const oldAddress = '172.20.0.9:8080';
+const container = 'docker-nginx-1';
+const refusal = 'connect() failed (111: Connection refused)';
+const body = '{"stationId":1,"temperature":55.2,"pressure":1.2}';
+const labels = {client: '浏览器', gateway: 'Nginx 代理', network: '网络边界', backend: '上游服务'};
+const presets = {
+  stopped: {
+    docker: false, running: false, target: loopback, disk: loopback,
+    actions: ['request', 'listen', 'config', 'start', 'listen', 'direct', 'verify'],
+    summary: '根因：8080 端口最初无人监听。启动 iot-api 后，监听检查、上游直连和代理入口均通过。'
+  },
+  loop: {
+    docker: true, running: true, target: loopback, disk: loopback,
+    actions: ['request', 'listen', 'direct', 'edit', 'config', 'reload', 'direct', 'verify'],
+    summary: '根因：容器内的 127.0.0.1 指向 Nginx 容器本身。改用可达的宿主网桥地址并重载后，代理入口恢复 200。'
+  },
+  stale: {
+    docker: true, running: true, target: oldAddress, disk: bridge,
+    actions: ['request', 'listen', 'candidate', 'config', 'reload', 'verify'],
+    summary: '根因：旧 Worker 仍把流量送往旧地址。磁盘 v2 通过校验并完成重载后，新请求命中正确上游。'
+  },
+  healthy: {
+    docker: true, running: true, target: bridge, disk: bridge,
+    actions: ['ingest', 'listen', 'direct', 'config', 'verify'],
+    summary: '健康回归：Jetson 上报的读数经 EMQX 进入 Spring Boot 并写入 MySQL，浏览器经 Nginx 查询到同一条记录。'
+  }
+};
+
+function diagnose(state, target) {
+  if (state.docker && target === loopback) return 'loop';
+  if (target === oldAddress) return 'stale';
+  return state.running ? 'ok' : 'stopped';
+}
+
+function nginx(state, args) {
+  return state.docker ? 'docker exec ' + container + ' nginx ' + args : 'sudo nginx ' + args;
+}
+
+function evidence(state, node, command, output, note, tone = '') {
+  state.focus = node;
+  state.evidence[node] = {command, output, note, tone};
+}
+
+function result(state, check, tone, detail) {
+  state.checks[check] = {tone, detail};
+}
+
+function recordRequest(state) {
+  const status = diagnose(state, state.worker.target);
+  const ok = status === 'ok';
+  state.http = ok ? '200 OK' : '502 Bad Gateway';
+  state.signal = {kind: 'request', status};
+  state.title = ok ? '请求 · 上游响应经 Nginx 返回浏览器' : {
+    loop: '请求 · 容器回环拒绝连接',
+    stale: '请求 · 旧 Worker 连向旧地址',
+    stopped: '请求 · 上游端口拒绝连接'
+  }[status];
+  result(state, 'entry', ok ? 'ok' : 'fault', '代理入口返回 HTTP ' + state.http);
+  if (!ok) {
+    const url = 'http://' + state.worker.target + apiPath;
+    state.log = {url, version: state.worker.version};
+    state.evidence.gateway = {
+      command: state.docker ? 'docker logs ' + container : 'sudo tail -n 20 /var/log/nginx/error.log',
+      output: refusal + '\nupstream: ' + url,
+      note: '本条错误来自处理该请求的 Worker，当前版本为 v' + state.worker.version + '。',
+      tone: 'fault'
+    };
+  }
+  evidence(state, 'client', 'curl -si ' + publicUrl,
+    'HTTP/1.1 ' + state.http + (ok ? '\nContent-Type: application/json\n\n' + body : '\nServer: nginx'),
+    ok ? '入口与直连使用同一个接口路径，核对状态码和返回正文。' : '502 属于入口症状，结合 upstream 字段定位连接失败的下一跳。',
+    ok ? 'ok' : 'fault');
+}
+
+function direct(state, target) {
+  const status = diagnose(state, target);
+  const ok = status === 'ok';
+  const prefix = state.docker ? 'docker exec ' + container + ' ' : '';
+  const note = {
+    loop: '探针在代理容器内执行。127.0.0.1 回到容器自身，上游宿主的 8080 没有被访问。',
+    stale: '代理命名空间对这个旧目标的连接遭拒。核对地址与监听端口。',
+    stopped: '同一命名空间内端口未监听，TCP 连接被拒绝。',
+    ok: state.docker ? '在代理容器内直连宿主网桥和同一个 URI，已证实可达。' : '在同一宿主命名空间直连监听端口，验证不经过 Docker 网桥。'
+  }[status];
+  state.signal = {kind: 'probe', status};
+  state.title = '直连 · ' + (ok ? '同一路径返回数据' : '连接被拒绝');
+  evidence(state, 'network', prefix + 'curl -siS -m 3 http://' + target + apiPath,
+    ok ? 'HTTP/1.1 200 OK\n\n' + body : 'curl: (7) Failed to connect to ' + target + ': Connection refused',
+    note, ok ? 'ok' : 'fault');
+  result(state, 'network', ok ? 'ok' : 'fault', ok ? state.docker ? '由代理容器直连获得 200' : '宿主回环直连获得 200' : '代理所在命名空间无法直连目标');
+}
+
+const actions = {
+  request: recordRequest,
+  verify(state, preset) {
+    recordRequest(state);
+    state.conclusion = preset.summary;
+  },
+  listen(state) {
+    const bind = state.docker ? '0.0.0.0:8080' : loopback;
+    state.title = '监听 · ' + (state.running ? '8080 已绑定' : '8080 无进程监听');
+    evidence(state, 'backend', 'sudo ss -tulnp | grep 8080',
+      state.running ? 'tcp  LISTEN  0  100  ' + bind + '\nusers:(("java",pid=1420,fd=40))' : '（无匹配记录，grep 返回 1）',
+      '在宿主机执行。LISTEN 证明本地端口打开，容器可达性还需从代理命名空间验证。',
+      state.running ? 'ok' : 'fault');
+    result(state, 'listen', state.running ? 'ok' : 'fault', state.running ? 'PID 1420 · ' + bind : '宿主机没有 8080 监听记录');
+  },
+  start(state) {
+    state.running = true;
+    state.title = '修复 · 启动 iot-api';
+    evidence(state, 'backend', 'sudo systemctl start iot-api\nsystemctl is-active iot-api',
+      'active', '服务已启动。下一步用 ss 再确认应用实际绑定的端口。', 'ok');
+  },
+  direct(state) {
+    direct(state, state.worker.target);
+  },
+  candidate(state) {
+    direct(state, state.disk.target);
+    state.evidence.network.note = '磁盘配置中的目标可直连。入口仍可能由旧 Worker 转发，需核对 error.log 与磁盘版本。';
+  },
+  edit(state) {
+    state.disk = {version: 2, target: bridge};
+    state.title = '修复 · 修改磁盘 proxy_pass';
+    evidence(state, 'gateway', 'proxy_pass http://' + bridge + ';',
+      '磁盘 v2 已保存\nWorker 仍持有 v' + state.worker.version,
+      '代理容器与后端分属不同网络命名空间。本场景的后端在宿主机，通过可达的网桥地址访问。', 'wait');
+    result(state, 'config', 'fault', '磁盘 v2 与 Worker v1 不一致');
+  },
+  config(state) {
+    const matches = state.disk.version === state.worker.version;
+    const log = state.log ? '\n捕获日志中的 upstream: ' + state.log.url : '';
+    state.title = '配置 · ' + (matches ? '磁盘与实际路由一致' : '磁盘与旧 Worker 分歧');
+    evidence(state, 'gateway', nginx(state, '-T'),
+      'nginx: configuration file /etc/nginx/nginx.conf test is successful\nproxy_pass http://' + state.disk.target + ';' + log,
+      'nginx -T 校验并打印磁盘配置，运行中的目标需结合失败请求日志核对。', matches ? 'ok' : 'fault');
+    result(state, 'config', matches ? 'ok' : 'fault', matches ? '磁盘与 Worker 均为 v' + state.disk.version : '磁盘 v2 已写入，Worker 仍为 v1');
+  },
+  reload(state) {
+    state.worker = {...state.disk};
+    state.title = '重载 · 新 Worker 接管后续请求';
+    const command = state.docker
+      ? "docker exec " + container + " sh -c 'nginx -t && nginx -s reload'"
+      : 'sudo nginx -t && sudo nginx -s reload';
+    evidence(state, 'gateway', command,
+      'nginx: configuration file /etc/nginx/nginx.conf test is successful\n新 Worker 已加载 Config v' + state.worker.version,
+      '校验成功才重载。此时历史状态码仍是上一条请求的结果，现在可回归入口。', 'ok');
+    result(state, 'config', 'ok', '新 Worker 与磁盘配置均为 v' + state.worker.version);
+  },
+  ingest(state) {
+    state.title = '上报 · Jetson → EMQX → Spring Boot → MySQL';
+    state.signal = {kind: 'ingest', status: 'ok'};
+    state.ingested = true;
+    evidence(state, 'backend', 'EMQX :1883 · MQTT PUBLISH station/1/data',
+      '{"temperature":55.2,"pressure":1.2}\nSpring Boot 订阅消费 → cloud_platform.sensor_data',
+      '传感器上报走 MQTT。浏览器随后经 Nginx 发起 HTTP 查询。', 'ok');
+  }
+};
+
+function buildTimeline(preset) {
+  const first = {
+    docker: preset.docker,
+    showIngest: preset.actions[0] === 'ingest',
+    running: preset.running,
+    disk: {version: preset.disk === preset.target ? 1 : 2, target: preset.disk},
+    worker: {version: 1, target: preset.target},
+    evidence: {}, checks: {}, signal: null,
+    title: '待机 · 点击节点查看证据，单步前进发送信号',
+    focus: 'client'
+  };
+  const timeline = [first];
+  for (const name of preset.actions) {
+    const state = structuredClone(timeline.at(-1));
+    state.signal = null;
+    actions[name](state, preset);
+    timeline.push(state);
+  }
+  return timeline;
+}
+
+const byId = id => document.getElementById(id);
+const nodes = [...document.querySelectorAll('[data-node]')];
+const presetButtons = [...document.querySelectorAll('[data-preset]')];
+const checkCards = [...document.querySelectorAll('[data-check]')];
+const rails = [...document.querySelectorAll('.rail[id]')];
+const progress = byId('progress');
+const playButton = byId('play');
+const speed = byId('speed');
+const packet = byId('packet');
+const packetTail = byId('packet-tail');
+const spark = byId('spark');
+const traceProgress = byId('trace-progress');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let timeline;
+let step = 0;
+let playing = false;
+let paused = false;
+let timer;
+let frame;
+let trace;
+
+function setText(id, value) {
+  byId(id).textContent = value;
+}
+
+function setPill(element, value, tone = '') {
+  element.textContent = value;
+  element.dataset.tone = tone;
+}
+
+function renderLog(state) {
+  const box = byId('log-box');
+  const line = byId('log-line');
+  const matches = state.worker.version === state.disk.version;
+  setPill(byId('config-status'), matches ? '版本一致' : '版本分歧', matches ? 'ok' : 'fault');
+  setPill(byId('disk-version'), '磁盘 v' + state.disk.version, matches ? 'ok' : 'wait');
+  setPill(byId('worker-version'), '内存 v' + state.worker.version, matches ? 'ok' : 'fault');
+  setText('disk-target', 'http://' + state.disk.target);
+  setText('worker-target', 'http://' + state.worker.target);
+  byId('disk-card').toggleAttribute('data-different', !matches);
+  byId('worker-card').toggleAttribute('data-different', !matches);
+  setText('config-note', matches ? '新请求按 Worker 配置转发。' : '文件已变更，当前请求仍由旧 Worker 处理。');
+  box.dataset.tone = state.log ? 'fault' : '';
+  setText('log-label', 'error.log' + (state.log ? ' · 捕获于 Worker v' + state.log.version : ' · 监听中'));
+  if (state.log) {
+    const error = document.createElement('mark');
+    error.textContent = refusal;
+    const upstream = document.createElement('mark');
+    upstream.textContent = 'upstream: "' + state.log.url + '"';
+    line.replaceChildren(
+      '2026/12/05 09:00:01 [error] 38#38: *17 ', error,
+      ' while connecting to upstream,\nrequest: "GET ' + apiPath + ' HTTP/1.1",\n', upstream
+    );
+  } else {
+    line.textContent = '本轮暂无上游连接错误。';
+  }
+}
+
+function focusNode(node) {
+  for (const element of nodes) element.setAttribute('aria-pressed', String(element.dataset.node === node));
+  const state = timeline[step];
+  const defaultEvidence = {
+    client: ['GET ' + apiPath, '等待首次入口请求。'],
+    gateway: ['proxy_pass http://' + state.worker.target + ';', 'Worker v' + state.worker.version + ' 当前配置'],
+    network: [state.docker ? 'docker exec ' + container + ' curl …' : 'curl http://' + loopback + apiPath,
+      state.docker ? '等待容器内直连结果。' : 'Nginx 与后端位于同一宿主。'],
+    backend: ['sudo ss -tulnp | grep 8080', '等待在宿主机检查监听。']
+  }[node];
+  let probe = state.evidence[node] ?? {
+    command: defaultEvidence[0], output: defaultEvidence[1],
+    note: '使用单步前进采集这一层的证据。'
+  };
+  if (node === 'client' && trace && state.signal?.kind === 'request') {
+    probe = {...probe, output: 'GET 已发出\n等待代理返回 HTTP 响应…', note: '入口结果会在响应到达后更新。', tone: 'wait'};
+  }
+  setPill(byId('focus-label'), labels[node], probe.tone);
+  setText('terminal-label', node === 'client' ? '入口请求' : node === 'backend' ? '宿主机 / 应用' : '代理所在命名空间');
+  setText('command', probe.command);
+  setText('output', probe.output);
+  byId('output').dataset.tone = probe.tone ?? '';
+  setText('probe-note', probe.note);
+}
+
+function showClientStatus(status, pending = false) {
+  setText('client-status', pending ? '请求进行中' : status ?? '等待请求');
+  byId('client').dataset.tone = pending || !status ? '' : status.startsWith('200') ? 'ok' : 'fault';
+}
+
+function showIngestRecord(ingested) {
+  byId('db-module').toggleAttribute('data-ingested', Boolean(ingested));
+  setText('db-status', ingested ? 'MySQL · 已写入' : 'MySQL');
+}
+
+function render(state) {
+  setText('signal-label', state.title);
+  byId('signal-label').dataset.tone = state.signal && state.signal.status !== 'ok' ? 'fault' : '';
+  showClientStatus(state.http);
+  setText('gateway-target', 'proxy_pass http://' + state.worker.target);
+  setText('gateway-version', 'Worker · Config v' + state.worker.version);
+  setText('gateway-disk', '磁盘 · v' + state.disk.version);
+  byId('gateway').toggleAttribute('data-mismatch', state.disk.version !== state.worker.version);
+  byId('gateway').dataset.log = String(Boolean(state.log));
+  setText('gateway-log', state.log ? '已捕获 502' : '日志未捕获');
+  byId('network').toggleAttribute('data-host', !state.docker);
+  setText('scope-title', state.docker ? '代理容器' : '宿主代理');
+  setText('scope-address', state.docker ? '网桥 / 宿主地址' : '同一命名空间');
+  byId('backend').dataset.tone = state.running ? 'ok' : 'fault';
+  const listener = state.docker ? '0.0.0.0:8080' : loopback;
+  setText('backend-port', state.running ? 'LISTEN ' + listener : 'TCP :8080 · 无监听');
+  setText('backend-state', state.running ? 'RUNNING · PID 1420' : 'STOPPED');
+  byId('ingest-track').setAttribute('visibility', state.showIngest ? 'visible' : 'hidden');
+  showIngestRecord(state.ingested);
+  renderLog(state);
+  renderChecks(state);
+  focusNode(state.focus);
+  progress.max = timeline.length - 1;
+  progress.value = step;
+  setText('position', step + ' / ' + progress.max);
+  byId('previous').disabled = step === 0;
+  byId('next').disabled = step === progress.max;
+  byId('reset').disabled = step === 0;
+  byId('replay').disabled = !state.signal;
+}
+
+function renderChecks(state, pending = false) {
+  const status = {ok: 'PASS', fault: 'FAIL', wait: '进行中'};
+  let passed = 0;
+  for (const card of checkCards) {
+    const check = pending && card.dataset.check === 'entry'
+      ? {tone: 'wait', detail: '等待本次响应返回'}
+      : state.checks[card.dataset.check];
+    const tone = check?.tone ?? '';
+    if (tone === 'ok') passed++;
+    card.dataset.tone = tone;
+    setPill(card.querySelector('.pill'), status[tone] ?? '待查', tone);
+    card.querySelector('p').textContent = check?.detail ?? '等待本层证据';
+  }
+  setPill(byId('check-count'), passed + ' / 4 PASS', passed === 4 ? 'ok' : '');
+  const conclusion = pending ? null : state.conclusion;
+  setText('conclusion', conclusion ?? '排查顺序：监听端口 → 代理直连 → 生效配置 → 入口回归。');
+}
+
+const faults = {
+  loop: {node: 'gateway', point: [543, 195], title: '容器回环', detail: '目标指向 Nginx 容器自身，请求没有穿过网桥。'},
+  stale: {node: 'network', point: [795, 155], title: '旧地址拒绝连接', detail: '旧 Worker 仍在请求旧上游地址。'},
+  stopped: {node: 'backend', point: [1008, 142], title: '连接被拒绝', detail: 'TCP 到达上游，8080 端口无人监听。'}
+};
+
+function flightPlan(state) {
+  const {signal} = state;
+  if (!signal) return [];
+  const {kind, status} = signal;
+  const phases = [];
+  function move(id, label, node, title, detail, tone = '') {
+    const rail = byId(id);
+    const length = rail.getTotalLength();
+    phases.push({rail, length, label, node, title, detail, tone, duration: Math.max(600, Math.min(1600, 450 + length * 2.7))});
+  }
+  function hold(node, title, detail, duration, impact) {
+    phases.push({node, title, detail, duration, impact, tone: impact ? 'fault' : ''});
+  }
+  if (kind === 'ingest') {
+    move('mqtt-path', 'MQTT PUBLISH', null, '传感器上报', 'Jetson 将读数发布到 EMQX。', 'wait');
+    move('ingest-path', 'MQTT DATA', 'backend', '消费消息', 'Spring Boot 订阅 station/1/data。', 'wait');
+    hold('backend', '写入 MySQL', '传感器记录已就绪，等待 HTTP 查询。', 760);
+    return phases;
+  }
+  if (kind === 'request') {
+    move('request-path', 'HTTP GET', 'client', '发起请求', '浏览器将 GET 请求送往 Nginx。');
+    hold('gateway', '选择上游', 'Worker 读取当前生效的 proxy_pass 地址。', 520);
+  }
+  if (status === 'loop') {
+    move('loop-path', '127.0.0.1', 'gateway', '沿回环折返', '连接留在 Nginx 容器的网络命名空间。', 'fault');
+  } else {
+    move('gateway-path', kind === 'probe' ? 'CURL GET' : 'PROXY GET', 'gateway', '发往上游', '从代理所在的网络命名空间发起连接。');
+    if (status === 'stale') {
+      move('stale-path', 'OLD IP', 'network', '探测旧地址', '连接仍然指向上一个版本的上游。', 'fault');
+    } else {
+      const route = state.docker ? '穿过网络边界' : '经宿主回环';
+      move('bridge-path', 'TCP :8080', 'network', route, '沿代理到后端的连接路径转发。');
+      move('upstream-path', 'TCP :8080', 'backend', '访问 8080', '连接到达 Spring Boot 的监听端口。');
+    }
+  }
+  const fault = faults[status];
+  if (fault) {
+    hold(fault.node, fault.title, fault.detail, 1450, fault.point);
+    if (kind === 'request') move('fault-reply-path', 'HTTP 502', 'client', '回传 502', 'Nginx 将上游连接错误转换为 HTTP 502。', 'fault');
+  } else {
+    hold('backend', '处理并返回数据', 'Spring Boot 返回接口状态码与 JSON。', 650);
+    if (kind === 'request') {
+      move('return-path', 'UPSTREAM 200', 'gateway', '上游响应', 'Spring Boot 的响应先回到 Nginx。');
+      move('reply-path', 'HTTP 200', 'client', '回传 200', 'Nginx 将响应传回浏览器。');
+    }
+  }
+  return phases;
+}
+
+function updatePlayButton() {
+  playButton.textContent = playing ? '暂停' : paused ? '继续播放' : '自动播放';
+  playButton.setAttribute('aria-pressed', String(playing));
+  playButton.disabled = step === timeline.length - 1 && !trace;
+}
+
+function stopPlayback() {
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  playing = false;
+  paused = false;
+  trace = null;
+}
+
+function setTraceLabel(title, detail, tone = '') {
+  setText('trace-title', title);
+  byId('trace-title').dataset.tone = tone;
+  setText('trace-detail', detail);
+}
+
+function signalNode(id, tone = 'active') {
+  for (const node of nodes) node.removeAttribute('data-signal');
+  if (id) byId(id).dataset.signal = tone;
+}
+
+function resetSignal(state) {
+  packet.setAttribute('visibility', 'hidden');
+  packetTail.setAttribute('visibility', 'hidden');
+  spark.setAttribute('visibility', 'hidden');
+  for (const rail of rails) {
+    rail.removeAttribute('data-lit');
+    rail.removeAttribute('data-flow');
+    rail.removeAttribute('data-tone');
+    rail.style.removeProperty('stroke-dashoffset');
+  }
+  byId('stale-path').setAttribute('visibility', 'hidden');
+  signalNode(null);
+  traceProgress.value = 0;
+  showClientStatus(state.http);
+}
+
+function showPhase(phase) {
+  setTraceLabel(phase.title, phase.detail, phase.tone);
+  signalNode(phase.node, phase.impact ? 'fault' : 'active');
+  packet.setAttribute('visibility', phase.rail ? 'visible' : 'hidden');
+  packetTail.setAttribute('visibility', phase.rail ? 'visible' : 'hidden');
+  if (phase.impact) {
+    spark.setAttribute('transform', 'translate(' + phase.impact.join(' ') + ')');
+    spark.setAttribute('visibility', 'visible');
+  }
+  if (phase.rail) {
+    if (phase.rail.id === 'stale-path') phase.rail.setAttribute('visibility', 'visible');
+    phase.rail.dataset.lit = '';
+    phase.rail.dataset.flow = '';
+    phase.rail.dataset.tone = phase.tone;
+    packet.dataset.tone = phase.tone;
+    packetTail.dataset.tone = phase.tone;
+    setText('packet-text', phase.label);
+    drawPhase(phase, 0);
+  }
+}
+
+function drawPhase(phase, fraction) {
+  if (phase.impact) {
+    const ring = byId('fault-ring');
+    const pulse = (fraction * 2) % 1;
+    ring.setAttribute('r', 12 + 13 * pulse);
+    ring.setAttribute('opacity', 1 - pulse);
+  }
+  if (!phase.rail) return;
+  const distance = phase.length * fraction;
+  const point = phase.rail.getPointAtLength(distance);
+  const points = [30, 20, 10, 0].map(offset => phase.rail.getPointAtLength(Math.max(0, distance - offset)));
+  packetTail.setAttribute('d', 'M' + points.map(({x, y}) => x + ' ' + y).join('L'));
+  packet.setAttribute('transform', 'translate(' + point.x + ' ' + point.y + ')');
+  phase.rail.style.strokeDashoffset = String(-distance);
+}
+
+function queueNext() {
+  if (playing && step < timeline.length - 1) {
+    timer = setTimeout(() => advanceTo(step + 1), 1550 / Number(speed.value));
+  }
+}
+
+function settleTrace() {
+  const state = timeline[step];
+  const {signal, http} = state;
+  const fault = faults[signal.status];
+  trace = null;
+  packet.setAttribute('visibility', 'hidden');
+  packetTail.setAttribute('visibility', 'hidden');
+  traceProgress.value = 1;
+  showClientStatus(http);
+  if (signal.kind === 'request') {
+    renderChecks(state);
+    if (byId('client').getAttribute('aria-pressed') === 'true') focusNode('client');
+  }
+  if (fault) {
+    signalNode(fault.node, 'fault');
+    setTraceLabel(signal.kind === 'request' ? '入口收到 HTTP 502' : fault.title, fault.detail, 'fault');
+  } else if (signal.kind === 'request') {
+    signalNode('client');
+    setTraceLabel('入口收到 HTTP 200', '数据已沿响应轨道返回浏览器。');
+  }
+  if (signal.kind === 'ingest') showIngestRecord(true);
+  if (step === timeline.length - 1) playing = false;
+  updatePlayButton();
+  queueNext();
+}
+
+function endPhase(phase) {
+  if (!phase.rail) return;
+  phase.rail.removeAttribute('data-flow');
+  phase.rail.style.removeProperty('stroke-dashoffset');
+}
+
+function tick(now) {
+  const phase = trace.phases[trace.index];
+  const delta = trace.last === undefined ? 0 : (now - trace.last) * Number(speed.value);
+  trace.last = now;
+  trace.elapsed = Math.min(phase.duration, trace.elapsed + delta);
+  const fraction = trace.elapsed / phase.duration;
+  drawPhase(phase, fraction);
+  traceProgress.value = (trace.completed + trace.elapsed) / trace.duration;
+  if (fraction === 1) {
+    endPhase(phase);
+    trace.completed += phase.duration;
+    trace.elapsed = 0;
+    trace.index++;
+    const next = trace.phases[trace.index];
+    if (!next) {
+      settleTrace();
+      return;
+    }
+    showPhase(next);
+  }
+  frame = requestAnimationFrame(tick);
+}
+
+function startTrace(state) {
+  resetSignal(state);
+  const phases = flightPlan(state);
+  if (!phases.length) {
+    setTraceLabel('链路等待', step ? '查看本拍终端输出、配置或检查单。' : '单步前进开始追踪，点击设备查看证据。');
+    updatePlayButton();
+    queueNext();
+    return;
+  }
+  if (reducedMotion.matches) {
+    for (const phase of phases) {
+      showPhase(phase);
+      drawPhase(phase, 1);
+      endPhase(phase);
+    }
+    settleTrace();
+    return;
+  }
+  trace = {phases, index: 0, elapsed: 0, completed: 0, duration: phases.reduce((sum, phase) => sum + phase.duration, 0)};
+  if (state.signal.kind === 'request') {
+    showClientStatus(state.http, true);
+    renderChecks(state, true);
+    if (byId('client').getAttribute('aria-pressed') === 'true') focusNode('client');
+  }
+  if (state.signal.kind === 'ingest') showIngestRecord(false);
+  showPhase(phases[0]);
+  updatePlayButton();
+  frame = requestAnimationFrame(tick);
+}
+
+function advanceTo(value) {
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  trace = null;
+  paused = false;
+  step = value;
+  const state = timeline[step];
+  render(state);
+  startTrace(state);
+}
+
+function selectPreset(key) {
+  stopPlayback();
+  timeline = buildTimeline(presets[key]);
+  for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === key));
+  advanceTo(0);
+}
+
+for (const node of nodes) {
+  node.addEventListener('click', () => focusNode(node.dataset.node));
+  node.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      focusNode(node.dataset.node);
+    }
+  });
+}
+for (const button of presetButtons) button.addEventListener('click', () => selectPreset(button.dataset.preset));
+for (const [id, offset] of [['previous', -1], ['next', 1], ['reset', null]]) {
+  byId(id).addEventListener('click', () => {
+    stopPlayback();
+    advanceTo(offset === null ? 0 : step + offset);
+  });
+}
+playButton.addEventListener('click', () => {
+  if (playing) {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    playing = false;
+    paused = Boolean(trace);
+    updatePlayButton();
+    return;
+  }
+  playing = true;
+  if (paused && trace) {
+    trace.last = undefined;
+    frame = requestAnimationFrame(tick);
+  } else if (!trace) {
+    advanceTo(step + 1);
+  }
+  paused = false;
+  updatePlayButton();
+});
+byId('replay').addEventListener('click', () => {
+  stopPlayback();
+  startTrace(timeline[step]);
+});
+
+const root = document.documentElement;
+const themeButton = byId('theme');
+function updateThemeButton() {
+  themeButton.textContent = root.dataset.theme === 'dark' ? '切换浅色' : '切换深色';
+}
+new MutationObserver(updateThemeButton).observe(root, {attributes: true, attributeFilter: ['data-theme']});
+themeButton.addEventListener('click', () => {
+  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = theme;
+  try { localStorage.setItem('learning-notes-theme', theme); } catch {}
+});
+if (location.protocol === 'file:' && /\/simulators\//.test(location.pathname)) {
+  byId('home-link').href = '../docs/site/index.html';
+}
+updateThemeButton();
+selectPreset('stopped');
+</script>
+</body>
+</html>

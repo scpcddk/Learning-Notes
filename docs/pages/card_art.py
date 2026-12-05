@@ -244,12 +244,82 @@ def mips():
     return "".join(art)
 
 
-LAB_ART = {1: cmos, 2: karnaugh, 3: clock_fsm, 5: prefix_tree, 6: mips, 7: pipeline, 8: cache}
+def stream_recovery():
+    art = [
+        signal("M151 166H184l21 17h35", "data"),
+        signal("M388 183H419l21-17h34", "data"),
+        signal("M316 223v42h35v21", "fault"),
+        signal("M268 310H99V202", "signal"),
+        box(61, 121, 90, 81, "plate", 9),
+        box(240, 121, 148, 102, "plate", 9),
+        box(474, 121, 106, 81, "plate", 9),
+        box(268, 286, 143, 47, "plate-alert", 7),
+        label(106, 182, "SSE"),
+        label(314, 201, "UI BUFFER"),
+        label(527, 182, "HISTORY"),
+        label(339, 316, "429 · RETRY"),
+        label(321, 72, "SSE / TRANSACTION"),
+        trace("M80 146h10l7-10 11 19 8-11h16", "data"),
+        trace("M263 147h102M263 160h71M263 173h85", "etch"),
+        trace("M500 143h51m-51 10h51m-51 10h40", "data"),
+    ]
+    return "".join(art)
 
 
-def lab_art(chapter):
-    illustration = LAB_ART.get(chapter)
-    return cover(f"lab-{chapter}", illustration()) if illustration else ""
+def mysql_concurrency():
+    art = [
+        label(320, 67, "INNODB / MVCC"),
+        box(76, 111, 228, 69, "plate", 9),
+        box(76, 236, 228, 69, "plate", 9),
+        box(395, 111, 168, 87, "plate", 9),
+        box(395, 236, 168, 69, "plate", 9),
+        label(190, 139, "CLUSTERED ROW"),
+        label(190, 164, "90 / trx 102", "small"),
+        label(190, 264, "UNDO U1"),
+        label(190, 289, "80 / trx 101", "small"),
+        label(479, 146, "READ VIEW"),
+        label(479, 172, "RR / RC", "small"),
+        label(479, 264, "LOCK GRAPH"),
+        label(479, 289, "A → B", "small"),
+        signal("M395 145H304", "data"),
+        signal("M190 180V236"),
+        trace("M181 226L190 236L199 226", "signal"),
+    ]
+    return "".join(art)
+
+
+def nginx_troubleshooting():
+    return "".join((
+        label(320, 68, "NGINX / UPSTREAM"),
+        trace("M315 95H449V255H315Z", "etch"),
+        signal("M148 172H171M293 172H328M437 172H464", "data"),
+        box(49, 129, 99, 86, "plate", 8),
+        box(171, 129, 122, 86, "plate", 8),
+        box(328, 129, 109, 86, "plate", 8),
+        box(464, 129, 124, 86, "plate", 8),
+        label(99, 157, "CLIENT"), label(99, 186, "GET", "small"),
+        label(232, 157, "NGINX"), label(232, 186, "proxy_pass", "small"),
+        label(382, 157, "BRIDGE"), label(382, 186, "Docker", "small"),
+        label(526, 157, "SPRING BOOT"), label(526, 186, "TCP :8080", "small"),
+        signal("M293 205H310V253H232V216", "fault"),
+        trace("M225 225L232 216L239 225", "fault"),
+        label(271, 276, "127.0.0.1", "small"),
+        signal("M526 215V306H99V215", "data"),
+        label(379, 328, "HTTP RESPONSE", "small"),
+    ))
+
+
+LAB_ART = {
+    1: cmos, 2: karnaugh, 3: clock_fsm, 5: prefix_tree, 6: mips, 7: pipeline, 8: cache,
+    "llm_stream_recovery": stream_recovery,
+    "mysql_mvcc_concurrency": mysql_concurrency,
+    "nginx_502_troubleshooting": nginx_troubleshooting,
+}
+
+
+def lab_art(key):
+    illustration = LAB_ART.get(key)
+    return cover(f"lab-{key}", illustration()) if illustration else ""
 
 
 CASE_ICONS = {

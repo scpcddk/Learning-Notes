@@ -5,8 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>云原生 · AIOps 两年成长路线</title>
   <!-- Font Awesome (免费图标库) -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
   <style>
+    /* Local symbols keep the archived diagram readable in offline previews. */
+    i[class*="fa-"] { display: inline-block; font-family: "Segoe UI Symbol", sans-serif; font-style: normal; }
+    i[class*="fa-"]::before { content: "•"; }
+    .fa-arrow-right::before { content: "→"; }
+    .fa-arrow-left::before { content: "←"; }
+    .fa-rotate::before { content: "↻"; }
+    .fa-brain::before, .fa-robot::before { content: "✦"; }
+    .fa-cubes::before, .fa-layer-group::before { content: "▤"; }
+    .fa-microchip::before, .fa-industry::before { content: "▣"; }
+    .fa-bullseye::before, .fa-user-astronaut::before { content: "◎"; }
+    .fa-quote-left::before { content: "“"; }
+    .fa-quote-right::before { content: "”"; }
+    .fa-times-circle::before, .fa-ban::before { content: "×"; }
+    .fa-check-circle::before, .fa-list-check::before { content: "✓"; }
+    .fa-sitemap::before, .fa-microservices::before, .fa-project-diagram::before { content: "◇"; }
+    .fa-cloud::before { content: "☁︎"; }
+    .fa-database::before, .fa-calendar-alt::before { content: "▦"; }
+    .fa-java::before { content: "♨︎"; }
+    .fa-linux::before { content: ">_"; }
+    .fa-arrow-trend-up::before { content: "↗"; }
+    .fa-medal::before, .fa-asterisk::before { content: "✶"; }
     * {
       margin: 0;
       padding: 0;

@@ -43,6 +43,8 @@
     aside h2, aside h3 { font-size: .9375rem; }
     aside section + section, aside form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
     .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .toolbar .playback-speed { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+    .toolbar #speed { width: auto; padding: 3px 8px; }
     .btn { border: 1px solid #c5d1de; background: #fff; color: var(--ink); border-radius: 7px; padding: 7px 10px; min-height: 38px; font-size: .875rem; font-weight: 650; }
     .btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
     .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
@@ -215,7 +217,7 @@
     }
     .hardware .hw-packet-tail { fill: var(--signal); opacity: .35; }
     .hardware .hw-clock-live { stroke: var(--hw-critical); filter: drop-shadow(0 0 4px var(--hw-critical)); }
-    .hardware .hw-clock-arm { animation: hw-edge .73s ease-out both; }
+    .hardware .hw-clock-arm { animation: hw-edge calc(1s / var(--playback-rate, 1)) ease-out both; }
     .hardware .hw-ruler { stroke: var(--hw-line); stroke-width: 1; }
     .hardware .hw-ruler-fill { stroke: var(--hw-critical); stroke-width: 4; }
     .hardware .hw-gauge { fill: var(--hw-critical-fill); stroke: var(--hw-critical); }
@@ -226,7 +228,7 @@
     .hardware .hw-control.active { opacity: 1; stroke: var(--hw-warn); stroke-width: 3; filter: drop-shadow(0 0 3px var(--hw-warn)); }
     .hardware .hw-warning { fill: var(--hw-warn-fill); stroke: var(--hw-warn); stroke-width: 1.5; }
     .hardware .hw-warning-text { fill: var(--hw-warn); font-size: 13px; }
-    .hardware .hw-bubble { stroke-dasharray: 5 3; animation: hw-bubble 1.15s ease-in-out infinite alternate; }
+    .hardware .hw-bubble { stroke-dasharray: 5 3; animation: hw-bubble calc(1.45s / var(--playback-rate, 1)) ease-in-out infinite alternate; }
     .hardware .hw-bubble-track { stroke: var(--signal); stroke-dasharray: 3 4; }
     .hardware .hw-forward { --signal: var(--hw-forward-ex); }
     .hardware .hw-forward.mem-wb { --signal: var(--hw-forward-wb); }
@@ -234,7 +236,7 @@
     .hardware .hw-forward text { fill: var(--signal); font-size: 12px; }
     .hardware .hw-critical { --signal: var(--hw-critical); }
     .hardware .hw-critical .hw-path { stroke: var(--signal); stroke-width: 3.4; filter: drop-shadow(0 0 3px var(--signal)); }
-    .hardware .hw-pulse { stroke: var(--signal); stroke-width: 5; stroke-dasharray: 8 92; animation: hw-pulse 1.1s linear infinite; }
+    .hardware .hw-pulse { stroke: var(--signal); stroke-width: 5; stroke-dasharray: 8 92; animation: hw-pulse calc(1.55s / var(--playback-rate, 1)) linear infinite; }
     .hardware .hw-reached .hw-path { stroke: var(--hw-dim); stroke-width: 2.6; }
     .hardware .hw-critical > :is(.hw-box,.hw-badge) { stroke: var(--signal); fill: var(--hw-critical-fill); }
     .hardware .hw-now > .hw-box { stroke-width: 3; }
@@ -332,6 +334,7 @@
           <button type="button" class="btn primary" id="next">单步前进</button>
           <button type="button" class="btn" id="play" aria-pressed="false">自动播放</button>
           <button type="button" class="btn" id="reset">重置</button>
+          <label class="playback-speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
         </div>
       </section>
       <section aria-labelledby="presets-title">
@@ -1458,13 +1461,26 @@
   });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });
+  const playbackSpeed = $('speed');
+
+  function schedulePlayback() {
+    const stepDelay = active === 'pipeline' || active === 'multi' ? 2400 : 2000;
+    clearInterval(timer);
+    timer = setInterval(() => move(1), stepDelay / Number(playbackSpeed.value));
+  }
+
+  playbackSpeed.addEventListener('change', () => {
+    document.documentElement.style.setProperty('--playback-rate', playbackSpeed.value);
+    if (timer !== null) schedulePlayback();
+  });
+
   $('play').addEventListener('click', () => {
     if (timer !== null) {
       pause();
       paint();
       return;
     }
-    timer = window.setInterval(() => move(1), 760);
+    schedulePlayback();
     move(1);
   });
   $('reset').addEventListener('click', () => {

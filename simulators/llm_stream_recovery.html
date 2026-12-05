@@ -1,0 +1,1439 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../AI/基础知识/补充理解/错误处理.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="SSE 完整性,消息历史回滚,Retry-After">
+<meta name="lab-summary" content="跟踪 SSE 数据帧、屏幕缓冲与提交历史，验证断流回滚和 429 退避重试。">
+<title>流式 LLM 客户端的失败回滚与限流重试 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231e4d3b'/%3E%3Cpath d='M7 22h6l4-8 5 13 4-7h7' fill='none' stroke='%23e7cf9d' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f4ee; --card: #fff; --wash: #f1f2ea; --board: #f7f7f2;
+  --stroke: #d9dfd2; --trace: #a6b1a1; --type: #20332a; --quiet: #54645b;
+  --forest: #1e4d3b; --signal: #267253; --mint: #e8f1e9;
+  --gold: #80591d; --gold-pale: #fbf0d9; --fault: #a23d25; --fault-pale: #faede6;
+  --shadow: 0 8px 23px #243d2c0a;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #17211c; --card: #213027; --wash: #28372e; --board: #1c2a23;
+  --stroke: #405749; --trace: #819789; --type: #e8efe5; --quiet: #b7c9bc;
+  --forest: #b4d9c3; --signal: #85c9ac; --mint: #284638;
+  --gold: #efce8c; --gold-pale: #423520; --fault: #ffb298; --fault-pale: #482e27;
+  --shadow: 0 8px 23px #0a151132;
+}
+* { box-sizing: border-box; }
+:root, body { margin: 0; }
+body { background: var(--page); color: var(--type); font: 15px/1.55 system-ui, "Microsoft YaHei", sans-serif; }
+button, select {
+  font: inherit; color: var(--type); background: var(--card);
+  border: 1px solid var(--stroke); border-radius: 7px;
+}
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+button:not(:disabled):hover, select:hover { border-color: var(--signal); }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+code { font-family: var(--mono); }
+.layout { width: min(1330px, calc(100% - 48px)); margin-inline: auto; }
+.mast {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; border-bottom: 1px solid var(--stroke);
+}
+.brand { display: flex; align-items: center; gap: 9px; color: var(--forest); font-family: var(--serif); font-weight: 700; }
+.brand svg { flex: none; width: 28px; height: 28px; padding: 5px; border-radius: 7px; background: #1e4d3b; color: #e7cf9d; }
+#theme { padding: 5px 10px; color: var(--quiet); font-size: .8rem; }
+.intro { padding-block: 18px 15px; }
+.eyebrow { display: block; color: var(--forest); font: 650 .68rem/1.35 var(--mono); letter-spacing: .085em; }
+h1 { font: 650 clamp(1.65rem, 3.1vw, 2.7rem)/1.23 var(--serif); margin: 5px 0; text-wrap: balance; }
+.intro p { color: var(--quiet); font-size: .86rem; }
+.box { min-width: 0; border: 1px solid var(--stroke); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.controls { padding: 9px 10px; margin-bottom: 9px; }
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.preset { min-width: 0; padding: 5px 9px; text-align: left; }
+.preset[aria-pressed="true"] { background: var(--mint); color: var(--forest); border-color: var(--signal); }
+.preset strong, .preset small { display: block; }
+.preset strong { font-size: .85rem; text-wrap: pretty; }
+.preset small { color: var(--quiet); font: .68rem/1.4 var(--mono); }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 11px; margin-top: 7px; }
+.transport { display: flex; flex-wrap: wrap; gap: 5px; }
+.transport button { padding: 4px 9px; min-height: 32px; font-size: .81rem; }
+.playback-speed { display: inline-flex; align-items: center; gap: 5px; font-size: .81rem; }
+.playback-speed select { min-height: 32px; padding: 3px 7px; }
+.transport .advance { background: #1e4d3b; border-color: #1e4d3b; color: #fff; }
+.variant { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .81rem; }
+.variant select { min-height: 30px; padding-inline: 6px; max-width: 100%; }
+.position { display: inline-flex; align-items: center; gap: 7px; color: var(--quiet); font: .76rem var(--mono); margin-left: auto; }
+progress { width: 65px; height: 6px; accent-color: var(--forest); }
+
+.lifecycle { position: relative; padding: 5px 9px; margin-bottom: 10px; }
+.phases { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; margin: 0; padding: 0; list-style: none; }
+.phase {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0; min-height: 27px; padding: 3px; border-radius: 5px; color: var(--quiet);
+  font-size: .79rem; line-height: 1.2; white-space: nowrap;
+}
+.phase:not(:last-child)::after {
+  content: "›"; position: absolute; right: -11px; font: 1.1rem/1 var(--serif); color: var(--trace);
+}
+.phase-no {
+  display: grid; place-items: center; flex: none; width: 16px; height: 16px;
+  border: 1px solid var(--stroke); border-radius: 50%; font: .66rem var(--mono);
+}
+.phase[data-seen] { color: var(--forest); }
+.phase[aria-current="step"] { font-weight: 650; background: var(--mint); color: var(--forest); }
+.phase[aria-current="step"] .phase-no { border-color: currentColor; }
+.phase[aria-current="step"][data-tone="wait"] { color: var(--gold); background: var(--gold-pale); }
+.phase[aria-current="step"][data-tone="fault"] { color: var(--fault); background: var(--fault-pale); }
+.phase-short { display: none; }
+.telemetry {
+  display: flex; gap: 5px; margin-top: 4px; padding: 4px 0 1px;
+  border-top: 1px solid var(--stroke); overflow-x: auto; scrollbar-width: thin;
+}
+.telemetry > div {
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 2px 6px; border-radius: 4px;
+  color: var(--quiet); background: var(--wash); font: .71rem/1.35 var(--mono);
+}
+.telemetry dd { font-weight: 650; color: var(--forest); }
+
+.architecture {
+  --diagram-edge: #aac0ae; --diagram-base: #f0ece0; --diagram-grid: #7d99853d;
+  --diagram-metal: #9e8050; --diagram-fault: #c84b31; --diagram-steel: #739481;
+  position: relative; margin: 0 0 10px; padding: 5px 8px;
+}
+:root[data-theme="dark"] .architecture {
+  --diagram-edge: #658273; --diagram-base: #25372d; --diagram-grid: #91b59f39;
+  --diagram-metal: #ccac75; --diagram-fault: #ff9376; --diagram-steel: #81aa95;
+}
+.architecture-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 0 3px 6px; }
+.architecture-bar h2 { margin: 0; font-size: 1rem; }
+.flow-status { display: flex; align-items: center; gap: 7px; padding: 2px 7px; border-radius: 4px; font-size: .76rem; }
+.flow-status strong { font: 750 .71rem var(--mono); white-space: nowrap; }
+.architecture-bar button { flex: none; padding: 2px 9px; color: var(--forest); font: 650 .74rem/1.5 system-ui, sans-serif; }
+.architecture-bar button span { margin-right: 4px; font-size: .93rem; line-height: 1; }
+.architecture-scroll { overflow: auto; border: 1px solid var(--stroke); border-radius: 7px; scrollbar-width: thin; }
+.schematic { display: block; width: 100%; height: clamp(172px, 16vw, 183px); min-width: 1080px; }
+.schematic text { fill: var(--type); }
+.schematic .engraving { fill: var(--quiet); font: 600 10.4px var(--mono); letter-spacing: .04em; }
+.schematic .legend-title { fill: var(--forest); font: 720 15.3px system-ui, sans-serif; }
+.schematic .small-label { fill: var(--quiet); font: 650 10.8px system-ui, sans-serif; }
+.schematic .trace { fill: none; stroke: var(--diagram-steel); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.schematic .fine { stroke-width: .85; }
+.schematic .socket { fill: var(--card); stroke: var(--diagram-steel); stroke-width: 1.5; }
+.schematic .metal { stroke: var(--diagram-metal); }
+.schematic .cabinet { fill: url(#arch-glass); stroke: var(--diagram-edge); stroke-width: 1; }
+.schematic .recess { fill: var(--board); stroke: var(--stroke); stroke-width: 1; }
+.schematic .board-corner { fill: none; stroke: var(--diagram-metal); stroke-width: 1; opacity: .75; }
+.schematic .status-lamp { fill: var(--diagram-steel); }
+.schematic[data-signal] .status-lamp { fill: var(--signal); }
+.schematic[data-tone="wait"] .status-lamp { fill: var(--gold); }
+.schematic[data-tone="fault"] .status-lamp { fill: var(--diagram-fault); }
+.schematic #network-halo { stroke: var(--signal); stroke-width: 4.5; opacity: .11; }
+.schematic[data-signal] #network-line { stroke: var(--signal); }
+.schematic #request-line { opacity: .56; }
+.schematic[data-flow="request"] #request-line { opacity: 1; stroke: var(--gold); stroke-width: 2; }
+.schematic[data-focus="server"] .endpoint-shell,
+.schematic[data-focus="client"] .receiver-shell,
+.schematic[data-focus="gate"] .receiver-shell,
+.schematic[data-focus="vault"] .vault-shell { stroke: var(--signal); stroke-width: 1.65; }
+.schematic[data-flow="wait"] .receiver-shell,
+.schematic[data-flow="limited"] .receiver-shell { stroke: var(--gold); stroke-width: 1.65; }
+.schematic[data-flow="interrupt"] .receiver-shell { stroke: var(--diagram-fault); stroke-width: 1.65; }
+.schematic .flow-pulse { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 12; opacity: 0; }
+.schematic #request-pulse, .schematic[data-tone="wait"] #network-pulse { stroke: var(--gold); }
+.schematic[data-broken] #network-pulse, .schematic #discard-pulse { stroke: var(--diagram-fault); }
+.schematic[data-flight="request"] #request-pulse,
+.schematic[data-flight="network"] #network-pulse,
+.schematic[data-flight="network"][data-broken] #break-pulse,
+.schematic[data-flight="receiver"] #receiver-flow,
+.schematic[data-flight="commit"] #commit-pulse,
+.schematic[data-flight="rollback"] #discard-pulse { opacity: 1; animation: advance-flow calc(.95s / var(--playback-rate, 1)) linear infinite; }
+.schematic[data-flight="network"][data-broken] #network-pulse { opacity: 0; }
+.schematic #break-pulse { stroke: var(--diagram-fault); }
+@keyframes advance-flow { to { stroke-dashoffset: -14; } }
+.schematic[data-tone="wait"] #network-line, .schematic[data-tone="wait"] #network-halo { stroke: var(--gold); }
+.schematic[data-broken] #network-line { stroke: var(--diagram-fault); stroke-dasharray: 6 3; }
+.schematic[data-broken] #network-halo { stroke: var(--diagram-fault); }
+.schematic .fault-star { fill: var(--fault-pale); stroke: var(--diagram-fault); stroke-width: 1.45; }
+.schematic .fault-rays { fill: none; stroke: var(--diagram-fault); stroke-width: 1.45; stroke-linecap: round; }
+.schematic .buffer-slot rect { fill: var(--board); stroke: var(--diagram-edge); transition: fill .22s, stroke .22s, opacity .3s; }
+.schematic .buffer-slot[data-slot="filled"] rect { fill: var(--mint); stroke: var(--signal); stroke-width: 1.6; }
+.schematic .buffer-slot[data-slot="filled"] text { fill: var(--forest); }
+.schematic .buffer-slot[data-slot="pending"] rect { stroke: var(--gold); stroke-dasharray: 3 2; fill: var(--gold-pale); }
+.schematic .buffer-slot[data-slot="invalid"] rect { fill: var(--fault-pale); stroke: var(--diagram-fault); stroke-width: 1.6; stroke-dasharray: 4 2; }
+.schematic .buffer-slot[data-slot="invalid"] text { fill: var(--fault); }
+.schematic .buffer-slot[data-slot="cleared"] rect { stroke: var(--diagram-fault); stroke-dasharray: 4 2; fill: var(--board); opacity: .65; }
+.schematic .contact path { fill: none; stroke: var(--diagram-steel); stroke-width: 1.7; stroke-linecap: round; }
+.schematic .contact circle { fill: var(--card); stroke: var(--diagram-steel); stroke-width: 1.35; }
+.schematic .contact .closed, .schematic .contact[data-closed] .open { display: none; }
+.schematic .contact[data-closed] .closed { display: inline; stroke: var(--signal); filter: drop-shadow(0 0 2px var(--signal)); }
+.schematic .contact[data-closed] circle { fill: var(--mint); stroke: var(--signal); }
+.schematic .contact[data-closed] text { fill: var(--forest); }
+.schematic .contact[data-failed] .open, .schematic .contact[data-failed] circle { stroke: var(--diagram-fault); }
+.schematic #retry-ring { color: var(--gold); }
+.schematic #retry-ring rect { fill: var(--gold-pale); stroke: var(--diagram-metal); }
+.schematic #retry-ring circle { fill: none; stroke: currentColor; stroke-width: 2; }
+.schematic #retry-arc { stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.schematic #retry-ring text { fill: currentColor; }
+.schematic .track-guide { fill: none; stroke: var(--diagram-steel); stroke-width: 1.6; stroke-dasharray: 4 4; opacity: .62; }
+.schematic .active-track { fill: none; stroke: var(--signal); stroke-width: 2.6; opacity: 0; }
+.schematic #discard-track { stroke: var(--diagram-fault); }
+.schematic[data-route="commit"] #commit-track,
+.schematic[data-route="rollback"] #discard-track { opacity: 1; }
+.schematic[data-route="ready"] #commit-track { opacity: .45; }
+.schematic #switch-lever { transition: transform .23s ease; }
+.schematic #switch-lever line { stroke: var(--diagram-metal); stroke-width: 4; stroke-linecap: round; }
+.schematic[data-route="commit"] #switch-lever line { stroke: var(--signal); }
+.schematic[data-route="rollback"] #switch-lever line { stroke: var(--diagram-fault); }
+.schematic .vault-cell { fill: var(--board); stroke: var(--diagram-edge); }
+.schematic .vault-cell[data-stored] { fill: var(--mint); stroke: var(--signal); }
+.schematic .vault-cell[data-new] { fill: var(--forest); opacity: .78; }
+.schematic #snapshot-lock { color: var(--forest); }
+.schematic #snapshot-lock path, .schematic #snapshot-lock .lock-icon { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.schematic #snapshot-lock[data-protected] .lock-shell { stroke: var(--signal); stroke-width: 1.8; fill: var(--mint); }
+.schematic[data-flow="compose"] #snapshot-lock .lock-shell { stroke: var(--signal); fill: var(--mint); }
+.schematic #discard-bin[data-used] .cabinet { stroke: var(--diagram-fault); fill: var(--fault-pale); }
+.schematic .packet { color: var(--forest); pointer-events: none; }
+.schematic .packet[data-tone="wait"] { color: var(--gold); }
+.schematic .packet[data-tone="fault"] { color: var(--diagram-fault); }
+.schematic .packet rect { fill: var(--card); stroke: currentColor; stroke-width: 1.6; filter: drop-shadow(0 0 3px currentColor); }
+.schematic .packet circle { fill: currentColor; }
+.schematic .packet text { fill: currentColor; font: 700 10px var(--mono); text-anchor: middle; }
+.schematic .impact-ring { fill: none; stroke: var(--signal); stroke-width: 1.8; }
+.schematic #signal-impact[data-tone="wait"] .impact-ring { stroke: var(--gold); }
+.schematic #signal-impact[data-tone="fault"] .impact-ring { stroke: var(--diagram-fault); }
+
+.lanes {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr) minmax(0, 1.08fr);
+  gap: 10px; align-items: stretch;
+}
+.lane { position: relative; padding: 13px; min-height: 430px; }
+.lane::after {
+  content: ""; position: absolute; right: 5px; bottom: 5px; width: 7px; height: 7px;
+  border: solid var(--gold); border-width: 0 1px 1px 0; opacity: .6; pointer-events: none;
+}
+.lane-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 0 7px; border-bottom: 1px solid var(--stroke); margin-bottom: 8px; }
+h2 { font: 650 1.23rem/1.25 var(--serif); margin-top: 2px; }
+.tone { color: var(--forest); background: var(--mint); }
+.tone[data-tone="fault"] { color: var(--fault); background: var(--fault-pale); }
+.tone[data-tone="wait"] { color: var(--gold); background: var(--gold-pale); }
+.badge { flex: none; padding: 3px 6px; border-radius: 4px; font: 650 .72rem/1.4 var(--mono); }
+.connection {
+  width: fit-content; max-width: 100%; margin-bottom: 8px; padding: 4px 8px;
+  border-radius: 5px; font: 650 .74rem/1.4 var(--mono); overflow-wrap: anywhere;
+}
+.connection::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; background: currentColor; vertical-align: 1px; }
+.connection[data-tone="idle"] { color: var(--quiet); background: var(--wash); }
+.wire, .messages { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; }
+.wire { max-height: 322px; overflow: auto; padding-left: 15px; scrollbar-width: thin; }
+.wire:focus-visible { outline-offset: 1px; }
+.frame, .message { min-width: 0; border: 1px solid var(--stroke); background: var(--board); border-radius: 6px; padding: 6px 8px; }
+.wire > li { position: relative; --marker: var(--signal); }
+.wire > li[data-tone="fault"] { --marker: var(--diagram-fault, var(--fault)); }
+.wire > li[data-tone="wait"], .wire > .backoff { --marker: var(--gold); }
+.wire > li::before {
+  content: ""; position: absolute; left: -12px; top: 12px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--marker); box-shadow: 0 0 0 2px var(--card); z-index: 1;
+}
+.wire > li:not(:last-child)::after {
+  content: ""; position: absolute; left: -9.5px; top: 16px; bottom: -17px; border-left: 1px solid var(--trace);
+}
+.wire > li[aria-current="step"]::before { box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--marker); }
+.frame-head { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; }
+.frame-badge { color: var(--marker); background: var(--card); border: 1px solid var(--stroke); padding: 0 4px; border-radius: 3px; font: 700 .64rem/1.45 var(--mono); }
+.frame[aria-current="step"] { border-color: var(--signal); background: var(--mint); }
+.frame[aria-current="step"][data-tone="fault"] { border-color: var(--fault); background: var(--fault-pale); }
+.frame[aria-current="step"][data-tone="wait"] { border-color: var(--gold); background: var(--gold-pale); }
+.frame-index, .message code { color: var(--quiet); font: .71rem/1.35 var(--mono); }
+.frame pre { margin: 3px 0 0; font: .74rem/1.4 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.backoff {
+  padding: 7px 8px 8px; border: 1px solid var(--gold); border-radius: 7px; color: var(--gold);
+  background: var(--gold-pale); font-size: .76rem;
+}
+.backoff[aria-current="step"] { box-shadow: inset 3px 0 currentColor; }
+.backoff-head { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+.backoff-head span { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.backoff p { margin: 4px 0; font: .71rem/1.45 var(--mono); overflow-wrap: anywhere; }
+.timer-track { height: 5px; border-radius: 3px; background: color-mix(in srgb, currentColor 17%, transparent); overflow: hidden; }
+.timer-bar { width: 100%; height: 100%; background: currentColor; transform-origin: left; transition: transform .3s linear; }
+
+.empty { color: var(--quiet); font-size: .83rem; }
+.screen {
+  position: relative;
+  min-height: 110px; background: var(--board); border: 1px solid var(--stroke); border-radius: 7px;
+  padding: 10px; margin-bottom: 7px; overflow-wrap: anywhere;
+}
+.screen-tag {
+  display: block; width: fit-content; padding-bottom: 3px; margin-bottom: 7px;
+  color: var(--quiet); border-bottom: 1px solid var(--stroke); font: .72rem/1.3 var(--mono);
+}
+.screen-output { white-space: pre-wrap; font-size: .94rem; }
+.chunk {
+  padding: 1px 3px; border-radius: 3px; background: var(--chunk-fill, var(--mint));
+  border-bottom: 1px solid var(--chunk-line, var(--signal)); box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.chunk + .chunk { margin-left: 2px; }
+.chunk:nth-child(2) { --chunk-fill: var(--gold-pale); --chunk-line: var(--gold); }
+.chunk:nth-child(3) { --chunk-fill: var(--wash); --chunk-line: var(--trace); }
+.chunk:nth-child(4) { --chunk-fill: color-mix(in srgb, var(--mint) 77%, var(--diagram-base, var(--page))); --chunk-line: var(--signal); }
+.discard-overlay {
+  position: absolute; right: 11px; bottom: 9px; rotate: -7deg; padding: 1px 5px;
+  color: var(--fault); border: 1px solid currentColor; border-radius: 2px; background: var(--fault-pale);
+  font: 700 .72rem/1.45 var(--mono); letter-spacing: .025em; pointer-events: none;
+}
+.screen[data-discarded] { border-color: var(--fault); background: var(--fault-pale); }
+.screen[data-discarded] .screen-output {
+  color: var(--fault); opacity: .78; text-decoration: line-through; text-decoration-thickness: .07em;
+}
+.screen[data-discarded] .chunk { background: color-mix(in srgb, var(--fault-pale), var(--card) 40%); border-color: var(--fault); }
+.typing > span { animation: reveal calc(.26s / var(--playback-rate, 1)) both; animation-delay: calc(var(--char) * 33ms / var(--playback-rate, 1)); }
+@keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+.caret { color: var(--signal); font: .88rem var(--mono); animation: cursor .85s steps(1) infinite; }
+@keyframes cursor { 50% { opacity: .15; } }
+.banner { margin-bottom: 7px; border-left: 3px solid currentColor; padding: 5px 8px; border-radius: 4px; font-size: .79rem; }
+.gate { margin-top: 10px; }
+.gate h3 { font: 650 .88rem/1.4 system-ui, sans-serif; margin-bottom: 5px; }
+.checks { display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; }
+.checks li {
+  display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 7px;
+  padding: 5px 6px; color: var(--quiet); border-radius: 5px; border: 1px solid var(--stroke); font-size: .77rem;
+}
+.checks li[data-result="yes"] { color: var(--forest); background: var(--mint); }
+.checks li[data-result="no"] { color: var(--fault); background: var(--fault-pale); }
+.lamp { width: 8px; height: 8px; background: currentColor; opacity: .6; border-radius: 50%; }
+[data-result="yes"] .lamp { opacity: 1; box-shadow: 0 0 6px var(--signal); }
+.gate-result { font-size: .71rem; white-space: nowrap; }
+
+.stack { overflow: hidden; }
+.message {
+  display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: baseline; gap: 6px;
+  font-size: .82rem; overflow-wrap: anywhere; border-left: 3px solid var(--diagram-steel, var(--trace));
+  box-shadow: inset 0 1px var(--card), inset 0 -2px color-mix(in srgb, var(--stroke) 52%, transparent), 0 1px 2px #1e4d3b10;
+}
+.message code { width: fit-content; padding: 1px 4px; border-radius: 3px; background: var(--wash); white-space: nowrap; }
+.turn[data-turn="committed"] .message { border-left-color: var(--signal); }
+.turn[data-turn="discarding"] .message { border-left-color: var(--fault); }
+.message [data-empty] { color: var(--quiet); }
+.baseline {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 28px;
+  color: var(--gold); font: 650 .69rem/1.35 var(--mono); text-align: center;
+}
+.baseline::before, .baseline::after { content: ""; min-width: 8px; flex: 1; border-top: 1px dashed currentColor; opacity: .75; }
+.turn {
+  position: relative; padding: 6px; border: 1px dashed var(--trace); border-radius: 7px;
+  background: var(--board); transition: border-color .2s, background-color .2s;
+}
+.turn h3 { margin: 0 0 5px; color: var(--quiet); font: 650 .73rem/1.35 var(--mono); }
+.turn .message { background: var(--card); }
+.turn[data-turn="committed"] { margin-top: 5px; border: 1px solid var(--signal); background: var(--mint); }
+.turn[data-turn="committed"] h3 { color: var(--forest); }
+.turn[data-turn="discarding"] { border-color: var(--fault); background: var(--fault-pale); }
+.rollback-stamp {
+  display: inline-flex; margin: 5px 0 2px; padding: 3px 5px; border: 1px solid var(--fault); border-radius: 3px;
+  color: var(--fault); background: var(--fault-pale); font: 700 .68rem/1.35 var(--mono);
+}
+.turn .rollback-stamp { position: absolute; inset: auto 9px 9px auto; z-index: 1; rotate: -7deg; }
+.transaction { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--stroke); font-size: .78rem; color: var(--quiet); }
+.transaction strong { color: var(--type); display: block; }
+.transaction[data-outcome="rollback"] strong { color: var(--fault); }
+.transaction[data-outcome="commit"] strong { color: var(--forest); }
+.footer { padding: 7px 0 12px; color: var(--quiet); font-size: .78rem; }
+.footer strong { color: var(--forest); }
+
+@media (max-width: 970px) {
+  .layout { width: calc(100% - 32px); }
+  .phase-long { display: none; }
+  .phase-short { display: inline; }
+}
+@media (max-width: 820px) {
+  .lanes { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .lane { min-height: 0; }
+  .wire { max-height: 250px; }
+}
+@media (max-width: 575px) {
+  .architecture-bar .flow-status { order: 3; flex-basis: 100%; }
+  .schematic { height: 167px; }
+  .layout { width: calc(100% - 24px); }
+  .intro { padding-block: 13px 11px; }
+  .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .phases { gap: 6px; }
+  .phase { gap: 3px; font-size: .69rem; }
+  .phase:not(:last-child)::after { right: -6px; }
+  .phase-no { width: 13px; height: 13px; font-size: .59rem; }
+  .telemetry { gap: 3px; }
+  .telemetry > div { padding-inline: 4px; font-size: .64rem; }
+  .lane { padding: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames still follow their browser preference. */ }
+
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light'
+      ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</head>
+<body>
+<header class="mast layout">
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 13h5l4-7 4 12 4-7h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>学习笔记 <span aria-hidden="true">/</span> AI 工程实战</span>
+  </div>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="intro" aria-labelledby="title">
+    <span class="eyebrow" lang="en">AI ENGINEERING / STREAMING RECOVERY</span>
+    <h1 id="title">流式 LLM 客户端的失败回滚与限流重试</h1>
+    <p>逐帧对照 SSE 网络事件、屏幕输出和已提交历史。</p>
+  </section>
+
+  <section class="box controls" aria-label="预设和步进控制">
+    <div class="presets" aria-label="离线测试预设">
+      <button class="preset" type="button" data-preset="success" aria-pressed="true"><strong>正常流式结束</strong><small>[DONE] + stop</small></button>
+      <button class="preset" type="button" data-preset="timeout" aria-pressed="false"><strong>部分输出后中断</strong><small>ReadTimeout / EOF</small></button>
+      <button class="preset" type="button" data-preset="retry" aria-pressed="false"><strong>限流后重试成功</strong><small>429 + Retry-After</small></button>
+      <button class="preset" type="button" data-preset="exhausted" aria-pressed="false"><strong>重试失败与回滚</strong><small>429 × 3 / HTTP 500</small></button>
+    </div>
+    <div class="toolbar">
+      <div class="transport" aria-label="步进执行">
+        <button type="button" id="previous">单步后退</button>
+        <button type="button" id="next" class="advance">单步前进</button>
+        <button type="button" id="play" aria-pressed="false">自动播放</button>
+        <button type="button" id="reset">重置</button>
+      </div>
+      <label class="playback-speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <label class="variant" id="variant" hidden><span id="variant-label">分支条件</span><select id="variant-input"></select></label>
+      <div class="position"><progress id="progress" aria-label="步进进度"></progress><span id="position"></span></div>
+    </div>
+  </section>
+
+  <section class="box lifecycle" aria-label="请求生命周期">
+    <ol class="phases">
+      <li class="phase"><span class="phase-no" aria-hidden="true">1</span><span class="phase-long">拍下快照</span><span class="phase-short">快照</span></li>
+      <li class="phase"><span class="phase-no" aria-hidden="true">2</span><span class="phase-long">发起 SSE</span><span class="phase-short">请求</span></li>
+      <li class="phase"><span class="phase-no" aria-hidden="true">3</span><span class="phase-long">接收分片</span><span class="phase-short">接收</span></li>
+      <li class="phase"><span class="phase-no" aria-hidden="true">4</span><span class="phase-long">结束校验 / 异常捕获</span><span class="phase-short">校验</span></li>
+      <li class="phase"><span class="phase-no" aria-hidden="true">5</span><span class="phase-long">原子提交 / 事务回滚</span><span class="phase-short">结算</span></li>
+    </ol>
+    <dl class="telemetry" aria-label="实时客户端状态">
+      <div><dt>Attempt:</dt><dd id="attempt">0/3</dd></div>
+      <div><dt>Snapshot:</dt><dd id="snapshot-count">2 条</dd></div>
+      <div><dt>[DONE]:</dt><dd id="done-value">false</dd></div>
+      <div><dt>finish_reason:</dt><dd id="reason-value">null</dd></div>
+    </dl>
+  </section>
+
+  <section class="box architecture" aria-labelledby="architecture-heading">
+    <div class="architecture-bar">
+      <h2 id="architecture-heading">流式传输与事务回滚架构图</h2>
+      <p class="tone flow-status" id="flow-status"><strong id="flow-name"></strong><span id="flow-route"></span></p>
+      <button type="button" id="replay" disabled><span aria-hidden="true">↻</span>重播信号</button>
+    </div>
+    <div class="architecture-scroll" tabindex="0" role="region" aria-label="架构图，窄屏可横向滚动">
+      <svg class="schematic" id="schematic" viewBox="0 0 1230 166" preserveAspectRatio="none" role="img" aria-labelledby="architecture-heading" aria-describedby="architecture-detail">
+        <desc id="architecture-detail"></desc>
+        <defs>
+          <linearGradient id="arch-board" x2=".9" y2="1">
+            <stop style="stop-color:var(--board)"/><stop offset="1" style="stop-color:var(--diagram-base)"/>
+          </linearGradient>
+          <linearGradient id="arch-glass" x2=".9" y2="1">
+            <stop style="stop-color:var(--card)"/><stop offset="1" style="stop-color:var(--wash)"/>
+          </linearGradient>
+          <pattern id="arch-grid" width="15" height="14" patternUnits="userSpaceOnUse">
+            <path d="M0 14V0H15" fill="none" stroke="var(--diagram-grid)" stroke-width=".7"/>
+          </pattern>
+        </defs>
+        <rect width="1230" height="166" fill="url(#arch-board)"/>
+        <rect width="1230" height="166" fill="url(#arch-grid)"/>
+        <path class="board-corner" d="M8 19V8H19M1211 8H1222V19M8 147V158H19M1211 158H1222V147"/>
+        <g transform="translate(0 12)">
+
+        <g>
+          <rect class="cabinet endpoint-shell" x="19" y="19" width="161" height="109" rx="7"/>
+          <text class="legend-title" x="32" y="42">LLM 服务端</text>
+          <text class="engraving" x="32" y="56" lang="en">SSE ENDPOINT</text>
+          <rect class="recess" x="32" y="66" width="74" height="47" rx="4"/>
+          <path class="trace fine" d="M33 81H105M33 97H105M58 74H92M58 89H92M58 105H92M113 81H163"/>
+          <path class="trace fine" d="M171 73H180M171 89H180M171 97H180M171 65H180"/>
+          <circle class="status-lamp" cx="43" cy="74" r="2.7"/><circle class="status-lamp" cx="43" cy="89" r="2.7"/><circle class="status-lamp" cx="43" cy="105" r="2.7"/>
+          <circle class="socket" cx="171" cy="81" r="7"/><circle class="status-lamp" cx="171" cy="81" r="2.7"/>
+          <text class="engraving" x="115" y="98" lang="en">OUT</text>
+        </g>
+
+        <g>
+          <path class="trace" id="network-halo" d="M178 81H435"/>
+          <path class="trace" id="network-line" d="M178 81H435"/>
+          <path class="trace fine metal" id="request-line" d="M435 108H178"/>
+          <path class="flow-pulse" id="network-pulse" d="M178 81H435"/>
+          <path class="flow-pulse" id="break-pulse" d="M178 81H290"/>
+          <path class="flow-pulse" id="request-pulse" d="M435 108H178"/>
+          <text class="small-label" x="307" y="58" text-anchor="middle">SSE 响应 · 服务端 → 客户端</text>
+          <text class="small-label" x="307" y="126" text-anchor="middle">POST 请求 · 客户端 → 服务端</text>
+          <path class="trace fine" d="M411 75L419 81L411 87"/>
+          <path class="trace metal fine" d="M202 102L194 108L202 114"/>
+          <circle class="socket" cx="179" cy="108" r="3.5"/>
+          <g id="line-break" transform="translate(307 81)" hidden>
+            <path class="fault-star" d="M-13-5L-6-7L-3-15L2-9L11-12L10-3L16 2L9 6L10 13L2 10L-5 15L-6 8L-14 7L-10 1Z"/>
+            <path class="fault-rays" d="M2-6L-3 1H3L-1 7M-21-9L-17-7M20-8L17-6M19 11L16 8"/>
+          </g>
+        </g>
+
+        <g>
+          <rect class="cabinet receiver-shell" x="435" y="19" width="374" height="109" rx="7"/>
+          <circle class="socket" cx="435" cy="81" r="4"/><circle class="socket" cx="435" cy="108" r="3.5"/>
+          <text class="legend-title" x="450" y="42">客户端接收器与门禁</text>
+          <text class="engraving" x="450" y="57" lang="en">CLIENT BUFFER &amp; GATE</text>
+          <path class="trace fine" d="M638 61V115M618 83H639M794 83H809"/>
+          <path class="trace fine" opacity=".51" d="M435 81H441V65H711M469.5 65V72M512.5 65V72M555.5 65V72M598.5 65V72M661 65V72M711 65V72"/>
+          <path class="flow-pulse" id="receiver-flow" d="M435 81H441V65H469.5V72"/>
+          <g class="buffer-slot" transform="translate(451 72)"><rect width="37" height="25" rx="4"/><text class="engraving" x="18.5" y="16" text-anchor="middle">01</text></g>
+          <g class="buffer-slot" transform="translate(494 72)"><rect width="37" height="25" rx="4"/><text class="engraving" x="18.5" y="16" text-anchor="middle">02</text></g>
+          <g class="buffer-slot" transform="translate(537 72)"><rect width="37" height="25" rx="4"/><text class="engraving" x="18.5" y="16" text-anchor="middle">03</text></g>
+          <g class="buffer-slot" transform="translate(580 72)"><rect width="37" height="25" rx="4"/><text class="engraving" x="18.5" y="16" text-anchor="middle">04</text></g>
+          <text class="small-label" x="451" y="114" id="slot-count">文本分片 0 / 4</text>
+          <g class="contact" data-contact="done" transform="translate(656 83)">
+            <path d="M-9 0H2M31 0H39"/><circle cx="5" r="3"/><circle cx="28" r="3"/>
+            <path class="open" d="M5 0L24-10"/><path class="closed" d="M5 0H28"/>
+            <text class="engraving" x="16" y="26" text-anchor="middle">[DONE]</text>
+          </g>
+          <g class="contact" data-contact="stop" transform="translate(706 83)">
+            <path d="M-9 0H2M31 0H39"/><circle cx="5" r="3"/><circle cx="28" r="3"/>
+            <path class="open" d="M5 0L24-10"/><path class="closed" d="M5 0H28"/>
+            <text class="engraving" x="16" y="26" text-anchor="middle">stop</text>
+          </g>
+          <g class="contact" data-contact="text" transform="translate(756 83)">
+            <path d="M-9 0H2M31 0H39"/><circle cx="5" r="3"/><circle cx="28" r="3"/>
+            <path class="open" d="M5 0L24-10"/><path class="closed" d="M5 0H28"/>
+            <text class="small-label" x="16" y="26" text-anchor="middle">非空</text>
+          </g>
+        </g>
+
+        <g id="retry-ring" transform="translate(644 24)" hidden>
+          <rect width="154" height="29" rx="6"/>
+          <circle cx="16" cy="14.5" r="9" opacity=".22"/>
+          <circle id="retry-arc" cx="16" cy="14.5" r="9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 16 14.5)"/>
+          <text class="engraving" id="retry-readout" x="31" y="18"></text>
+        </g>
+
+        <g>
+          <text class="legend-title" x="830" y="38">提交道岔</text>
+          <text class="engraving" x="830" y="52" lang="en">ATOMIC SWITCH</text>
+          <path class="track-guide" d="M809 82H847Q864 82 876 63L896 46H1008M847 82Q864 82 876 101L902 110H1008"/>
+          <path class="active-track" id="commit-track" d="M809 82H847Q864 82 876 63L896 46H1010"/>
+          <path class="active-track" id="discard-track" d="M809 82H847Q864 82 876 101L902 110H1011"/>
+          <path class="flow-pulse" id="commit-pulse" d="M809 82H847Q864 82 876 63L896 46H1010"/>
+          <path class="flow-pulse" id="discard-pulse" d="M809 82H847Q864 82 876 101L902 110H1011"/>
+          <g transform="translate(847 82)"><g id="switch-lever"><line x1="0" y1="0" x2="30" y2="0"/></g></g>
+          <circle class="socket" cx="847" cy="82" r="4"/>
+          <text class="small-label" x="946" y="35" text-anchor="middle">提交</text>
+          <text class="small-label" x="946" y="127" text-anchor="middle">回滚</text>
+        </g>
+
+        <g>
+          <rect class="cabinet vault-shell" x="1008" y="12" width="205" height="68" rx="7"/>
+          <text class="legend-title" x="1020" y="33">已提交历史</text>
+          <text class="engraving" x="1020" y="48" lang="en">MESSAGE VAULT</text>
+          <text class="small-label" id="vault-count" x="1020" y="66">2 条已存</text>
+          <rect class="vault-cell" x="1128" y="61" width="68" height="10" rx="2"/>
+          <rect class="vault-cell" x="1130" y="48" width="68" height="10" rx="2"/>
+          <rect class="vault-cell" x="1132" y="35" width="68" height="10" rx="2"/>
+          <rect class="vault-cell" x="1134" y="22" width="68" height="10" rx="2"/>
+          <g id="discard-bin">
+            <rect class="cabinet" x="1008" y="89" width="99" height="39" rx="6"/>
+            <path class="trace metal" d="M1020 101H1035M1023 101L1024 117H1031L1033 101M1025 98H1031"/>
+            <text class="small-label" x="1040" y="114">丢弃 / 作废</text>
+          </g>
+          <g id="snapshot-lock">
+            <rect class="cabinet lock-shell" x="1114" y="89" width="99" height="39" rx="6"/>
+            <path d="M1129 105V101Q1129 96 1133 96Q1137 96 1137 101V105"/>
+            <rect class="lock-icon" x="1126" y="104" width="14" height="11" rx="2"/>
+            <text class="small-label" x="1146" y="105">快照基准锁</text>
+            <text class="engraving" x="1146" y="118">2 条</text>
+          </g>
+        </g>
+
+        <g class="packet" id="wire-packet" hidden>
+          <rect x="-43" y="-11" width="86" height="22" rx="8"/>
+          <circle cx="-33" cy="0" r="2.8"/><text id="packet-caption" x="3" y="3.5"></text>
+        </g>
+        <g class="packet" id="transaction-packet" hidden>
+          <rect x="-10" y="-7" width="20" height="14" rx="3"/>
+          <path d="M-5-2H5M-5 2H5" stroke="currentColor" stroke-width="1.2"/>
+        </g>
+        <g class="packet" id="receiver-bead" hidden><circle r="4"/></g>
+        <g id="signal-impact" hidden><circle class="impact-ring" r="7"/></g>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <div class="lanes">
+    <section class="box lane" aria-labelledby="wire-heading">
+      <div class="lane-header"><div><span class="eyebrow" lang="en">WIRE STREAM</span><h2 id="wire-heading">网络层 SSE 事件流</h2></div><span class="badge tone" id="wire-count"></span></div>
+      <p class="tone connection" id="connection"></p>
+      <p class="empty" id="wire-empty">响应头和 SSE 数据将按接收顺序显示。</p>
+      <ol id="wire" class="wire" aria-label="网络响应与等待记录" tabindex="0" hidden></ol>
+    </section>
+    <section class="box lane" aria-labelledby="screen-heading">
+      <div class="lane-header"><div><span class="eyebrow" lang="en">UI BUFFER &amp; COMMIT GATE</span><h2 id="screen-heading">屏幕缓冲区</h2></div><span class="badge tone" id="buffer-state"></span></div>
+      <div class="screen" id="screen-panel">
+        <code class="screen-tag">assistant</code>
+        <span class="empty" id="screen-empty">等待文本片段…</span><span class="screen-output" id="screen"></span><span class="caret" id="caret" aria-hidden="true" hidden>▍</span>
+        <span class="discard-overlay" id="screen-stamp" aria-hidden="true" hidden>作废 / DISCARDED</span>
+      </div>
+      <p class="tone banner" id="banner" hidden></p>
+      <div class="gate">
+        <h3>原子提交门禁</h3>
+        <ol class="checks">
+          <li data-check="done"><span class="lamp" aria-hidden="true"></span><span>1. 收到 <code>[DONE]</code></span><span class="gate-result">等待</span></li>
+          <li data-check="stop"><span class="lamp" aria-hidden="true"></span><span>2. <code>finish_reason == "stop"</code></span><span class="gate-result">等待</span></li>
+          <li data-check="text"><span class="lamp" aria-hidden="true"></span><span>3. 正文非空</span><span class="gate-result">等待</span></li>
+        </ol>
+      </div>
+    </section>
+    <section class="box lane" aria-labelledby="history-heading">
+      <div class="lane-header"><div><span class="eyebrow" lang="en">COMMITTED HISTORY &amp; SNAPSHOT</span><h2 id="history-heading">对话历史与事务快照</h2></div><span class="badge tone" id="history-count"></span></div>
+      <div class="stack" id="stack">
+        <ol id="history" class="messages" aria-label="快照中的已提交历史"></ol>
+        <div class="baseline" id="baseline">事务快照基准线 <span lang="en">Snapshot Baseline</span></div>
+        <div class="turn" id="turn" aria-labelledby="turn-label">
+          <h3 id="turn-label">未提交暂存区 <span lang="en">Uncommitted</span></h3>
+          <ol id="turn-messages" class="messages" aria-label="本轮消息"></ol>
+          <span class="rollback-stamp" id="stamp" hidden><span lang="en">ROLLBACK</span> · 脏数据已丢弃</span>
+        </div>
+      </div>
+      <div class="transaction" id="transaction">
+        <strong id="transaction-title"></strong>
+        <p id="transaction-detail"></p>
+      </div>
+    </section>
+  </div>
+  <p class="footer" aria-live="polite" aria-atomic="true"><strong id="state-name"></strong> <span id="state-detail"></span></p>
+  <noscript><p>请启用 JavaScript 运行离线模拟器。</p></noscript>
+</main>
+<script>
+'use strict';
+
+const maxAttempts = 3;
+const maxWait = 30;
+const baseline = [
+  { role: 'user', content: '什么是 SSE 协议？' },
+  { role: 'assistant', content: 'SSE 是基于 HTTP 的服务端单向流式推送协议。' },
+];
+const question = { role: 'user', content: '为什么流式输出中途断流必须回滚历史？' };
+const stages = {
+  compose: [0, '拍下快照', '快照'], request: [1, '发起 SSE', '请求'], stream: [2, '接收分片', '接收'],
+  verify: [3, '结束校验', '校验'], interrupt: [3, '异常捕获', '异常'], limited: [3, '429 限流', '限流'],
+  wait: [3, '退避等待', '退避'], commit: [4, '原子提交', '提交'], rollback: [4, '事务回滚', '回滚'],
+};
+
+const connections = {
+  idle: ['尚未连接', 'idle'],
+  opening: ['正在发起 SSE 请求', 'idle'],
+  stream: ['HTTP 200 OK · text/event-stream', 'ok'],
+  limited: ['HTTP 429 Too Many Requests', 'wait'],
+  server: ['HTTP 500 Internal Server Error', 'fault'],
+  eof: ['EOF · 流提前结束', 'fault'],
+};
+
+const signals = {
+  request: { packet: 'POST SSE', tone: 'wait' },
+  headers: { badge: '200 SSE', packet: 'HTTP 200' },
+  delta: { badge: '200 DELTA', packet: 'DELTA' },
+  stop: { badge: 'STOP', packet: 'stop' },
+  done: { badge: 'DONE', packet: '[DONE]' },
+  limited: { badge: '429', packet: '429', tone: 'wait' },
+  server: { badge: 'HTTP 500', packet: '500', tone: 'fault' },
+  timeout: { badge: 'TIMEOUT', packet: 'Timeout ×', tone: 'fault', broken: true },
+  reset: { badge: 'RESET', packet: 'Reset ×', tone: 'fault', broken: true },
+  eof: { badge: 'EOF', packet: 'EOF ×', tone: 'fault', broken: true },
+  unfinished: { badge: '未封口', packet: 'INCOMPLETE', tone: 'wait' },
+};
+
+function textFrame(content = null, reason = null, space = ' ') {
+  const packet = { choices: [{ delta: { content }, finish_reason: reason }] };
+  return { lines: ['data:' + space + JSON.stringify(packet), ''] };
+}
+
+const doneFrame = { lines: ['data: [DONE]', ''] };
+const chunks = ['因为流式响应分多次到达，', '若中途超时或断流，', '保留半截回答', '会污染后续多轮上下文。']
+  .map(content => textFrame(content));
+const completeStream = [...chunks, textFrame(null, 'stop'), doneFrame];
+
+const presets = {
+  success: { attempts: () => [{ frames: completeStream }] },
+  timeout: {
+    label: '中断方式',
+    variants: [
+      ['read', 'ReadTimeout · 部分输出后超时'],
+      ['reset', 'ConnectionReset · 连接被重置'],
+      ['eof', 'EOF · 缺少结束帧'],
+      ['partial-done', '[DONE] 缺少结尾空行'],
+    ],
+    attempts(mode) {
+      const partial = chunks.slice(0, 2);
+      if (mode === 'eof' || mode === 'partial-done') {
+        const frames = [...partial, textFrame(null, 'stop')];
+        if (mode === 'partial-done') frames.push({ lines: ['data: [DONE]'] });
+        return [{ frames }];
+      }
+      return [{ frames: partial, error: mode === 'reset' ? 'ConnectionReset' : 'ReadTimeout' }];
+    },
+  },
+  retry: {
+    label: 'Retry-After',
+    variants: [
+      ['header', '0003 · 采用 3 秒'],
+      ['fallback', '缺省 · 退避 2、4 秒'],
+      ['invalid', 'invalid · 回退为 2 秒'],
+      ['zero', '0 · 立即重试'],
+    ],
+    attempts(mode) {
+      const headers = { header: '0003', invalid: 'invalid', zero: '0' };
+      const throttled = mode === 'fallback' ? [{ status: 429 }, { status: 429 }] : [{ status: 429, retryAfter: headers[mode] }];
+      return [...throttled, { frames: completeStream }];
+    },
+  },
+  exhausted: {
+    label: '失败分支',
+    variants: [
+      ['retries', '连续 429 · 重试耗尽'],
+      ['server', 'HTTP 500 · 立即回滚'],
+      ['wait-limit', 'Retry-After: 31 · 超过等待上限'],
+    ],
+    attempts(mode) {
+      if (mode === 'server') return [{ status: 500 }];
+      if (mode === 'wait-limit') return [{ status: 429, retryAfter: '31' }];
+      return Array.from({ length: maxAttempts }, () => ({ status: 429 }));
+    },
+  },
+};
+
+function readEvent(lines) {
+  // 与离线测试相同，只有空行终止的 data 事件才会派发。
+  if (lines.at(-1) !== '') return null;
+  const parts = [];
+  for (const line of lines.slice(0, -1)) {
+    if (line.startsWith('data:')) parts.push(line.slice(5).replace(/^ /, ''));
+  }
+  if (!parts.length) return null;
+  const payload = parts.join('\n');
+  if (payload === '[DONE]') return { done: true };
+  const choice = JSON.parse(payload).choices[0];
+  return { chunk: choice.delta.content ?? '', reason: choice.finish_reason };
+}
+
+function retryDelay(header, attempt) {
+  if (typeof header !== 'string' || !header || /[^0-9]/.test(header)) {
+    return { seconds: 2 ** attempt, basis: '指数退避 2^' + attempt };
+  }
+  const digits = header.replace(/^0+/, '') || '0';
+  const limit = String(maxWait);
+  if (digits.length > limit.length || (digits.length === limit.length && digits > limit)) return null;
+  return { seconds: Number(digits), basis: 'Retry-After: ' + header };
+}
+
+function buildTimeline(preset, mode) {
+  const working = [...baseline, question];
+
+  let state = {
+    stage: 'compose', attempt: 0, wire: [], currentFrame: -1, connection: connections.idle,
+    parts: [], done: false, reason: null, judged: false, history: baseline,
+    banner: '', tone: 'ok', countdown: null,
+    detail: '保留 2 条已提交历史，把本轮问题加入请求工作副本。',
+  };
+  const timeline = [state];
+
+  function step(stage, detail, updates = {}) {
+    state = { ...state, stage, detail, ...updates };
+    timeline.push(state);
+  }
+  function receive(raw, label, kind = 'headers') {
+    return {
+      wire: [...state.wire, { kind, raw, label: 'Attempt ' + state.attempt + ' · ' + label }],
+      currentFrame: state.wire.length,
+    };
+  }
+  function rollback(banner) {
+    step('rollback', '下一轮请求从快照中的 2 条消息重新组装上下文。', {
+      history: baseline, banner, tone: 'fault', judged: true,
+    });
+  }
+
+  for (const [index, response] of preset.attempts(mode).entries()) {
+    const attempt = index + 1;
+    step('request', index === 0 ? '发送 stream=true 的请求。' : '复用同一份请求上下文，本轮问题仍只有一条。', {
+      attempt, currentFrame: -1, banner: '', tone: 'ok', countdown: null,
+      connection: connections.opening, parts: [], done: false, reason: null, judged: false,
+    });
+    const status = response.status ?? 200;
+    if (status === 429) {
+      const header = response.retryAfter;
+      step('limited', '响应在接收 SSE 数据前已被限流。', {
+        ...receive('HTTP 429 Too Many Requests\n' + (header === undefined ? 'Retry-After: （缺省）' : 'Retry-After: ' + header), '响应头', 'limited'),
+        connection: connections.limited, banner: '服务端限流，正在检查重试预算和等待秒数。', tone: 'wait',
+      });
+      if (attempt === maxAttempts) {
+        rollback('3 次请求均被限流，重试次数已用完。本轮对话未保存。');
+        break;
+      }
+      const delay = retryDelay(header, attempt);
+      if (!delay) {
+        rollback('服务端要求等待超过 30 秒，本轮结束。');
+        break;
+      }
+      const currentFrame = state.wire.length;
+      const wire = [...state.wire, { kind: 'backoff', ...delay, attempt: attempt + 1 }];
+      for (let remaining = delay.seconds; remaining >= 0; remaining--) {
+        step('wait', '等待依据 ' + delay.basis + '。', {
+          wire, currentFrame, countdown: { remaining },
+          banner: remaining > 0 ? '等待后自动重试，工作副本继续保留。' : '等待结束，下一步重新发送。',
+        });
+      }
+      continue;
+    }
+    if (status >= 500) {
+      step('interrupt', 'HTTP 500 直接进入失败分支。', {
+        ...receive('HTTP 500 Internal Server Error', '响应头', 'server'), tone: 'fault',
+        connection: connections.server, banner: '服务端内部错误，本客户端只自动重试 HTTP 429。',
+      });
+      rollback('服务端错误。本轮对话未保存。');
+      break;
+    }
+
+    step('stream', '连接已建立，等待由空行终止的 SSE 事件。', {
+      ...receive('HTTP 200 OK\nContent-Type: text/event-stream', '响应头'), connection: connections.stream,
+    });
+    for (const [index, { lines }] of response.frames.entries()) {
+      const raw = lines.join('\n') + (lines.at(-1) === '' ? '\n' : '');
+      const event = readEvent(lines);
+      if (!event) {
+        step('stream', '最后一帧缺少空行，解析器暂未派发事件。', receive(raw, '未封口帧', 'unfinished'));
+      } else if (event.done) {
+        step('verify', '已派发 [DONE]，继续检查 stop 和非空正文。', {
+          ...receive(raw, 'SSE 结束帧', 'done'), done: true, judged: true,
+        });
+      } else {
+        const detail = event.chunk ? '将新增文本追加到屏幕缓冲。'
+          : event.reason ? '记录结束原因 ' + event.reason + '，等待 [DONE]。' : '合法的空文本片段，屏幕内容保持原样。';
+        const label = event.chunk ? 'Chunk ' + (index + 1) : '结束原因';
+        step('stream', detail, {
+          ...receive(raw, label, event.chunk ? 'delta' : 'stop'),
+          parts: event.chunk ? [...state.parts, event.chunk] : state.parts,
+          reason: event.reason ?? state.reason,
+        });
+      }
+    }
+    if (response.error) {
+      step('interrupt', '传输中断。可见文字仍留在屏幕，本轮没有可提交的回答。', {
+        ...receive(response.error + ' · 读取响应时连接中断', 'Chunk ' + (response.frames.length + 1) + ' · 读取失败',
+          response.error === 'ReadTimeout' ? 'timeout' : 'reset'),
+        banner: '模型响应中断，准备恢复历史。', tone: 'fault', judged: true,
+        connection: [response.error + ' · 响应中断', 'fault'],
+      });
+      rollback('屏幕上的片段仅供查看，本轮对话未保存。');
+      break;
+    }
+    if (!state.done) {
+      step('verify', '连接已结束，解析器没有收到完整的 [DONE] 事件。', {
+        ...receive('EOF · SSE 数据流结束', '连接关闭', 'eof'), connection: connections.eof, tone: 'fault', judged: true,
+      });
+    }
+    const gates = checkGates(state);
+    if (Object.values(gates).every(Boolean)) {
+      step('commit', '三项校验均通过，本轮用户问题和完整回答一起进入已提交历史。', {
+        history: [...working, { role: 'assistant', content: state.parts.join('') }],
+        banner: '完整回复已提交。', tone: 'ok',
+      });
+    } else {
+      rollback('流式回答不完整或为空，本轮对话未保存。');
+    }
+    break;
+  }
+  return timeline;
+}
+
+function checkGates(state) {
+  return { done: state.done, stop: state.reason === 'stop', text: Boolean(state.parts.join('').trim()) };
+}
+
+const $ = id => document.getElementById(id);
+const playbackSpeed = $('speed');
+const timing = {
+  read: 1550, request: 1150, wire: 1100, receiver: 700,
+  interrupted: 850, fault: 1250, transaction: 1350, arrival: 650,
+};
+
+function animateAtSpeed(node, frames, options) {
+  const animation = node.animate(frames, options);
+  animation.playbackRate = Number(playbackSpeed.value);
+  return animation;
+}
+const phases = [...document.querySelectorAll('.phase')];
+const phaseLabels = phases.map(phase => [
+  phase.querySelector('.phase-long').textContent, phase.querySelector('.phase-short').textContent,
+]);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const diagram = {
+  board: $('schematic'),
+  slots: [...document.querySelectorAll('.buffer-slot')],
+  contacts: [...document.querySelectorAll('[data-contact]')],
+  vault: [...document.querySelectorAll('.vault-cell')],
+  wirePacket: $('wire-packet'),
+  transactionPacket: $('transaction-packet'),
+  receiverBead: $('receiver-bead'),
+  impact: $('signal-impact'),
+  spark: $('line-break'),
+  lock: document.querySelector('#snapshot-lock .lock-shell'),
+};
+
+let activePreset = 'success';
+let timeline = [];
+let cursor = 0;
+let previousState;
+let playing = false;
+let ticker;
+
+function element(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+function status(id, value, tone = 'ok') {
+  $(id).textContent = value;
+  $(id).dataset.tone = tone;
+}
+
+function renderLifecycle(state) {
+  const [active, name, compact] = stages[state.stage];
+  const visited = new Set(timeline.slice(0, cursor + 1).map(step => stages[step.stage][0]));
+  phases.forEach((phase, index) => {
+    const current = index === active;
+    const [longLabel, shortLabel] = current ? [name, compact] : phaseLabels[index];
+    phase.querySelector('.phase-long').textContent = longLabel;
+    phase.querySelector('.phase-short').textContent = shortLabel;
+    phase.toggleAttribute('data-seen', visited.has(index));
+    if (current) phase.setAttribute('aria-current', 'step');
+    else phase.removeAttribute('aria-current');
+    phase.dataset.tone = current ? state.tone : 'ok';
+  });
+  $('attempt').textContent = state.attempt + '/' + maxAttempts;
+  $('snapshot-count').textContent = baseline.length + ' 条';
+  $('done-value').textContent = String(state.done);
+  $('reason-value').textContent = JSON.stringify(state.reason);
+}
+
+function activeSignal(state) {
+  const frame = state.wire[state.currentFrame];
+  const kind = state.stage === 'request' ? 'request' : frame?.kind === 'backoff' ? 'limited' : frame?.kind;
+  return signals[kind] && { kind, ...signals[kind] };
+}
+
+function describeFlow(state, signal) {
+  const staged = {
+    compose: ['SNAPSHOT', '历史库 → 快照锁 · 已保存 2 条历史'],
+    request: ['POST', '客户端 → LLM 服务端'],
+    wait: ['RETRY', '等待期满 → 客户端重发请求'],
+    commit: ['COMMIT', '门禁 → 提交轨道 → 已提交历史'],
+    rollback: ['ROLLBACK', '未提交草稿 → 作废区 · 快照保留'],
+  };
+  if (staged[state.stage]) return staged[state.stage];
+  if (signal?.kind === 'delta') return ['DELTA', 'LLM 服务端 → 接收器 → 缓冲槽 ' + String(state.parts.length).padStart(2, '0')];
+  if (signal?.kind === 'done' || signal?.kind === 'stop') return [signal.packet, 'LLM 服务端 → 接收器 → 对应门禁触点'];
+  if (signal?.broken) return [signal.packet, '响应在总线中断 · 客户端捕获异常'];
+  if (signal?.kind === 'limited') return ['429', '服务端限流响应 → 客户端计算退避时间'];
+  return [signal?.packet ?? 'SSE', 'LLM 服务端 → 客户端接收器'];
+}
+
+function showVault(count) {
+  diagram.vault.forEach((slot, index) => {
+    slot.toggleAttribute('data-stored', index < count);
+    slot.toggleAttribute('data-new', index >= baseline.length && index < count);
+  });
+  $('vault-count').textContent = count + ' 条已存';
+}
+
+function stopSignals() {
+  for (const node of [diagram.wirePacket, diagram.transactionPacket, diagram.receiverBead, diagram.spark,
+    diagram.lock, diagram.impact.firstElementChild]) {
+    for (const animation of node.getAnimations()) animation.cancel();
+  }
+  for (const node of [diagram.wirePacket, diagram.transactionPacket, diagram.receiverBead, diagram.impact]) {
+    node.setAttribute('hidden', '');
+  }
+  delete diagram.board.dataset.flight;
+  delete diagram.board.dataset.reception;
+}
+
+function flyPacket(packet, route, fraction, duration, arrive) {
+  const distance = route.getTotalLength() * fraction;
+  const frames = Array.from({ length: 27 }, (_, index) => {
+    const point = route.getPointAtLength(distance * index / 26);
+    return { transform: 'translate(' + point.x + 'px,' + point.y + 'px)' };
+  });
+  packet.removeAttribute('hidden');
+  const flight = animateAtSpeed(packet, frames, { duration, easing: 'ease-in-out', fill: 'both' });
+  flight.onfinish = () => {
+    if (!packet.getAnimations().includes(flight)) return;
+    packet.setAttribute('hidden', '');
+    flight.cancel();
+    arrive?.();
+  };
+}
+
+function arrival(state, x, y, tone = 'ok') {
+  if (timeline[cursor] !== state) return;
+  delete diagram.board.dataset.flight;
+  diagram.impact.dataset.tone = tone;
+  diagram.impact.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+  diagram.impact.removeAttribute('hidden');
+  const ring = diagram.impact.firstElementChild;
+  const flash = animateAtSpeed(ring, [
+    { transform: 'scale(.45)', opacity: .95 },
+    { transform: 'scale(1.7)', opacity: 0 },
+  ], { duration: tone === 'fault' ? timing.fault : timing.arrival, easing: 'ease-out', fill: 'both' });
+  flash.onfinish = () => {
+    if (!ring.getAnimations().includes(flash)) return;
+    diagram.impact.setAttribute('hidden', '');
+    flash.cancel();
+  };
+}
+
+function renderReceiver(state, inTransit) {
+  const buffered = state.parts.length;
+  const pending = inTransit === 'delta' ? buffered - 1 : -1;
+  const rollback = state.stage === 'rollback';
+  const gates = checkGates(state);
+  if (inTransit === 'done' || inTransit === 'stop') gates[inTransit] = false;
+  if (pending === 0) gates.text = false;
+  const ready = Object.values(gates).every(Boolean);
+  diagram.slots.forEach((slot, index) => {
+    slot.dataset.slot = index >= buffered ? 'empty' : index === pending ? 'pending'
+      : rollback ? 'cleared' : state.tone === 'fault' ? 'invalid' : 'filled';
+  });
+  $('slot-count').textContent = rollback && buffered ? '已清空 ' + buffered + ' 格'
+    : '文本分片 ' + (buffered - Number(pending >= 0)) + ' / ' + diagram.slots.length;
+  for (const contact of diagram.contacts) {
+    const passed = gates[contact.dataset.contact];
+    contact.toggleAttribute('data-closed', passed);
+    contact.toggleAttribute('data-failed', !passed && state.judged && contact.dataset.contact !== inTransit);
+  }
+  diagram.board.dataset.route = state.stage === 'commit' ? 'commit' : rollback ? 'rollback' : ready ? 'ready' : 'idle';
+  $('switch-lever').style.transform = 'rotate(' + (rollback ? 37 : ready ? -36 : 0) + 'deg)';
+}
+
+function playSignal(state, signal = activeSignal(state)) {
+  stopSignals();
+  if (reducedMotion.matches) {
+    renderReceiver(state);
+    showVault(state.history.length);
+    return;
+  }
+  if (state.stage === 'commit' || state.stage === 'rollback') {
+    const committed = state.stage === 'commit';
+    diagram.board.dataset.flight = state.stage;
+    diagram.transactionPacket.dataset.tone = committed ? 'ok' : 'fault';
+    flyPacket(diagram.transactionPacket, $(committed ? 'commit-track' : 'discard-track'), 1, timing.transaction, () => {
+      if (timeline[cursor] !== state) return;
+      showVault(state.history.length);
+      arrival(state, 1011, committed ? 46 : 110, committed ? 'ok' : 'fault');
+    });
+    if (!committed) {
+      animateAtSpeed(diagram.lock, [
+        { filter: 'drop-shadow(0 0 0 var(--signal))' },
+        { filter: 'drop-shadow(0 0 5px var(--signal))' },
+        { filter: 'drop-shadow(0 0 0 var(--signal))' },
+      ], { duration: timing.transaction / 2, iterations: 2 });
+    }
+    return;
+  }
+  if (!signal) return;
+
+  const { kind } = signal;
+  const outbound = kind === 'request';
+  const tone = signal.tone ?? 'ok';
+  const receiverX = kind === 'delta' ? 469.5 + 43 * (state.parts.length - 1)
+    : kind === 'done' ? 661 : kind === 'stop' ? 711 : null;
+  diagram.board.dataset.flight = outbound ? 'request' : 'network';
+  diagram.board.dataset.focus = outbound ? 'client' : 'server';
+  diagram.wirePacket.dataset.tone = tone;
+  $('packet-caption').textContent = signal.packet;
+  if (receiverX !== null) {
+    diagram.board.dataset.reception = kind;
+    renderReceiver(state, kind);
+  }
+  flyPacket(diagram.wirePacket, $(outbound ? 'request-line' : 'network-line'), signal.broken ? .5 : 1,
+    signal.broken ? timing.interrupted : outbound ? timing.request : timing.wire, () => {
+      if (timeline[cursor] !== state) return;
+      diagram.board.dataset.focus = outbound ? 'server' : 'client';
+      if (signal.broken) {
+        animateAtSpeed(diagram.spark, [{ opacity: .3 }, { opacity: 1 }, { opacity: .6 }, { opacity: 1 }], { duration: timing.fault });
+        arrival(state, 307, 81, 'fault');
+      } else if (receiverX === null) {
+        arrival(state, outbound ? 179 : 435, outbound ? 108 : 81, tone);
+      } else {
+        const receiverY = kind === 'delta' ? 72 : 80;
+        diagram.board.dataset.flight = 'receiver';
+        const trace = $('receiver-flow');
+        trace.setAttribute('d', 'M435 81H441V65H' + receiverX + 'V' + receiverY);
+        flyPacket(diagram.receiverBead, trace, 1, timing.receiver, () => {
+          if (timeline[cursor] !== state) return;
+          delete diagram.board.dataset.reception;
+          renderReceiver(state);
+          renderPresentation(state, true);
+          diagram.board.dataset.focus = kind === 'delta' ? 'client' : 'gate';
+          arrival(state, receiverX, receiverY);
+          const linked = kind === 'delta' ? $('screen').lastElementChild : document.querySelector('[data-check="' + kind + '"]');
+          if (linked) animateAtSpeed(linked, [{ outline: '1px solid var(--signal)' }, { outline: '1px solid transparent' }], { duration: timing.arrival });
+        });
+      }
+    });
+}
+
+function renderArchitecture(state, animate) {
+  const signal = activeSignal(state);
+  const commit = state.stage === 'commit';
+  const rollback = state.stage === 'rollback';
+  const buffered = state.parts.length;
+  const tone = state.tone === 'ok' ? signal?.tone ?? 'ok' : state.tone;
+  diagram.board.dataset.flow = state.stage;
+  diagram.board.dataset.tone = tone;
+  diagram.board.dataset.focus = commit || rollback || state.stage === 'compose' ? 'vault'
+    : state.stage === 'verify' ? 'gate' : 'client';
+  diagram.board.toggleAttribute('data-signal', Boolean(signal));
+  diagram.board.toggleAttribute('data-broken', Boolean(signal?.broken));
+  diagram.spark.toggleAttribute('hidden', !signal?.broken);
+  const [name, route] = describeFlow(state, signal);
+  $('flow-name').textContent = name;
+  $('flow-route').textContent = route;
+  $('flow-status').dataset.tone = tone;
+  renderReceiver(state);
+  $('discard-bin').toggleAttribute('data-used', rollback);
+  $('snapshot-lock').toggleAttribute('data-protected', rollback);
+  showVault(commit && animate && !reducedMotion.matches ? baseline.length : state.history.length);
+
+  const wait = state.wire[state.currentFrame];
+  const remaining = state.countdown?.remaining;
+  $('retry-ring').toggleAttribute('hidden', state.stage !== 'limited' && state.stage !== 'wait');
+  $('retry-readout').textContent = remaining === undefined
+    ? 'Retry-After · 限流' : 'Retry-After · ' + remaining + ' / ' + wait.seconds + ' s';
+  $('retry-arc').style.strokeDashoffset = String(remaining === undefined ? 1 : wait.seconds ? remaining / wait.seconds : 0);
+  $('replay').disabled = !signal && !commit && !rollback;
+  $('architecture-detail').textContent = '网络总线、四格客户端缓存、三个提交触点和历史存储。当前'
+    + stages[state.stage][1] + '，缓存 ' + (rollback ? 0 : buffered) + ' 格，已提交 ' + state.history.length + ' 条。';
+
+  if (animate && state.stage !== 'wait') playSignal(state, signal);
+  else stopSignals();
+}
+
+function wireRow(entry, index) {
+  if (entry.kind === 'backoff') {
+    const row = element('li', 'backoff');
+    const head = element('div', 'backoff-head');
+    head.append(element('strong', '', 'Retry-After 退避'), element('span', 'remaining'));
+    const track = element('div', 'timer-track');
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', '重试等待进度');
+    track.append(element('div', 'timer-bar'));
+    row.append(head, element('p', '', entry.basis + ' → Attempt ' + entry.attempt + '/' + maxAttempts), track);
+    return row;
+  }
+  const signal = signals[entry.kind];
+  const row = element('li', 'frame');
+  row.dataset.tone = signal.tone ?? 'ok';
+  const head = element('div', 'frame-head');
+  head.append(element('span', 'frame-index', String(index + 1).padStart(2, '0') + ' / ' + entry.label),
+    element('span', 'frame-badge', signal.badge));
+  row.append(head, element('pre', '', entry.raw));
+  return row;
+}
+
+function renderWire(state) {
+  status('connection', ...state.connection);
+  status('wire-count', state.wire.filter(frame => frame.kind !== 'backoff').length + ' 帧');
+  $('wire-empty').hidden = state.wire.length > 0;
+  const list = $('wire');
+  list.hidden = state.wire.length === 0;
+  const changed = state.wire !== previousState?.wire;
+  if (changed) list.replaceChildren(...state.wire.map(wireRow));
+  state.wire.forEach((entry, index) => {
+    const row = list.children[index];
+    const active = index === state.currentFrame;
+    if (active) row.setAttribute('aria-current', 'step');
+    else row.removeAttribute('aria-current');
+    if (entry.kind === 'backoff') {
+      const { seconds } = entry;
+      const remaining = active ? state.countdown?.remaining ?? 0 : 0;
+      row.querySelector('.remaining').textContent = remaining + ' / ' + seconds + ' s';
+      const progress = row.querySelector('.timer-track');
+      progress.setAttribute('aria-valuemin', '0');
+      progress.setAttribute('aria-valuemax', String(seconds || 1));
+      progress.setAttribute('aria-valuenow', String(seconds ? seconds - remaining : 1));
+      progress.querySelector('.timer-bar').style.transform = 'scaleX(' + (seconds ? (seconds - remaining) / seconds : 1) + ')';
+    }
+  });
+  if (changed && state.wire.length) list.scrollTop = list.scrollHeight;
+}
+
+function renderScreen(state, animate) {
+  const output = $('screen');
+  const previous = output.children.length;
+  output.replaceChildren(...state.parts.map((part, index) => {
+    const chip = element('span', 'chunk');
+    chip.title = 'Chunk ' + (index + 1);
+    if (!animate || index < previous) {
+      chip.textContent = part;
+      return chip;
+    }
+    chip.classList.add('typing');
+    [...part].forEach((letter, offset) => {
+      const glyph = element('span', '', letter);
+      glyph.style.setProperty('--char', offset);
+      chip.append(glyph);
+    });
+    return chip;
+  }));
+  $('screen-empty').hidden = state.parts.length > 0;
+  $('caret').hidden = state.stage !== 'stream';
+  const discarded = state.parts.length > 0 && state.tone === 'fault';
+  $('screen-panel').toggleAttribute('data-discarded', discarded);
+  $('screen-stamp').hidden = !discarded;
+  const labels = { commit: '已提交', rollback: '已回滚', interrupt: '中断', wait: '退避中', limited: '限流' };
+  status('buffer-state', labels[state.stage] ?? (state.parts.length ? '暂存文本' : '等待文本'), state.tone);
+  $('banner').hidden = !state.banner;
+  status('banner', state.banner, state.tone);
+
+  for (const [key, passed] of Object.entries(checkGates(state))) {
+    const result = document.querySelector('[data-check="' + key + '"]');
+    result.dataset.result = passed ? 'yes' : state.judged ? 'no' : 'pending';
+    result.querySelector('.gate-result').textContent = passed ? '通过' : state.judged ? '未通过' : '等待';
+  }
+}
+
+function messageRow({ role, content }) {
+  const row = element('li', 'message');
+  const text = element('span', '', content || '等待首个文本分片…');
+  text.toggleAttribute('data-empty', !content);
+  row.append(element('code', '', role), text);
+  return row;
+}
+
+$('history').replaceChildren(...baseline.map(messageRow));
+
+function renderHistory(state, animate) {
+  const committed = state.stage === 'commit';
+  const restored = state.stage === 'rollback';
+  const mark = $('baseline');
+  const turn = $('turn');
+  const stack = $('stack');
+  const motion = animate && !reducedMotion.matches;
+  const oldTop = mark.getBoundingClientRect().top;
+  for (const animation of [...mark.getAnimations(), ...turn.getAnimations()]) {
+    if (animation.id === 'transaction-motion') animation.cancel();
+  }
+  if (committed) stack.insertBefore(turn, mark);
+  else stack.append(turn);
+
+  turn.dataset.turn = committed ? 'committed' : restored ? 'discarding' : 'uncommitted';
+  turn.hidden = restored && !motion;
+  if (restored) turn.setAttribute('aria-hidden', 'true');
+  else turn.removeAttribute('aria-hidden');
+  $('stamp').hidden = !restored;
+  $('turn-label').textContent = committed ? '本轮已提交 / Committed' : '未提交暂存区 / Uncommitted';
+  const messages = committed ? state.history.slice(baseline.length) : [question, { role: 'assistant', content: state.parts.join('') }];
+  $('turn-messages').replaceChildren(...(turn.hidden ? [] : messages.map(messageRow)));
+  if (committed && motion) {
+    const offset = oldTop - mark.getBoundingClientRect().top;
+    const move = animateAtSpeed(mark, [{ transform: 'translateY(' + offset + 'px)' }, { transform: 'translateY(0)' }], {
+      duration: timing.arrival, easing: 'cubic-bezier(.2,.7,.25,1)',
+    });
+    move.id = 'transaction-motion';
+  }
+  if (restored && motion) {
+    const discard = animateAtSpeed(turn, [
+      { transform: 'translateX(0)', opacity: 1, offset: 0 },
+      { transform: 'translateX(0)', opacity: 1, offset: .36 },
+      { transform: 'translateX(105%)', opacity: 0 },
+    ], { duration: timing.transaction + timing.arrival, easing: 'ease-in-out', fill: 'forwards' });
+    discard.id = 'transaction-motion';
+    discard.onfinish = () => {
+      if (timeline[cursor] === state) {
+        turn.hidden = true;
+        $('turn-messages').replaceChildren();
+      }
+      discard.cancel();
+    };
+  }
+
+  status('history-count', state.history.length + ' 条已提交', restored ? 'fault' : 'ok');
+  $('transaction').dataset.outcome = restored ? 'rollback' : committed ? 'commit' : 'pending';
+  $('transaction-title').textContent = committed ? 'COMMIT · 已写入两条消息'
+    : restored ? 'ROLLBACK · 脏数据已丢弃' : '快照保护已提交的 2 条历史';
+  $('transaction-detail').textContent = committed ? '基准线已下移，下一轮将携带这次完整对话。'
+    : restored ? '本轮 user 和草稿已移除，下一轮仍从这 2 条消息出发。'
+    : '本轮 user 和 assistant 草稿仅暂存在基准线下方。';
+}
+
+function renderPresentation(state, animate = false) {
+  const kind = diagram.board.dataset.reception;
+  let visible = state;
+  if (kind === 'delta') visible = { ...state, parts: state.parts.slice(0, -1) };
+  if (kind === 'stop') visible = { ...state, reason: null };
+  if (kind === 'done') visible = { ...state, done: false, judged: false };
+  renderLifecycle(visible);
+  renderScreen(visible, animate);
+  renderHistory(visible, animate);
+}
+
+function render(animate = false) {
+  const state = timeline[cursor];
+  renderArchitecture(state, animate);
+  renderWire(state);
+  renderPresentation(state, animate);
+  $('state-name').textContent = stages[state.stage][1] + '。';
+  $('state-detail').textContent = state.detail;
+  $('progress').max = timeline.length - 1;
+  $('progress').value = cursor;
+  $('position').textContent = cursor + ' / ' + (timeline.length - 1);
+  $('previous').disabled = cursor === 0;
+  $('next').disabled = cursor === timeline.length - 1;
+  previousState = state;
+}
+
+function stop() {
+  clearTimeout(ticker);
+  playing = false;
+  $('play').setAttribute('aria-pressed', 'false');
+  $('play').textContent = '自动播放';
+}
+
+function restart() {
+  stop();
+  timeline = buildTimeline(presets[activePreset], $('variant-input').value);
+  cursor = 0;
+  render();
+}
+
+function loadPreset(id) {
+  activePreset = id;
+  const preset = presets[id];
+  for (const button of document.querySelectorAll('[data-preset]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.preset === id));
+  }
+  $('variant').hidden = !preset.variants;
+  $('variant-label').textContent = preset.label ?? '分支条件';
+  $('variant-input').replaceChildren(...(preset.variants ?? []).map(([value, label]) => new Option(label, value)));
+  restart();
+}
+
+function stepDelay(state) {
+  if (state.countdown) return state.countdown.remaining > 0 ? 1000 : timing.read;
+  if (reducedMotion.matches) return timing.read;
+  if (state.stage === 'commit' || state.stage === 'rollback') return timing.transaction + timing.arrival + timing.read;
+  const signal = activeSignal(state);
+  if (!signal) return timing.read;
+  if (signal.broken) return timing.interrupted + timing.fault + timing.read;
+  if (signal.kind === 'request') return timing.request + timing.read;
+  const receiver = ['delta', 'done', 'stop'].includes(signal.kind) ? timing.receiver : 0;
+  return timing.wire + receiver + timing.read;
+}
+
+function schedule() {
+  clearTimeout(ticker);
+  if (cursor === timeline.length - 1) {
+    stop();
+    return;
+  }
+  const delay = stepDelay(timeline[cursor]) / Number(playbackSpeed.value);
+  ticker = setTimeout(() => {
+    cursor++;
+    render(true);
+    schedule();
+  }, delay);
+}
+
+$('previous').addEventListener('click', () => { stop(); cursor--; render(); });
+$('next').addEventListener('click', () => { stop(); cursor++; render(true); });
+$('reset').addEventListener('click', restart);
+$('speed').addEventListener('change', () => {
+  const rate = Number(playbackSpeed.value);
+  document.documentElement.style.setProperty('--playback-rate', rate);
+  for (const animation of document.getAnimations()) {
+    if (!(animation instanceof CSSAnimation || animation instanceof CSSTransition)) animation.updatePlaybackRate(rate);
+  }
+  if (playing) schedule();
+});
+$('variant-input').addEventListener('change', restart);
+$('replay').addEventListener('click', () => {
+  const state = timeline[cursor];
+  playSignal(state);
+  if (diagram.board.dataset.reception) renderPresentation(state);
+  if (playing && !state.countdown) {
+    clearTimeout(ticker);
+    schedule();
+  }
+});
+$('play').addEventListener('click', () => {
+  if (playing) { stop(); return; }
+  if (cursor === timeline.length - 1) restart();
+  playing = true;
+  $('play').textContent = '暂停';
+  $('play').setAttribute('aria-pressed', 'true');
+  schedule();
+});
+for (const button of document.querySelectorAll('[data-preset]')) {
+  button.addEventListener('click', () => loadPreset(button.dataset.preset));
+}
+
+const root = document.documentElement;
+const themeButton = $('theme');
+themeButton.hidden = window.parent !== window;
+const themeLabel = () => { themeButton.textContent = root.dataset.theme === 'dark' ? '切换浅色' : '切换深色'; };
+new MutationObserver(themeLabel).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+themeButton.addEventListener('click', () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('learning-notes-theme', root.dataset.theme); } catch {}
+  if (location.protocol === 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('theme');
+    try { history.replaceState(null, '', url); } catch {}
+  }
+});
+themeLabel();
+loadPreset('success');
+</script>
+</body>
+</html>

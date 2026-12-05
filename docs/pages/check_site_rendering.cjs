@@ -1,0 +1,217 @@
+/* Smoke-test the built Pages site in Chrome without a web server. */
+'use strict';
+
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const site = fs.realpathSync(process.argv[2] || 'docs/site');
+const chrome = process.env.CHROME_BIN || (process.platform === 'win32'
+  ? path.join(process.env.ProgramFiles || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe')
+  : process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
+const siteUrl = new URL('https://pages-audit.invalid/Learning-Notes/');
+const mediaTypes = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json', '.pdf': 'application/pdf', '.wasm': 'application/wasm',
+  '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.woff': 'font/woff', '.woff2': 'font/woff2',
+};
+const failures = [];
+
+function htmlFiles(directory) {
+  return fs.readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
+    const filename = path.join(directory, entry.name);
+    return entry.isDirectory() ? htmlFiles(filename) : entry.name.endsWith('.html') ? [filename] : [];
+  });
+}
+
+function encodedPath(filename) {
+  return path.relative(site, filename).split(path.sep).map(encodeURIComponent).join('/');
+}
+
+async function audit() {
+  const profile = fs.mkdtempSync(path.join(path.dirname(site), '.pages-browser-'));
+  const browser = spawn(chrome, [
+    '--headless=new', '--disable-gpu', '--no-first-run', '--no-sandbox', '--disable-breakpad',
+    '--disable-background-networking', '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank',
+  ], {windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+  const exited = once(browser, 'close').catch(() => {});
+  const pending = new Map();
+  let nextId = 0;
+  let sessionId;
+  let buffer = '';
+  let stage = 'browser startup';
+
+  function send(method, params = {}, session = sessionId) {
+    return new Promise((resolve, reject) => {
+      const id = ++nextId;
+      const timeout = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(method + ' timed out during ' + stage));
+      }, 12000);
+      pending.set(id, {resolve, reject, timeout});
+      browser.stdio[3].write(JSON.stringify({id, method, params, sessionId: session || undefined}) + '\0');
+    });
+  }
+
+  browser.on('error', error => failures.push(chrome + ': ' + error.message));
+  browser.stdio[3].on('error', () => {});
+  browser.stdio[4].setEncoding('utf8');
+  browser.stdio[4].on('data', chunk => {
+    buffer += chunk;
+    let end;
+    while ((end = buffer.indexOf('\0')) >= 0) {
+      const message = JSON.parse(buffer.slice(0, end));
+      buffer = buffer.slice(end + 1);
+      if (message.id) {
+        const request = pending.get(message.id);
+        if (!request) continue;
+        clearTimeout(request.timeout);
+        pending.delete(message.id);
+        if (message.error) request.reject(new Error(message.error.message));
+        else request.resolve(message.result);
+      } else if (message.method === 'Fetch.requestPaused') {
+        serve(message.params);
+      } else if (message.method === 'Runtime.exceptionThrown') {
+        const detail = message.params.exceptionDetails;
+        failures.push(stage + ': ' + (detail.exception?.description || detail.text).split('\n')[0]);
+      } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        failures.push(stage + ': ' + message.params.args.map(arg => arg.value ?? arg.description).join(' ').slice(0, 240));
+      }
+    }
+  });
+
+  function serve({requestId, request}) {
+    const url = new URL(request.url);
+    if (url.origin !== siteUrl.origin) {
+      send('Fetch.failRequest', {requestId, errorReason: 'BlockedByClient'}).catch(() => {});
+      return;
+    }
+    const route = url.pathname.startsWith(siteUrl.pathname) ? url.pathname.slice(siteUrl.pathname.length) : '../';
+    let file = path.resolve(site, decodeURIComponent(route));
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+    const found = file.startsWith(site + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile();
+    if (!found && url.pathname !== '/favicon.ico') failures.push(stage + ': missing ' + url.pathname);
+    send('Fetch.fulfillRequest', {
+      requestId, responseCode: found ? 200 : 204,
+      responseHeaders: [{name: 'Content-Type', value: mediaTypes[path.extname(file)] || 'application/octet-stream'}],
+      body: found ? fs.readFileSync(file).toString('base64') : '',
+    }).catch(() => {}); // Chrome can cancel a request when switching to another page.
+  }
+
+  async function evaluate(expression) {
+    const result = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
+    assert(!result.exceptionDetails, result.exceptionDetails?.exception?.description);
+    return result.result.value;
+  }
+
+  async function navigate(url) {
+    stage = decodeURI(url.href);
+    const loaded = await send('Page.navigate', {url: url.href});
+    assert(!loaded.errorText, loaded.errorText);
+    for (let i = 0; i < 200; i++) {
+      if (await evaluate(`location.href === ${JSON.stringify(url.href)} && document.readyState === 'complete'`)) return;
+      await new Promise(resolve => setTimeout(resolve, 35));
+    }
+    throw new Error('Page did not finish loading: ' + url.href);
+  }
+
+  const viewport = (width, height) => send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
+  function inspect() {
+    return evaluate(`(async () => {
+      const images = [...document.images].filter(i => i.getClientRects().length && !i.closest('[hidden]'));
+      for (const image of images) image.loading = 'eager';
+      await Promise.race([Promise.allSettled(images.map(image => image.decode())), new Promise(r => setTimeout(r, 750))]);
+      return {
+        text: document.body.innerText.trim().length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        broken: images.filter(i => i.complete && !i.naturalWidth).map(i => i.currentSrc || i.src)
+      };
+    })()`);
+  }
+
+  try {
+    const {targetId} = await send('Target.createTarget', {url: 'about:blank'}, null);
+    ({sessionId} = await send('Target.attachToTarget', {targetId, flatten: true}, null));
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Fetch.enable', {patterns: [{urlPattern: 'http*://*'}]});
+
+    const pages = htmlFiles(site).sort();
+    for (const file of pages) {
+      await viewport(1440, 1000);
+      await navigate(new URL(encodedPath(file), siteUrl));
+      for (const width of [1440, 390]) {
+        await viewport(width, 1000);
+        const {text, overflow, broken} = await inspect();
+        if (!text && encodedPath(file) !== 'pdfjs/web/viewer.html') failures.push(stage + ': empty page');
+        if (overflow > 3) failures.push(stage + ': horizontal overflow at ' + width + 'px (' + overflow + 'px)');
+        for (const image of broken) failures.push(stage + ': broken image ' + image);
+      }
+    }
+
+    const entries = JSON.parse(fs.readFileSync(path.join(site, 'shared/search-index.json'), 'utf8'));
+    const routes = entries.filter(entry => entry.url.includes('#')).sort((a, b) => a.url.localeCompare(b.url));
+    let reader = '';
+    for (const entry of routes) {
+      const url = new URL(entry.url, siteUrl);
+      const parent = new URL(url.href);
+      parent.hash = '';
+      if (reader !== parent.href) {
+        await navigate(parent);
+        reader = parent.href;
+      }
+      stage = decodeURI(url.href);
+      const rendered = await evaluate(`(async () => {
+        const hash = ${JSON.stringify(url.hash)};
+        if (location.hash !== hash) {
+          const updated = new Promise(resolve => addEventListener('hashchange', resolve, {once: true}));
+          location.hash = hash;
+          await updated;
+        }
+        return {title: document.title, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+      })()`);
+      const normalize = value => value.replace(/\s+/g, '').replace(/[：:]/g, ':');
+      if (!normalize(rendered.title).includes(normalize(entry.title))) failures.push(stage + ': reader opened ' + rendered.title);
+      if (rendered.overflow > 3) failures.push(stage + ': reader horizontal overflow (' + rendered.overflow + 'px)');
+    }
+
+    await viewport(1440, 1000);
+    await navigate(pathToFileURL(path.join(site, 'index.html')));
+    const offlineSearch = await evaluate(`(async () => {
+      const board = document.querySelector('.root-catalog .subject[href$="/index.html"]');
+      document.querySelector('[data-site-search]').click();
+      const input = document.querySelector('.ln-query');
+      input.value = 'CPU';
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+      for (let i = 0; i < 80; i++) {
+        if (document.querySelector('.ln-search-results a')) {
+          return {found: true, board: board?.protocol};
+        }
+        await new Promise(r => setTimeout(r, 50));
+      }
+      return {found: false, board: board?.protocol};
+    })()`);
+    if (!offlineSearch.found) failures.push(stage + ': offline search did not return results');
+    if (offlineSearch.board !== 'file:') failures.push(stage + ': offline board link misses its index page');
+    console.log(`Checked ${pages.length} HTML pages at two widths, ${routes.length} indexed reading routes, and file:// preview in Chrome.`);
+  } finally {
+    browser.kill();
+    await exited;
+    const expectedProfile = path.join(path.dirname(site), path.basename(profile));
+    if (path.basename(profile).startsWith('.pages-browser-') && fs.realpathSync(profile) === expectedProfile) {
+      fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 150});
+    }
+  }
+}
+
+audit().catch(error => failures.push(error.message)).finally(() => {
+  const unique = [...new Set(failures)];
+  if (!unique.length) return;
+  for (const failure of unique) console.error(failure);
+  process.exitCode = 1;
+});

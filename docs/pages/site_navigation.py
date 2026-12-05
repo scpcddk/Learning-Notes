@@ -10,8 +10,8 @@ import re
 from urllib.parse import quote, unquote
 
 from card_art import case_art, hero_topology, lab_art
-from interactive_labs import embed_lab, install_labs
-from practice_archive import collect_practices, practice_page
+from interactive_labs import GALLERY_GROUPS, embed_lab, install_labs
+from practice_archive import GROUPS as PRACTICE_GROUPS, collect_practices, practice_page
 
 
 class TextContent(HTMLParser):
@@ -36,12 +36,13 @@ def relative(path, directory):
 HOME_LABS = {
     7: ("CPU DESIGN", "逐拍追踪 CPU 数据通路，辨认流水线前递、停顿和关键路径。", ("五级流水线", "冒险与前递", "关键路径")),
     8: ("MEMORY & I/O", "沿信号线跟踪 TLB、页表和两级 Cache，再观察缺失回填。", ("Cache", "地址翻译", "AMAT")),
-    1: ("DIGITAL LOGIC", "点动 CMOS 门的输入，沿上拉和下拉网络观察输出。", ("CMOS", "位级补码", "溢出判定")),
-    2: ("COMBINATIONAL LOGIC", "圈选卡诺图，联动门电路和波形，观察一致项消除毛刺。", ("卡诺图", "竞争冒险", "一致项")),
-    3: ("SEQUENTIAL LOGIC", "用上升沿驱动状态机，并与时钟波形的采样点对照。", ("触发器", "Moore / Mealy", "时序约束")),
     5: ("DIGITAL MODULES", "比较三种进位结构，观察多体交叉编址怎样重叠访存。", ("RCA / CLA", "前缀树", "多体交叉")),
-    6: ("MIPS ARCHITECTURE", "拆解 MIPS 指令，逐步追踪分支跳转、函数调用和栈帧变化。", ("MIPS 指令", "分支跳转", "栈帧")),
+    3: ("SEQUENTIAL LOGIC", "用上升沿驱动状态机，并与时钟波形的采样点对照。", ("触发器", "Moore / Mealy", "时序约束")),
+    "llm_stream_recovery": ("STREAMING RECOVERY", "逐帧核对屏幕缓冲与已提交历史，观察 SSE 断流回滚和 429 退避重试。", ("SSE", "历史回滚", "Retry-After")),
+    "mysql_mvcc_concurrency": ("MYSQL CONCURRENCY", "对比 RC 与 RR 的读取结果，跟踪 Undo 版本链、行锁移交和死锁回滚。", ("MVCC", "Undo Log", "行锁与死锁")),
+    "nginx_502_troubleshooting": ("NGINX TROUBLESHOOTING", "跟踪 502 请求折返，逐层核对 8080 监听、容器网络和 Worker 配置。", ("Nginx 502", "Docker Bridge", "配置重载")),
 }
+HOME_LAB_PREFIX = {"AI": "AI LAB", "数据库工程": "DB LAB", "云原生": "OPS LAB"}
 CASE_SUBJECTS = {"云原生": "CLOUD NATIVE", "编程语言": "BACKEND", "数据库": "DATABASE", "AI": "AI ENGINEERING"}
 HERO_CASES = (
     ("云原生/运维与服务部署/换热站项目/云平台部署与运维踩坑手册.md",
@@ -102,12 +103,19 @@ def quick_index_panel(title, label, entries, artwork=""):
     )
 
 
-def collection_card(kind, url, eyebrow, title, summary, tags, action, illustration):
+def collection_card(kind, url, eyebrow, title, summary, tags, action, illustration, lab_url=None):
     art = f'<div class="art collection-art">{illustration}</div>' if illustration else ""
     chips = "".join(f"<span>{escape(tag)}</span>" for tag in tags)
-    return (f'<a class="subject {kind}-card" href="{escape(url, quote=True)}">{art}'
-            f'<div class="subject-copy"><span class="number" lang="en">{escape(eyebrow)}</span>'
-            f'<h3>{escape(title)}</h3><p>{escape(summary)}</p><div class="chips">{chips}</div>'
+    body = (f'{art}<div class="subject-copy"><span class="number" lang="en">{escape(eyebrow)}</span>'
+            f'<h3>{escape(title)}</h3><p>{escape(summary)}</p><div class="chips">{chips}</div>')
+    href = escape(url, quote=True)
+    if lab_url:
+        return (f'<article class="subject {kind}-card case-with-lab">{body}'
+                f'<div class="case-actions"><a class="case-read" href="{href}" '
+                f'aria-label="{action}：{escape(title, quote=True)}">{action}</a>'
+                f'<a class="case-live" href="{escape(lab_url, quote=True)}">交互现场 <span aria-hidden="true">→</span></a>'
+                '</div></div></article>')
+    return (f'<a class="subject {kind}-card" href="{href}">{body}'
             f'<strong>{action}<span aria-hidden="true">→</span></strong></div></a>')
 
 
@@ -119,29 +127,61 @@ def collection_section(section, title, directory, text, count, cards):
             f'<div class="subjects root-catalog collection-grid">{"".join(cards)}</div></section>')
 
 
-def home_collections(features, routes, labs, practice_count):
+def home_lab_picks(labs):
     labs_by_chapter = {lab.chapter: lab for lab in labs if lab.subject == "计算机组成原理"}
-    lab_entries = [(chapter, lab.title, lab.url) for chapter, lab in sorted(labs_by_chapter.items())]
-    lab_cards = [quick_index_panel("实验速查", "LAB INDEX", lab_entries,
-                                   quick_index_image("shared/lab-index-art.webp", (1774, 887)))]
-    for chapter, (name, summary, tags) in HOME_LABS.items():
-        lab = labs_by_chapter.get(chapter)
-        if lab:
-            lab_cards.append(collection_card("home-lab", lab.url, f"LAB {chapter:02d} / {name}", lab.title,
-                                             summary, tags, "启动交互实验", lab_art(chapter)))
-    case_entries = [
-        (index, item.get("index_title", item["title"]), routes[item["path"]])
-        for index, item in enumerate(features, 1)
-    ]
-    case_cards = [quick_index_panel("实战速查", "CASE INDEX", case_entries)]
+    labs_by_key = {**labs_by_chapter, **{lab.source.stem: lab for lab in labs}}
+    return [(key, labs_by_key[key], *details) for key, details in HOME_LABS.items() if key in labs_by_key]
+
+
+def home_nav(practice_count, featured_lab_count, board_count):
+    items = (
+        ("cases", "实战复盘", practice_count, "篇",
+         '<path d="M6 5.5 3.4 10.3m4.6-4.8 2.6 4.8"/>'
+         '<circle cx="7" cy="4" r="1.5"/><circle cx="2.6" cy="11.4" r="1.4"/><circle cx="11.4" cy="11.4" r="1.4"/>'),
+        ("all-labs", "交互实验室", featured_lab_count, "项精选",
+         '<rect x="2.5" y="2.5" width="9" height="9" rx="1.5"/>'
+         '<path d="M5 1v1.5M9 1v1.5M5 11.5V13m4-1.5V13M1 5h1.5m9 4H13M4 7h1.4l1-1.6 1.2 3L8.7 7H10"/>'),
+        ("subjects", "知识板块", board_count, "个",
+         '<rect x="1.4" y="1.4" width="11.2" height="11.2" rx="1.6"/><path d="M7 1.4v11.2M1.4 7h11.2"/>'),
+    )
+    links = "".join(
+        f'<a href="#{section}" aria-label="{title}，{count} {unit}">'
+        '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" '
+        f'fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">{icon}</svg>'
+        f'<span class="home-nav-label">{title}</span><span class="home-nav-count" aria-hidden="true">{count:02d}</span></a>'
+        for section, title, count, unit, icon in items
+    )
+    return f'<nav class="home-nav" aria-label="首页栏目">{links}</nav>'
+
+
+def home_collections(features, routes, featured_labs, labs, practices, labs_by_source):
+    subjects = {lab.subject for lab in labs}
+    lab_groups = [(title, f"labs/index.html#{anchor}")
+                  for subject, (anchor, title) in GALLERY_GROUPS.items() if subject in subjects]
+    lab_entries = [(index, title, href) for index, (title, href) in enumerate(lab_groups, 1)]
+    lab_index = quick_index_panel("实验分类", "LAB INDEX", lab_entries,
+                                  quick_index_image("shared/lab-index-art.webp", (1774, 887)))
+    practice_labs, chapter_labs = [], []
+    for key, lab, name, summary, tags in featured_labs:
+        prefix = f"LAB {lab.chapter:02d}" if lab.chapter else HOME_LAB_PREFIX.get(lab.subject, "LAB")
+        cards = chapter_labs if lab.subject == "计算机组成原理" else practice_labs
+        cards.append(collection_card("home-lab", lab.url, f"{prefix} / {name}", lab.title,
+                                         summary, tags, "启动交互实验", lab_art(key)))
+    lab_cards = [lab_index, *practice_labs, *chapter_labs]
+    case_groups = [(group, PRACTICE_GROUPS[group][1]) for group, entries in practices.items() if entries]
+    case_entries = [(index, title, f"practice/index.html#{group}")
+                    for index, (group, title) in enumerate(case_groups, 1)]
+    case_cards = [quick_index_panel("实战分类", "CASE INDEX", case_entries)]
     for index, item in enumerate(features, 1):
         subject = CASE_SUBJECTS.get(item["subject"])
         eyebrow = f"CASE {index:02d}" + (f" / {subject}" if subject else "")
         illustration = case_art(index, item["diagram"]) if "diagram" in item else ""
+        related = labs_by_source.get(item["path"], ())
         case_cards.append(collection_card("case", routes[item["path"]], eyebrow, item["title"],
-                                          item.get("card_summary", item["summary"]), item["tags"], "阅读完整复盘", illustration))
+                                          item.get("card_summary", item["summary"]), item["tags"], "阅读完整复盘",
+                                          illustration, lab_url=related[0].url if related else None))
     return ('<div class="home-collections">'
-            + collection_section("cases", "精选工程实战与排障复盘", "practice", "全部实战", f"{practice_count} 篇", case_cards)
+            + collection_section("cases", "精选工程实战与排障复盘", "practice", "全部实战", f"{sum(map(len, practices.values()))} 篇", case_cards)
             + collection_section("all-labs", "交互式实验室", "labs", "实验目录", f"{len(labs)} 项", lab_cards)
             + "</div>")
 
@@ -212,7 +252,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
             raise ValueError(f"实验室关联的笔记缺少站内路由：{path}")
     features = json.loads((templates / "shared/featured.json").read_text(encoding="utf-8"))
     config = json.loads((templates / "shared/practice-archive.json").read_text(encoding="utf-8"))
-    practices = collect_practices(repo, config, features, routes, source_prefix)
+    practices = collect_practices(repo, config, features, routes, source_prefix, by_source)
     archive = output / "practice"
     archive.mkdir(exist_ok=True)
     (archive / "index.html").write_text(
@@ -224,9 +264,13 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
     home = output / "index.html"
     markup = home.read_text(encoding="utf-8")
     board_count = len(re.findall(r'<a class="subject\b', markup))
+    featured_labs = home_lab_picks(labs)
+    markup = markup.replace("<!--HOME_NAV-->", home_nav(practice_count, len(featured_labs), board_count))
     markup = markup.replace("<!--HOME_HERO_INDEX-->", home_hero_index(board_count, practice_count, labs, routes))
-    markup = markup.replace("<!--HOME_COLLECTIONS-->", home_collections(features, routes, labs, practice_count))
+    markup = markup.replace("<!--HOME_COLLECTIONS-->",
+                            home_collections(features, routes, featured_labs, labs, practices, by_source))
     home.write_text(markup, encoding="utf-8", newline="\n")
-    (shared / "search-index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")),
-                                               encoding="utf-8")
+    search_data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
+    (shared / "search-index.json").write_text(search_data, encoding="utf-8")
+    (shared / "search-index.js").write_text(f"window.learningNotesSearchRecords={search_data};\n", encoding="utf-8")
     print(f"Indexed {len(index)} routes, {practice_count} practices ({len(features)} featured), and {len(labs)} labs.")

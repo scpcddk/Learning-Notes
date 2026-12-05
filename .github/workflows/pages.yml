@@ -3,13 +3,15 @@ name: Publish learning reading pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: math-pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,15 +36,20 @@ jobs:
         run: python docs/pages/build_site.py --output docs/site
       - name: Check Pages links, note anchors and search results
         run: python -B docs/pages/check_site_links.py docs/site
+      - name: Check Pages rendering on desktop and mobile
+        run: node docs/pages/check_site_rendering.cjs docs/site
       - name: Configure Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
       - name: Upload static site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           path: docs/site
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write

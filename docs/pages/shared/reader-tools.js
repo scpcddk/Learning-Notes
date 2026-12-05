@@ -4,6 +4,52 @@
   const scriptUrl = document.currentScript.src;
   const siteRoot = new URL('../', scriptUrl);
   const indexUrl = new URL('search-index.json', scriptUrl);
+  const localPreview = location.protocol === 'file:';
+  function pageUrl(href, base = location.href) {
+    const url = new URL(href, base);
+    if (localPreview && url.protocol === 'file:' && url.pathname.startsWith(siteRoot.pathname)
+      && url.pathname.endsWith('/')) url.pathname += 'index.html';
+    return url.href;
+  }
+
+  if (localPreview) {
+    const normalize = link => {
+      if (link.protocol === 'file:' && link.pathname.endsWith('/')) link.href = pageUrl(link.href);
+    };
+    for (const link of document.links) normalize(link);
+    for (const event of ['click', 'auxclick']) {
+      document.addEventListener(event, e => {
+        const link = e.target.closest('a[href]');
+        if (link) normalize(link);
+      }, true);
+    }
+  }
+
+  async function searchRecords() {
+    if (!localPreview) {
+      const response = await fetch(indexUrl);
+      if (!response.ok) throw new Error('搜索索引未能加载');
+      return response.json();
+    }
+    // Browsers block fetch() for file URLs, but can load a local classic script.
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = new URL('search-index.js', scriptUrl).href;
+      script.onload = () => {
+        const records = window.learningNotesSearchRecords;
+        delete window.learningNotesSearchRecords;
+        script.remove();
+        if (Array.isArray(records)) resolve(records);
+        else reject(new Error('搜索索引无效'));
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(new Error('搜索索引未能加载'));
+      };
+      document.head.append(script);
+    });
+  }
+
   const node = (tag, cls, text) => {
     const element = document.createElement(tag);
     if (cls) element.className = cls;
@@ -104,7 +150,7 @@
       select(-1);
       input.setAttribute('aria-expanded', 'false');
       if (loadFailed) {
-        info.textContent = '搜索索引未能加载，请检查网络后重试。';
+        info.textContent = localPreview ? '本地搜索索引未能加载，请确认站点已完整构建。' : '搜索索引未能加载，请检查网络后重试。';
         retry.hidden = false;
         return;
       }
@@ -137,7 +183,7 @@
         item.setAttribute('aria-selected', 'false');
         item.id = 'ln-hit-' + i;
         const link = node('a');
-        link.href = new URL(record.url, siteRoot).href;
+        link.href = pageUrl(record.url, siteRoot);
         link.tabIndex = -1;
         const title = node('strong'), summary = node('small');
         highlight(title, record.title, terms);
@@ -157,9 +203,7 @@
       retry.hidden = true;
       pending = true;
       try {
-        const response = await fetch(indexUrl);
-        if (!response.ok) throw new Error('index');
-        const records = await response.json();
+        const records = await searchRecords();
         index = records.map(record => ({...record, titleKey: record.title.toLowerCase(),
           subjectKey: record.subject.toLowerCase(), bodyKey: record.text.toLowerCase()}));
         update();
@@ -327,6 +371,65 @@
     refresh();
   }
 
+  function setupHomeNavigation() {
+    const masthead = document.querySelector('.home-masthead');
+    if (!masthead) return;
+    const destinations = [...masthead.querySelectorAll('.home-nav a[href^="#"]')]
+      .map(link => ({link, section: document.getElementById(link.hash.slice(1))}))
+      .filter(({section}) => section);
+    let observer;
+    let line = 0;
+    let pending = false;
+
+    function updateLocation() {
+      pending = false;
+      let current;
+      for (const {link, section} of destinations) {
+        if (section.getBoundingClientRect().top <= line + 1) current = link;
+      }
+      for (const {link} of destinations) {
+        if (link === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    }
+
+    function scheduleUpdate() {
+      if (!pending) {
+        pending = true;
+        requestAnimationFrame(updateLocation);
+      }
+    }
+
+    function watchSections() {
+      const height = masthead.offsetHeight;
+      masthead.closest('.catalog-page').style.setProperty('--home-header-height', `${height}px`);
+      line = Math.max(0, Math.min(innerHeight - 2, height + 60));
+      observer?.disconnect();
+      if ('IntersectionObserver' in window) {
+        // A narrow band below the sticky header tracks long sections without ratio thresholds.
+        const bottom = Math.max(0, innerHeight - line - 2);
+        observer = new IntersectionObserver(scheduleUpdate, {rootMargin: `-${line}px 0px -${bottom}px 0px`});
+        for (const {section} of destinations) observer.observe(section);
+      }
+      scheduleUpdate();
+    }
+
+    function onScroll() {
+      masthead.toggleAttribute('data-scrolled', scrollY > 1);
+      if (!observer) scheduleUpdate();
+    }
+
+    addEventListener('scroll', onScroll, {passive: true});
+    addEventListener('scrollend', scheduleUpdate, {passive: true});
+    addEventListener('hashchange', scheduleUpdate);
+    addEventListener('pageshow', onScroll);
+    addEventListener('resize', watchSections);
+    if ('ResizeObserver' in window) new ResizeObserver(watchSections).observe(masthead);
+    watchSections();
+    onScroll();
+  }
+
   setupSearch();
+  setupHomeNavigation();
   setupReading();
 })();

@@ -14,8 +14,9 @@
     if (value !== 'dark' && value !== 'light') {
       try { value = localStorage.getItem(key); } catch {}
     }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
     root.dataset.theme = value === 'dark' || value === 'light'
-      ? value : scheme.matches ? 'dark' : 'light';
+      ? value : darkDefault ? 'dark' : 'light';
   }
   if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
   window.addEventListener('storage', apply);

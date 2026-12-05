@@ -45,6 +45,9 @@ man find                  # 打开 find 的完整说明书（按 q 退出）
 > [!TIP]
 > **核心心法**：遇到不会的命令，先敲 `command --help`；看不懂再敲 `man command`，按 `q` 退出来。这能覆盖日常 90% 的查命令需求，比翻笔记更快
 
+> [!EXAMPLE] **同名手册分章节**
+> `man 1 passwd` 查改密码的命令，`man 5 passwd` 查 `/etc/passwd` 的文件格式。只记得关键词时，可以先用 `man -k passwd` 找条目。
+
 ---
 
 # 二、文件管理
@@ -141,6 +144,9 @@ rm：是否删除 目录 "homework"? y
 | `-u` | 仅当源文件比目标文件新时才复制（更新模式） |
 | `-l` | 创建硬链接而不是复制文件 |
 | `-s` | 创建符号链接（软链接）而不是复制文件 |
+
+> [!EXAMPLE] **只复制目录里的内容**
+> 目标目录 `backup/` 已存在时，`cp -a ./src/. ./backup/` 会把 `src` 的内容复制到 `backup/`，包含隐藏项。`cp -a ./src ./backup/` 则会把 `src` 这一层也复制进去。
 
 ---
 
@@ -310,6 +316,9 @@ rm：是否删除 目录 "homework"? y
 | `2>` | 重定向错误输出 | `ls /nofile 2> error.log` |
 | `&>` | 同时重定向标准输出和错误 | `java -jar app.jar &> app.log` |
 
+> [!IMPORTANT] **覆盖重定向会先清空文件**
+> 执行 `sort names.txt > names.txt` 时，Shell 会先截断 `names.txt`，`sort` 随后读到的是空文件。先写到另一个文件，确认结果后再替换原文件。
+
 ### 2.6.2 **管道 `|` 的作用**
 
 * 把**左边命令的标准输出**送给右边命令的标准输入，常用于组合过滤和分析；默认不包含标准错误。Bash 中可用 `2>&1 |` 或 `|&` 同时传递标准错误
@@ -443,6 +452,9 @@ touch -t 202604291800 file.txt  # 设置文件时间戳为 2026-04-29 18:00
 | `-exec cmd {} \;` | 对每个文件单独执行一次命令 | 命令不支持多文件参数时 |
 | `-exec cmd {} +` | 尽量合并文件参数，必要时分批执行 | 命令支持多文件参数时，效率更高 |
 
+> [!WARNING] **批量删除前先核对命中范围**
+> 下方删除日志的示例可先试跑 `find . -name '*.log' -type f -mtime +30 -print`。检查当前目录、文件列表和时间条件，确认后再决定是否使用 `-delete`。
+
 ### 2.9.5 **find 的典型示例**
 
 ```bash
@@ -467,6 +479,9 @@ find . -name "*.conf" -exec cp {} /backup/ \;    # 找到所有conf复制到备�
 | `ln original.txt hard.txt` | 创建硬链接（指向同一 inode） |
 
 **软链接用法**：`ln -s 源文件/目录 链接名`；不加 `-s` 创建的是硬链接。相对的软链接目标按链接所在目录解析；硬链接通常不能跨文件系统，也不能指向目录。
+
+> [!NOTE] **删除一个链接后的结果**
+> 删除原文件名后，只要还有硬链接指向同一个 inode，仍能通过硬链接读取内容。若符号链接指向的路径已不存在，通过它访问时会报找不到文件。
 
 ---
 
@@ -583,6 +598,9 @@ chown -R user:group dir/    # 递归修改目录下所有文件
 | `:set nu` | 显示行号 |
 | `:set nonu` | 取消显示行号 |
 
+> [!TIP] **进入 Vim 后不知道怎么退出**
+> 先按 `Esc` 回到普通模式。想保留修改时输入 `:wq` 并回车，确定要丢弃修改时再用 `:q!`。
+
 ---
 
 ## 3.2 grep
@@ -618,6 +636,9 @@ ps aux | grep java | grep -v grep # 保留含 java 的行，再排除含 grep �
 ```
 
 管道把 `ps aux` 的输出交给 `grep` 按文本行筛选。若快照包含筛选命令自身，该行也可能匹配。`grep -v grep` 会排除所有含 `grep` 的行。
+
+> [!EXAMPLE] **在日志中搜索字面标记**
+> `grep -Fn '[ERROR]' app.log` 按字面搜索 `[ERROR]` 并显示行号。省略 `-F` 时，`[ERROR]` 会被当作正则字符集合。
 
 ---
 
@@ -660,6 +681,9 @@ rsync -avzP /local/dir/ user@remote:/remote/dir/
 # -P: 显示进度，支持断点续传
 # --delete: 删除目标中源没有的文件
 ```
+
+> [!CAUTION] **同步前确认尾斜杠和删除范围**
+> 源路径写作 `src/` 会同步目录内容，写作 `src` 会把目录本身带到目标位置。使用 `--delete` 前，加上 `-n` 或 `--dry-run` 预览同一条命令，核对目标端会删除哪些文件。
 
 ---
 
@@ -853,6 +877,9 @@ df -h            # 人类可读，查看各分区使用率
 df -h /var       # 查看指定目录所在分区的空间
 ```
 
+> [!TIP] **空间还有很多却创建不了文件**
+> 先用 `df -h /var` 看容量，再用 `df -i /var` 看 inode 使用率。文件系统的 inode 耗尽时，仍可能无法创建新文件。
+
 ---
 
 ## 5.5 du
@@ -868,6 +895,9 @@ du -sh *         # 分别汇总 Shell 的 * 匹配到的各项磁盘占用，默
 du -sh /var/log  # 汇总指定目录的磁盘占用
 du -h --max-depth=1 /var  # 查看/var下第一层子目录的大小
 ```
+
+> [!NOTE] **`df` 和 `du` 的数值为何不同**
+> `df` 统计整个文件系统，`du` 汇总能沿目录找到的文件。日志被删除但仍被进程打开时，它会从 `du` 的结果里消失，所占空间通常要等进程关闭文件后才会释放。
 
 ---
 
@@ -929,6 +959,9 @@ ss -tlnp 'sport = :8080'        # 按本地端口筛选 8080 的 TCP 监听
 
 手册可查 [ss(8)](https://man7.org/linux/man-pages/man8/ss.8.html) 和 [ip(7)](https://man7.org/linux/man-pages/man7/ip.7.html)。
 
+> [!EXAMPLE] **8080 已监听，先在服务所在环境验证**
+> 先用 `ss -tlnp 'sport = :8080'` 确认监听地址。若服务在当前环境的回环地址上监听，可用 `curl -i --max-time 5 http://127.0.0.1:8080/` 检查 HTTP 响应。服务在容器里时，应先在容器内检查监听，再核对宿主机的端口发布。
+
 ### 7.1.3 Windows用 netstat（Cmd 或 PowerShell 通用）
 
 ```bash
@@ -959,6 +992,9 @@ tasklist | findstr <PID>
 ```bash
 ping -c 4 google.com      # 发送 4 个包后停止
 ```
+
+> [!IMPORTANT] **按协议判断连通性**
+> `ping` 检查 ICMP 回应。没有回应时，TCP 服务仍可能可达。排查 Web 服务时，用 `curl` 访问实际地址和端口，分别检查连接结果和 HTTP 响应。
 
 ---
 
@@ -1062,17 +1098,22 @@ usermod -aG wheel username # CentOS/RHEL
 
 ### 8.2.1 **top的作用**
 
-`top` 定期刷新系统资源和进程信息，可持续观察 CPU、内存和进程状态。输入 `top` 启动，按 `q` 退出。
+`top` 定期刷新系统资源和进程信息，可持续观察 CPU、内存和进程状态。
+
+输入 `top` 启动，按 `q` 退出。
+
+**`top` 与 `ps aux` 的 CPU 统计区间**
 
 | 命令 | 展示方式 | 进程 `%CPU` 的统计区间 |
 | :--- | :--- | :--- |
 | [`ps aux`](#84-ps) | 一次性进程快照 | 从进程启动到本次查询 |
 | `top` | 定期刷新 | 相邻两次刷新之间 |
 
-**教学示例**。单线程 Java 进程运行了 10 分钟，前 9 分钟几乎不占用 CPU，最后 1 分钟占满一个逻辑 CPU。
-
-- `ps aux` 约为 **10%**，即累计约 1 分钟 CPU 时间除以经过的 10 分钟。 [procps-ng ps(1)](https://man7.org/linux/man-pages/man1/ps.1.html#STANDARD_FORMAT_SPECIFIERS)
-- `top` 约为 **100%**，前提是最近一次刷新区间完整落在忙碌的那一分钟内，并且以一个逻辑 CPU 的执行时间为 100%。 [procps-ng top(1)](https://man7.org/linux/man-pages/man1/top.1.html)
+> [!EXAMPLE] **Java 进程的 CPU 占用突然升高**
+> 单线程 Java 进程运行了 10 分钟，前 9 分钟几乎不占用 CPU，最后 1 分钟占满一个逻辑 CPU。
+>
+> - `ps aux` 约为 **10%**，即累计约 1 分钟 CPU 时间除以经过的 10 分钟。 [procps-ng ps(1)](https://man7.org/linux/man-pages/man1/ps.1.html#STANDARD_FORMAT_SPECIFIERS)
+> - `top` 约为 **100%**，前提是最近一次刷新区间完整落在忙碌的那一分钟内，并且以一个逻辑 CPU 的执行时间为 100%。 [procps-ng top(1)](https://man7.org/linux/man-pages/man1/top.1.html)
 
 ### 8.2.2 top的语法
 
@@ -1092,7 +1133,12 @@ usermod -aG wheel username # CentOS/RHEL
 | `-c` | 显示完整的命令行而不截断 |
 | `-S` | 累计显示进程的 CPU 使用时间 |
 
+> [!TIP] **对同一个进程连续采样**
+> `top -b -d 2 -n 3 -p 1234` 每隔 2 秒刷新，输出 3 次后退出。把 `1234` 替换为实际 PID，可在终端回看各次采样。
+
 ### 8.2.4 top的总体系统信息
+
+#### 8.2.4.1 时间、任务状态与内存
 
 以下为模拟输出。
 
@@ -1109,33 +1155,40 @@ Tasks: 12 total, 1 running, 11 sleeping, 0 stopped, 0 zombie
 | `1 user` | 记录到的登录会话数。Shell 可在没有相应登录记录时运行。 |
 | `load average` | 系统平均负载 |
 
-顶部还会显示物理内存和交换空间（Swap）的使用情况。
+- **任务状态（`Tasks`）** 按状态计数。示例中共有 12 个进程，其中 1 个正在运行或等待调度，11 个在睡眠。切换到线程模式后改按线程统计。 [procps-ng top(1)](https://man7.org/linux/man-pages/man1/top.1.html)
+- **内存与交换空间（Swap）** 的使用情况也显示在顶部。
 
-#### 8.2.4.1 系统平均负载（`load average`）
+#### 8.2.4.2 系统平均负载（`load average`）
 
-三个值分别对应 1、5、15 分钟。内核对任务数做指数加权平均，主要统计 `R`（运行或等待 CPU）和 `D`（不可中断等待）。 [Linux proc_loadavg(5)](https://man7.org/linux/man-pages/man5/proc_loadavg.5.html) · [内核负载计算](https://github.com/torvalds/linux/blob/master/kernel/sched/loadavg.c)
+三个值分别对应 **1、5、15 分钟**。内核主要对 `R` 和 `D` 状态的任务数做指数加权平均。 [Linux proc_loadavg(5)](https://man7.org/linux/man-pages/man5/proc_loadavg.5.html) · [内核负载计算](https://github.com/torvalds/linux/blob/master/kernel/sched/loadavg.c)
 
-处于 `D` 的任务在阻塞期间暂停执行，仍计入平均负载。`S`（可中断睡眠）排除在负载统计范围外。服务线程处于 `S`、等待新请求时，仍计入进程的线程总数。
+| 状态 | 如何计入平均负载 |
+| :--- | :--- |
+| `R` | 正在运行或等待 CPU，两种情况都计入。 |
+| `D` | 不可中断等待，任务暂停执行期间仍计入。 |
+| `S` | 可中断睡眠，平均负载统计跳过此状态。等待新请求的服务线程仍计入所属进程的线程总数。 |
 
-短期值高于长期值时，近期负载相对较高。要确认它是否持续上升，可对同一时间尺度连续采样。平均负载反映任务数量，用逻辑 CPU 数作参照。CPU 使用率则通过采样期间的 CPU 时间占比来判断。
+**如何解读读数：**
 
-示例显示 `0.00`，表示负载低到在当前精度下显示为零，此时仍可能有任务运行。
+- **趋势** 看短期值与长期值。短期值更高表示近期负载相对较高。想确认负载是否持续上升，连续比较同一时间尺度的读数。
+- **压力** 可参照逻辑 CPU 数。平均负载反映任务数量，CPU 使用率反映采样期间的 CPU 时间占比。
+- **精度** 也会影响判断。负载显示为 `0.00` 可能是舍入结果，此时仍可能有任务运行。
 
-##### 8.2.4.1.1 同一负载下的 CPU 执行占比
+**算例中的平均负载与 CPU 执行占比：**
 
-教学示例。假设服务器有 4 个逻辑 CPU，两种任务分布分别维持足够长时间，忽略其他系统活动。
+假设服务器有 4 个逻辑 CPU，两种任务分布都维持足够长的时间，忽略其他系统活动。此时，平均负载趋近 `R` 和 `D` 的任务数之和。
 
-- **平均负载**随时间趋近 `R` 与 `D` 的任务数之和。`R` 包括正在执行和等待 CPU 调度的任务。
-- **CPU 执行占比**以全部逻辑 CPU 的总时间为分母。若部分逻辑 CPU 持续占满、其余无计算，可按 `占满的逻辑 CPU 数 ÷ 逻辑 CPU 总数 × 100%` 估算。
+CPU 执行占比以全部逻辑 CPU 的总时间为分母。部分逻辑 CPU 持续占满、其余无计算时，可用下式估算。
 
-| 情形 | 任务分布 | 平均负载趋近 | CPU 执行占比 |
+**占满的逻辑 CPU 数 ÷ 逻辑 CPU 总数 × 100%**
+
+| 情形 | 任务分布 | 负载趋近 | CPU 执行占比 |
 | :--- | :--- | ---: | ---: |
 | CPU 计算压力 | 4 个正在执行，4 个等待 CPU，共 8 个 `R` | 8.00 | 100%（4/4） |
 | I/O 等待压力 | 1 个 `R` 正在执行，7 个 `D` 在等 I/O | 8.00 | 25%（1/4） |
 
-#### 8.2.4.2 任务状态（`Tasks`）
-
-`Tasks` 显示各状态的任务数。示例中有 12 个进程，其中 1 个运行或可运行，11 个睡眠。切换到线程模式后改按线程统计。 [procps-ng top(1)](https://man7.org/linux/man-pages/man1/top.1.html)
+> [!IMPORTANT] **负载升高时对照 CPU 时间分配**
+> 上表两种情形的平均负载都趋近 8。排查时结合 `%Cpu(s)` 和任务状态，判断任务是在争用 CPU，还是有较多任务在等待 I/O。
 
 #### 8.2.4.3 CPU 时间分配（`%Cpu(s)`）
 
@@ -1152,19 +1205,21 @@ Tasks: 12 total, 1 running, 11 sleeping, 0 stopped, 0 zombie
 | `si` | 处理软中断的时间 |
 | `st` | 虚拟 CPU 等待宿主机调度的时间（`steal time`） |
 
-`id` 显示为 `100.0%` 时，按显示精度判断，几乎全部 CPU 时间记为普通空闲。此时系统仍可有睡眠或短暂运行的任务。各进程的 `%CPU` 若都显示为 `0.0`，它们在当前显示精度下并列。判断负载趋势要连续观察多次刷新。 [Linux 内核 CPU 时间记账](https://github.com/torvalds/linux/blob/master/kernel/sched/cputime.c)
+- `id` 显示为 `100.0%` 时，按显示精度判断，几乎全部 CPU 时间记为普通空闲。此时系统仍可有睡眠或短暂运行的任务。
+- 各进程的 `%CPU` 若都显示为 `0.0`，它们在当前显示精度下并列。
+- 判断负载趋势要连续观察多次刷新。 [Linux 内核 CPU 时间记账](https://github.com/torvalds/linux/blob/master/kernel/sched/cputime.c)
 
-##### 8.2.4.3.1 文件读取时的 CPU 时间
+#### 8.2.4.4 Java 读文件时的 CPU 计时
 
-以默认 nice 值运行的 Java 程序读取文件时，涉及三种计时。
+以默认 nice 值运行的 Java 程序 **读取文件** 时，涉及三种 CPU 计时。
 
 1. 内核处理读取请求的 CPU 时间计入 `sy`。 [Linux 系统调用手册](https://man7.org/linux/man-pages/man2/syscall.2.html)
 2. 线程等待磁盘读取时，CPU 仍可执行其他任务。若 CPU 处于空闲，内核可能将这段空闲时间计入 `wa`。命中页缓存时，可直接从内存读取。 [Linux 内核 CPU 时间统计](https://docs.kernel.org/filesystems/proc.html)
 3. Java 线程处理读到的数据，用户态执行时间计入 `us`。
 
-#### 8.2.4.4 高负载与高 I/O 等待示例
+#### 8.2.4.5 高负载与 I/O 等待
 
-假设服务器有 4 个逻辑 CPU。模拟输出仅列出相关字段。
+假设服务器有 4 个逻辑 CPU，模拟输出仅列出相关字段。
 
 ```text
 load average: 8.00, 7.50, 6.00
@@ -1172,16 +1227,15 @@ load average: 8.00, 7.50, 6.00
 ```
 
 1. **负载偏高**。三个值都高于逻辑 CPU 数 `4`，短期值最高。负载同时计入 `R` 和 `D`。
-
 2. **CPU 执行时间占比较低**。这次采样中，`us + sy = 10%`，`wa` 占 `70%`。
-
 3. **优先排查存储 I/O**。持续观察 `wa`，对照同一时段的读写延迟、请求队列和 `D` 状态任务。
 
-> [!WARNING]
->
+> [!WARNING] **用 `id` 换算 CPU 执行时间**
 > `100% - id` 还包含 `wa` 和 `st`。计算 CPU 实际执行时间时需扣除这两项，定位存储问题则需结合存储侧指标。 [Linux CPU 时间统计](https://man7.org/linux/man-pages/man5/proc_stat.5.html)
 
 ### 8.2.5 top的进程信息
+
+#### 8.2.5.1 进程、调度与 CPU 字段
 
 | 字段 | 含义 |
 | :--- | :--- |
@@ -1189,26 +1243,31 @@ load average: 8.00, 7.50, 6.00
 | `USER` | 运行进程的用户名 |
 | `PR` | `top` 显示的调度优先级 |
 | `NI` | 影响普通任务调度权重的 nice 值 |
+| `%CPU` | 最近一次刷新间隔内的进程 CPU 使用率 |
+| `TIME+` | 累计 CPU 时间 |
+
+#### 8.2.5.2 内存字段
+
+| 字段 | 含义 |
+| :--- | :--- |
 | `VIRT` | 虚拟内存大小 |
 | `RES` | 当前驻留在物理内存中的大小 |
 | `SHR` | `RES` 中可能与其他进程共享的部分 |
-| `%CPU` | 最近一次刷新间隔内的进程 CPU 使用率 |
 | `%MEM` | `RES` 占系统物理内存的比例 |
-| `TIME+` | 累计 CPU 时间 |
 
-#### 8.2.5.1 `PR` 与 `NI`
+> [!CAUTION] **汇总 `RES` 时留意共享页**
+> 同一物理页可能计入多个进程的 `RES`。直接相加会重复计算这些共享页，导致合计偏高。
 
-默认 `NI` 为 `0`，普通任务（如 `SCHED_OTHER`）的 `PR` 通常可按 `20 + NI` 读取。实时任务采用不同的优先级表示，`top` 可能显示 `rt`。顶部的小写 `ni` 表示 CPU 时间占比。 [Linux 进程统计手册](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html) · [procps-ng top(1)](https://man7.org/linux/man-pages/man1/top.1.html)
+#### 8.2.5.3 `PR`、`NI` 与调度权重
 
-`NI` 的范围是 `-20` 到 `19`。同组的普通任务竞争同一个逻辑 CPU 时，`NI` 较小的任务通常获得较大的 CPU 时间份额。实际调度还受任务运行状态和分组影响。 [Linux 调度手册](https://man7.org/linux/man-pages/man7/sched.7.html)
+- 普通任务（如 `SCHED_OTHER`）的 `NI` 默认为 `0`，`PR` 通常可按 `20 + NI` 读取。实时任务采用不同的优先级表示，`top` 可能显示 `rt`。 [Linux 进程统计手册](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html) · [procps-ng top(1)](https://man7.org/linux/man-pages/man1/top.1.html)
+- `NI` 的范围是 `-20` 到 `19`。同组的普通任务竞争同一个逻辑 CPU 时，`NI` 较小的任务通常获得较大的 CPU 时间份额。实际调度还受任务运行状态和分组影响。 [Linux 调度手册](https://man7.org/linux/man-pages/man7/sched.7.html)
+- 顶部小写 `ni` 表示 CPU 时间占比。
 
-> [!NOTE]
->
+> [!NOTE] **独占逻辑 CPU 时的 nice 值**
 > 独占一个逻辑 CPU 时，即使 `NI = 10`，计算线程也可用掉接近全部执行时间。
 
-#### 8.2.5.2 调度权重示例
-
-假设 Java 和 Python 都采用普通调度策略，在同一调度组内竞争同一个逻辑 CPU。以下为模拟输出。
+以下模拟输出演示 **调度权重**。假设 Java 和 Python 都采用普通调度策略，在同一调度组内竞争同一个逻辑 CPU。
 
 ```text
 PID     PR  NI  S  %CPU  COMMAND
@@ -1216,18 +1275,23 @@ PID     PR  NI  S  %CPU  COMMAND
 1002    30  10  R  10.0  python
 ```
 
-- Java 的 `NI` 较小，通常具有更高的权重。希望 Python 在竞争时获得更多 CPU 时间，可在权限允许时**调小 `NI`**。 [Linux 调度手册](https://man7.org/linux/man-pages/man7/sched.7.html)
+- Java 的 `NI` 较小，通常具有更高的权重。希望 Python 在竞争时获得更多 CPU 时间，可在权限允许时 **调小 `NI`**。 [Linux 调度手册](https://man7.org/linux/man-pages/man7/sched.7.html)
 - `45.0%` 和 `10.0%` 只描述本次刷新间隔的 CPU 用量。 [procps-ng top(1)](https://man7.org/linux/man-pages/man1/top.1.html)
 
 ### 8.2.6 top的功能和交互操作
 
-* **按键命令**：在 top 运行时可以使用一些按键命令进行操作，如按下 "k" 可以终止一个进程，按下 "h" 可以显示帮助信息等
-* **排序**：可以按照 CPU 使用率、内存使用率、进程 ID 等对进程进行排序
-* **刷新频率**：可以设置 top 的刷新频率，以便动态查看系统信息
+| 操作 | 用途 |
+| :--- | :--- |
+| `h` | 显示帮助 |
+| `k` | 终止一个进程 |
+| 排序 | 按 CPU 使用率、内存使用率、进程 ID 等对进程排序 |
+| 刷新频率 | 设置 `top` 的刷新频率，动态查看系统信息 |
 
 #### 8.2.6.1 观察单进程 CPU 负载
 
-先在一个终端打开 `top`，再在另一个终端运行限时负载。对照各次刷新中的进程 `%CPU`、顶部 `%Cpu(s)` 和平均负载。
+1. 在一个终端打开 `top`。
+2. 在另一个终端运行下方的限时负载。
+3. 对照各次刷新中的进程 `%CPU`、顶部 `%Cpu(s)` 和平均负载。
 
 ```bash
 timeout 60s yes > /dev/null
@@ -1235,7 +1299,9 @@ timeout 60s yes > /dev/null
 
 `yes` 持续输出 `y`，`> /dev/null` 丢弃输出。GNU `timeout` 默认在 60 秒后向 `yes` 发送 `TERM`，也可在启动负载的终端按 `Ctrl+C` 提前结束。 [GNU yes(1)](https://man7.org/linux/man-pages/man1/yes.1.html) · [GNU timeout(1)](https://man7.org/linux/man-pages/man1/timeout.1.html)
 
-##### 8.2.6.1.1 查询可用逻辑 CPU 数量
+#### 8.2.6.2 可用逻辑 CPU 与全机占用
+
+用下方命令查询 **可用逻辑 CPU 数量**。
 
 ```bash
 nproc
@@ -1243,9 +1309,7 @@ nproc
 
 `nproc` 报告当前进程可用的处理单元数，通常对应可用逻辑 CPU 数。这个范围可能与 `top` 的全机汇总范围不同。 [GNU nproc(1)](https://man7.org/linux/man-pages/man1/nproc.1.html)
 
-##### 8.2.6.1.2 进程与全机 CPU 占用
-
-教学对照。假设系统有 32 个逻辑 CPU，`top` 在 Irix 模式下按进程显示，其余逻辑 CPU 空闲，忽略其他开销。
+对照 **进程和全机的 CPU 占用** 时，假设系统有 32 个逻辑 CPU，`top` 在 Irix 模式下按进程显示，其余逻辑 CPU 空闲，忽略其他开销。
 
 | 情形 | 占满的逻辑 CPU | 进程 `%CPU` | 全机执行占比 | `id` |
 | :--- | ---: | ---: | ---: | ---: |
@@ -1269,6 +1333,9 @@ free -h          # 人类可读格式：总内存、已用、空闲、缓存
 free -s 2        # 每 2 秒刷新一次
 ```
 
+> [!NOTE] **判断内存余量时先看 `available`**
+> Linux 会用空闲内存做缓存，因此 `free` 列很低可能是正常现象。`available` 估算在无需使用交换空间的情况下，还有多少内存可供新程序使用。
+
 ---
 
 ## 8.4 ps
@@ -1290,7 +1357,7 @@ free -s 2        # 每 2 秒刷新一次
 
 Docker 中，同一个镜像也可以创建多个容器。一个容器可以同时运行多个进程。 [Docker 笔记 §3.1](../../../云原生/Docker/Docker.md#31-容器与宿主机的关系)
 
-##### 8.4.1.1.1 线程共享与进程隔离
+**线程共享与进程隔离**
 
 - **同一 JVM 内**，线程共享堆。一个线程取得对象引用后，就可以访问同一个对象。并发读写共享状态时，需要考虑同步与可见性。 [JVM 规范 §2.5.3](https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5.3) · [Java 语言规范 §17.4](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4)
 
@@ -1395,7 +1462,13 @@ appuser  420  0.0  0.1  12288  8192 pts/0  Ss   09:00 0:00 -bash
 | `TIME` | 累计 CPU 时间，包括用户态和内核态 |
 | `COMMAND` | 命令及其参数在进程列表中的显示内容 |
 
-**启动时刻、累计 CPU 时间与经过时长**。假设服务在 10:00 启动，到 12:00 共用了 10 分钟 CPU。`ps aux` 的 `START` 和 `TIME` 都可能显示 `10:00`，分别表示 10 点启动和累计用了 10 分钟 CPU。用 `-o etime` 可查看经过的时长，本例为 2 小时。 [procps-ng 字段说明](https://man7.org/linux/man-pages/man1/ps.1.html#STANDARD_FORMAT_SPECIFIERS)
+**启动时刻、累计 CPU 时间与经过时长**
+
+假设服务在 10:00 启动，到 12:00 共用了 10 分钟 CPU。
+
+- `START` 可能显示 `10:00`，表示 10 点启动。
+- `TIME` 也可能显示 `10:00`，表示累计用了 10 分钟 CPU。
+- 用 `-o etime` 可查看经过的时长，本例为 2 小时。 [procps-ng 字段说明](https://man7.org/linux/man-pages/man1/ps.1.html#STANDARD_FORMAT_SPECIFIERS)
 
 多个线程在不同逻辑 CPU 上并行时，进程累计的 CPU 时间可超过启动以来经过的时长。
 
@@ -1415,7 +1488,7 @@ appuser  420  0.0  0.1  12288  8192 pts/0  Ss   09:00 0:00 -bash
 - `s` 表示会话首进程，`+` 表示属于前台进程组，`l`（小写 L）表示多线程。
 - `<` 表示高优先级，`N` 表示低优先级，`L` 表示有内存页锁定在内存中。
 
-##### 8.4.4.3.1 状态组合示例
+**状态组合示例**
 
 | `STAT` | 解读 |
 | :--- | :--- |
@@ -1509,18 +1582,9 @@ PID    SPID    CMD
 
 ### 8.5.4 kill的基本用法
 
-#### 8.5.4.1 kill的终止进程
-
-`kill PID` 默认发送 `SIGTERM`。需要停止进程时，先用 `ps -p PID` 核对进程，再发送 `SIGTERM`，让实现了退出处理的程序有机会清理资源。信号发出后，可再次查询进程状态，确认它是否已退出。
-
-#### 8.5.4.2 kill的发送指定信号
-
-通过 `-s` 选项可以发送指定的信号
-`kill -s SIGNAL PID`
-
-#### 8.5.4.3 kill的杀死进程组
-
-负的目标编号表示**进程组 ID（PGID）**，不是任意成员的 PID；`-9` 只指定信号类型。例如先确认 PGID，再用 `kill -TERM -- -1234` 向 PGID 为 1234 的整个组请求终止；确需强制终止时使用 `kill -KILL -- -1234`。
+- `kill PID` 默认发送 `SIGTERM`。需要停止进程时，先用 `ps -p PID` 核对进程，再发送 `SIGTERM`，让实现了退出处理的程序有机会清理资源。信号发出后，可再次查询进程状态，确认它是否已退出。
+- 用 `kill -s SIGNAL PID` 发送指定信号。
+- 向进程组发送信号时，用负的**进程组 ID（PGID）**作为目标编号。`-9` 是信号编号。如果手头是某个成员的 PID，先查该进程所属的 PGID。用 `kill -TERM -- -1234` 向 PGID 为 1234 的整个组请求终止，确需强制终止时使用 `kill -KILL -- -1234`。
 
 ### 8.5.5 kill的注意事项
 
@@ -1547,6 +1611,9 @@ systemctl stop myapp      # 停止服务
 systemctl enable myapp    # 开机自启
 systemctl status myapp    # 查看服务状态
 ```
+
+> [!IMPORTANT] **区分当前运行与开机自启**
+> `start` 影响当前运行状态，`enable` 配置开机启动。核对时分别执行 `systemctl is-active myapp` 和 `systemctl is-enabled myapp`。
 
 ---
 
@@ -1599,6 +1666,9 @@ systemctl list-units --type=service --state=running
 ```bash
 journalctl -u myapp -f     # 实时查看 myapp 服务的日志
 ```
+
+> [!EXAMPLE] **重启后只看本次启动的服务日志**
+> `journalctl -u myapp -b -n 50 --no-pager` 查看当前启动周期中该单元最近的 50 条记录。复现问题时可在另一终端用 `journalctl -u myapp -f` 继续观察。
 
 ---
 
@@ -1678,6 +1748,9 @@ tar -xjvf archive.tar.bz2          # 解压 bz2
 * `-f`: 指定归档文件名
 * `-C`: 指定解压目录
 
+> [!CAUTION] **先列出归档内容再解包**
+> 用 `tar -tf archive.tar.gz` 查看归档成员是否都在预期目录下。共享归档解压到单独的空目录，避免同名文件覆盖当前项目。
+
 ---
 
 ## 10.2 **gzip / gunzip**
@@ -1734,6 +1807,9 @@ lsblk -f                  # 显示文件系统信息
 ### 11.2.1 fdisk的作用
 
 * **磁盘分区表管理工具**
+
+> [!CAUTION] **分区操作前核对设备和挂载点**
+> `/dev/sdb` 是示例设备名。先用 `lsblk -o NAME,SIZE,MODEL,SERIAL,FSTYPE,MOUNTPOINTS` 核对磁盘身份、分区和挂载点，确认备份和影响范围后再写入分区表。
 
 ### 11.2.2 fdisk的示例
 
@@ -1801,6 +1877,9 @@ mount | grep /dev/sdb1    # 查看挂载情况
 * `sudo apt install <package_name> --no-upgrade` 想安装一个软件包，但软件包已经存在，不升级它,可以使用`–no-upgrade`
 * `sudo apt install <package_name> --only-upgrade`只想升级，不要安装可以使用`--only-upgrade`
 
+> [!WARNING] **先查看计划删除的软件包**
+> 例如用 `apt -s autoremove` 模拟清理。处理 `full-upgrade` 或 `autoremove` 时先读变更清单，尤其是 `REMOVED` 下的包，确认后再执行。
+
 ---
 
 ## 12.2 htop
@@ -1838,38 +1917,13 @@ mount | grep /dev/sdb1    # 查看挂载情况
 
 ### 12.2.3 htop的高级功能
 
-#### 12.2.3.1 htop的进程树视图
-
-按 F5 或 t 可以切换到进程树视图，显示进程间的父子关系
-
-#### 12.2.3.2 htop的进程过滤
-
-按 F4 或 \ 可以输入过滤条件，只显示符合条件的进程
-
-#### 12.2.3.3 htop的多选操作
-
-用空格键标记多个进程后，可以批量操作（如终止）
-
-#### 12.2.3.4 htop的自定义显示
-
-按 F2 进入设置菜单：
-
-* 调整显示的列
-* 更改颜色主题
-* 设置刷新间隔
-* 配置其他显示选项
-
-#### 12.2.3.5 htop的系统监控
-
-htop 顶部区域提供了丰富的系统监控信息：
-
-* CPU 使用率（按核心）
-* 内存和交换空间使用情况
-* 系统负载平均值
+- 按 `F5` 或 `t` 切换到**进程树视图**，查看进程间的父子关系。
+- 按 `F4` 或 `\` 输入过滤条件，只显示符合条件的进程。
+- 用空格键**标记多个进程**，再执行终止等批量操作。
+- 按 `F2` 进入设置菜单，调整显示列、颜色主题、刷新间隔和其他显示选项。
+- 顶部仪表显示每个 CPU 核心的使用率、内存和交换空间使用情况，以及系统平均负载。
 
 ### 12.2.4 htop与 top 命令对比
-
-#### 12.2.4.1 htop与top的性能对比
 
 | 特性 | htop | top |
 | :--- | :--- | :--- |
@@ -1885,7 +1939,7 @@ htop 顶部区域提供了丰富的系统监控信息：
 * 颜色含义随字段、仪表和配色方案变化，例如 CPU 条中的颜色可能区分用户态与内核态；不能用绿色/红色直接判定进程正常或异常
 * 按 F2 进入设置，在 "Display options" 中调整 "Show program path" 选项查看完整的命令行
 
-#### 12.2.4.2 htop 的交互优势（不都属于独有功能）
+**htop 的交互功能（部分也可在 `top` 中使用）**
 
 * **可视化CPU/内存条形图**：在顶部直观显示每个CPU核心的使用率和内存占用百分比
 * **鼠标点击支持**：可直接用鼠标点击选择进程或操作菜单项
@@ -2137,6 +2191,9 @@ HEAD 的响应头可能与实际 GET 不同。`time_namelookup`、`time_connect`
 | `--pid=PID` | 与 `-f` 合用，在指定进程 ID 终止后结束追踪 |
 | `-q, --quiet, --silent` | 从不输出给出文件名的首部 |
 | `-s, --sleep-interval=S` | 与 `-f` 合用，每次反复间隔休眠 S 秒 |
+
+> [!TIP] **日志轮转后继续按文件名追踪**
+> 应用把旧日志改名并重新创建 `app.log` 时，GNU `tail -F app.log` 会按文件名追踪，并在文件暂时不存在时重试。排查普通追加日志时，可用 `tail -n 100 -f app.log`。
 
 ---
 

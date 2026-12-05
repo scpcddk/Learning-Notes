@@ -49,6 +49,8 @@ h1 { font-size: clamp(1.65rem, 3vw, 2.55rem); padding-bottom: 13px; }
 .controls details > summary { cursor: pointer; font-size: .94rem; font-weight: 700; }
 .controls details[open] > summary { margin-bottom: 6px; }
 .toolbar, .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.toolbar .playback-speed { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+.toolbar #speed { width: auto; padding: 3px 8px; }
 .control, select, textarea, input { border: 1px solid var(--edge); border-radius: 6px; background: var(--board); padding: 7px 8px; font-size: .87rem; }
 .control { min-height: 36px; font-weight: 650; }
 .control:hover:not(:disabled), .control[aria-pressed=true] { border-color: var(--up); background: var(--up-fill); }
@@ -94,7 +96,7 @@ progress { accent-color: var(--up); width: min(95px, 23vw); height: 8px; }
 .down { color: var(--down); }
 .schematic .pull-up { stroke: var(--up-hot); }
 .schematic .pull-down { stroke: var(--down-hot); }
-.schematic .current { stroke-width: 7; stroke-dasharray: 9 91; filter: drop-shadow(0 0 3px currentColor); animation: flow 1.5s linear infinite; }
+.schematic .current { stroke-width: 7; stroke-dasharray: 9 91; filter: drop-shadow(0 0 3px currentColor); animation: flow calc(1.5s / var(--playback-rate, 1)) linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -100; } }
 .hud { background: var(--panel); border: 1px solid var(--edge); padding: 8px; border-radius: 7px; }
 .hud h3 { font-size: .84rem; margin-bottom: 4px; }
@@ -131,12 +133,12 @@ progress { accent-color: var(--up); width: min(95px, 23vw); height: 8px; }
 .bit-unit.todo { color: var(--dim); }
 button.bit-unit:hover { border-color: var(--bit); }
 .bit-unit.active { border-color: var(--up); outline: 2px solid var(--up); outline-offset: -3px; box-shadow: inset 0 -5px var(--up-fill); }
-.bit-unit.flip { border-color: var(--down); outline-color: var(--down); animation: flip .4s ease-out; }
+.bit-unit.flip { border-color: var(--down); outline-color: var(--down); animation: flip calc(.68s / var(--playback-rate, 1)) ease-out; }
 @keyframes flip { 25% { transform: rotateX(55deg); background: var(--down-fill); } }
 .carry-board { padding: 7px 0; }
 .carry-cell { font: 650 clamp(.61rem,1.4vw,.85rem)/1.25 var(--mono); color: var(--dim); text-align: center; min-width: 0; padding: 3px 0; border-bottom: 2px solid var(--edge); }
 .carry-cell.on { color: var(--up); border-color: var(--up); background: var(--up-fill); }
-.carry-cell.signal { animation: carry-pulse .66s ease-out; }
+.carry-cell.signal { animation: carry-pulse calc(1s / var(--playback-rate, 1)) ease-out; }
 @keyframes carry-pulse {
   from { transform: translateX(min(12px, 3vw)); box-shadow: 0 0 14px var(--up-hot); }
   to { transform: translateX(0); box-shadow: none; }
@@ -245,6 +247,7 @@ button.bit-unit:hover { border-color: var(--bit); }
         <button class="control primary" id="next" type="button">单步前进</button>
         <button class="control" id="play" type="button" aria-pressed="false">自动播放</button>
         <button class="control" id="reset" type="button">重置</button>
+        <label class="playback-speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
       </div>
     </section>
     <section>
@@ -833,6 +836,19 @@ $('view').addEventListener('keydown', e => {
 $('next').addEventListener('click', () => { stop(); move(1); });
 $('previous').addEventListener('click', () => { stop(); move(-1); });
 $('reset').addEventListener('click', () => { stop(); error(); state[mode].cursor = 0; syncControls(); render(); });
+const playbackSpeed = $('speed');
+
+function schedulePlayback() {
+  const stepDelay = mode === 'cmos' ? 2100 : 1550;
+  clearInterval(timer);
+  timer = setInterval(() => move(1), stepDelay / Number(playbackSpeed.value));
+}
+
+playbackSpeed.addEventListener('change', () => {
+  document.documentElement.style.setProperty('--playback-rate', playbackSpeed.value);
+  if (timer !== null) schedulePlayback();
+});
+
 $('play').addEventListener('click', () => {
   if (timer !== null) {
     stop();
@@ -840,7 +856,7 @@ $('play').addEventListener('click', () => {
     return;
   }
   if (state[mode].cursor + 1 === length()) state[mode].cursor = 0;
-  timer = setInterval(() => move(1), 620);
+  schedulePlayback();
   render();
 });
 const narrow = matchMedia('(max-width: 800px)');

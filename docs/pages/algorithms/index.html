@@ -211,16 +211,17 @@ html[data-theme=dark]{color-scheme:dark;--bg:#19221c;--paper:#202b23;--ink:#dce6
         const pageKey = guided ? 'algorithms-guided-page-'+page.id : oldKey;
         const oldPage = Number(get(oldKey));
         const saved = Number(get(pageKey)) || (guided && oldPage > 0 ? oldPage + 1 : 1);
-        const viewer = '../pdfjs/web/viewer.html?file='+encodeURIComponent(new URL(page.pdf, location.href).href);
-        const readerAt = number => viewer+'#page='+number+'&zoom=page-width&pagemode=none';
+        const localFile = location.protocol === 'file:';
+        const viewer = localFile ? page.pdf : '../pdfjs/web/viewer.html?file='+encodeURIComponent(new URL(page.pdf, location.href).href);
+        const readerAt = number => viewer+'#page='+number+(localFile ? '' : '&zoom=page-width&pagemode=none');
         const reader = readerAt(saved);
         if (guided) $('pdf-guide').href = readerAt(1);
         $('download').href = page.pdf;
         $('download').download = page.title+'.pdf';
         $('raw-pdf').href = page.pdf;
         $('open-pdf').href = reader;
-        $('pdf-status').textContent = '正在载入课件…';
-        $('pdf-viewer').onload = async () => {
+        $('pdf-status').textContent = localFile ? '浏览器 PDF 预览' : '正在载入课件…';
+        if (!localFile) $('pdf-viewer').onload = async () => {
           try {
             const win = $('pdf-viewer').contentWindow;
             const app = win.PDFViewerApplication;

@@ -120,6 +120,9 @@ Get-Command Get-Process -Syntax
 
 **注意事项：** 同名函数或别名可能遮蔽可执行文件。排查版本冲突时要结合实际路径及版本输出。
 
+> [!EXAMPLE] **查清同名命令来自哪里**
+> `Get-Command java -All | Select-Object CommandType,Name,Source` 可列出命令类型和来源。看到多个 JDK 时，直接调用预期 JDK 下的 `java.exe` 并加上 `-version`，核对实际版本。
+
 ---
 
 ### 1.4 `Get-Alias`
@@ -299,6 +302,9 @@ Get-ChildItem . -Recurse -File -Filter 'application.yml'
 
 `-Filter '*.log'` 适合简单文件名过滤；复杂条件可使用 `Where-Object`。
 
+> [!TIP] **路径里有方括号时用 `-LiteralPath`**
+> 例如先用 `Get-ChildItem -LiteralPath './logs/[old]' -File` 查看文件。引号让路径作为一个参数传入，但 `-Path` 仍可能把 `[old]` 当作通配符。
+
 ---
 
 ### 2.4 `Get-Item`
@@ -387,6 +393,9 @@ Copy-Item ./src ./src-backup -Recurse -WhatIf
 
 **注意事项：** 目标目录是否已存在会影响复制后的层级；复制可能覆盖已有文件。不要在未确认目的地时使用递归覆盖。
 
+> [!EXAMPLE] **先看目录复制后落在哪一层**
+> 如果 `./src-backup` 已存在，复制 `./src` 会在里面再创建一层 `src`。若只要复制内容，可先用 `Copy-Item -Path './src/*' -Destination './src-backup' -Recurse -WhatIf` 预览。
+
 ---
 
 ### 2.7 `Move-Item`
@@ -472,9 +481,7 @@ Remove-Item -LiteralPath ./target -Recurse -WhatIf
 # 确认是可重新构建的目录后，再自行决定是否实际删除
 ```
 
-> [!CAUTION]
-> **删除范围**
->
+> [!CAUTION] **删除范围**
 > 一般不会进入回收站。`-Recurse -Force` 可能造成不可恢复的删除；避免对根目录、空变量生成的路径或不明通配符直接执行。
 
 ---
@@ -505,6 +512,9 @@ Test-Path ./logs -PathType Container
 ```
 
 **注意事项：** 返回布尔值；`True` 不意味着文件可读、可写或内容有效。
+
+> [!NOTE] **`Test-Path` 适合做哪一步检查**
+> 构建脚本可以用 `Test-Path ./pom.xml -PathType Leaf` 检查路径上是否有项目文件。返回 `$true` 后，仍需要由 Maven 读取并验证 `pom.xml`。
 
 ---
 
@@ -621,6 +631,9 @@ Get-Content ./config.json -Raw -Encoding utf8
 
 **注意事项：** `-Wait` 跟踪当前文件的追加，不保证处理所有日志轮转、替换或截断场景；`-Raw` 对大文件会增加内存占用。
 
+> [!TIP] **故障刚发生时从最近的日志查起**
+> 如果故障刚刚发生，先读 `Get-Content ./logs/app.log -Tail 200`，再按时间或请求 ID 缩小范围。已有轮转时，一并查看故障时间对应的归档日志。
+
 ---
 
 ### 3.2 `Select-String`
@@ -689,6 +702,9 @@ Set-Content ./demo.txt -Value 'hello' -Encoding utf8
 ```
 
 **注意事项：** 会覆盖已有内容；不要直接用于重要配置文件，先备份。PowerShell 7 的常见文本默认编码是 UTF-8 无 BOM，旧版 Windows PowerShell 的默认行为不完全相同。
+
+> [!CAUTION] **写入前确认要替换还是追加**
+> `Set-Content` 会替换目标文件的内容。临时记录排查结果时可以写入新文件，或用 `Add-Content` 追加一行，避免把已有日志或配置覆盖掉。
 
 ---
 
@@ -799,6 +815,9 @@ Get-FileHash ./app.jar -Algorithm SHA256
 
 **注意事项：** 比较可信来源提供的哈希可以检查完整性；哈希本身不证明文件来源可信。
 
+> [!EXAMPLE] **核对两份 JAR 的内容是否一致**
+> 在 PowerShell 中比较 `(Get-FileHash ./app.jar).Hash -eq (Get-FileHash ./backup/app.jar).Hash`。返回 `$true` 表示两个文件的 SHA-256 相同，适合核对复制前后的产物。
+
 ---
 
 ## 4. 进程与系统资源
@@ -833,9 +852,7 @@ Get-Process -Name java | Select-Object Id,ProcessName,Path,StartTime
 
 **注意事项：** 访问部分系统进程的详细属性可能需要更高权限。没有匹配进程时可能报错，不表示 Get-Process 本身损坏。
 
-#### 4.1.1 如何理解进程输出
-
-模拟输出（为易读而选取部分字段）：
+**如何理解进程输出（模拟输出节选）**
 
 ```text
  Id ProcessName CPU WorkingSet64
@@ -885,9 +902,7 @@ Stop-Process -Id 8420 -WhatIf
 # 如果确认可以终止，再执行实际停止命令
 ```
 
-> [!WARNING]
-> **停止 Java 进程**
->
+> [!WARNING] **停止 Java 进程**
 > 不是 Java 应用的优雅关闭机制。优先通过 IDE、服务管理器或前台 Ctrl+C 停止；强制结束可能丢失数据或中断事务。
 
 ---
@@ -951,6 +966,9 @@ Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,LastBootUp
 
 > [!NOTE]
 > 命令行参数可能包含密码或令牌，分享结果前脱敏。部分属性受权限影响。
+
+> [!EXAMPLE] **同名 Java 进程可按启动参数区分**
+> `Get-CimInstance Win32_Process -Filter "Name = 'java.exe'" | Select-Object ProcessId,CommandLine` 可按 PID 对照 JAR 或端口参数。命令行若带凭据，分享排查记录前先遮盖。
 
 ---
 
@@ -1020,9 +1038,7 @@ Get-NetTCPConnection -OwningProcess 8420
 
 **注意事项：** 对应 Linux `ss -lntp` 的部分用途。它查看的是 Windows 网络栈；WSL2 内部和容器内部的监听情况需要在相应环境检查。无匹配时可能产生查询错误；权限或模块问题也需单独排除。
 
-#### 5.1.1 如何理解监听地址与连接状态
-
-模拟输出：
+**监听地址与连接状态（模拟输出）**
 
 ```text
 LocalAddress LocalPort RemoteAddress RemotePort State       OwningProcess
@@ -1044,7 +1060,7 @@ LocalAddress LocalPort RemoteAddress RemotePort State       OwningProcess
 
 监听所有地址不等于任何网络都能访问：防火墙、路由、WSL 网络模式、容器端口发布等都会影响可达性。
 
-**根据端口反查进程：**
+**根据端口反查进程**
 
 ```powershell
 Get-NetTCPConnection -LocalPort 8080 -State Listen |
@@ -1054,6 +1070,9 @@ Get-Process -Id 8420
 ```
 
 若同一端口出现多条记录，应区分 IPv4/IPv6、绑定地址和状态，不要假定每条记录代表不同的应用。
+
+> [!NOTE] **本地端口和远端端口是两列**
+> 排查「本机 8080 被谁占用」时，以 `LocalPort` 和 `Listen` 为筛选条件。若 8080 只出现在 `RemotePort`，这条记录表示本机连接的对端使用了 8080。
 
 ---
 
@@ -1152,7 +1171,8 @@ RemotePort       : 8080
 TcpTestSucceeded : True
 ```
 
-`True`：TCP 连接成功，下一步检查应用协议（如 `curl.exe`）。`False`：可能无监听、地址错误、路由或防火墙阻断；不能直接认定应用崩溃。Ping 不通但 TCP 通也可能是正常现象。
+- 返回 `True` 表示 TCP 连接成功，下一步可用 `curl.exe` 等工具检查应用协议。Ping 不通但 TCP 通也可能是正常现象。
+- 返回 `False` 时，可排查监听、目标地址、路由和防火墙。单凭这个结果无法判断应用是否崩溃。
 
 ---
 
@@ -1363,6 +1383,9 @@ Invoke-WebRequest -Uri 'http://localhost:8080/' -Method Head -SkipHttpErrorCheck
 
 **注意事项：** 默认 HTTP 4xx/5xx 会触发错误；`-SkipHttpErrorCheck` 不会跳过 DNS、TCP 或 TLS 错误。不要把 HTTP 状态码当作网络连通性测试的唯一依据。
 
+> [!TIP] **同时记录状态码、响应头和响应体**
+> 使用本节示例中的 `$r` 分别读取 `StatusCode`、`Headers` 和 `Content`。例如看到 `301` 或 `302` 且希望检查第一跳时，可用 `curl.exe -i` 发出请求，省略 `-L` 后查看 `Location`。
+
 ---
 
 ### 5.12 `Invoke-RestMethod`
@@ -1500,6 +1523,9 @@ $env:MY_APP_ENV = 'dev'
 ```
 
 环境变量修改后，已运行 IDE/终端宿主的子进程可能仍继承旧值，应完整重启相关应用再验证。不要直接把整个 `$env:PATH` 写入 User 或 Machine 范围，会混入其他范围的路径并可能破坏配置。
+
+> [!WARNING] **改了环境变量后从实际启动位置验证**
+> 在启动项目的同一个终端查看 `$env:JAVA_HOME` 和 `(Get-Command java).Source`。终端结果正确但 IDE 仍运行旧版本时，还要检查 IDE 的项目 JDK 与运行配置。
 
 ---
 
@@ -1660,6 +1686,9 @@ Restart-Service -Name MySQL80 -WhatIf
 
 **注意事项：** 重启会中断连接，不能替代定位根因。Docker 容器使用 Docker 的生命周期命令，而不是按名称猜测 Windows 服务。
 
+> [!WARNING] **重启服务前先保留故障线索**
+> 先记录 `Get-Service -Name MySQL80` 的状态和故障时间，再查看相应应用日志或 Windows 事件日志。重启可能中断连接，也会改变用于判断根因的现场状态。
+
 ---
 
 ### 7.5 `Get-WinEvent`
@@ -1688,6 +1717,9 @@ Get-WinEvent -FilterHashtable @{ LogName='System'; Level=2; StartTime=(Get-Date)
 ```
 
 **注意事项：** Level=2 表示 Error；日志可能没有匹配项或需要权限。Windows 事件日志与应用自己的 app.log 是不同来源。
+
+> [!TIP] **事件日志先按时间和来源缩小范围**
+> 记下故障的发生时间，先用 `StartTime` 缩小查询窗口，再结合 `ProviderName`、`Id` 和 `Message` 判断事件是否与目标服务有关。
 
 ---
 
@@ -1859,6 +1891,9 @@ Get-ExecutionPolicy -List
 
 **注意事项：** 执行策略不是安全边界，也不等于 NTFS 权限或管理员权限。组策略优先级更高。
 
+> [!IMPORTANT] **先确认是哪一级策略生效**
+> `Get-ExecutionPolicy -List` 显示每个范围的设置，直接执行 `Get-ExecutionPolicy` 会显示有效策略。若 `MachinePolicy` 或 `UserPolicy` 已配置，应以组织组策略为准。
+
 ---
 
 ### 7.12 `Set-ExecutionPolicy`
@@ -1946,6 +1981,9 @@ Get-Volume -DriveLetter C | Select-Object DriveLetter,FileSystem,Size,SizeRemain
 ```
 
 **注意事项：** 卷容量不等于整个物理磁盘容量；也不等于 WSL2 文件系统内部可用空间。
+
+> [!EXAMPLE] **把剩余空间换算为 GiB**
+> `[math]::Round((Get-Volume -DriveLetter C).SizeRemaining / 1GB, 2)` 会把 C 盘剩余字节换算成 GiB，便于记录清理前后的变化。
 
 ---
 
@@ -2195,6 +2233,9 @@ Get-Process | Select-Object -First 10 | Format-Table Id,ProcessName,CPU -AutoSiz
 
 **注意事项：** 放在管道末尾。Format-Table 生成格式化记录而非原对象，不应放在 Export-Csv 或后续对象筛选之前。
 
+> [!IMPORTANT] **在格式化前决定保留哪些字段**
+> 先用 `Select-Object Id,ProcessName,CPU` 选属性。要在终端查看时接 `Format-Table`，要保存数据时直接接 `Export-Csv`。
+
 ---
 
 ### 9.8 `Export-Csv`
@@ -2249,6 +2290,9 @@ Import-Csv ./processes.csv | Select-Object -First 5
 ```
 
 **注意事项：** CSV 导入属性通常为字符串，数值比较或排序前应显式转换类型。
+
+> [!EXAMPLE] **导入 CSV 后按数值排序**
+> `Import-Csv ./usage.csv | Sort-Object { [long]$_.Bytes } -Descending` 可按字节数排列包含整数 `Bytes` 列的 CSV。直接按字符串排序时，`100` 会排在 `20` 前面（升序）。
 
 ---
 
@@ -2341,6 +2385,9 @@ wsl.exe -d Ubuntu -- ss -lnt
 ```
 
 **注意事项：** shutdown 会中断 WSL 内的任务，也可能影响使用 WSL2 后端的 Docker Desktop；不要作为常规第一步。发行版名称以列表实际输出为准。
+
+> [!CAUTION] **只需要停止一个 WSL 发行版时先确认名称**
+> 用 `wsl.exe --list --verbose` 核对发行版。确认其中的任务可以中断后，可用 `wsl.exe --terminate Ubuntu` 停止指定发行版。`wsl.exe --shutdown` 会停止所有正在运行的发行版。
 
 ---
 
@@ -2459,6 +2506,9 @@ Test-NetConnection localhost -Port 8080
 
 先确定应用运行在 Windows、WSL2 还是容器中，再检查其内部监听、端口发布/转发、宿主机访问路径。不同 WSL 网络模式下行为可能不同。
 
+> [!NOTE] **先判断问题发生在哪一侧**
+> 容器内请求失败时，先查应用监听、请求路径和应用日志。容器内访问成功但 Windows 侧失败时，优先检查端口发布、绑定地址或转发路径。
+
 ---
 
 ### 11.4 日志出现异常
@@ -2521,6 +2571,6 @@ docker system df
 
 - [对象管道与脚本](./对象管道与脚本.md)：对象机制、语法与脚本设计。
 - [Linux 与 PowerShell 命令对照表](../../Linux与PowerShell命令对照表.md)：跨平台快速对照。
-- [Linux 命令大全](../../Linux/核心知识/命令大全.md)：Linux 命令与相关原理。
+- [Linux 命令大全](../../Linux/核心知识/Linux命令大全.md)：Linux 命令与相关原理。
 
 > 本文以提供的 Linux 笔记风格说明为模板，按 Windows + PowerShell 7 设计；未直接读取本地 D 盘原文。命令示例经过静态检查，未在实际 Windows 主机逐项运行。学习时按需验证，参考笔记覆盖范围不等于学习已完成。

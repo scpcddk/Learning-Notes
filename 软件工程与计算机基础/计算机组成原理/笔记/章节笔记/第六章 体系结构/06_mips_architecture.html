@@ -43,6 +43,8 @@
     aside h2, aside h3 { font-size: .9375rem; }
     aside section + section, aside form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
     .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .toolbar .playback-speed { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+    .toolbar #speed { width: auto; padding: 3px 8px; }
     .btn { border: 1px solid #c5d1de; background: #fff; color: var(--ink); border-radius: 7px; padding: 7px 10px; min-height: 38px; font-size: .875rem; font-weight: 650; }
     .btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
     .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
@@ -151,12 +153,12 @@
     .mip-box { fill: #152c43; stroke: #416586; stroke-width: 1; }
     .mip-box.exec { fill: #204163; stroke: #71d4ff; stroke-width: 1.8; }
     .mip-box.target { stroke: #72edba; stroke-width: 1.7; }
-    .mip-box.write { fill: #4c352a; stroke: #ffbe6d; stroke-width: 1.7; animation: mipsWrite .9s ease-out both; }
+    .mip-box.write { fill: #4c352a; stroke: #ffbe6d; stroke-width: 1.7; animation: mipsWrite calc(1.25s / var(--playback-rate, 1)) ease-out both; }
     .mip-box.read { fill: #204163; stroke: #71d4ff; stroke-width: 1.7; }
     .mip-box.freed { fill: #132536; stroke: #a5b9ca; stroke-dasharray: 4 4; opacity: .62; }
     .mip-route { fill: none; stroke: var(--route,#72edba); stroke-width: 2.3; }
     .mip-route.preview { stroke: #91a9c1; stroke-dasharray: 5 4; }
-    .mip-pulse { fill: none; stroke: var(--route,#72edba); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 7 93; animation: mipsFlow .9s linear infinite; }
+    .mip-pulse { fill: none; stroke: var(--route,#72edba); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 7 93; animation: mipsFlow calc(1.4s / var(--playback-rate, 1)) linear infinite; }
     .mips-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 9px 0; }
     .mips-tools .legend { flex: 1 1 240px; margin: 0; }
     .mips-listing summary { cursor: pointer; font-size: .875rem; }
@@ -248,6 +250,7 @@
           <button type="button" class="btn primary" id="next">单步前进</button>
           <button type="button" class="btn" id="play" aria-pressed="false">自动播放</button>
           <button type="button" class="btn" id="reset">重置</button>
+          <label class="playback-speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
         </div>
       </section>
       <section aria-labelledby="presets-title">
@@ -1134,13 +1137,26 @@ done:`
   });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });
+  const playbackSpeed = $('speed');
+
+  function schedulePlayback() {
+    const stepDelay = active === 'branch' || active === 'program' ? 2250 : 1550;
+    clearInterval(timer);
+    timer = setInterval(() => move(1), stepDelay / Number(playbackSpeed.value));
+  }
+
+  playbackSpeed.addEventListener('change', () => {
+    document.documentElement.style.setProperty('--playback-rate', playbackSpeed.value);
+    if (timer !== null) schedulePlayback();
+  });
+
   $('play').addEventListener('click', () => {
     if (timer !== null) {
       pause();
       paint();
       return;
     }
-    timer = window.setInterval(() => move(1), 760);
+    schedulePlayback();
     move(1);
   });
   $('reset').addEventListener('click', () => {

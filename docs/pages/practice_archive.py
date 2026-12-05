@@ -62,7 +62,7 @@ def note_summary(blocks, anchor):
     return " ".join(excerpt)
 
 
-def collect_practices(repo, config, features, routes, source_prefix):
+def collect_practices(repo, config, features, routes, source_prefix, labs_by_source):
     if config.keys() != GROUPS.keys():
         raise ValueError("工程实战归档的分类配置与栏目不一致")
     featured = {item["path"]: item for item in features}
@@ -85,7 +85,10 @@ def collect_practices(repo, config, features, routes, source_prefix):
             if not summary or not tags:
                 raise ValueError(f"工程实战笔记缺少可提取的摘要或技术标签：{name}")
             href = "../" + routes[name] if name in routes else source_prefix + quote(name)
-            sections[group].append(dict(title=title, href=href, label=note["label"], summary=summary, tags=tags))
+            labs = labs_by_source.get(name, ())
+            lab_url = "../" + labs[0].url if labs else ""
+            sections[group].append(dict(title=title, href=href, label=note["label"], summary=summary, tags=tags,
+                                        lab_url=lab_url))
             seen.add(digest)
             included.add(name)
     if missing := featured.keys() - included:
@@ -108,11 +111,18 @@ def practice_page(sections, assets, filter_script):
         cards = []
         for item in entries:
             tags = "".join(f"<li>{escape(tag)}</li>" for tag in item["tags"])
-            cards.append(f'<a class="lab-card" href="{escape(item["href"])}">'
-                         f'<span class="practice-location">{escape(item["label"])}</span>'
-                         f'<h3>{escape(item["title"])}</h3>'
-                         f'<p class="lab-summary">{escape(item["summary"])}</p>'
-                         f'<ul class="lab-tags">{tags}</ul></a>')
+            body = (f'<span class="practice-location">{escape(item["label"])}</span>'
+                    f'<h3>{escape(item["title"])}</h3>'
+                    f'<p class="lab-summary">{escape(item["summary"])}</p>'
+                    f'<ul class="lab-tags">{tags}</ul>')
+            href = escape(item["href"])
+            if item["lab_url"]:
+                cards.append(f'<article class="lab-card case-with-lab">{body}<div class="case-actions">'
+                             f'<a class="case-read" href="{href}" aria-label="阅读原笔记：{escape(item["title"])}">阅读原笔记</a>'
+                             f'<a class="case-live" href="{escape(item["lab_url"])}">交互现场 <span aria-hidden="true">→</span></a>'
+                             '</div></article>')
+            else:
+                cards.append(f'<a class="lab-card" href="{href}">{body}</a>')
         groups.append(f'<section class="lab-group" id="{group}" aria-labelledby="{group}-title">'
                       f'<div class="practice-heading"><h2 id="{group}-title">{heading}</h2>'
                       f'<span>{len(entries)} 篇</span></div><div class="lab-grid">{"".join(cards)}</div></section>')

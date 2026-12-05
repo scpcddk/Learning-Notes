@@ -43,6 +43,8 @@
     aside h2, aside h3 { font-size: .9375rem; }
     aside section + section, aside form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
     .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .toolbar .playback-speed { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+    .toolbar #speed { width: auto; padding: 3px 8px; }
     .btn { border: 1px solid #c5d1de; background: #fff; color: var(--ink); border-radius: 7px; padding: 7px 10px; min-height: 38px; font-size: .875rem; font-weight: 650; }
     .btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
     .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
@@ -150,7 +152,7 @@
     .fsm-arc { fill: none; stroke: #637d99; stroke-width: 1.6; }
     .fsm-arc.preview { stroke: #2568ac; stroke-width: 2.5; stroke-dasharray: 4 4; }
     .fsm-arc.sampled { stroke: #117857; stroke-width: 3; }
-    .fsm-pulse { fill: none; stroke: #35c494; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 8 92; animation: fsmPulse .85s linear infinite; }
+    .fsm-pulse { fill: none; stroke: #35c494; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 8 92; animation: fsmPulse calc(1.35s / var(--playback-rate, 1)) linear infinite; }
     .fsm-label { paint-order: stroke; stroke: #f9fcff; stroke-width: 4px; stroke-linejoin: round; }
     .fsm-diagram [data-fsm-sample], .fsm-tick { cursor: pointer; }
     .fsm-tick { fill: transparent; }
@@ -229,6 +231,7 @@
           <button type="button" class="btn primary" id="next">单步前进</button>
           <button type="button" class="btn" id="play" aria-pressed="false">自动播放</button>
           <button type="button" class="btn" id="reset">重置</button>
+          <label class="playback-speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
         </div>
       </section>
       <section aria-labelledby="presets-title">
@@ -952,13 +955,26 @@
   });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });
+  const playbackSpeed = $('speed');
+
+  function schedulePlayback() {
+    const stepDelay = active === 'fsm' ? 2150 : 1550;
+    clearInterval(timer);
+    timer = setInterval(() => move(1), stepDelay / Number(playbackSpeed.value));
+  }
+
+  playbackSpeed.addEventListener('change', () => {
+    document.documentElement.style.setProperty('--playback-rate', playbackSpeed.value);
+    if (timer !== null) schedulePlayback();
+  });
+
   $('play').addEventListener('click', () => {
     if (timer !== null) {
       pause();
       paint();
       return;
     }
-    timer = window.setInterval(() => move(1), 760);
+    schedulePlayback();
     move(1);
   });
   $('reset').addEventListener('click', () => {

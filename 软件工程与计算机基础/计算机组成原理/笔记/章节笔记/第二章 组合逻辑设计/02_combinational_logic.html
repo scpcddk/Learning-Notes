@@ -43,6 +43,8 @@
     aside h2, aside h3 { font-size: .9375rem; }
     aside section + section, aside form { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
     .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .toolbar .playback-speed { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+    .toolbar #speed { width: auto; padding: 3px 8px; }
     .btn { border: 1px solid #c5d1de; background: #fff; color: var(--ink); border-radius: 7px; padding: 7px 10px; min-height: 38px; font-size: .875rem; font-weight: 650; }
     .btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
     .primary { background: var(--blue); color: #fff; border-color: var(--blue); }
@@ -160,7 +162,7 @@
     .hazard-net .hazard-gate { fill: #fff; }
     .hazard-net .hazard-live { stroke: #266dc0; stroke-width: 3; }
     .hazard-net .hazard-safe { stroke: #147a59; }
-    .hazard-net .hazard-cause { stroke: #b95b17; stroke-width: 3; animation: hazardPulse .8s ease-in-out infinite alternate; }
+    .hazard-net .hazard-cause { stroke: #b95b17; stroke-width: 3; animation: hazardPulse calc(1.25s / var(--playback-rate, 1)) ease-in-out infinite alternate; }
     .hazard-net .hazard-focus { stroke: #7b4cbd; stroke-width: 3.5; stroke-dasharray: 4 3; }
     .hazard-net .hazard-cause.hazard-focus { stroke: #b95b17; }
     .wave-plot .wave-focus { stroke: #7b4cbd; stroke-width: 3.5; }
@@ -249,6 +251,7 @@
           <button type="button" class="btn primary" id="next">单步前进</button>
           <button type="button" class="btn" id="play" aria-pressed="false">自动播放</button>
           <button type="button" class="btn" id="reset">重置</button>
+          <label class="playback-speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
         </div>
       </section>
       <section aria-labelledby="presets-title">
@@ -1081,13 +1084,26 @@
   });
   $('back').addEventListener('click', () => { pause(); move(-1); });
   $('next').addEventListener('click', () => { pause(); move(1); });
+  const playbackSpeed = $('speed');
+
+  function schedulePlayback() {
+    const stepDelay = active === 'hazards' ? 2350 : 1550;
+    clearInterval(timer);
+    timer = setInterval(() => move(1), stepDelay / Number(playbackSpeed.value));
+  }
+
+  playbackSpeed.addEventListener('change', () => {
+    document.documentElement.style.setProperty('--playback-rate', playbackSpeed.value);
+    if (timer !== null) schedulePlayback();
+  });
+
   $('play').addEventListener('click', () => {
     if (timer !== null) {
       pause();
       paint();
       return;
     }
-    timer = window.setInterval(() => move(1), 760);
+    schedulePlayback();
     move(1);
   });
   $('reset').addEventListener('click', () => {

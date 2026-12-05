@@ -14,6 +14,17 @@ SUBJECTS = {
     "计算机组成原理": "软件工程与计算机基础/计算机组成原理",
     "计算机网络": "软件工程与计算机基础/计算机网络",
     "算法": "算法",
+    "AI": "AI",
+    "数据库工程": "云原生/数据库与中间件",
+    "云原生": "云原生/运维与服务部署",
+}
+GALLERY_GROUPS = {
+    "计算机组成原理": ("computer-organization", "计算机组成原理"),
+    "计算机网络": ("computer-networking", "计算机网络"),
+    "算法": ("algorithms", "算法"),
+    "AI": ("ai-engineering", "AI 工程实战"),
+    "数据库工程": ("database-engineering", "数据库工程实战"),
+    "云原生": ("cloud-operations", "云原生运维实战"),
 }
 SHARED = Path(__file__).resolve().parent / "shared"
 CHAPTER_FILE = re.compile(r"^(\d+)_([\w-]+)\.html$", re.I)
@@ -118,7 +129,8 @@ def gallery(repo, labs, *, offline):
         href = quote(lab.source.relative_to(repo).as_posix()) if offline else quote(lab.source.name)
         tags = "".join(f"<li>{escape(tag)}</li>" for tag in lab.tags)
         number = f"第 {lab.chapter} 章" if lab.chapter else lab.subject
-        illustration = lab_art(lab.chapter) if not offline and lab.subject == "计算机组成原理" else ""
+        art_key = lab.chapter if lab.subject == "计算机组成原理" else lab.source.stem
+        illustration = "" if offline else lab_art(art_key)
         visual = f'<div class="lab-card-visual">{illustration}</div>' if illustration else ""
         return (f'<a class="lab-card" href="{href}">{visual}<header><span>{escape(number)}</span>'
                 f'<span class="lab-badge">可交互演示</span></header><h3>{escape(lab.title)}</h3>'
@@ -126,12 +138,15 @@ def gallery(repo, labs, *, offline):
                 f'<ul class="lab-tags">{tags}</ul></a>')
 
     groups = []
-    for subject in SUBJECTS:
+    category_links = []
+    for subject, (anchor, title) in GALLERY_GROUPS.items():
         entries = [lab for lab in labs if lab.subject == subject]
         if not entries:
             continue
         cards = "".join(card(lab) for lab in entries)
-        groups.append(f'<section class="lab-group"><h2>{subject}</h2><div class="lab-grid">{cards}</div></section>')
+        category_links.append(f'<a href="#{anchor}">{title} <span>{len(entries)}</span></a>')
+        groups.append(f'<section class="lab-group" id="{anchor}" aria-labelledby="{anchor}-title">'
+                      f'<h2 id="{anchor}-title">{title}</h2><div class="lab-grid">{cards}</div></section>')
     shared = "docs/pages/shared/" if offline else "../shared/"
     favicon = "docs/pages/favicon.png" if offline else "../favicon.png"
     hero = "computer-organization/阅读资源/computer-organization-hero-v3.webp"
@@ -147,8 +162,9 @@ def gallery(repo, labs, *, offline):
 <body><div class="lab-layout">
 <header class="lab-nav"><strong>Learning Notes</strong><nav class="actions" aria-label="导航">{home}<button type="button" class="catalog-theme">切换主题</button></nav></header>
 <main><div class="lab-hero"><div><h1>交互式实验室</h1>
-<p>{len(labs)} 个章节模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择章节，加载预设，逐步观察信号、数据与状态的变化。</p></div>
+<p>{len(labs)} 个模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择实验，加载预设，逐步观察信号、数据与状态的变化。</p></div>
 <img src="{hero}" alt="" width="350" height="170"></div>
+<nav class="lab-categories" aria-label="实验分类">{"".join(category_links)}</nav>
 {''.join(groups)}</main></div>
 <script>
 if (location.protocol === 'file:') document.addEventListener('click', event => {{

@@ -42,8 +42,14 @@ pre code{background:transparent;padding:0;color:inherit;font-size:.9em}
 .tip strong{color:var(--success)}
 ul,ol{margin:8px 0 8px 20px}
 li{margin:4px 0}
+@media(max-width:600px){
+  .container{padding:12px;overflow-wrap:anywhere}
+  .section{padding:16px}
+  .toc{position:static;padding:14px 16px}
+  th,td{padding:6px 8px}
+  pre{overflow-wrap:normal}
+}
 </style>
-<base target="_blank">
 </head>
 <body>
 <div class="container">

@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../云原生/数据库与中间件/MySQL/操作踩坑手册/MySQL 实践记录.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="MVCC,Read View,Undo Log,行锁与死锁">
+<meta name="lab-summary" content="在双会话中逐拍追踪 InnoDB 的读视图、Undo 版本链、行锁移交和死锁回滚。">
+<title>MySQL 事务并发 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e4d3b'/%3E%3Cpath d='M7 10l9-5 9 5-9 5zm0 6 9 5 9-5M7 22l9 5 9-5' fill='none' stroke='%23dfc68d' stroke-width='1.5'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --ground: #f6f3eb; --porcelain: #fff; --tray: #f4f5ee; --text: #26382f; --muted-text: #54665c;
+  --forest: #1e4d3b; --active: #28734e; --soft-green: #e3f0e7; --border: #d5dcd0;
+  --edge: #779681; --metal: #9a7d43; --brass: #7c5b19; --sand: #f7ecd3;
+  --alert: #a13723; --signal-alert: #c84b31; --rose: #faeae3;
+  --stone: #eee6d4; --glass: #dfebdf; --board: #f9f7f0; --grid: #738e7438;
+  --light: #fffef5; --panel-shadow: #263e2e22;
+  --folio-green: #1e4d3b; --folio-ink: #f3f9ed; --folio-edge: #acc4ac;
+  --folio-under: #e1ddcb; --folder-tab: #f1e4c6;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #152119; --porcelain: #203027; --tray: #263b30; --text: #edf5e9; --muted-text: #bad0bf;
+  --forest: #bce1c9; --active: #8fd6ac; --soft-green: #2b4939; --border: #43594b;
+  --edge: #749a85; --metal: #bc9b60; --brass: #f2cf82; --sand: #423821;
+  --alert: #ffb49c; --signal-alert: #ff967a; --rose: #482f28;
+  --stone: #293a2e; --glass: #284737; --board: #192a22; --grid: #94b39a35;
+  --light: #3c5544; --panel-shadow: #09160f8a;
+  --folio-green: #1e4d3b; --folio-ink: #e9f6e9; --folio-edge: #537a65;
+  --folio-under: #192a22; --folder-tab: #544537;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--porcelain); border-radius: 6px; padding: 5px 9px; }
+button:not(:disabled):hover { border-color: var(--active); }
+button:disabled { cursor: default; opacity: .42; }
+:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+code, kbd { font-family: var(--mono); }
+.layout { width: min(1360px, calc(100% - 44px)); margin-inline: auto; }
+.mast { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 9px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--forest); font-family: var(--serif); font-weight: 700; }
+.brand svg { background: #1e4d3b; color: #e6ce96; border-radius: 7px; padding: 5px; width: 27px; height: 27px; }
+#theme { font-size: .78rem; }
+.intro { padding: 14px 0 11px; }
+.eyebrow { display: block; color: var(--forest); font: 700 .68rem/1.3 var(--mono); letter-spacing: .1em; }
+h1 { font: 700 clamp(1.75rem, 3vw, 2.6rem)/1.2 var(--serif); margin: 4px 0; }
+.intro p { font-size: .84rem; color: var(--muted-text); }
+.box { min-width: 0; border: 1px solid var(--border); background: var(--porcelain); border-radius: 12px; box-shadow: 0 7px 20px var(--panel-shadow); }
+.controls { padding: 7px 9px; margin-bottom: 10px; }
+.control-top, .toolbar, .transport, .options, .position { display: flex; align-items: center; gap: 6px; }
+.control-top, .toolbar { flex-wrap: wrap; }
+.control-top { justify-content: space-between; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.tabs [aria-selected="true"], .options [aria-pressed="true"] { background: var(--soft-green); border-color: var(--active); color: var(--forest); font-weight: 700; }
+.tabs button { font-size: .89rem; }
+.options { display: flex; flex-wrap: wrap; }
+.options button { font-size: .78rem; min-height: 31px; }
+.toolbar { padding-top: 6px; justify-content: space-between; }
+.transport { flex-wrap: wrap; }
+.transport button { font-size: .81rem; min-height: 32px; }
+.playback-speed { display: inline-flex; align-items: center; gap: 5px; font-size: .81rem; }
+.playback-speed select { min-height: 32px; padding: 3px 7px; font: inherit; color: inherit; border: 1px solid var(--border); background: var(--porcelain); border-radius: 6px; }
+.transport #next { color: #fff; background: #1e4d3b; border-color: #1e4d3b; }
+.position { margin-left: auto; font: .78rem var(--mono); color: var(--muted-text); }
+progress { width: 76px; height: 7px; accent-color: var(--forest); }
+.workbench { display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 2.3fr) minmax(0, .78fr); gap: 10px; align-items: stretch; }
+.session { position: relative; padding: 11px; --session-ink: var(--forest); }
+.session[data-session="B"] { --session-ink: var(--brass); }
+.session-head { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 8px; }
+.session-id { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
+.session-head h2, .board-header h2 { font: 700 1.13rem/1.3 var(--serif); }
+.session-head h2 { color: var(--session-ink); }
+.session .eyebrow { color: var(--session-ink); margin-bottom: 4px; }
+.chip { display: inline-flex; align-items: center; padding: 2px 5px; border-radius: 4px; font: 700 .68rem/1.4 var(--mono); color: var(--forest); background: var(--soft-green); }
+.chip[data-tone="wait"] { color: var(--brass); background: var(--sand); }
+.chip[data-tone="fault"] { color: var(--alert); background: var(--rose); }
+.chip[data-tone="neutral"] { color: var(--muted-text); background: var(--tray); }
+.session-meta { color: var(--muted-text); font: .72rem/1.4 var(--mono); margin-top: 4px; }
+.commands { position: relative; list-style: none; margin: 0; padding: 0 0 0 14px; display: grid; gap: 6px; counter-reset: commands; }
+.commands::before { content: ""; position: absolute; left: 3px; top: 12px; bottom: 12px; border-left: 1px solid var(--edge); opacity: .64; }
+.commands li { position: relative; counter-increment: commands; display: grid; grid-template-columns: 19px minmax(0, 1fr); gap: 3px; padding: 5px; border: 1px solid var(--border); border-radius: 6px; background: var(--tray); }
+.commands li::before { content: counter(commands, decimal-leading-zero); font: .65rem/1.6 var(--mono); color: var(--muted-text); }
+.commands li::after { content: ""; position: absolute; z-index: 1; left: -15px; top: 10px; width: 6px; height: 6px; border: 1px solid var(--edge); border-radius: 50%; background: var(--porcelain); }
+.commands code { min-width: 0; overflow-wrap: anywhere; font: .76rem/1.44 var(--mono); }
+.commands li[data-state="done"] { color: var(--muted-text); }
+.commands li[data-state="done"]::after, .commands li[aria-current="step"]::after { background: var(--active); border-color: var(--active); }
+.commands li[aria-current="step"]::after { box-shadow: 0 0 0 3px var(--soft-green); animation: timeline-glow .9s ease-out infinite alternate; }
+.commands li[data-tone="wait"]::after { background: var(--brass); border-color: var(--brass); box-shadow: 0 0 0 3px var(--sand); }
+.commands li[data-tone="fault"]::after { background: var(--signal-alert); border-color: var(--signal-alert); box-shadow: 0 0 0 3px var(--rose); }
+@keyframes timeline-glow { to { transform: scale(1.25); } }
+.commands li[aria-current="step"] { border-color: var(--active); background: var(--soft-green); box-shadow: inset 3px 0 var(--active); }
+.commands li[aria-current="step"][data-tone="wait"] { border-color: var(--brass); background: var(--sand); box-shadow: inset 3px 0 var(--brass); }
+.commands li[data-tone="fault"] { border-color: var(--signal-alert); background: var(--rose); color: var(--alert); }
+.side-card { margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; padding: 8px; background: var(--tray); }
+.side-card h3 { font: 700 .91rem/1.35 var(--serif); color: var(--forest); margin: 0 0 5px; }
+.sensors { display: grid; gap: 4px; }
+.sensors > div { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 4px; font-size: .71rem; }
+.sensors svg { width: 13px; height: 13px; color: var(--forest); }
+.sensors dt { display: flex; align-items: center; gap: 4px; color: var(--muted-text); }
+.sensors dd { font: 700 .66rem/1.4 var(--mono); padding: 1px 4px; color: var(--forest); background: var(--soft-green); border-radius: 4px; max-width: 93px; overflow-wrap: anywhere; }
+.sensors dd[data-tone="neutral"] { color: var(--muted-text); background: var(--porcelain); }
+.sensors dd[data-tone="wait"] { color: var(--brass); background: var(--sand); }
+.sensors dd[data-tone="fault"] { color: var(--alert); background: var(--rose); }
+.session-outcome { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.session-outcome .readback {
+  display: grid; gap: 1px; color: var(--forest); font-size: .69rem; border: 1px solid var(--border);
+  background: var(--porcelain); border-radius: 6px; padding: 4px 5px; text-align: center;
+}
+.readback strong { display: block; font: 750 1.2rem/1.2 var(--serif); overflow-wrap: anywhere; }
+.readback[data-tone="changed"] { border-color: var(--signal-alert); background: var(--rose); color: var(--alert); }
+.comparison { color: var(--muted-text); font-size: .69rem; margin-top: 5px; }
+.comparison[data-tone="fault"] { color: var(--alert); }
+.board-panel { position: relative; padding: 9px; }
+.board-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; margin: 1px 3px 6px; }
+.board-header button { font-size: .72rem; padding: 3px 7px; color: var(--forest); }
+.viewport { overflow: auto; border: 1px solid var(--border); border-radius: 8px; scrollbar-width: thin; }
+.circuit { display: block; width: 100%; min-width: 570px; height: auto; }
+.status-strip { min-height: 48px; margin-top: 6px; border: 1px solid var(--border); border-left: 3px solid var(--active); border-radius: 5px; background: var(--tray); padding: 4px 7px; }
+.status-strip[data-tone="wait"] { background: var(--sand); border-left-color: var(--brass); }
+.status-strip[data-tone="fault"] { background: var(--rose); border-left-color: var(--signal-alert); color: var(--alert); }
+.status-strip strong { font-size: .79rem; }
+.status-strip p { font-size: .77rem; }
+.status-strip code { display: block; color: var(--alert); font-size: .73rem; overflow-wrap: anywhere; }
+.caption { padding: 7px 0 15px; font-size: .76rem; color: var(--muted-text); }
+.svg-library { position: absolute; width: 0; height: 0; pointer-events: none; }
+.circuit text { fill: var(--text); font-family: system-ui, sans-serif; }
+.circuit .engraved { fill: var(--muted-text); font: 650 10px var(--mono); letter-spacing: .09em; }
+.circuit .label { fill: var(--forest); font-size: 15px; font-weight: 720; }
+.circuit .mono { font: 650 12px var(--mono); }
+.circuit .metric { font: 750 19px var(--mono); }
+.circuit .reading { font: 750 37px/1 var(--serif); fill: var(--forest); }
+.circuit .folder-reading { font: 750 25px/1 var(--serif); fill: var(--forest); }
+.circuit .corner { fill: none; stroke: var(--metal); stroke-width: 1.3; }
+.circuit .shell { fill: url(#glass); stroke: var(--edge); stroke-width: 1.2; filter: url(#elevation); }
+.circuit .inset { fill: var(--board); stroke: var(--border); }
+.circuit .stud { fill: var(--porcelain); stroke: var(--metal); }
+.circuit .trace { fill: none; stroke: var(--edge); stroke-width: 1.8; }
+.circuit .under-sheet { fill: var(--folio-under); stroke: var(--folio-edge); }
+.circuit .page-shell { fill: url(#glass); stroke: var(--folio-edge); stroke-width: 1.25; filter: url(#elevation); }
+.circuit .page-header { fill: var(--folio-green); }
+.circuit .page-name { fill: var(--folio-ink); font-size: 15px; font-weight: 740; }
+.circuit .header-symbol { color: #d6e6b9; }
+.circuit .status-seal { fill: #ffffff21; stroke: #daecd281; }
+.circuit .seal-text { fill: var(--folio-ink); font-size: 10px; font-weight: 730; }
+.circuit .folder-tab { fill: var(--folder-tab); stroke: var(--folio-edge); }
+.circuit .record-status { fill: var(--muted-text); font-size: 10px; font-weight: 710; }
+.circuit .version[data-read="hit"] .page-shell { stroke: var(--active); stroke-width: 2.25; filter: drop-shadow(0 0 5px var(--active)); }
+.circuit .version[data-read="hit"] .record-status { fill: var(--forest); }
+.circuit .version[data-read="blocked"] .page-shell { stroke: var(--signal-alert); stroke-width: 2; }
+.circuit .version[data-read="blocked"] .record-status { fill: var(--alert); }
+.circuit .version[data-read="probe"] .page-shell { stroke: var(--active); stroke-width: 2; }
+.circuit .version[data-empty] .page-shell { stroke-dasharray: 4 3; filter: none; }
+.circuit .pointer-rail { fill: none; stroke: var(--edge); stroke-width: 1.55; opacity: .82; marker-end: url(#arrow); }
+.circuit .pointer-rail[data-traversed], .circuit .scan-rail[data-active] { stroke: var(--active); stroke-width: 2.6; }
+.circuit .pointer-rail[data-traversed="reject"] { stroke: var(--signal-alert); }
+.circuit .pointer-rail[data-traversed="write"] { stroke: var(--brass); }
+.circuit .rail-glint { fill: none; stroke: var(--folio-ink); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1 10; opacity: 0; }
+.circuit .pointer-rail[data-traversed] + .rail-glint,
+.circuit .scan-rail[data-active] + .rail-glint { opacity: 1; animation: ticks calc(.95s / var(--playback-rate, 1)) linear infinite; }
+.circuit .optic { fill: url(#optical-glass); stroke: var(--edge); }
+.circuit .gauge-zone { transition: x .23s ease, width .23s ease; }
+.circuit .gauge-bound { fill: var(--brass); transition: transform .23s ease; }
+.circuit .gauge-tick { fill: var(--muted-text); font: 680 10px var(--mono); }
+.circuit .gauge-tick[data-zone="visible"] { fill: var(--forest); }
+.circuit .gauge-tick[data-zone="hidden"] { fill: var(--alert); }
+.circuit .gauge-tick[data-zone="check"] { fill: var(--brass); }
+.circuit .gauge-key { font-size: 10px; font-weight: 650; }
+.circuit .gage-marker { fill: var(--metal); stroke: var(--light); stroke-width: 1.4; transition: transform .23s ease; }
+.circuit .gage-marker[data-state="hit"] { fill: var(--active); filter: url(#glow); }
+.circuit .gage-marker[data-state="blocked"] { fill: var(--signal-alert); filter: url(#glow); }
+.circuit .scan-flash { stroke: var(--active); stroke-width: 1.9; fill: none; }
+.circuit .scan-flash[data-tone="fault"] { stroke: var(--signal-alert); }
+.circuit .inactive { stroke-dasharray: 4 5; opacity: .55; }
+.circuit .shine { stroke: var(--light); stroke-width: 1.3; fill: none; opacity: .8; }
+.circuit .ok-ink { fill: var(--forest); }
+.circuit .bad-ink { fill: var(--alert); }
+.circuit .warm-ink { fill: var(--brass); }
+.circuit .led { fill: var(--porcelain); stroke: var(--edge); stroke-width: 1.4; }
+.circuit .scan-rail[data-active] { opacity: 1; filter: drop-shadow(0 0 3px var(--active)); }
+.circuit .beam { fill: var(--active); stroke: var(--light); stroke-width: 1.4; filter: url(#glow); }
+.circuit .beam[data-tone="wait"] { fill: var(--brass); }
+.circuit .beam[data-tone="fault"] { fill: var(--signal-alert); }
+.circuit .scan-stripe { stroke: var(--active); stroke-width: 3; opacity: .64; filter: url(#glow); }
+.circuit .hold, .circuit .wait { fill: none; stroke: var(--edge); stroke-width: 1.8; }
+.circuit .wire-base { stroke-dasharray: 4 7; opacity: .65; }
+.circuit .wire[data-wait] .wait { stroke: var(--brass); stroke-width: 2.2; stroke-dasharray: 6 5; marker-end: url(#arrow); animation: ticks calc(1.05s / var(--playback-rate, 1)) linear infinite; }
+.circuit .wire[data-releasing] .wire-base { stroke: var(--signal-alert); opacity: 1; stroke-width: 2; animation: ticks calc(1.05s / var(--playback-rate, 1)) linear infinite; }
+.circuit .wire[data-held] .hold { stroke: var(--active); stroke-width: 2.7; marker-end: url(#arrow); }
+.circuit .wire[data-held] text { fill: var(--forest); }
+.circuit .wire[data-wait] text { fill: var(--brass); }
+.circuit .wire[data-cycle] text { fill: var(--alert); }
+.circuit .wire[data-cycle] :is(.hold,.wait) { stroke: var(--signal-alert); filter: drop-shadow(0 0 4px var(--signal-alert)); }
+.circuit .wait-arrow[data-dependency] { stroke: var(--brass); marker-end: url(#arrow); opacity: 1; }
+.circuit[data-cycle] .wait-arrow[data-dependency] { stroke: var(--signal-alert); filter: drop-shadow(0 0 4px var(--signal-alert)); }
+.circuit .lock-node[data-state="held"] .led, .circuit .lock-node[data-state="resumed"] .led { fill: var(--active); stroke: var(--active); filter: url(#glow); }
+.circuit .lock-node[data-state="waiting"] .led { fill: var(--brass); stroke: var(--brass); }
+.circuit .lock-node[data-state="victim"] .led { fill: var(--signal-alert); stroke: var(--signal-alert); }
+.circuit .lock-node[data-state="victim"] .shell { stroke: var(--signal-alert); stroke-width: 2; }
+.circuit .rack-header { fill: var(--glass); }
+.circuit .row-lock { color: var(--muted-text); }
+.circuit .row-lock-closed, .circuit .lock-node[data-state="held"] .row-lock-open { display: none; }
+.circuit .lock-node[data-state="held"] .row-lock-closed { display: inline; color: var(--active); filter: drop-shadow(0 0 3px var(--active)); }
+.circuit .lock-node[data-state="held"] .page-shell { stroke: var(--active); }
+.circuit .row-lock-open { opacity: .65; }
+.circuit .lock-node[data-state="releasing"] .row-lock-open { opacity: 1; color: var(--signal-alert); animation: unlock-mark calc(.94s / var(--playback-rate, 1)) ease-in-out; }
+.circuit .lock-node[data-state="releasing"] .page-shell { stroke: var(--signal-alert); }
+.circuit .hourglass { color: var(--brass); display: none; transform-box: fill-box; transform-origin: center; }
+.circuit .wire[data-wait] .hourglass { display: inline; animation: hour-turn calc(1.8s / var(--playback-rate, 1)) ease-in-out infinite; }
+.circuit .wire[data-cycle] .hourglass { color: var(--signal-alert); }
+.circuit #cycle-alert rect { fill: var(--signal-alert); }
+.circuit #cycle-alert text { fill: #30160f; font: 780 11px var(--mono); }
+.circuit #lock-packet .packet-release,
+.circuit #lock-packet[data-effect="release"] .packet-hold { display: none; }
+.circuit #lock-packet[data-effect="release"] .packet-release { display: inline; color: var(--signal-alert); filter: drop-shadow(0 0 3px var(--signal-alert)); }
+@keyframes hour-turn { 0%, 38% { transform: rotate(0); } 53%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+@keyframes unlock-mark { 0% { opacity: .35; } 45% { opacity: 1; filter: drop-shadow(0 0 6px var(--signal-alert)); } 100% { opacity: .85; } }
+.circuit .cycle-outline { fill: none; stroke: var(--signal-alert); stroke-dasharray: 3 9; stroke-width: 1.35; filter: url(#glow); animation: ticks calc(1.05s / var(--playback-rate, 1)) linear infinite; }
+@keyframes ticks { to { stroke-dashoffset: -11; } }
+@media (max-width: 1030px) {
+  .layout { width: calc(100% - 28px); }
+  .workbench { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .board-panel { grid-row: 1; grid-column: 1 / -1; }
+}
+@media (max-width: 460px) {
+  .layout { width: calc(100% - 20px); }
+  .workbench { gap: 6px; }
+  .session { padding: 7px; }
+  .sensors > div { grid-template-columns: 1fr; gap: 1px; }
+  .sensors dd { justify-self: start; margin-left: 17px; }
+  .circuit { min-width: 620px; }
+  .controls { padding-inline: 6px; }
+  .transport { gap: 3px; }
+  .transport button { padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames use their independent theme. */ }
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</head>
+<body>
+<header class="mast layout">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zm0 5 9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>学习笔记 / 数据库工程</span>
+  </div>
+  <button type="button" id="theme">切换主题</button>
+</header>
+<svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="stone" x2="1" y2="1">
+      <stop stop-color="var(--board)"/><stop offset="1" stop-color="var(--stone)"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".85" y2="1">
+      <stop stop-color="var(--porcelain)"/><stop offset=".72" stop-color="var(--tray)"/><stop offset="1" stop-color="var(--glass)"/>
+    </linearGradient>
+    <linearGradient id="optical-glass" x2="1" y2="1">
+      <stop stop-color="var(--light)"/><stop offset=".66" stop-color="var(--tray)"/><stop offset="1" stop-color="var(--glass)"/>
+    </linearGradient>
+    <linearGradient id="visible-band">
+      <stop stop-color="var(--soft-green)"/><stop offset="1" stop-color="var(--active)" stop-opacity=".54"/>
+    </linearGradient>
+    <radialGradient id="engraving-light" cx=".3" cy=".22" r=".82">
+      <stop stop-color="var(--light)" stop-opacity=".64"/><stop offset="1" stop-color="var(--light)" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M0 16V0H16" stroke="var(--grid)" stroke-width=".7" fill="none"/><circle r="1" fill="var(--grid)"/>
+    </pattern>
+    <pattern id="blocked-band" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <rect width="6" height="6" fill="var(--rose)"/><path d="M0 0V6" stroke="var(--signal-alert)" stroke-opacity=".55" stroke-width="2.4"/>
+    </pattern>
+    <symbol id="icon-database" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5.5" rx="8" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M4 6V18c0 5 16 5 16 0V6M4 11.4c0 5 16 5 16 0M4 15c0 5 16 5 16 0" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24">
+      <path d="M7 11V7a5 5 0 0110 0v4" fill="none" stroke="currentColor" stroke-width="2"/>
+      <rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/>
+      <circle cx="12" cy="15.6" r="1.7" fill="var(--board)"/>
+    </symbol>
+    <symbol id="icon-open-lock" viewBox="0 0 24 24">
+      <path d="M7 12V7a5 5 0 019.5-2" fill="none" stroke="currentColor" stroke-width="2"/>
+      <rect x="4" y="11" width="16" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="12" cy="16.6" r="1.45" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-hourglass" viewBox="0 0 24 24">
+      <path d="M6 3h12M6 21h12M7 4c0 4.3 2 6.1 5 8-3 1.9-5 3.7-5 8m10-16c0 4.3-2 6.1-5 8 3 1.9 5 3.7 5 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+      <path d="M9 19h6l-3-3.2Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-lens" viewBox="0 0 24 24">
+      <path d="M3 7V4h5m8 0h5v3m0 10v3h-5M8 20H3v-3" stroke="currentColor" stroke-width="1.8" fill="none"/>
+      <circle cx="12" cy="12" r="4.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+    <filter id="elevation" x="-20%" y="-25%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="var(--panel-shadow)"/>
+    </filter>
+    <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="2.2"/><feComposite in="SourceGraphic" operator="over"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L8 4 0 8Z" fill="context-stroke"/>
+    </marker>
+  </defs>
+</svg>
+<main class="layout">
+  <section class="intro" aria-labelledby="title">
+    <span class="eyebrow" lang="en">MYSQL / INNODB TRANSACTIONS</span>
+    <h1 id="title">MySQL 事务并发</h1>
+    <p>用同一组双会话 SQL 追踪读视图、版本可见性与行锁移交。</p>
+  </section>
+  <section class="box controls" aria-label="场景与步进控制">
+    <div class="control-top">
+      <div class="tabs" role="tablist" aria-label="实验模式">
+        <button type="button" id="mode-mvcc" role="tab" aria-controls="experiment" aria-selected="true" data-mode="mvcc">MVCC 快照读（RC vs RR）</button>
+        <button type="button" id="mode-locks" role="tab" aria-controls="experiment" aria-selected="false" tabindex="-1" data-mode="locks">行锁阻塞与死锁检测</button>
+      </div>
+      <div class="options" id="mvcc-controls" aria-label="隔离级别与执行顺序">
+        <button type="button" data-level="RR" aria-pressed="true">REPEATABLE READ (RR)</button>
+        <button type="button" data-level="RC" aria-pressed="false">READ COMMITTED (RC)</button>
+        <button type="button" id="early-write" aria-pressed="false">先写后读</button>
+        <button type="button" id="two-links" aria-pressed="false">两级回溯</button>
+      </div>
+      <div class="options" id="lock-controls" aria-label="锁场景" hidden>
+        <button type="button" data-preset="wait" aria-pressed="true">正常行锁等待与释放</button>
+        <button type="button" data-preset="deadlock" aria-pressed="false">交叉加锁触发死锁</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="transport">
+        <button id="previous" type="button">单步后退</button>
+        <button id="next" type="button">单步前进</button>
+        <button id="play" type="button" aria-pressed="false">自动播放</button>
+        <button id="reset" type="button">重置</button>
+      </div>
+      <label class="playback-speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <div class="position"><progress id="progress" aria-label="步数进度"></progress><span id="position"></span></div>
+    </div>
+  </section>
+  <section class="workbench" id="experiment" role="tabpanel" aria-labelledby="mode-mvcc">
+    <aside class="box session" aria-labelledby="session-A" data-session="A">
+      <div class="session-head"><span class="eyebrow" lang="en">SQL SESSION</span><div class="session-id"><h2 id="session-A">Session A</h2><span class="chip" id="state-A"></span></div><p class="session-meta">trx_id <span id="trx-A"></span></p></div>
+      <ol class="commands" id="sql-A" aria-label="Session A SQL"></ol>
+      <section class="side-card" aria-label="Session A 事务状态遥测">
+        <h3>事务状态遥测</h3>
+        <dl class="sensors">
+          <div><dt><svg aria-hidden="true"><use href="#icon-database"/></svg>隔离级别</dt><dd id="isolation-A"></dd></div>
+          <div><dt><svg aria-hidden="true"><use href="#icon-lock"/></svg>持有排他锁</dt><dd id="held-A"></dd></div>
+          <div><dt><svg aria-hidden="true"><use href="#icon-lens"/></svg>快照状态</dt><dd id="snapshot-A"></dd></div>
+        </dl>
+      </section>
+      <section class="side-card" aria-labelledby="comparison-title-A">
+        <h3 id="comparison-title-A">前后读值对比</h3><div class="session-outcome" id="result-A"></div><p class="comparison" id="compare-A"></p>
+      </section>
+    </aside>
+    <section class="box board-panel" aria-labelledby="board-heading">
+      <div class="board-header"><h2 id="board-heading">聚簇索引与 Undo Log 版本链</h2><button id="replay" type="button">↻ 重播信号</button></div>
+      <div class="viewport" tabindex="0" role="region" aria-label="存储引擎图，窄屏可横向查看">
+        <svg id="mvcc-graph" class="circuit" viewBox="0 0 700 457" role="img" aria-labelledby="mvcc-title mvcc-description">
+          <title id="mvcc-title">聚簇数据页、两级 Undo 版本链与 Read View 刻度</title>
+          <desc id="mvcc-description">扫描光束将记录的事务 ID 与视图边界对照。不可见时沿回滚指针继续检查旧版本。</desc>
+          <rect width="700" height="457" fill="url(#stone)"/>
+          <rect width="700" height="457" fill="url(#engraving-light)"/>
+          <rect width="700" height="457" fill="url(#grid)"/>
+          <path class="corner" d="M14 33V14H33M667 14H686V33M14 424V443H33M667 443H686V424"/>
+          <path class="trace inactive" d="M24 49H675M24 426H675M397 63V414"/>
+          <text x="34" y="35" class="engraved">INNODB / CLUSTERED RECORD</text>
+          <text x="663" y="35" class="engraved" text-anchor="end">PRIMARY KEY · id=1</text>
+
+          <g id="record-current" class="version">
+            <rect class="under-sheet" x="33" y="74" width="347" height="115" rx="8"/>
+            <rect class="page-shell" x="26" y="67" width="347" height="115" rx="8"/>
+            <path class="page-header" d="M34 67H365Q373 67 373 75V105H26V75Q26 67 34 67Z"/>
+            <use href="#icon-database" class="header-symbol" x="40" y="75" width="22" height="22"/>
+            <text class="page-name" x="69" y="91">聚簇索引当前行</text>
+            <rect class="status-seal" x="265" y="77" width="96" height="19" rx="4"/>
+            <text class="seal-text" id="current-seal" x="313" y="90" text-anchor="middle"></text>
+            <text class="engraved" x="42" y="125">balance</text>
+            <text class="reading" id="record-balance" x="40" y="160"></text>
+            <path class="trace inactive" d="M151 116V159M262 116V159"/>
+            <text class="engraved" x="163" y="125">trx_id</text>
+            <text class="metric" id="record-trx" x="163" y="152"></text>
+            <text class="engraved" x="274" y="125">roll_ptr</text>
+            <text class="metric" id="record-ptr" x="274" y="152"></text>
+            <text class="record-status" id="current-result" x="359" y="174" text-anchor="end"></text>
+          </g>
+
+          <path class="trace inactive scan-rail" id="snapshot-rail" d="M417 147C397 147 405 160 378 160H239Q219 160 219 145"/>
+          <path class="rail-glint" d="M417 147C397 147 405 160 378 160H239Q219 160 219 145"/>
+          <g id="rail-to-u1" hidden>
+            <path class="pointer-rail" id="undo-rail" d="M220 183C220 204 261 197 260 215S213 213 203 239"/>
+            <path class="rail-glint" d="M220 183C220 204 261 197 260 215S213 213 203 239"/>
+            <text class="engraved" x="270" y="215">roll_ptr → U1</text>
+          </g>
+          <g id="rail-to-u2" hidden>
+            <path class="pointer-rail" id="undo-rail-u2" d="M205 313C207 328 244 321 245 330S214 327 205 342"/>
+            <path class="rail-glint" d="M205 313C207 328 244 321 245 330S214 327 205 342"/>
+            <text class="engraved" x="254" y="330">roll_ptr → U2</text>
+          </g>
+          <g id="rail-direct-u2" hidden>
+            <path class="pointer-rail" id="undo-rail-direct" d="M26 157C16 161 17 190 17 208V344C17 366 19 373 27 374"/>
+            <path class="rail-glint" d="M26 157C16 161 17 190 17 208V344C17 366 19 373 27 374"/>
+            <text class="engraved" x="37" y="218">roll_ptr → U2</text>
+          </g>
+
+          <g id="record-U1" class="version">
+            <rect class="under-sheet" x="32" y="248" width="346" height="69" rx="7"/>
+            <path class="page-shell" d="M33 239H101L111 249H367Q373 249 373 255V305Q373 313 365 313H34Q26 313 26 305V246Q26 239 33 239Z"/>
+            <path class="folder-tab" d="M33 239H101L111 249H26V246Q26 239 33 239Z"/>
+            <text class="label" x="41" y="268">U1 · 回滚段卷宗</text>
+            <text class="record-status" id="undo-result" x="361" y="268" text-anchor="end"></text>
+            <text class="engraved" x="41" y="287">balance</text><text class="folder-reading" id="undo-balance" x="107" y="303"></text>
+            <text class="engraved" x="170" y="287">trx_id</text><text class="mono" id="undo-trx" x="170" y="303"></text>
+            <text class="engraved" x="276" y="287">roll_ptr</text><text class="mono" id="undo-ptr" x="276" y="303"></text>
+          </g>
+          <g id="record-U2" class="version">
+            <rect class="under-sheet" x="32" y="351" width="346" height="69" rx="7"/>
+            <path class="page-shell" d="M33 342H101L111 352H367Q373 352 373 358V408Q373 416 365 416H34Q26 416 26 408V349Q26 342 33 342Z"/>
+            <path class="folder-tab" d="M33 342H101L111 352H26V349Q26 342 33 342Z"/>
+            <text class="label" x="41" y="371">U2 · 回滚段卷宗</text>
+            <text class="record-status" id="undo2-result" x="361" y="371" text-anchor="end"></text>
+            <text class="engraved" x="41" y="390">balance</text><text class="folder-reading" id="undo2-balance" x="107" y="406"></text>
+            <text class="engraved" x="170" y="390">trx_id</text><text class="mono" id="undo2-trx" x="170" y="406"></text>
+            <text class="engraved" x="276" y="390">roll_ptr</text><text class="mono" id="undo2-ptr" x="276" y="406"></text>
+          </g>
+
+          <g>
+            <path class="shell" d="M422 66H659L674 81V293L660 307H422L410 295V78Z"/>
+            <path class="shine" d="M424 70H657L669 83"/>
+            <circle class="stud" cx="654" cy="86" r="4"/>
+            <text class="label" x="427" y="92">Read View 水位尺</text>
+            <text class="engraved" id="snapshot-mode" x="427" y="113"></text>
+            <rect class="optic" x="423" y="126" width="238" height="88" rx="8"/>
+            <rect id="gauge-visible" class="gauge-zone" x="429" y="150" width="0" height="23" fill="url(#visible-band)"/>
+            <rect id="gauge-review" class="gauge-zone" x="429" y="150" width="0" height="23" fill="var(--sand)"/>
+            <rect id="gauge-hidden" class="gauge-zone" x="657" y="150" width="0" height="23" fill="url(#blocked-band)"/>
+            <path class="trace" d="M429 173H655M439 168V181M487 168V181M535 168V181M583 168V181M631 168V181"/>
+            <g text-anchor="middle">
+              <text class="gauge-tick" x="439" y="197" data-trx-tick="99">99</text>
+              <text class="gauge-tick" x="487" y="197" data-trx-tick="100">100</text>
+              <text class="gauge-tick" x="535" y="197" data-trx-tick="101">101</text>
+              <text class="gauge-tick" x="583" y="197" data-trx-tick="102">102</text>
+              <text class="gauge-tick" x="631" y="197" data-trx-tick="103">103</text>
+            </g>
+            <path class="gauge-bound" id="gauge-up" d="M-4 144H4L0 150Z" hidden/>
+            <path class="gauge-bound" id="gauge-low" d="M-4 177H4L0 171Z" hidden/>
+            <circle class="gage-marker" id="gauge-probe" cx="0" cy="140" r="4.5" hidden/>
+            <circle cx="432" cy="230" r="4" fill="var(--active)"/><text class="gauge-key" x="442" y="234">可见 &lt; up_limit_id</text>
+            <circle cx="551" cy="230" r="4" fill="var(--signal-alert)"/><text class="gauge-key" x="560" y="234">未来 ≥ low_limit_id</text>
+            <text class="engraved" id="gauge-thresholds" x="427" y="254"></text>
+            <rect class="inset" x="426" y="267" width="86" height="24" rx="6"/>
+            <rect class="inset" x="519" y="267" width="140" height="24" rx="6"/>
+            <text class="engraved" id="view-ids" x="433" y="283"></text>
+            <text class="engraved" id="view-creator" x="526" y="283"></text>
+          </g>
+          <rect class="shell" x="410" y="331" width="264" height="85" rx="8"/>
+          <text class="engraved" x="427" y="350">VISIBILITY TEST</text>
+          <text class="mono" id="rule-main" x="427" y="371"></text>
+          <text class="engraved" id="rule-sub" x="427" y="388"></text>
+          <text class="engraved" id="live-writers" x="427" y="405"></text>
+          <text class="engraved" x="37" y="443">DB_TRX_ID · DB_ROLL_PTR</text>
+          <text class="engraved" x="659" y="443" text-anchor="end">CONSISTENT READ</text>
+          <g id="scan-head" hidden><path class="scan-stripe" d="M0 -16V16"/><circle class="beam" id="scan-light" r="5"/></g>
+          <g id="scan-impact" hidden><circle class="scan-flash" id="scan-ring" r="9"/><circle class="scan-flash" id="scan-ring-outer" r="14"/></g>
+        </svg>
+
+        <svg id="lock-graph" class="circuit" viewBox="0 0 700 457" role="img" aria-labelledby="locks-title locks-description" hidden>
+          <title id="locks-title">行锁与 Wait-for Graph</title>
+          <desc id="locks-description">实线标记排他锁，虚线标记等待请求，中央连线展示事务间依赖。</desc>
+          <rect width="700" height="457" fill="url(#stone)"/>
+          <rect width="700" height="457" fill="url(#engraving-light)"/>
+          <rect width="700" height="457" fill="url(#grid)"/>
+          <path class="corner" d="M14 33V14H33M667 14H686V33M14 424V443H33M667 443H686V424"/>
+          <path class="trace inactive" d="M21 49H677M21 420H677"/>
+          <text x="34" y="35" class="engraved">INNODB / LOCK SYSTEM</text>
+          <text x="661" y="35" class="engraved" text-anchor="end">X LOCK · RECORDS</text>
+          <rect id="cycle" class="cycle-outline" x="40" y="59" width="620" height="350" rx="15" hidden/>
+          <g class="wire" data-edge="A1">
+            <path class="trace wire-base" d="M146 170V302"/><path class="hold" id="lock-A1" d="M146 170V302" hidden/>
+            <path class="wait" d="M146 170V302" hidden/><text class="mono" x="161" y="239" data-label=""></text>
+            <g transform="translate(133 224)"><use href="#icon-hourglass" class="hourglass" width="15" height="15"/></g>
+          </g>
+          <g class="wire" data-edge="A2">
+            <path class="trace wire-base" d="M238 121H461"/><path class="hold" id="lock-A2" d="M238 121H461" hidden/>
+            <path class="wait" d="M238 121H461" hidden/><text class="mono" x="349" y="110" text-anchor="middle" data-label=""></text>
+            <g transform="translate(342 126)"><use href="#icon-hourglass" class="hourglass" width="15" height="15"/></g>
+          </g>
+          <g class="wire" data-edge="B1">
+            <path class="trace wire-base" d="M461 353H238"/><path class="hold" id="lock-B1" d="M461 353H238" hidden/>
+            <path class="wait" d="M461 353H238" hidden/><text class="mono" x="350" y="341" text-anchor="middle" data-label=""></text>
+            <g transform="translate(342 358)"><use href="#icon-hourglass" class="hourglass" width="15" height="15"/></g>
+          </g>
+          <g class="wire" data-edge="B2">
+            <path class="trace wire-base" d="M551 302V170"/><path class="hold" id="lock-B2" d="M551 302V170" hidden/>
+            <path class="wait" d="M551 302V170" hidden/><text class="mono" x="564" y="239" data-label=""></text>
+            <g transform="translate(537 224)"><use href="#icon-hourglass" class="hourglass" width="15" height="15"/></g>
+          </g>
+          <g class="lock-node" id="engine-A">
+            <path class="shell" d="M66 72H226L238 84V158L226 170H66L54 158V84Z"/>
+            <path class="shine" d="M67 76H224L233 86"/>
+            <circle class="led" cx="73" cy="100" r="5"/>
+            <text class="label" x="86" y="105">Session A</text>
+            <text class="engraved" id="lock-trx-A" x="73" y="131"></text>
+            <text class="mono" id="lock-state-A" x="73" y="150"></text>
+          </g>
+          <g class="lock-node" id="row-2">
+            <rect class="under-sheet" x="468" y="79" width="182" height="96" rx="8"/>
+            <rect class="page-shell" x="461" y="72" width="184" height="98" rx="8"/>
+            <path class="rack-header" d="M469 73H637Q644 73 644 81V110H462V81Q462 73 469 73Z"/>
+            <text class="label" x="479" y="101">Row #2</text>
+            <use href="#icon-lock" class="row-lock row-lock-closed" x="604" y="82" width="24" height="24"/>
+            <use href="#icon-open-lock" class="row-lock row-lock-open" x="604" y="82" width="24" height="24"/>
+            <text class="engraved" x="480" y="131">PRIMARY · id=2</text>
+            <text class="mono" id="owner-2" x="480" y="150"></text>
+          </g>
+          <g class="lock-node" id="row-1">
+            <rect class="under-sheet" x="61" y="309" width="182" height="96" rx="8"/>
+            <rect class="page-shell" x="54" y="302" width="184" height="98" rx="8"/>
+            <path class="rack-header" d="M62 303H230Q237 303 237 311V340H55V311Q55 303 62 303Z"/>
+            <text class="label" x="72" y="331">Row #1</text>
+            <use href="#icon-lock" class="row-lock row-lock-closed" x="197" y="312" width="24" height="24"/>
+            <use href="#icon-open-lock" class="row-lock row-lock-open" x="197" y="312" width="24" height="24"/>
+            <text class="engraved" x="73" y="361">PRIMARY · id=1</text>
+            <text class="mono" id="owner-1" x="73" y="380"></text>
+          </g>
+          <g class="lock-node" id="engine-B">
+            <path class="shell" d="M473 302H631L645 316V387L632 400H474L461 387V315Z"/>
+            <path class="shine" d="M474 306H630L640 318"/>
+            <circle class="led" cx="480" cy="330" r="5"/>
+            <text class="label" x="493" y="335">Session B</text>
+            <text class="engraved" id="lock-trx-B" x="480" y="361"></text>
+            <text class="mono" id="lock-state-B" x="480" y="380"></text>
+          </g>
+          <g>
+            <rect class="shell" x="217" y="189" width="266" height="100" rx="9"/>
+            <text class="label" x="350" y="211" text-anchor="middle">Wait-for Graph</text>
+            <circle class="stud" cx="250" cy="246" r="12"/><text class="mono" x="250" y="250" text-anchor="middle">A</text>
+            <circle class="stud" cx="450" cy="246" r="12"/><text class="mono" x="450" y="250" text-anchor="middle">B</text>
+            <path class="trace inactive wait-arrow" id="wait-ab" d="M264 241H436"/>
+            <path class="trace inactive wait-arrow" id="wait-ba" d="M436 252H264"/>
+            <text class="engraved" id="dependency" x="350" y="276" text-anchor="middle"></text>
+            <g id="cycle-alert" hidden>
+              <rect x="240" y="264" width="220" height="19" rx="5"/>
+              <text x="350" y="277" text-anchor="middle">DEADLOCK DETECTED · 1213</text>
+            </g>
+          </g>
+          <path class="trace" d="M32 437H55"/><text class="engraved" x="62" y="441">已持有 X 锁</text>
+          <path class="trace inactive" d="M146 437H169"/><text class="engraved" x="176" y="441">等待获取锁</text>
+          <text class="engraved" x="661" y="441" text-anchor="end">OWNER → RECORD</text>
+          <g id="lock-packet" hidden>
+            <g class="packet-hold"><rect x="-13" y="-8" width="26" height="16" rx="4" class="beam" id="lock-light"/><text x="0" y="4" class="mono" text-anchor="middle">X</text></g>
+            <use href="#icon-open-lock" class="packet-release" x="-10" y="-10" width="20" height="20"/>
+          </g>
+        </svg>
+      </div>
+      <div class="status-strip" id="step-status" aria-live="polite" aria-atomic="true"><strong id="step-title"></strong><p id="step-detail"></p><code id="error" hidden>ERROR 1213 (40001): Deadlock found</code></div>
+    </section>
+    <aside class="box session" aria-labelledby="session-B" data-session="B">
+      <div class="session-head"><span class="eyebrow" lang="en">SQL SESSION</span><div class="session-id"><h2 id="session-B">Session B</h2><span class="chip" id="state-B"></span></div><p class="session-meta">trx_id <span id="trx-B"></span></p></div>
+      <ol class="commands" id="sql-B" aria-label="Session B SQL"></ol>
+      <section class="side-card" aria-label="Session B 事务状态遥测">
+        <h3>事务状态遥测</h3>
+        <dl class="sensors">
+          <div><dt><svg aria-hidden="true"><use href="#icon-database"/></svg>隔离级别</dt><dd id="isolation-B"></dd></div>
+          <div><dt><svg aria-hidden="true"><use href="#icon-lock"/></svg>持有排他锁</dt><dd id="held-B"></dd></div>
+          <div><dt><svg aria-hidden="true"><use href="#icon-lens"/></svg>快照状态</dt><dd id="snapshot-B"></dd></div>
+        </dl>
+      </section>
+      <section class="side-card" aria-labelledby="comparison-title-B">
+        <h3 id="comparison-title-B">写入前后对比</h3><div class="session-outcome" id="result-B"></div><p class="comparison" id="compare-B"></p>
+      </section>
+    </aside>
+  </section>
+  <p class="caption">源自《MySQL 实践记录》案例 016、017、019。U2 是补充的更早已提交版本；演示中的行锁限定为主键等值命中的记录。</p>
+  <noscript>请启用 JavaScript 运行交互模拟。</noscript>
+</main>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const playbackSpeed = $('speed');
+const timing = {
+  read: 1550, scan: 1050, undo: 1100, impactGap: 110, blocked: 1050, hit: 650,
+  write: 1150, lock: 1050, release: 940, handoff: 900, deadlock: 1450,
+};
+
+function animateAtSpeed(node, frames, options) {
+  const animation = node.animate(frames, options);
+  animation.playbackRate = Number(playbackSpeed.value);
+  return animation;
+}
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const query = 'SELECT balance FROM account WHERE id=1;';
+const update = 'UPDATE account SET balance=90 WHERE id=1;';
+const forUpdate = row => 'SELECT balance FROM account WHERE id=' + row + ' FOR UPDATE;';
+const writers = { A: 201, B: 202 };
+const freshSessions = () => ({
+  A: { trx: null, label: '就绪', tone: 'neutral', pending: null, failed: null },
+  B: { trx: null, label: '就绪', tone: 'neutral', pending: null, failed: null },
+});
+
+function readView(active, nextTrx) {
+  return { ids: [...active], upper: active[0] ?? nextTrx, lower: nextTrx, creator: 0 };
+}
+
+function visibility(trx, view) {
+  if (trx === view.creator) return { visible: true, formula: trx + ' = creator' };
+  if (trx < view.upper) return { visible: true, formula: trx + ' < ' + view.upper + ' (up)' };
+  if (trx >= view.lower) return { visible: false, formula: trx + ' ≥ ' + view.lower + ' (low)' };
+  const active = view.ids.includes(trx);
+  return { visible: !active, formula: trx + (active ? ' ∈ ' : ' ∉ ') + 'm_ids' };
+}
+
+function scanVersions(row, undo, view) {
+  const checks = [];
+  let name = 'current';
+  while (row) {
+    const result = visibility(row.trx, view);
+    checks.push({ name, row, ...result });
+    if (result.visible) break;
+    name = row.ptr;
+    row = undo[name];
+  }
+  return checks;
+}
+
+function buildMVCC(level, earlyWrite, twoLinks) {
+  const firstRead = { actor: 'A', op: 'read', sql: query };
+  const bBegin = { actor: 'B', op: 'begin', sql: 'BEGIN;' };
+  const bCommit = { actor: 'B', op: 'commit', sql: 'COMMIT;' };
+  const writing = [
+    bBegin,
+    { actor: 'B', op: 'write', sql: update, balance: 90, ptr: 'U1' },
+  ];
+  const earlierWrite = twoLinks ? [bBegin,
+    { actor: 'B', op: 'write', sql: 'UPDATE account SET balance=80 WHERE id=1;', balance: 80, ptr: 'U2' }, bCommit] : [];
+  const commands = [
+    { actor: 'A', op: 'begin', sql: 'BEGIN;' },
+    ...(earlyWrite ? [...writing, firstRead] : [firstRead, ...earlierWrite, ...writing]),
+    bCommit,
+    { actor: 'A', op: 'read', sql: query },
+    { actor: 'A', op: 'commit', sql: 'COMMIT;' },
+  ];
+  const seed = twoLinks ? { balance: 50, trx: 100, ptr: null } : { balance: 80, trx: 101, ptr: 'U2' };
+  const timeline = [{
+    sessions: freshSessions(), row: seed,
+    undo: { U1: null, U2: twoLinks ? null : { balance: 50, trx: 100, ptr: null } },
+    active: [], nextTrx: seed.trx + 1, view: null, results: [], event: null, level,
+    title: '初始状态 · balance = ' + seed.balance, detail: 'A 用普通 SELECT 做快照读，B 更新同一主键行。',
+  }];
+  for (const event of commands) {
+    const step = structuredClone(timeline.at(-1));
+    const session = step.sessions[event.actor];
+    step.event = event;
+    step.read = null;
+    if (event.op === 'begin') {
+      session.trx = event.actor === 'A' ? 0 : null;
+      session.label = '活跃';
+      session.tone = 'ok';
+      step.title = 'Session ' + event.actor + ' 开启事务';
+      step.detail = event.actor === 'A' ? '第一次一致性 SELECT 才建立 Read View。' : '首次写入时分配写事务 ID。';
+    } else if (event.op === 'write') {
+      session.trx = step.nextTrx++;
+      session.label = '写入未提交';
+      session.tone = 'wait';
+      step.active = [session.trx];
+      step.lastWrite = { before: step.row.balance, after: event.balance };
+      step.undo[event.ptr] = step.row;
+      step.row = { balance: event.balance, trx: session.trx, ptr: event.ptr };
+      step.title = 'B 更新当前行，旧版本进入 Undo Log';
+      step.detail = '写入 ' + event.balance + '，roll_ptr 指向保存旧值 ' + step.lastWrite.before + ' 的 ' + event.ptr + '。';
+    } else if (event.op === 'commit') {
+      session.label = '已提交';
+      session.tone = 'ok';
+      if (event.actor === 'B') {
+        step.active = [];
+        step.title = 'B 提交写事务';
+        step.detail = '当前版本 ' + step.row.balance + ' 已提交。已经建立的读视图仍保留自己的边界。';
+      } else {
+        step.view = null;
+        step.title = 'A 提交读事务';
+        step.detail = 'A 的快照已结束。后续新事务可以看到 B 提交的 90。';
+      }
+    } else {
+      const reuse = level === 'RR' && Boolean(step.view);
+      if (!reuse) step.view = readView(step.active, step.nextTrx);
+      const checks = scanVersions(step.row, step.undo, step.view);
+      const match = checks.at(-1);
+      const value = match.row.balance;
+      step.read = { checks, value, reuse };
+      step.results.push(value);
+      step.title = 'A 第 ' + step.results.length + ' 次 SELECT · ' + (reuse ? '复用 Read View' : '建立 Read View');
+      step.detail = match.name === 'current' ? '当前版本通过可见性检查，返回 balance = ' + value + '。'
+        : '当前版不可见，沿 roll_ptr 命中 ' + match.name + '，返回 balance = ' + value + '。';
+    }
+    timeline.push(step);
+  }
+  return timeline;
+}
+
+function buildLocks(preset) {
+  const begins = ['A', 'B'].map(actor => ({ actor, op: 'begin', sql: 'BEGIN;' }));
+  const lock = (actor, row) => ({ actor, row, op: 'lock', sql: forUpdate(row) });
+  const commit = actor => ({ actor, op: 'commit', sql: 'COMMIT;' });
+  const commands = preset === 'wait' ? [...begins, lock('A', 1), lock('B', 1), commit('A'), commit('B')]
+    : [...begins, lock('A', 1), lock('B', 2), lock('A', 2), lock('B', 1), { actor: 'B', op: 'rollback' }, commit('A')];
+  const timeline = [{
+    sessions: freshSessions(), owners: { 1: null, 2: null }, waiting: { A: null, B: null },
+    event: null, cycle: false, victim: null, granted: null, released: [],
+    title: '初始状态 · 两条记录均未加锁', detail: 'SELECT … FOR UPDATE 对主键命中的记录请求排他锁。',
+  }];
+  for (const [index, event] of commands.entries()) {
+    const step = structuredClone(timeline.at(-1));
+    const { actor, op, row } = event;
+    const other = actor === 'A' ? 'B' : 'A';
+    const session = step.sessions[actor];
+    step.event = event;
+    step.granted = null;
+    step.released = [];
+    step.cycle = false;
+    if (op === 'begin') {
+      session.label = '活跃';
+      session.tone = 'ok';
+      step.title = 'Session ' + actor + ' 开启事务';
+      step.detail = '尚未对任何记录加锁。';
+    } else if (op === 'lock') {
+      session.trx ??= writers[actor];
+      if (step.owners[row] === other) {
+        session.label = 'LOCK WAIT';
+        session.tone = 'wait';
+        session.pending = index + 1;
+        step.waiting[actor] = row;
+        step.cycle = step.waiting[other] !== null && step.owners[step.waiting[other]] === actor;
+        step.title = actor + ' 请求 Row #' + row + '，等待 ' + other;
+        step.detail = '已有排他锁阻塞当前 SELECT FOR UPDATE。';
+        if (step.cycle) {
+          step.victim = 'B';
+          step.title = '检测到闭环 · A → B → A';
+          step.detail = '本次推演选择 B 为受害事务，下一拍由引擎自动回滚。';
+        }
+      } else {
+        step.owners[row] = actor;
+        step.granted = { actor, row, resumed: false };
+        session.label = '持有 X 锁';
+        session.tone = 'ok';
+        step.title = actor + ' 获得 Row #' + row + ' 的 X 锁';
+        step.detail = '锁由当前事务持有，直至提交或回滚。';
+      }
+    } else {
+      const rollback = op === 'rollback';
+      if (rollback) session.failed = session.pending;
+      session.pending = null;
+      step.waiting[actor] = null;
+      session.label = rollback ? '已回滚 · 1213' : '已提交';
+      session.tone = rollback ? 'fault' : 'ok';
+      for (const id of [1, 2]) {
+        if (step.owners[id] !== actor) continue;
+        step.owners[id] = null;
+        step.released.push(id);
+        if (step.waiting[other] === id) {
+          const waiting = step.sessions[other];
+          step.granted = { actor: other, row: id, resumed: true, command: waiting.pending };
+          step.owners[id] = other;
+          step.waiting[other] = null;
+          waiting.pending = null;
+          waiting.label = '已恢复 · 持有 X 锁';
+          waiting.tone = 'ok';
+        }
+      }
+      step.title = rollback ? '引擎回滚 B · 死锁解除' : actor + ' 提交并释放持有的 X 锁';
+      step.detail = step.granted ? other + ' 获得 Row #' + step.granted.row + ' 的 X 锁，原先阻塞的语句继续执行。'
+        : '两个会话均无未完成的锁请求。';
+    }
+    timeline.push(step);
+  }
+  return timeline;
+}
+
+let mode = 'mvcc';
+let level = 'RR';
+let earlyWrite = false;
+let twoLinks = false;
+let preset = 'wait';
+let timeline = [];
+let cursor = 0;
+let playing = false;
+let timer = null;
+let flight;
+
+function setText(id, value) {
+  $(id).textContent = value;
+}
+
+function telemetry(id, value, tone = 'neutral') {
+  setText(id, value);
+  $(id).dataset.tone = tone;
+}
+
+function renderSessions(step, revealRead = true) {
+  for (const actor of ['A', 'B']) {
+    const state = step.sessions[actor];
+    setText('state-' + actor, state.label);
+    $('state-' + actor).dataset.tone = state.tone;
+    setText('trx-' + actor, state.trx === 0 ? '0 · 只读' : state.trx ?? '—');
+    const entries = [];
+    for (const [index, item] of timeline.entries()) {
+      if (item.event?.actor !== actor || !item.event.sql) continue;
+      const row = document.createElement('li');
+      const sql = document.createElement('code');
+      sql.textContent = item.event.sql;
+      row.append(sql);
+      if (index < cursor) row.dataset.state = 'done';
+      if (index === cursor || index === state.pending || index === step.granted?.command) row.setAttribute('aria-current', 'step');
+      if (index === state.pending) row.dataset.tone = 'wait';
+      if (index === state.failed || (step.cycle && step.victim === actor && index === cursor)) row.dataset.tone = 'fault';
+      entries.push(row);
+    }
+    $('sql-' + actor).replaceChildren(...entries);
+
+    const reader = mode === 'mvcc' && actor === 'A';
+    const held = mode === 'locks' ? [1, 2].filter(row => step.owners[row] === actor)
+      : step.active.includes(state.trx) ? [1] : [];
+    const snapshot = reader && step.view ? step.level === 'RR' ? 'RR 固定' : step.read ? '本次快照' : '上一读视图' : '无快照';
+    telemetry('isolation-' + actor, reader ? step.level : 'RR · 默认', 'ok');
+    telemetry('held-' + actor, held.length ? 'X ' + held.map(row => '#' + row).join(' / ') : '无', held.length ? 'ok' : 'neutral');
+    telemetry('snapshot-' + actor, snapshot, reader && step.view ? 'ok' : 'neutral');
+
+    const cells = [];
+    let change = false;
+    let comparison;
+    if (reader) {
+      const results = !revealRead && step.read ? step.results.slice(0, -1) : step.results;
+      cells.push(['第 1 次读', results[0]], ['第 2 次读', results[1]]);
+      change = results.length === 2 && results[0] !== results[1];
+      setText('comparison-title-' + actor, '前后读值对比');
+      comparison = results.length < 2 ? '等待读取结果' : change ? '发生不可重复读' : '两次一致性读结果相同';
+    } else if (mode === 'mvcc') {
+      setText('comparison-title-' + actor, '写入前后对比');
+      cells.push(['更新前', step.lastWrite?.before ?? step.row.balance], ['更新后', step.lastWrite?.after]);
+      comparison = step.active.length ? '新版本尚未提交' : step.lastWrite ? '新版本已提交' : '等待执行 UPDATE';
+    } else {
+      setText('comparison-title-' + actor, '锁请求状态');
+      cells.push(['持有记录数', held.length], ['等待记录', step.waiting[actor] ? '#' + step.waiting[actor] : undefined]);
+      comparison = state.failed ? '受害事务已回滚' : step.waiting[actor] ? '等待冲突的 X 锁释放' : '当前无阻塞请求';
+    }
+    telemetry('compare-' + actor, comparison, change ? 'fault' : 'neutral');
+    $('result-' + actor).replaceChildren(...cells.map(([label, value], index) => {
+      const cell = document.createElement('span');
+      const result = document.createElement('strong');
+      cell.className = 'readback';
+      if (change && index === 1) cell.dataset.tone = 'changed';
+      cell.textContent = label;
+      result.textContent = value ?? '—';
+      cell.append(result);
+      return cell;
+    }));
+  }
+}
+
+function stopMotion() {
+  if (flight) {
+    flight.onfinish = null;
+    flight.cancel();
+    flight = null;
+  }
+  $('scan-head').setAttribute('hidden', '');
+  const impact = $('scan-impact');
+  for (const circle of impact.children) {
+    for (const animation of circle.getAnimations()) animation.cancel();
+  }
+  impact.setAttribute('hidden', '');
+  $('lock-packet').setAttribute('hidden', '');
+}
+
+function fly(node, path, duration, callback, reverse = false) {
+  const length = path.getTotalLength();
+  const frames = Array.from({ length: 33 }, (_, index) => {
+    const point = path.getPointAtLength(length * (reverse ? 32 - index : index) / 32);
+    return { transform: 'translate(' + point.x + 'px, ' + point.y + 'px)' };
+  });
+  node.removeAttribute('hidden');
+  const effect = animateAtSpeed(node, frames, { duration, easing: 'ease-in-out', fill: 'both' });
+  flight = effect;
+  effect.onfinish = () => {
+    if (flight !== effect) return;
+    node.setAttribute('hidden', '');
+    effect.cancel();
+    flight = null;
+    callback?.();
+  };
+}
+
+const recordIds = { current: 'record', U1: 'undo', U2: 'undo2' };
+const resultIds = { current: 'current-result', U1: 'undo-result', U2: 'undo2-result' };
+
+function record(name, version) {
+  const id = recordIds[name];
+  $('record-' + name).toggleAttribute('data-empty', !version);
+  $('record-' + name).dataset.read = '';
+  setText(id + '-balance', version?.balance ?? '—');
+  setText(id + '-trx', version?.trx ?? '—');
+  setText(id + '-ptr', version ? version.ptr ?? 'NULL' : '—');
+  setText(resultIds[name], name === 'current' ? '' : version ? '已提交历史' : '尚未生成');
+}
+
+const ticks = [...document.querySelectorAll('[data-trx-tick]')];
+const tickX = trx => 439 + (trx - 99) * 48;
+
+function renderGauge(step) {
+  const { view, read, level } = step;
+  const minimum = 429;
+  const maximum = 657;
+  const up = view ? tickX(view.upper) : minimum;
+  const low = view ? tickX(view.lower) : minimum;
+  for (const [id, left, right] of [
+    ['gauge-visible', minimum, up], ['gauge-review', up, low], ['gauge-hidden', low, view ? maximum : low],
+  ]) {
+    $(id).style.x = left + 'px';
+    $(id).style.width = (right - left) + 'px';
+  }
+  for (const [id, x] of [['gauge-up', up], ['gauge-low', low]]) {
+    $(id).toggleAttribute('hidden', !view);
+    $(id).style.transform = 'translateX(' + x + 'px)';
+  }
+  for (const tick of ticks) {
+    const trx = Number(tick.dataset.trxTick);
+    tick.dataset.zone = !view ? '' : trx < view.upper ? 'visible'
+      : trx >= view.lower || view.ids.includes(trx) ? 'hidden' : 'check';
+  }
+  $('gauge-probe').setAttribute('hidden', '');
+  setText('snapshot-mode', view ? level === 'RR' ? (read?.reuse ? 'RR · 复用首读快照' : 'RR · 固定首读快照')
+    : (read ? 'RC · 本次新视图' : 'RC · 上次读视图') : '等待读视图');
+  setText('gauge-thresholds', view ? 'up_limit ' + view.upper + '    /    low_limit ' + view.lower : 'trx_id / 事务编号');
+  setText('view-ids', 'm_ids ' + (view ? '[' + view.ids.join(',') + ']' : '—'));
+  setText('view-creator', 'creator_trx_id ' + (view?.creator ?? '—'));
+  setText('live-writers', '当前活跃写事务 [' + step.active.join(', ') + ']');
+}
+
+function showProbe(trx, state) {
+  const probe = $('gauge-probe');
+  probe.style.transform = 'translateX(' + tickX(trx) + 'px)';
+  probe.dataset.state = state;
+  probe.removeAttribute('hidden');
+}
+
+function flashScan(name, visible, onSettled) {
+  const [x, y] = { current: [219, 145], U1: [203, 244], U2: [205, 347] }[name];
+  const impact = $('scan-impact');
+  for (const circle of impact.children) {
+    for (const animation of circle.getAnimations()) animation.cancel();
+  }
+  impact.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+  impact.removeAttribute('hidden');
+  for (const [index, circle] of [...impact.children].entries()) {
+    circle.dataset.tone = visible ? 'ok' : 'fault';
+    const wave = animateAtSpeed(circle, [{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(1.8)', opacity: 0 }], {
+      delay: index * timing.impactGap, duration: visible ? timing.hit : timing.blocked, fill: 'both',
+    });
+    if (index === 1) wave.onfinish = () => {
+      if (!circle.getAnimations().includes(wave)) return;
+      impact.setAttribute('hidden', '');
+      onSettled?.();
+    };
+  }
+}
+
+function renderMVCC(step, animated) {
+  const { row, undo, view, read, event } = step;
+  const scan = $('snapshot-rail');
+  const rail1 = $('undo-rail');
+  const rail2 = $('undo-rail-u2');
+  const directRail = $('undo-rail-direct');
+  record('current', row);
+  record('U1', undo.U1);
+  record('U2', undo.U2);
+  setText('current-seal', step.active.length ? '最新 · 未提交' : '最新 · 已提交');
+  $('rail-to-u1').toggleAttribute('hidden', row.ptr !== 'U1');
+  $('rail-to-u2').toggleAttribute('hidden', undo.U1?.ptr !== 'U2');
+  $('rail-direct-u2').toggleAttribute('hidden', row.ptr !== 'U2');
+  for (const path of [rail1, rail2, directRail]) path.removeAttribute('data-traversed');
+  scan.removeAttribute('data-active');
+  renderGauge(step);
+  setText('rule-main', view ? '等候下一次版本比较' : '等待普通 SELECT');
+  setText('rule-sub', '当前行 roll_ptr → ' + (row.ptr ?? 'NULL'));
+
+  if (read) {
+    function visit(index) {
+      const check = read.checks[index];
+      const version = $('record-' + check.name);
+      const label = resultIds[check.name];
+      const path = check.name === 'current' ? scan : check.name === 'U1' ? rail1
+        : read.checks[index - 1].name === 'U1' ? rail2 : directRail;
+      if (animated) {
+        version.dataset.read = 'probe';
+        setText(label, '正在扫描');
+        if (index === 0) showProbe(check.row.trx, '');
+      }
+      if (path === scan) scan.dataset.active = 'read';
+      else path.dataset.traversed = 'reject';
+      const settle = () => {
+        scan.removeAttribute('data-active');
+        version.dataset.read = check.visible ? 'hit' : 'blocked';
+        setText(label, check.visible ? (index === 0 ? '✓ 当前版可见' : '快照命中 ✓') : '× Read View 拦截');
+        setText('rule-main', check.formula);
+        setText('rule-sub', (index === 0 ? '当前版本' : check.name) + (check.visible
+          ? ' · 可见，返回 ' + check.row.balance : ' · 沿 roll_ptr 继续检查'));
+        showProbe(check.row.trx, check.visible ? 'hit' : 'blocked');
+        if (!check.visible && index + 1 < read.checks.length) {
+          if (animated) flashScan(check.name, false, () => visit(index + 1));
+          else visit(index + 1);
+          return;
+        }
+        if (animated) flashScan(check.name, check.visible);
+        if (check.visible && path !== scan) path.dataset.traversed = 'hit';
+        renderSessions(step);
+        renderStatus(step);
+      };
+      if (animated) {
+        $('scan-light').dataset.tone = index === 0 ? 'ok' : 'fault';
+        fly($('scan-head'), path, index === 0 ? timing.scan : timing.undo, settle);
+      } else {
+        settle();
+      }
+    }
+    visit(0);
+  } else if (animated && event?.op === 'write') {
+    const route = row.ptr === 'U1' ? rail1 : directRail;
+    route.dataset.traversed = 'write';
+    $('scan-light').dataset.tone = 'wait';
+    fly($('scan-head'), route, timing.write, () => { route.removeAttribute('data-traversed'); });
+  }
+}
+
+const edges = [...document.querySelectorAll('[data-edge]')];
+
+function renderLocks(step, animated) {
+  const { owners, waiting, sessions, cycle, event, granted, released } = step;
+  for (const actor of ['A', 'B']) {
+    const session = sessions[actor];
+    const owned = Object.values(owners).includes(actor);
+    $('engine-' + actor).dataset.state = step.victim === actor ? 'victim' : waiting[actor] ? 'waiting' : owned ? 'held' : 'idle';
+    setText('lock-trx-' + actor, 'trx_id ' + (session.trx ?? '—'));
+    setText('lock-state-' + actor, session.label);
+  }
+  function paintRows(releasing) {
+    for (const row of [1, 2]) {
+      const opening = releasing && released.includes(row);
+      $('row-' + row).dataset.state = opening ? 'releasing' : owners[row] ? 'held' : 'idle';
+      setText('owner-' + row, opening ? '正在解锁' : owners[row] ? 'X · Session ' + owners[row] : '未加锁');
+    }
+    for (const element of edges) {
+      const [actor, rowText] = element.dataset.edge;
+      const row = Number(rowText);
+      const opening = releasing && released.includes(row);
+      const held = !opening && owners[row] === actor;
+      const waits = waiting[actor] === row || (opening && granted?.actor === actor && granted.row === row);
+      element.toggleAttribute('data-held', held);
+      element.toggleAttribute('data-wait', waits);
+      element.toggleAttribute('data-releasing', opening && event.actor === actor);
+      element.toggleAttribute('data-cycle', cycle && (held || waits));
+      element.querySelector('.hold').toggleAttribute('hidden', !held);
+      element.querySelector('.wait').toggleAttribute('hidden', !waits);
+      element.querySelector('[data-label]').textContent = held ? 'X 锁' : waits ? 'LOCK WAIT' : '';
+    }
+  }
+  const releaseMotion = animated && released.length > 0;
+  paintRows(releaseMotion);
+  $('cycle').toggleAttribute('hidden', !cycle);
+  $('cycle-alert').toggleAttribute('hidden', !cycle);
+  $('dependency').toggleAttribute('hidden', cycle);
+  $('lock-graph').toggleAttribute('data-cycle', cycle);
+  $('wait-ab').toggleAttribute('data-dependency', Boolean(waiting.A));
+  $('wait-ba').toggleAttribute('data-dependency', Boolean(waiting.B));
+  setText('dependency', cycle ? 'A → B → A · DEADLOCK' : waiting.A ? 'A 等待 B' : waiting.B ? 'B 等待 A' : '当前无等待边');
+  function moveLock(after = undefined) {
+    const id = granted ? granted.actor + granted.row : event?.op === 'lock' ? event.actor + event.row : null;
+    if (id) {
+      $('lock-packet').dataset.effect = 'hold';
+      $('lock-light').dataset.tone = cycle ? 'fault' : granted ? 'ok' : 'wait';
+      fly($('lock-packet'), $('lock-' + id), granted?.resumed ? timing.handoff : timing.lock, after, granted?.resumed);
+    }
+  }
+  if (releaseMotion) {
+    $('lock-packet').dataset.effect = 'release';
+    fly($('lock-packet'), $('lock-' + event.actor + released[0]), timing.release, () => {
+      if (granted) moveLock(() => paintRows(false));
+      else paintRows(false);
+    }, true);
+  } else if (animated) {
+    moveLock();
+  }
+}
+
+function renderStatus(step, scanning = false) {
+  const rollback = step.event?.op === 'rollback';
+  const failure = step.cycle || rollback;
+  const waiting = mode === 'locks' && Object.values(step.waiting).some(Boolean);
+  $('step-status').dataset.tone = failure ? 'fault' : waiting ? 'wait' : 'ok';
+  setText('step-title', step.title);
+  setText('step-detail', scanning ? '扫描光束正在比对版本与 Read View。' : step.detail);
+  $('error').hidden = !failure;
+}
+
+function render(animate = false) {
+  stopMotion();
+  const step = timeline[cursor];
+  const animated = animate && !motion.matches;
+  const scanning = Boolean(animated && step.read);
+  $('mvcc-graph').toggleAttribute('hidden', mode !== 'mvcc');
+  $('lock-graph').toggleAttribute('hidden', mode !== 'locks');
+  setText('board-heading', mode === 'mvcc' ? '聚簇索引与 Undo Log 版本链' : '行锁与 Wait-for Graph 拓扑');
+  $('replay').disabled = !['read', 'write', 'lock', 'rollback'].includes(step.event?.op) && !step.released?.length;
+  renderSessions(step, !scanning);
+  renderStatus(step, scanning);
+  if (mode === 'mvcc') renderMVCC(step, animated);
+  else renderLocks(step, animated);
+  $('progress').value = cursor;
+  $('progress').max = timeline.length - 1;
+  setText('position', cursor + ' / ' + (timeline.length - 1));
+  $('previous').disabled = cursor === 0;
+  $('next').disabled = cursor === timeline.length - 1;
+}
+
+function stop() {
+  clearTimeout(timer);
+  timer = null;
+  playing = false;
+  $('play').setAttribute('aria-pressed', 'false');
+  setText('play', '自动播放');
+}
+
+function advance() {
+  if (cursor >= timeline.length - 1) return;
+  cursor++;
+  render(true);
+  schedule();
+}
+
+function stepDelay(step) {
+  if (motion.matches) return timing.read;
+  if (step.cycle) return timing.lock + timing.deadlock;
+  if (step.read) {
+    const hops = step.read.checks.length - 1;
+    return timing.scan + hops * (timing.undo + timing.blocked + timing.impactGap) + timing.read;
+  }
+  if (step.released?.length) return timing.release + (step.granted ? timing.handoff : 0) + timing.read;
+  if (step.event?.op === 'lock') return timing.lock + timing.read;
+  if (step.event?.op === 'write') return timing.write + timing.read;
+  return timing.read;
+}
+
+function schedule() {
+  clearTimeout(timer);
+  timer = null;
+  if (cursor === timeline.length - 1) {
+    stop();
+    return;
+  }
+  const step = timeline[cursor];
+  if (!playing && !step.cycle) return;
+  timer = setTimeout(advance, stepDelay(step) / Number(playbackSpeed.value));
+}
+
+function reset(keepPosition = false) {
+  stop();
+  timeline = mode === 'mvcc' ? buildMVCC(level, earlyWrite, twoLinks) : buildLocks(preset);
+  if (!keepPosition) cursor = 0;
+  render(keepPosition);
+}
+
+const tabs = [...document.querySelectorAll('[data-mode]')];
+function selectMode(tab, focus = false) {
+  for (const item of tabs) {
+    item.setAttribute('aria-selected', String(item === tab));
+    item.tabIndex = item === tab ? 0 : -1;
+  }
+  mode = tab.dataset.mode;
+  $('experiment').setAttribute('aria-labelledby', tab.id);
+  $('mvcc-controls').hidden = mode !== 'mvcc';
+  $('lock-controls').hidden = mode !== 'locks';
+  if (focus) tab.focus();
+  reset();
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => selectMode(tab));
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const target = { Home: tabs[0], End: tabs.at(-1), ArrowLeft: tabs[(index + tabs.length - 1) % tabs.length],
+      ArrowRight: tabs[(index + 1) % tabs.length] };
+    selectMode(target[event.key], true);
+  });
+});
+for (const selector of ['level', 'preset']) {
+  const options = [...document.querySelectorAll('[data-' + selector + ']')];
+  for (const item of options) item.addEventListener('click', () => {
+    options.forEach(option => option.setAttribute('aria-pressed', String(option === item)));
+    if (selector === 'level') {
+      level = item.dataset.level;
+      reset(true);
+    } else {
+      preset = item.dataset.preset;
+      reset();
+    }
+  });
+}
+$('early-write').addEventListener('click', () => {
+  earlyWrite = !earlyWrite;
+  twoLinks = false;
+  $('early-write').setAttribute('aria-pressed', String(earlyWrite));
+  $('two-links').setAttribute('aria-pressed', 'false');
+  reset();
+});
+$('two-links').addEventListener('click', () => {
+  twoLinks = !twoLinks;
+  earlyWrite = false;
+  $('two-links').setAttribute('aria-pressed', String(twoLinks));
+  $('early-write').setAttribute('aria-pressed', 'false');
+  reset();
+});
+$('previous').addEventListener('click', () => { stop(); cursor--; render(); });
+$('next').addEventListener('click', () => { stop(); advance(); });
+$('reset').addEventListener('click', () => reset());
+$('replay').addEventListener('click', () => { render(true); if (timer !== null) schedule(); });
+$('speed').addEventListener('change', () => {
+  const rate = Number(playbackSpeed.value);
+  document.documentElement.style.setProperty('--playback-rate', rate);
+  for (const animation of document.getAnimations()) {
+    if (!(animation instanceof CSSAnimation || animation instanceof CSSTransition)) animation.updatePlaybackRate(rate);
+  }
+  if (timer !== null) schedule();
+});
+$('play').addEventListener('click', () => {
+  if (playing) { stop(); return; }
+  if (cursor === timeline.length - 1) reset();
+  playing = true;
+  $('play').setAttribute('aria-pressed', 'true');
+  setText('play', '暂停');
+  schedule();
+});
+
+const root = document.documentElement;
+$('theme').hidden = window.parent !== window;
+const themeLabel = () => setText('theme', root.dataset.theme === 'dark' ? '切换浅色' : '切换深色');
+new MutationObserver(themeLabel).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+$('theme').addEventListener('click', () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('learning-notes-theme', root.dataset.theme); } catch {}
+  if (location.protocol === 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('theme');
+    try { history.replaceState(null, '', url); } catch {}
+  }
+});
+themeLabel();
+reset();
+</script>
+</body>
+</html>
