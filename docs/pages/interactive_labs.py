@@ -149,8 +149,6 @@ def gallery(repo, labs, *, offline):
                       f'<h2 id="{anchor}-title">{title}</h2><div class="lab-grid">{cards}</div></section>')
     shared = "docs/pages/shared/" if offline else "../shared/"
     favicon = "docs/pages/favicon.png" if offline else "../favicon.png"
-    hero = "computer-organization/阅读资源/computer-organization-hero-v3.webp"
-    hero = ("docs/pages/" if offline else "../") + quote(hero)
     home = "" if offline else '<a href="../">学科首页</a>'
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -161,9 +159,8 @@ def gallery(repo, labs, *, offline):
 <script src="{shared}theme.js"></script></head>
 <body><div class="lab-layout">
 <header class="lab-nav"><strong>Learning Notes</strong><nav class="actions" aria-label="导航">{home}<button type="button" class="catalog-theme">切换主题</button></nav></header>
-<main><div class="lab-hero"><div><h1>交互式实验室</h1>
+<main><div class="lab-hero"><h1>交互式实验室</h1>
 <p>{len(labs)} 个模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择实验，加载预设，逐步观察信号、数据与状态的变化。</p></div>
-<img src="{hero}" alt="" width="350" height="170"></div>
 <nav class="lab-categories" aria-label="实验分类">{"".join(category_links)}</nav>
 {''.join(groups)}</main></div>
 <script>

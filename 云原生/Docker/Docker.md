@@ -849,7 +849,7 @@ Linux 内核通过 **Namespace（命名空间）** 隔离进程看到的资源�
 
 #### 3.3.1 PID 与 PID Namespace 的区别
 
-**PID（Process ID）是进程编号。** PID Namespace 由 Linux 内核管理，决定 PID 的编号范围和进程的可见范围。同一个命名空间中，不同存活进程的 PID 必须唯一。
+**PID（Process ID）是进程编号。** PID Namespace **由 Linux 内核管理**，决定 PID 的编号范围和进程的可见范围。同一个命名空间中，不同存活进程的 PID 必须唯一。
 
 可以用学校和班级来理解这两个编号范围。把宿主机的初始 PID Namespace 看作全校，把各容器的 PID Namespace 看作不同班级。
 
