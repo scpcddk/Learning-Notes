@@ -6,6 +6,8 @@
 
 构建脚本直接读取仓库 `AI/` 下的 Markdown 笔记与 Python 实践代码。新增、修改或删除原笔记后会在下次构建时更新。Python 实践代码可全文搜索、高亮和复制，也可打开原源码。
 
+ReviewPlanner 复盘位于「实践记录」。正文页内嵌演示，可比较不同判分结果的排期，并体验中断恢复和备份回滚。[阅读复盘](https://scpcddk.github.io/Learning-Notes/ai/#note-05ca9ac9dfc8) · [打开演示](https://scpcddk.github.io/Learning-Notes/labs/review_planner_simulation.html)
+
 支持目录速览与完整笔记、全文搜索、本篇目录、相邻篇目、深色模式、打印、移动端导航和上次阅读记录。已有笔记及源码之间的相对链接转换为站内入口。公式使用本地 MathJax，Mermaid 图解使用本地组件渲染，图解下方可展开并复制源码；代码块和行内代码中的公式符号保持原样。
 
 封面使用内置图像生成工具制作，采用暖白纸面背景、墨绿与浅鼠尾草绿玻璃及黄铜连接线。图像为 1536 × 1024 的不透明 WebP，仅芯片上保留「AI」标识。

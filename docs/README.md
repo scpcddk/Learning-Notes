@@ -31,8 +31,8 @@
 在网站按 `Ctrl+K` 或 `Cmd+K` 搜索笔记，使用方向键选择结果，按 `Enter` 打开。阅读页支持代码复制和深浅色切换，长文可通过本篇目录跳到对应章节。
 
 - **知识板块**按学科组织章节笔记、课件、源码与练习。[查看学科目录](https://scpcddk.github.io/Learning-Notes/#subjects)
-- **工程实战**可按换热站项目、后端与数据库、AI 工程、基础设施筛选。首页精选包括 Nginx 502 排查、选课系统 MySQL 约束与事务验收、流式 LLM 回滚与重试。[查看首页精选](https://scpcddk.github.io/Learning-Notes/#cases) · [浏览全部实战](https://scpcddk.github.io/Learning-Notes/practice/)
-- **交互式实验室**分为计算机组成原理、AI 工程实战、数据库工程实战和云原生运维实战。各实验可加载预设、逐步观察状态并调整播放速度。[查看实验目录](https://scpcddk.github.io/Learning-Notes/labs/) · [CPU 设计](https://scpcddk.github.io/Learning-Notes/labs/07_cpu_design.html) · [流式 LLM 回滚与重试](https://scpcddk.github.io/Learning-Notes/labs/llm_stream_recovery.html) · [MySQL 事务并发](https://scpcddk.github.io/Learning-Notes/labs/mysql_mvcc_concurrency.html) · [Nginx 502 排查](https://scpcddk.github.io/Learning-Notes/labs/nginx_502_troubleshooting.html)
+- **工程实战**可按换热站项目、后端与数据库、AI 工程、基础设施筛选。首页精选包括 Nginx 502 排查、选课系统 MySQL 约束与事务验收、流式 LLM 回滚与重试。AI 工程归档还收录了 ReviewPlanner 业务复盘。[查看首页精选](https://scpcddk.github.io/Learning-Notes/#cases) · [浏览全部实战](https://scpcddk.github.io/Learning-Notes/practice/) · [阅读 ReviewPlanner 复盘](https://scpcddk.github.io/Learning-Notes/ai/#note-05ca9ac9dfc8)
+- **交互式实验室**分为计算机组成原理、AI 工程实战、数据库工程实战和云原生运维实战。通过预设、逐步播放或分支选择观察状态变化。[查看实验目录](https://scpcddk.github.io/Learning-Notes/labs/) · [CPU 设计](https://scpcddk.github.io/Learning-Notes/labs/07_cpu_design.html) · [流式 LLM 回滚与重试](https://scpcddk.github.io/Learning-Notes/labs/llm_stream_recovery.html) · [MySQL 事务并发](https://scpcddk.github.io/Learning-Notes/labs/mysql_mvcc_concurrency.html) · [Nginx 502 排查](https://scpcddk.github.io/Learning-Notes/labs/nginx_502_troubleshooting.html) · [ReviewPlanner 复习结算与备份验证](https://scpcddk.github.io/Learning-Notes/labs/review_planner_simulation.html)
 
 ## 目录结构
 
@@ -47,6 +47,11 @@
 ├── .github/workflows/
 │   └── pages.yml                                              # 学习笔记阅读网站的自动构建与发布
 ├── index.html                                                 # 仓库内可直接打开的实验目录
+├── simulators/                                                # 可独立打开的工程实战模拟器
+│   ├── llm_stream_recovery.html
+│   ├── mysql_mvcc_concurrency.html
+│   ├── nginx_502_troubleshooting.html
+│   └── review_planner_simulation.html
 ├── docs/                                                       # 仓库介绍、配图与阅读网站
 │   ├── .gitignore
 │   ├── README.md
@@ -545,6 +550,7 @@
 │   │       ├── 错误处理.md
 │   │       └── 异常处理.md
 │   ├── AI实践记录/
+│   │   ├── ReviewPlanner 复习结算与人工改判.md                   # 业务复盘与交互演示
 │   │   ├── 聊天客户端.py
 │   │   ├── 流式聊天.py
 │   │   ├── 流式工具解析.py
