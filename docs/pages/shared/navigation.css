@@ -390,6 +390,22 @@
 .card-illustration text {
   text-anchor: middle; fill: var(--art-ink); font: 650 17px ui-monospace, "Cascadia Mono", Consolas, var(--sans);
 }
+.art-review-fault { --review-color: var(--art-fault); }
+.art-review-signal { --review-color: var(--art-gold); }
+.art-review-data { --review-color: var(--art-data); }
+.art-review-path { fill: var(--art-glass); stroke: var(--review-color); stroke-opacity: .55; stroke-width: 1.5; }
+.art-review-result { fill: var(--review-color); fill-opacity: .12; stroke: var(--review-color); stroke-width: 1.5; }
+.art-review-arrow,.art-review-source-icon { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.art-review-arrow { stroke: var(--review-color); }
+.art-review-source-icon { stroke: var(--art-highlight); }
+.card-illustration .art-review-heading { font: 650 20px var(--sans); letter-spacing: .02em; fill: #c5dacf; }
+.card-illustration .art-review-label { font: 700 25px var(--sans); }
+.card-illustration .art-review-days {
+  font-size: 43px; font-weight: 750; fill: var(--review-color); filter: drop-shadow(0 0 5px var(--review-color));
+}
+.card-illustration .art-review-unit { font: 700 21px var(--sans); fill: var(--review-color); }
+.art-review-diagram .art-review-signal .art-pulse { animation-delay: .18s; }
+.art-review-diagram .art-review-data .art-pulse { animation-delay: .36s; }
 .card-illustration .art-small { font-size: 13px; letter-spacing: .04em; }
 .card-illustration .art-micro { fill: var(--art-data); font-size: 10px; }
 .card-illustration .art-fault-note { fill: var(--art-fault); font-size: 13px; letter-spacing: .02em; }

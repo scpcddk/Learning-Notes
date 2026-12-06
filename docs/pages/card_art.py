@@ -375,22 +375,36 @@ def nginx_troubleshooting():
 
 def review_planner():
     art = [
-        box(61, 62, 518, 54, "plate", 9),
-        label(320, 95, "同一轮 L1 复习 · 三种结算", "node"),
-        trace("M75 116v191", "bus"),
+        label(122, 72, "同一轮作答", "review-heading"),
+        label(342, 72, "结算路径", "review-heading"),
+        label(534, 72, "下次复习", "review-heading"),
+        trace("M62 88H578", "engrave"),
+        box(62, 163, 120, 90, "plate", 12),
+        trace("M107 176h30v22h-30zM113 183h18m-18 7h12", "review-source-icon"),
+        label(122, 230, "AI 判错", "review-label"),
+        trace("M182 208H208", "trunk"),
     ]
-    choices = ((154, "接受 AI 原判", 1, "fault"), (218, "回看后答对", 2, "signal"),
-               (282, "人工改判", 3, "data"))
+    choices = ((128, "接受原判", 1, "fault"), (208, "回看后答对", 2, "signal"),
+               (288, "人工改判", 3, "data"))
     for y, name, days, style in choices:
-        end = 295 + 72 * days
         art.extend((
-            box(91, y - 21, 488, 42, "plate", 8), trace(f"M75 {y}H91", "engrave"),
-            dot(75, y, 4, "pin"), label(183, y + 6, name, "node"),
-            trace(f"M295 {y}H511", "trunk"), signal(f"M295 {y}H{end}", style),
-            dot(end, y, 4.5, "active-pin"), label(548, y + 5, f"{days} 天", "small"),
+            f'<g class="art-review-{style}">',
+            signal(f"M208 208V{y}H247", style),
+            box(247, y - 29, 190, 58, "review-path", 9),
+            label(342, y + 9, name, "review-label"),
+            signal(f"M437 {y}H484", style),
+            trace(f"M473 {y - 5}l6 5-6 5", "review-arrow"),
+            box(484, y - 29, 100, 58, "review-result", 9),
+            label(523, y + 14, days, "review-days"),
+            label(554, y + 10, "天", "review-unit"),
+            "</g>",
         ))
-    art.extend((trace("M63 334H577", "engrave"), label(320, 357, "AI 原判 · 最终判定 · 下次复习", "node")))
-    return "".join(art)
+    art.extend((
+        dot(208, 208, 5, "pin"),
+        trace("M62 337H578", "engrave"),
+        label(320, 361, "MySQL Read View 作答样本", "review-heading"),
+    ))
+    return '<g class="art-review-diagram">' + "".join(art) + "</g>"
 
 
 LAB_ART = {
