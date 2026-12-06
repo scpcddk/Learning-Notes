@@ -1,0 +1,1422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="lab-note" content="../AI/AI实践记录/ReviewPlanner 复习结算与人工改判.md">
+  <meta name="lab-order" content="0">
+  <meta name="lab-tags" content="笔记录入与到期队列,AI 判分与人工改判,中断恢复与排期,备份校验与回滚">
+  <meta name="lab-summary" content="从一段笔记开始复习，实际触发 AI 改判、连错回看和中断恢复，再用备份样例验证数据保护。">
+  <title>ReviewPlanner：复习流程与数据保护 · 学习笔记</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e4d3b'/%3E%3Cpath d='M9 10h14M9 16h10M9 22h7' stroke='%23e6ce96' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='21' r='3.5' fill='none' stroke='%239bd4b5' stroke-width='1.8'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --rv-page: #edf2ef;
+      --rv-card: #fafffc;
+      --rv-ink: #162f29;
+      --rv-muted: #49635b;
+      --rv-line: #c9dcd5;
+      --rv-line-soft: #deebe5;
+      --rv-accent: #16634e;
+      --rv-action: #14614d;
+      --rv-action-ink: #fffefa;
+      --rv-soft: #eaf2ee;
+      --rv-tint: #dff2e9;
+      --rv-gold: #846028;
+      --rv-gold-tint: #f8efd9;
+      --rv-error: #9c3824;
+      --rv-error-tint: #fbece7;
+      --rv-shadow: 0 10px 27px #183d3211;
+      --rv-ambient: #58baac36;
+      --rv-page-grid: #225e4b17;
+      --rv-flare: #239878;
+      --rv-serif: Georgia, "Noto Serif SC", "Songti SC", STSong, SimSun, serif;
+      --rv-mono: "Cascadia Mono", Consolas, monospace;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --rv-page: #091615;
+      --rv-card: #13231f;
+      --rv-ink: #e3f3ec;
+      --rv-muted: #aec6bd;
+      --rv-line: #30584c;
+      --rv-line-soft: #24423a;
+      --rv-accent: #8ff0c8;
+      --rv-action: #9aebcc;
+      --rv-action-ink: #16291f;
+      --rv-soft: #182d27;
+      --rv-tint: #1b3e33;
+      --rv-gold: #eccb8a;
+      --rv-gold-tint: #3d331d;
+      --rv-error: #ffb499;
+      --rv-error-tint: #452a23;
+      --rv-shadow: 0 10px 30px #030e0b70;
+      --rv-ambient: #25b7a531;
+      --rv-page-grid: #98f3d220;
+      --rv-flare: #7df0c9;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      color: var(--rv-ink);
+      background:
+        radial-gradient(ellipse at 82% 0, var(--rv-ambient), transparent 41rem),
+        radial-gradient(var(--rv-page-grid) 1px, transparent 1px) 0 0 / 19px 19px,
+        var(--rv-page);
+      font: 14.5px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1, h2, h3 { font-family: var(--rv-serif); line-height: 1.32; }
+    .shell { width: min(1240px, calc(100% - 40px)); margin-inline: auto; }
+
+    /* Top masthead */
+    .mast {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 52px; border-bottom: 1px solid var(--rv-line);
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--rv-accent); font-family: var(--rv-serif); font-size: 1rem; font-weight: 700;
+    }
+    .brand svg {
+      flex: none; width: 27px; height: 27px; padding: 5px;
+      border-radius: 7px; background: #103d34; color: #baffdf; box-shadow: 0 0 11px #49bba55e;
+    }
+    .brand-tag {
+      font: 500 .74rem/1 system-ui, sans-serif;
+      color: var(--rv-muted);
+      padding-inline-start: 10px;
+      border-left: 1px solid var(--rv-line);
+    }
+    button, select {
+      border: 1px solid var(--rv-line); border-radius: 8px;
+      background: var(--rv-card); color: var(--rv-ink); font: inherit;
+      transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+    }
+    button { min-height: 38px; padding: 6px 13px; cursor: pointer; font-size: .88rem; }
+    button:hover:not(:disabled), select:hover { border-color: var(--rv-accent); }
+    button:disabled { cursor: default; opacity: .5; }
+    :focus-visible { outline: 2px solid var(--rv-accent); outline-offset: 2px; }
+    .primary {
+      background: var(--rv-action); border-color: var(--rv-action);
+      color: var(--rv-action-ink); font-weight: 650;
+    }
+    .primary:hover:not(:disabled) { box-shadow: 0 0 0 3px var(--rv-tint); }
+    .quiet-button {
+      background: transparent; color: var(--rv-muted);
+      font-size: .8rem; min-height: 32px; padding: 4px 11px;
+    }
+    .quiet-button:hover:not(:disabled) { color: var(--rv-accent); background: var(--rv-card); }
+    .utility-action {
+      margin-inline-start: auto;
+      background: transparent;
+      border-style: dashed;
+      color: var(--rv-muted);
+      font-size: .82rem;
+    }
+    .utility-action:hover:not(:disabled) { color: var(--rv-accent); border-style: solid; background: var(--rv-soft); }
+
+    main { padding: 18px 0 34px; }
+
+    /* Hero */
+    .intro {
+      position: relative; overflow: hidden; isolation: isolate;
+      display: grid; grid-template-columns: minmax(0, .96fr) minmax(340px, 1.04fr);
+      gap: clamp(18px, 3vw, 38px); align-items: center;
+      padding: clamp(19px, 3vw, 37px) clamp(20px, 3.4vw, 42px);
+      border: 1px solid #319882; border-radius: 15px;
+      color: #f0fff9;
+      background:
+        radial-gradient(ellipse at 91% 0%, #1a574e 0%, transparent 62%),
+        linear-gradient(114deg, #09201d, #071614 77%);
+      box-shadow: 0 14px 32px #124e3f35, inset 0 1px #a1f1dd56;
+      --signal-light: #8bfbe9;
+    }
+    .intro[data-route="original"] { --signal-light: #ffab83; }
+    .intro[data-route="lookback"] { --signal-light: #f9d68d; }
+    .intro[data-route="corrected"] { --signal-light: #90ffd8; }
+    .intro::before {
+      content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(29rem 23rem at var(--light-x, 77%) var(--light-y, 5%), color-mix(in srgb, var(--signal-light) 30%, transparent), transparent 80%),
+        linear-gradient(#a5ffe416 1px, transparent 1px) 0 0 / 30px 30px,
+        linear-gradient(90deg, #a5ffe416 1px, transparent 1px) 0 0 / 30px 30px;
+    }
+    .hero-light {
+      position: absolute; z-index: -1; pointer-events: none; inset: 0; overflow: hidden;
+      background: repeating-radial-gradient(circle at calc(100% - 28px) 1%, transparent 0 39px, #73e6d725 40px 41px, transparent 42px 65px);
+      mask-image: linear-gradient(90deg, transparent 19%, #000 77%);
+    }
+    .hero-scan {
+      position: absolute; inset: 0 -35%; opacity: 0;
+      background: linear-gradient(111deg, transparent 38%, #46e2ca21 47%, #bdfff155 50%, #46e2ca21 53%, transparent 62%);
+      transform: translateX(-56%);
+    }
+    .hero-copy { min-width: 0; }
+    .hero-copy h1 { text-shadow: 0 0 20px #76e5ca35; }
+    .hero-copy h1 em {
+      font-style: normal; color: #a9f4db;
+      text-shadow: 0 0 17px #49c8a64d, 0 0 40px #67c3ab2e;
+    }
+    .intro-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: #a3e6d3; font-size: .74rem; font-weight: 620; letter-spacing: .07em;
+      margin-bottom: 8px;
+    }
+    .intro-kicker::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9cfbdd;
+      box-shadow: 0 0 8px #80ffd9, 0 0 0 3px #a0ffe826;
+    }
+    h1 { font-size: clamp(1.68rem, 3.8vw, 2.94rem); line-height: 1.18; text-wrap: balance; letter-spacing: .01em; }
+    .intro-description { margin-top: 9px; color: #cfddd2; font-size: .87rem; max-width: 28rem; line-height: 1.6; }
+    .intro-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 15px; }
+    .intro button { color: #eefff7; background: #b1ffe50d; border-color: #669384; }
+    .intro button:hover:not(:disabled) { border-color: #aaffdf; background: #b1ffe51c; }
+    .intro :focus-visible { outline-color: #c1ffe9; }
+    .intro .hero-action {
+      color: #072b22; background: linear-gradient(112deg, #a0ffdc, #7cd8d8); border-color: #a9fae4; font-weight: 720;
+      padding-inline: 15px; box-shadow: 0 0 19px #79ffe452, inset 0 1px #e6fff7;
+    }
+    .intro .hero-action:hover:not(:disabled) { background: #c7ffec; border-color: #d8fff1; }
+    .hero-action span { margin-inline-start: 5px; }
+
+    /* Hero right trajectory panel */
+    .route-figure {
+      position: relative; margin: 0; min-width: 0; padding: 14px 16px 11px;
+      border: 1px solid #4d897b; border-radius: 11px;
+      background: linear-gradient(125deg, #18332edc, #071c19e0);
+      box-shadow: inset 0 1px #c1ffe240, 0 0 22px #42c8b123, 0 10px 27px #020b09a6;
+    }
+    .route-figure::before, .route-figure::after {
+      content: ""; position: absolute; height: 14px; width: 14px; pointer-events: none;
+    }
+    .route-figure::before { inset: -1px auto auto -1px; border: solid #96f9db; border-width: 2px 0 0 2px; border-radius: 11px 0 0 0; }
+    .route-figure::after { inset: auto -1px -1px auto; border: solid #52c9b8; border-width: 0 2px 2px 0; border-radius: 0 0 11px 0; }
+    .route-figure figcaption {
+      display: flex; justify-content: space-between; gap: 8px 12px; align-items: baseline; flex-wrap: wrap;
+      padding-bottom: 8px; border-bottom: 1px solid #3f604e;
+    }
+    .route-figure figcaption strong { font-family: var(--rv-serif); font-size: .98rem; color: #f4f0e3; }
+    .route-figure figcaption small { color: #bdd1c3; font-size: .76rem; font-variant-numeric: tabular-nums; }
+    .route-list { list-style: none; display: grid; gap: 5px; padding: 0; margin: 9px 0 8px; }
+    .intro .route-button {
+      --route-color: #ffae8c;
+      display: grid; grid-template-columns: minmax(108px, .9fr) minmax(56px, 1fr) minmax(44px, auto);
+      gap: 10px; align-items: center; width: 100%; min-width: 0; min-height: 44px; padding: 6px 9px;
+      border-color: transparent; border-radius: 8px; background: #ffffff05; text-align: start; line-height: 1.25;
+    }
+    .intro .route-button:is(:hover, [aria-pressed="true"]):not(:disabled) {
+      border-color: var(--route-color); background: color-mix(in srgb, var(--route-color) 12%, transparent);
+      box-shadow: inset 0 0 13px color-mix(in srgb, var(--route-color) 12%, transparent);
+    }
+    .route-button[data-replay="lookback"] { --route-color: #f7d988; }
+    .route-button[data-replay="corrected"] { --route-color: #86ffd1; }
+    .route-label, .route-date { display: block; }
+    .route-label { font-size: .84rem; font-weight: 650; color: #f4f0e3; }
+    .route-date { font-size: .71rem; color: #b7cbbd; margin-top: 2px; font-family: var(--rv-mono); }
+    .route-track {
+      position: relative; display: block; height: 18px;
+      background:
+        repeating-linear-gradient(90deg, transparent 0, transparent calc(33.333% - 1px), #a5ffdd46 calc(33.333% - 1px), #a5ffdd46 33.333%),
+        linear-gradient(#447766, #447766) center / 100% 1px no-repeat;
+    }
+    .route-track::before {
+      content: ''; position: absolute; left: 0; top: calc(50% - 1px); width: var(--route-share); height: 2px;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--route-color) 40%, transparent), var(--route-color) 70%);
+      box-shadow: 0 0 6px color-mix(in srgb, var(--route-color) 60%, transparent);
+    }
+    .route-track::after, .route-pulse {
+      position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%;
+      transform: translate(-50%, -50%); color: var(--route-color); background: currentColor;
+      box-shadow: 0 0 9px currentColor;
+    }
+    .route-track::after { content: ''; left: var(--route-share); outline: 2px solid #0b221b; }
+    .route-pulse { left: 0; z-index: 1; opacity: 0; background: #f6fff8; box-shadow: 0 0 13px 4px currentColor; }
+    .route-button[aria-pressed="true"] .route-track::after { outline-color: currentColor; outline-offset: 2px; }
+    .route-button[aria-pressed="true"] .route-track::before { height: 3px; box-shadow: 0 0 13px var(--route-color); }
+    .route-days { white-space: nowrap; justify-self: end; color: var(--route-color); font-size: .76rem; }
+    .route-days strong {
+      font: 700 clamp(1.3rem, 2.3vw, 1.75rem)/1 var(--rv-mono); font-variant-numeric: tabular-nums;
+      margin-inline-end: 3px; text-shadow: 0 0 13px color-mix(in srgb, var(--route-color) 42%, transparent);
+    }
+    .replay-status {
+      padding-top: 7px; border-top: 1px solid #3f604e;
+      color: #cfe0d3; font-size: .76rem;
+    }
+
+    /* Mode bar + Controls */
+    .mode-switch {
+      display: inline-flex; gap: 4px; margin: 16px 0 10px; padding: 4px;
+      background: var(--rv-soft); border: 1px solid var(--rv-line); border-radius: 10px;
+    }
+    .mode-switch button {
+      min-height: 34px; padding: 4px 15px; border: 0; border-radius: 7px;
+      background: transparent; color: var(--rv-muted); font-size: .86rem; font-weight: 600;
+    }
+    .mode-switch button:hover:not(:disabled) { color: var(--rv-ink); }
+    .mode-switch button[aria-pressed="true"] {
+      background: var(--rv-card); color: var(--rv-accent);
+      box-shadow: 0 1px 4px #1d332717;
+    }
+
+    .presets {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+      padding: 8px; border: 1px solid var(--rv-line); border-radius: 12px;
+      background: var(--rv-card); box-shadow: var(--rv-shadow);
+    }
+    .presets button {
+      position: relative; min-width: 0; min-height: 52px; padding: 8px 11px;
+      border-color: var(--rv-line-soft); border-radius: 8px; background: var(--rv-soft);
+      text-align: left; line-height: 1.35;
+    }
+    .presets button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--rv-card); border-color: var(--rv-accent); }
+    .presets button[aria-pressed="true"] {
+      color: var(--rv-accent); border-color: var(--rv-accent); background: var(--rv-tint);
+      box-shadow: inset 3px 0 0 var(--rv-accent);
+    }
+    .presets strong, .presets small { display: block; }
+    .presets strong { font-size: .87rem; font-weight: 660; }
+    .presets small { color: var(--rv-muted); font-size: .74rem; margin-top: 2px; }
+
+    /* Lightweight Stepper Rail (clearly distinct from presets) */
+    .flow {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+      list-style: none; margin: 10px 0 12px; padding: 6px 10px;
+      border: 1px solid var(--rv-line); border-radius: 10px; background: var(--rv-card);
+    }
+    .flow li {
+      position: relative; display: flex; align-items: center; justify-content: center; gap: 7px;
+      min-width: 0; min-height: 28px; padding: 3px 8px; border-radius: 6px;
+      color: var(--rv-muted); font-size: .8rem; font-weight: 560; white-space: nowrap;
+    }
+    .flow li:not(:last-child)::after {
+      content: "›"; position: absolute; right: -9px; top: 50%; transform: translateY(-54%);
+      font: 1.15rem/1 var(--rv-serif); color: var(--rv-muted); opacity: .55;
+    }
+    .flow li span {
+      display: inline-grid; place-items: center; flex: none;
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 1px solid var(--rv-line); background: var(--rv-soft);
+      font: 650 .68rem/1 var(--rv-mono); color: var(--rv-muted);
+    }
+    .flow li[data-done] { color: var(--rv-accent); }
+    .flow li[data-done] span { border-color: var(--rv-accent); background: var(--rv-tint); color: var(--rv-accent); }
+    .flow li[aria-current="step"] { background: var(--rv-tint); color: var(--rv-accent); font-weight: 670; }
+    .flow li[aria-current="step"] span { border-color: var(--rv-accent); background: var(--rv-accent); color: var(--rv-action-ink); }
+
+    /* Workbench 2-column layout */
+    .workbench { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .card {
+      min-width: 0; padding: clamp(16px, 2.3vw, 22px);
+      border: 1px solid var(--rv-line); border-radius: 12px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--rv-tint) 48%, var(--rv-card)), var(--rv-card) 42%);
+      box-shadow: var(--rv-shadow), inset 0 1px color-mix(in srgb, var(--rv-flare) 19%, transparent);
+    }
+    .work-card { border-top: 3px solid var(--rv-accent); scroll-margin-top: 12px; }
+    #review-data[data-write="true"], #backup-data[data-backup="restored"], #backup-data[data-backup="rolled-back"] {
+      border-color: var(--rv-flare);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--rv-flare) 19%, transparent), var(--rv-shadow);
+    }
+    #backup-data[data-backup="rejected"] { border-color: color-mix(in srgb, var(--rv-error) 45%, var(--rv-line)); }
+    .side { display: grid; gap: 12px; }
+    h2 { font-size: clamp(1.14rem, 2.1vw, 1.38rem); }
+    h3 { font-size: 1.02rem; }
+    .subtext { margin-top: 6px; color: var(--rv-muted); font-size: .83rem; }
+    .work-card .subtext { margin-bottom: 12px; }
+    .section-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--rv-gold); font-size: .76rem; font-weight: 670; letter-spacing: .04em;
+      margin-bottom: 6px;
+    }
+    .section-label::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--rv-gold); opacity: .75;
+    }
+
+    /* Excerpt & Callout inside Work Card */
+    .excerpt {
+      margin: 14px 0 0; padding: 11px 14px;
+      border: 1px solid var(--rv-line-soft); border-inline-start: 3px solid var(--rv-gold);
+      border-radius: 8px; background: var(--rv-soft);
+    }
+    .excerpt strong {
+      display: block; color: var(--rv-muted); font-size: .74rem; font-weight: 650;
+      letter-spacing: .04em; margin-bottom: 4px;
+    }
+    .excerpt p { font-size: .92rem; line-height: 1.6; }
+    .callout {
+      margin-top: 11px; padding: 9px 13px; border-radius: 8px;
+      border: 1px solid transparent; border-inline-start: 3px solid var(--rv-accent);
+      color: var(--rv-accent); background: var(--rv-tint); font-size: .85rem; line-height: 1.55;
+    }
+    .callout[data-tone="warn"] {
+      color: var(--rv-gold); background: var(--rv-gold-tint); border-inline-start-color: var(--rv-gold);
+    }
+    .callout[data-tone="bad"] {
+      color: var(--rv-error); background: var(--rv-error-tint); border-inline-start-color: var(--rv-error);
+    }
+    details {
+      margin-top: 12px; padding: 6px 10px;
+      border: 1px solid var(--rv-line-soft); border-radius: 8px; background: var(--rv-card);
+    }
+    details[open] { padding-bottom: 10px; }
+    summary {
+      width: fit-content; cursor: pointer; color: var(--rv-accent);
+      font-size: .84rem; font-weight: 600;
+    }
+    details .excerpt { margin-top: 8px; }
+
+    /* Actions bar */
+    .actions {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-top: 16px; padding-top: 13px; border-top: 1px dashed var(--rv-line);
+    }
+
+    /* Choices & Selectors */
+    .choices { display: grid; gap: 7px; border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
+    .choices legend { font-size: .84rem; font-weight: 650; color: var(--rv-muted); margin-bottom: 6px; }
+    .choices label {
+      display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 7px 11px;
+      border: 1px solid var(--rv-line); border-radius: 8px; background: var(--rv-card); cursor: pointer;
+      font-size: .9rem;
+    }
+    .choices label:hover { border-color: var(--rv-accent); background: var(--rv-soft); }
+    .choices label:has(:checked) { color: var(--rv-accent); border-color: var(--rv-accent); background: var(--rv-tint); font-weight: 560; }
+    input { accent-color: var(--rv-accent); }
+    .choices input { inline-size: 1rem; block-size: 1rem; flex: none; margin: 0; }
+    .selectors { display: grid; gap: 6px; margin-top: 13px; font-size: .84rem; font-weight: 600; color: var(--rv-muted); }
+    .selectors select { width: 100%; min-height: 40px; padding: 6px 10px; font-weight: 500; color: var(--rv-ink); }
+    .fault { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .84rem; color: var(--rv-gold); cursor: pointer; }
+    .fault input { margin: 0; inline-size: 1rem; block-size: 1rem; }
+
+    /* Side Panel: Header + Status Pill */
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px;
+      font-size: .74rem; font-weight: 640;
+      background: var(--rv-soft); color: var(--rv-muted); border: 1px solid var(--rv-line);
+    }
+    .status-pill[data-tone="good"] { background: var(--rv-tint); color: var(--rv-accent); border-color: transparent; }
+    .status-pill[data-tone="warn"] { background: var(--rv-gold-tint); color: var(--rv-gold); border-color: transparent; }
+    .status-pill[data-tone="bad"] { background: var(--rv-error-tint); color: var(--rv-error); border-color: transparent; }
+
+    /* Clean 3-column metrics */
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 0 0 10px; }
+    .metrics > div {
+      padding: 8px 10px; border: 1px solid var(--rv-line-soft);
+      border-radius: 8px; background: var(--rv-soft); min-width: 0;
+    }
+    #review-data[data-write="true"] .metrics > div:nth-child(2) {
+      background: var(--rv-tint); border-color: color-mix(in srgb, var(--rv-flare) 55%, var(--rv-line));
+    }
+    .metrics dt { font-size: .72rem; color: var(--rv-muted); }
+    .metrics dd {
+      margin-top: 2px; font-size: clamp(.86rem, 1.3vw, 1.02rem); font-weight: 700;
+      font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--rv-ink);
+    }
+
+    /* Sleek inline audit strip (replaces stacked 3-box process-strip in review-data) */
+    .audit-bar {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+      padding: 7px 10px; margin-bottom: 10px;
+      border-radius: 8px; background: var(--rv-soft); border: 1px solid var(--rv-line-soft);
+      font-size: .76rem; color: var(--rv-muted);
+    }
+    .audit-step { display: inline-flex; align-items: center; gap: 4px; border-radius: 5px; }
+    .audit-arrow { color: var(--rv-accent); font-weight: 700; }
+    .grade-pill {
+      display: inline-block; padding: 1px 7px; border-radius: 5px;
+      font-size: .74rem; font-weight: 640; line-height: 1.5;
+      background: var(--rv-card); color: var(--rv-ink); border: 1px solid var(--rv-line);
+    }
+    .grade-pill[data-tone="good"] { background: var(--rv-tint); color: var(--rv-accent); border-color: transparent; }
+    .grade-pill[data-tone="warn"] { background: var(--rv-gold-tint); color: var(--rv-gold); border-color: transparent; }
+    .grade-pill[data-tone="bad"] { background: var(--rv-error-tint); color: var(--rv-error); border-color: transparent; }
+
+    .round-meta {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      font-size: .78rem; color: var(--rv-muted); margin-bottom: 6px;
+    }
+    .round-meta strong[data-tone="bad"] { color: var(--rv-error); }
+
+    /* Data table */
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: .8rem; }
+    .data-table th, .data-table td {
+      border-bottom: 1px solid var(--rv-line-soft); padding: 7px 4px; text-align: left; vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: 0; }
+    .data-table th { color: var(--rv-muted); font-size: .74rem; font-weight: 600; }
+
+    /* Backup pipeline strip (clean spacing & alignment) */
+    .process-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 11px 0 0; }
+    .process-node {
+      position: relative; min-width: 0; padding: 7px 9px;
+      border: 1px solid var(--rv-line-soft); border-radius: 8px;
+      background: var(--rv-soft); color: var(--rv-muted); line-height: 1.3;
+    }
+    .process-node:not(:first-child)::before {
+      content: '→'; position: absolute; left: -12px; top: 50%; transform: translateY(-50%);
+      color: var(--rv-muted); font-size: .75rem; font-weight: 700;
+    }
+    .process-node dt { font-size: .7rem; }
+    .process-node dd { margin-top: 3px; font-size: .84rem; font-weight: 680; overflow-wrap: anywhere; }
+    .process-node[data-tone="good"] { color: var(--rv-accent); background: var(--rv-tint); border-color: transparent; }
+    .process-node[data-tone="warn"] { color: var(--rv-gold); background: var(--rv-gold-tint); border-color: transparent; }
+    .process-node[data-tone="bad"] { color: var(--rv-error); background: var(--rv-error-tint); border-color: transparent; }
+    #backup-data[data-backup="rolled-back"] .process-node:last-child {
+      border-color: var(--rv-flare); box-shadow: 0 0 10px color-mix(in srgb, var(--rv-flare) 30%, transparent);
+    }
+
+    /* Events timeline */
+    .events {
+      position: relative; list-style: none;
+      margin: 10px 0 0; padding: 0 0 0 18px;
+      display: grid; gap: 8px; font-size: .81rem;
+    }
+    .events::before {
+      content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px;
+      border-left: 1px solid var(--rv-line);
+    }
+    .events li { position: relative; line-height: 1.5; color: var(--rv-muted); }
+    .events li::before {
+      content: ""; position: absolute; left: -16px; top: 7px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--rv-card); border: 1.5px solid var(--rv-accent);
+    }
+    .events li:last-child::before { background: var(--rv-accent); box-shadow: 0 0 0 3px var(--rv-tint); }
+    .events strong {
+      display: inline-block; margin-inline-end: 6px; padding: 0 6px;
+      border-radius: 4px; background: var(--rv-soft); color: var(--rv-accent);
+      font-size: .75rem; font-weight: 650;
+    }
+    .events li:last-child { color: var(--rv-ink); }
+
+    /* Settlement comparison cards */
+    .compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .compare > div {
+      border: 1px solid var(--rv-line); padding: 9px 10px; border-radius: 9px; background: var(--rv-soft);
+    }
+    .compare > div[data-current] { border-color: var(--rv-accent); background: var(--rv-tint); }
+    .compare dt { font-size: .77rem; color: var(--rv-muted); }
+    .compare dd { margin-top: 3px; font-size: .86rem; font-weight: 680; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .result-date { color: var(--rv-accent); font-family: var(--rv-mono); font-size: .78rem !important; }
+
+    /* Backup gates */
+    .gate-track { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .gate {
+      display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+      min-width: 0; padding: 7px 10px; border: 1px solid var(--rv-line-soft); border-radius: 8px; color: var(--rv-muted);
+    }
+    .gate[data-check="pass"] { background: var(--rv-tint); color: var(--rv-accent); border-color: transparent; }
+    .gate[data-check="fail"] { background: var(--rv-error-tint); color: var(--rv-error); border-color: transparent; }
+    .gate[data-check="pass"] .gate-icon, .gate[data-check="fail"] .gate-icon {
+      box-shadow: 0 0 8px color-mix(in srgb, currentColor 30%, transparent);
+    }
+    .gate-icon {
+      display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentColor; border-radius: 50%;
+      font-size: .78rem; line-height: 1; font-weight: 750;
+    }
+    .gate strong { display: block; font-size: .83rem; line-height: 1.34; }
+    .gate small { display: block; font-size: .73rem; opacity: .9; overflow-wrap: anywhere; }
+    .gate-status { font-size: .73rem; font-weight: 650; }
+    .tagline { padding: 12px 2px 0; color: var(--rv-muted); font-size: .75rem; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-scan { animation: enter-scan 2.45s .2s ease-out; }
+      @keyframes enter-scan {
+        0% { transform: translateX(-56%); opacity: 0; }
+        25% { opacity: .85; }
+        85% { opacity: .7; }
+        100% { transform: translateX(56%); opacity: 0; }
+      }
+      [data-signal] { animation: reveal-signal .62s var(--signal-delay, 0ms) ease-out both; }
+      @keyframes reveal-signal {
+        0% { box-shadow: 0 0 0 0 transparent; }
+        32% { box-shadow: 0 0 0 1px var(--signal-color), 0 0 14px color-mix(in srgb, var(--signal-color) 49%, transparent); }
+        100% { box-shadow: 0 0 0 0 transparent; }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button, select { transition: none; }
+    }
+
+    @media (max-width: 820px) {
+      .intro { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+      .workbench { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .shell { width: calc(100% - 24px); }
+      .brand-tag { display: none; }
+      .mast { min-height: 47px; }
+      main { padding-top: 13px; }
+      .intro, .route-figure { padding: 14px; }
+      .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .flow { gap: 4px; padding: 5px 6px; }
+      .flow li { flex-direction: column; gap: 3px; font-size: .72rem; padding: 4px; }
+      .flow li:not(:last-child)::after { right: -4px; }
+      .actions button { flex: 1 1 auto; }
+      .utility-action { margin-inline-start: 0; }
+      .compare { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 360px) {
+      .intro .route-button { grid-template-columns: minmax(90px, .9fr) minmax(30px, 1fr) minmax(36px, auto); gap: 6px; }
+    }
+  </style>
+<style data-lab-theme>
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e1eade; --muted: #aec0b2; --paper: #17211c; --surface: #1e2b23;
+  --line: #415447; --blue: #a3c9fa; --blue-soft: #25394b;
+  --green: #acd6bb; --green-soft: #213e30; --orange: #f6be90; --orange-soft: #453025;
+}
+:root[data-theme="dark"] .masthead { background: #14261e; }
+:root[data-theme="dark"] .tabs button[aria-selected="true"] { color: var(--ink); }
+:root[data-theme="dark"] :is(.btn,input,textarea,select,.equations,.metric) {
+  background-color: var(--surface); color: var(--ink); border-color: var(--line);
+}
+:root[data-theme="dark"] .btn.primary { background: #345b46; color: #eff6eb; }
+:root[data-theme="dark"] .btn:hover:not(:disabled),
+:root[data-theme="dark"] .preset[aria-pressed="true"] { background: #2a4031; color: #d5edd5; border-color: #628b70; }
+:root[data-theme="dark"] .metric.good { color: var(--green); background: var(--green-soft); }
+:root[data-theme="dark"] .metric.bad { color: var(--orange); background: var(--orange-soft); }
+/* The diagrams include literal SVG fills, waveform colors and CSS gradients.
+   Transform their light palette as a group to retain every state distinction. */
+:root[data-theme="dark"] .canvas {
+  color-scheme: light;
+  --ink: #172535; --muted: #526476; --paper: #eef3f7; --surface: #fff;
+  --line: #d7e0e8; --blue: #195bbb; --blue-soft: #e8f1ff;
+  --green: #14664f; --green-soft: #e3f4ed; --orange: #984217; --orange-soft: #fff0df;
+  color: var(--ink); filter: invert(.9) hue-rotate(180deg);
+}
+</style>
+<script data-lab-theme>
+// Embedded in standalone labs so downloaded HTML works without a server.
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames still follow their browser preference. */ }
+
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light'
+      ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</head>
+<body>
+  <header class="shell mast">
+    <span class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 6h14M5 12h9M5 18h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="17.5" cy="16.5" r="3.2" fill="none" stroke="#96d3b1" stroke-width="1.8"/>
+      </svg>
+      <span>ReviewPlanner</span>
+      <span class="brand-tag">复习状态机与数据保护实验室</span>
+    </span>
+    <button class="quiet-button" type="button" id="reset">重置当前场景</button>
+  </header>
+  <main class="shell">
+    <header class="intro">
+      <div class="hero-light" aria-hidden="true"><span class="hero-scan"></span></div>
+      <div class="hero-copy">
+        <p class="intro-kicker">MySQL Read View · L1 正式复习</p>
+        <h1>同一道题，为什么会有<em>三个复习日期</em>？</h1>
+        <p class="intro-description">第二题被预设 AI 判错。接受原判、回看后答对或人工改判，会把同一轮复习排到三个不同的日期。</p>
+        <div class="intro-actions">
+          <button class="hero-action" type="button" id="manual-review">亲自改判<span aria-hidden="true">→</span></button>
+          <button type="button" id="inspect-replay" hidden>查看本轮记录</button>
+        </div>
+      </div>
+      <figure class="route-figure" aria-labelledby="route-title">
+        <figcaption><strong id="route-title">下次复习间隔</strong><small>起点 2026-11-10</small></figcaption>
+        <ul class="route-list" id="replay-routes"></ul>
+        <p class="replay-status" id="replay-status" role="status">点击一条轨迹，回放对应的复习结算。</p>
+      </figure>
+    </header>
+    <noscript><p class="callout">启用 JavaScript 后可以进入可操作的场景。</p></noscript>
+
+    <nav class="mode-switch" aria-label="实验主题">
+      <button type="button" data-mode="review" aria-pressed="true">复习流程</button>
+      <button type="button" data-mode="backup" aria-pressed="false">备份校验与回滚</button>
+    </nav>
+
+    <section id="review" aria-label="复习流程">
+      <nav class="presets" aria-label="跳到复习场景">
+        <button type="button" data-preset="full" aria-pressed="true"><strong>从笔记录入</strong><small>确认知识点、入队、出题</small></button>
+        <button type="button" data-preset="misgrade" aria-pressed="false"><strong>AI 判错了</strong><small>改判或连续答错后回看</small></button>
+        <button type="button" data-preset="resume" aria-pressed="false"><strong>答完一题后刷新</strong><small>恢复未完成的轮次</small></button>
+        <button type="button" data-preset="demo" aria-pressed="false"><strong>演示排期隔离</strong><small>走完一轮，核对正式记录</small></button>
+      </nav>
+      <ol class="flow" id="review-flow" aria-label="复习阶段">
+        <li><span>1</span>笔记录入</li><li><span>2</span>到期队列</li><li><span>3</span>作答与反馈</li><li><span>4</span>结算排期</li>
+      </ol>
+      <div class="workbench">
+        <section class="card work-card" id="review-work" aria-label="复习操作"></section>
+        <aside class="side">
+          <section class="card" id="review-data" aria-label="复习记录"></section>
+          <section class="card" id="review-events" aria-label="复习事件"></section>
+        </aside>
+      </div>
+    </section>
+
+    <section id="backup" aria-label="备份校验与回滚" hidden>
+      <ol class="flow" id="backup-flow" aria-label="恢复阶段">
+        <li><span>1</span>选择备份</li><li><span>2</span>只读校验</li><li><span>3</span>保留原库</li><li><span>4</span>恢复结果</li>
+      </ol>
+      <div class="workbench">
+        <section class="card work-card" id="backup-work" aria-label="备份操作"></section>
+        <aside class="side">
+          <section class="card" id="backup-data" aria-label="备份校验记录"></section>
+          <section class="card" id="backup-events" aria-label="备份事件"></section>
+        </aside>
+      </div>
+    </section>
+    <p class="tagline">题目、AI 反馈和备份由样例数据提供。状态、排期与恢复过程在浏览器内演算。</p>
+  </main>
+  <script>
+    (() => {
+      const workspace = document.querySelector('main');
+      const hero = workspace.querySelector('.intro');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const dates = { intake: '2026-11-09', due: '2026-11-10' };
+      const baseIntervals = [1, 2, 4, 7, 15, 30];
+      const topicTitle = 'Read View 与 Undo Log';
+      const note = '事务 A 已建立一致性读快照。事务 B 虽然提交了新版本，但 A 后续的普通快照读仍根据已有 Read View 判断版本可见性，并沿 Undo Log 版本链获取可见的历史版本。';
+      const labels = { correct: '正确', partial: '正确 · 不完整', wrong: '错误' };
+      const outcomes = {
+        baseline_correct: ['摸底答对', 1],
+        baseline_wrong: ['摸底答错', .5],
+        first_correct: ['一次答对', 1],
+        continued_correct: ['主动继续问后答对', .8],
+        wrong_then_correct: ['先错后对', .7],
+        reread_correct: ['回看后答对', .5],
+        reread_gave_up: ['本轮未掌握', null]
+      };
+      const questions = [
+        {
+          prompt: 'InnoDB 的普通快照读如何取得可见的历史版本？',
+          options: {
+            complete: { text: '用 Read View 判断可见性，再通过 Undo Log 版本链取得历史版本。', grade: 'correct' },
+            partial: { text: '由 Read View 判断版本是否可见。', grade: 'partial' },
+            wrong: { text: '给读取到的旧版本加排他锁，让其他事务无法修改。', grade: 'wrong' }
+          }
+        },
+        {
+          prompt: '事务 B 提交新版本后，事务 A 在 REPEATABLE READ 下的普通 SELECT 为什么还能读到旧版本？',
+          options: {
+            complete: { text: 'A 复用已有 Read View 判断可见性，必要时沿 Undo Log 版本链取得可见的旧版本。', grade: 'correct' },
+            partial: { text: '事务 A 的后续快照读会复用已有 Read View。', grade: 'partial' },
+            wrong: { text: '事务 A 的普通 SELECT 阻止了事务 B 的新版本提交。', grade: 'wrong' }
+          }
+        },
+        {
+          prompt: '在 Read Committed 下，同一事务的下一次普通快照读会沿用前一次的 Read View 吗？',
+          options: {
+            complete: { text: '每次一致性读建立新的 Read View，后一次读取可以看到此前已经提交的版本。', grade: 'correct' },
+            partial: { text: '后一次读取可以看到新的已提交版本。', grade: 'partial' },
+            wrong: { text: '整个事务总是复用第一次 SELECT 建立的 Read View。', grade: 'wrong' }
+          }
+        },
+        {
+          prompt: '回看后确认分工：Read View 和 Undo Log 分别提供什么？',
+          options: {
+            complete: { text: 'Read View 判定可见性，Undo Log 提供历史版本。', grade: 'correct' },
+            partial: { text: 'Undo Log 提供历史版本。', grade: 'partial' },
+            wrong: { text: 'Read View 保存每一行的历史内容，Undo Log 决定当前读能否拿锁。', grade: 'wrong' }
+          }
+        }
+      ];
+      const practiceQuestions = questions.length - 1;
+
+      const byId = id => document.getElementById(id);
+      const action = (id, label, primary = false, disabled = false, extraClass = '') =>
+        '<button type="button" data-action="' + id + '"' +
+        (primary || extraClass ? ' class="' + [primary ? 'primary' : '', extraClass].filter(Boolean).join(' ') + '"' : '') +
+        (disabled ? ' disabled' : '') + '>' + label + '</button>';
+      const actions = (...buttons) => '<div class="actions">' + buttons.filter(Boolean).join('') + '</div>';
+      const heading = (context, title, detail = '') =>
+        '<p class="section-label">' + context + '</p><h2 tabindex="-1">' + title + '</h2>' +
+        (detail ? '<p class="subtext">' + detail + '</p>' : '');
+      const excerpt = (label, text) => '<blockquote class="excerpt"><strong>' + label + '</strong><p>' + text + '</p></blockquote>';
+      const callout = (text, tone = 'good') => '<p class="callout" data-tone="' + tone + '">' + text + '</p>';
+      const cell = value => '<td>' + value + '</td>';
+      const row = (...values) => '<tr>' + values.map(cell).join('') + '</tr>';
+      const metric = ([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>';
+      const metrics = (...values) => '<dl class="metrics">' + values.map(metric).join('') + '</dl>';
+      const table = (headers, rows) => '<table class="data-table"><thead><tr>' +
+        headers.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+      const processStrip = (label, items) => '<dl class="process-strip" aria-label="' + label + '">' +
+        items.map(([name, value, tone = 'pending']) => '<div class="process-node" data-tone="' + tone + '"><dt>' +
+          name + '</dt><dd>' + value + '</dd></div>').join('') + '</dl>';
+      const gradeTone = grade => grade === 'wrong' ? 'bad' : grade === 'partial' ? 'warn' : grade ? 'good' : '';
+      const gradeBadge = (text, tone = '') => '<span class="grade-pill"' + (tone ? ' data-tone="' + tone + '"' : '') + '>' + text + '</span>';
+
+      let mode = 'review';
+      let preset = 'full';
+      let review;
+      let backup;
+
+      function datesAfter(date, days) {
+        const value = new Date(date + 'T00:00:00Z');
+        value.setUTCDate(value.getUTCDate() + days);
+        return value.toISOString().slice(0, 10);
+      }
+
+      function consecutiveWrong(answers) {
+        let count = 0;
+        for (let index = answers.length - 1; index >= 0 && answers[index].final === 'wrong'; index--) count++;
+        return count;
+      }
+
+      function planFor(answers, round, topic, today) {
+        const hasCorrectLast = answers.at(-1).final !== 'wrong';
+        let outcome;
+        if (round.lookedBack) outcome = hasCorrectLast ? 'reread_correct' : 'reread_gave_up';
+        else if (round.kind === 'baseline') outcome = hasCorrectLast ? 'baseline_correct' : 'baseline_wrong';
+        else if (!hasCorrectLast) outcome = 'reread_gave_up';
+        else if (answers.some(answer => answer.final === 'wrong')) outcome = 'wrong_then_correct';
+        else outcome = answers.length > 1 ? 'continued_correct' : 'first_correct';
+
+        const [label, factor] = outcomes[outcome];
+        const level = factor === null ? topic.level : round.kind === 'baseline' ? 1 : Math.min(topic.level + 1, baseIntervals.length - 1);
+        const base = baseIntervals[level];
+        const days = factor === null ? 1 : Math.max(1, Math.round(base * factor));
+        return { outcome, label, factor, level, base, days, due: datesAfter(today, days) };
+      }
+
+      function assessment(question, choice, grade, reason) {
+        return { question, choice, grade, final: grade, reason };
+      }
+
+      function misgradeAnswers() {
+        return [
+          assessment(0, 'wrong', 'wrong', '排他锁无法解释一致性读。'),
+          assessment(1, 'complete', 'wrong', '预设误判：判分把题目未要求的事务 ID 边界当成必答项。')
+        ];
+      }
+
+      const routes = [
+        { id: 'original', label: '接受原判后结束' },
+        { id: 'lookback', label: '回看后答对' },
+        { id: 'corrected', label: '人工改判后结束' }
+      ].map(route => {
+        const answers = misgradeAnswers();
+        const lookedBack = route.id === 'lookback';
+        if (lookedBack) answers.push(assessment(practiceQuestions, 'complete', 'correct', ''));
+        if (route.id === 'corrected') answers.at(-1).final = 'correct';
+        return { ...route, plan: planFor(answers, { kind: 'formal', lookedBack }, { level: 1 }, dates.due) };
+      });
+
+      function selectedRoute() {
+        if (preset !== 'misgrade' || !review.result) return undefined;
+        if (review.round.lookedBack && review.result.outcome !== 'reread_correct') return undefined;
+        return routes.find(route => route.plan.outcome === review.result.outcome && route.plan.due === review.result.due);
+      }
+
+      function drawReplayRoutes() {
+        const maxDays = Math.max(...routes.map(route => route.plan.days));
+        byId('replay-routes').innerHTML = routes.map(({ id, label, plan }) =>
+          '<li><button type="button" class="route-button" data-replay="' + id + '" aria-pressed="false">' +
+          '<span><span class="route-label">' + label + '</span><time class="route-date" datetime="' + plan.due + '">' +
+          plan.due + '</time></span><span class="route-track" aria-hidden="true" style="--route-share:' +
+          (100 * plan.days / maxDays) + '%"><span class="route-pulse"></span></span>' +
+          '<span class="route-days"><strong>' + plan.days + '</strong>天</span></button></li>'
+        ).join('');
+      }
+
+      function travelRoute(id) {
+        for (const signal of hero.querySelectorAll('.route-pulse, .hero-scan')) {
+          signal.getAnimations().forEach(animation => animation.cancel());
+        }
+        if (!id || reducedMotion.matches) return;
+        const pulse = byId('replay-routes').querySelector('[data-replay="' + id + '"] .route-pulse');
+        if (!pulse) return;
+        pulse.animate([
+          { left: '0%', opacity: 0 },
+          { left: '8%', opacity: 1, offset: .13 },
+          { left: 'var(--route-share)', opacity: 1, offset: .82 },
+          { left: 'var(--route-share)', opacity: 0 }
+        ], { duration: 850, easing: 'cubic-bezier(.19,.72,.35,1)' });
+        hero.querySelector('.hero-scan').animate([
+          { transform: 'translateX(-49%)', opacity: 0 },
+          { opacity: .64, offset: .22 },
+          { transform: 'translateX(58%)', opacity: 0 }
+        ], { duration: 1050, easing: 'ease-out' });
+      }
+
+      function highlightReplay() {
+        const selected = mode === 'review' ? selectedRoute() : undefined;
+        const previous = hero.dataset.route;
+        hero.dataset.route = selected?.id || '';
+        document.querySelectorAll('[data-replay]').forEach(button =>
+          button.setAttribute('aria-pressed', button.dataset.replay === selected?.id));
+        byId('inspect-replay').hidden = !selected;
+        byId('replay-status').textContent = selected
+          ? '本轮结算：' + selected.label + ' · 下次复习 ' + selected.plan.due
+          : '点击一条轨迹，回放对应的复习结算。';
+        if ((selected || previous) && previous !== hero.dataset.route) travelRoute(selected?.id);
+      }
+
+      function signalSequence(nodes) {
+        if (reducedMotion.matches) return;
+        nodes.forEach((node, index) => {
+          const tone = node.dataset.tone || node.querySelector('[data-tone]')?.dataset.tone;
+          const color = node.dataset.check === 'fail' || tone === 'bad' ? 'var(--rv-error)'
+            : tone === 'warn' ? 'var(--rv-gold)' : 'var(--rv-flare)';
+          node.setAttribute('data-signal', '');
+          node.style.setProperty('--signal-color', color);
+          node.style.setProperty('--signal-delay', index * 115 + 'ms');
+        });
+      }
+
+      function signalAudit(action) {
+        const data = byId('review-data');
+        const steps = Array.from(data.querySelectorAll('.audit-step'));
+        if (action === 'submit') signalSequence(steps.slice(0, 2));
+        else if (action === 'correct' || action === 'wrong') signalSequence(steps.slice(1, 2));
+        else if (action === 'settle') {
+          if (!review.round.demo) steps.push(data.querySelector('.metrics > div:nth-child(2)'));
+          signalSequence(steps);
+        }
+      }
+
+      function log(state, title, text) {
+        state.events.push({ title, text });
+      }
+
+      function resetReview() {
+        review = {
+          phase: 'intake', today: dates.intake, topic: null, round: null,
+          events: [], result: null, resumed: false
+        };
+        log(review, '准备录入', '选取当天学过的 MySQL 笔记片段。');
+        if (preset === 'full') return;
+
+        review.phase = 'feedback';
+        review.today = dates.due;
+        review.topic = { level: 1, due: dates.due, count: 1 };
+        review.round = { kind: 'formal', demo: preset === 'demo', lookedBack: false, answers: [] };
+        review.events = [];
+        log(review, '进入正式复习', 'L1 条目到期，正式复习次数为 1。');
+        const answers = review.round.answers;
+        if (preset === 'misgrade') {
+          answers.push(...misgradeAnswers());
+          log(review, '保存两题', '第一题答错后追加一题。第二题回答方向正确，但预设 AI 判错。');
+        } else {
+          answers.push(assessment(0, 'partial', 'partial', '方向正确，缺少 Undo Log 版本链这一要点。'));
+          log(review, '已保存第一题', '保留答案、参考答案和原判，轮次仍未结束。');
+          if (preset === 'demo') log(review, '标记演示轮', '本轮带有 is_demo 标记，结算后可核对正式记录。');
+        }
+      }
+
+      function startRound(kind) {
+        review.round = { kind, demo: false, lookedBack: false, answers: [] };
+        review.phase = 'recall';
+        log(review, '开始回忆', kind === 'baseline' ? '当天摸底只问一道题。' : '先回忆知识点，再开始出题。');
+      }
+
+      function nextQuestionIndex() {
+        return review.round.lookedBack ? practiceQuestions : review.round.answers.length;
+      }
+
+      function submitAnswer(choice = byId('review-work').querySelector('[name="response"]:checked')?.value) {
+        if (!choice) return;
+        const round = review.round;
+        const question = nextQuestionIndex();
+        const { grade } = questions[question].options[choice];
+        const reasons = {
+          correct: '回答同时说明了版本可见性和历史版本来源。',
+          partial: [
+            '方向正确，还缺少 Undo Log 版本链这一要点。',
+            '方向正确，还需说明怎样取得可见的旧版本。',
+            '结论正确，还需说明每次一致性读建立新 Read View。',
+            '历史版本来源正确，还缺少 Read View 的可见性职责。'
+          ][question],
+          wrong: '这道题考查一致性读和版本可见性。'
+        };
+        round.answers.push(assessment(question, choice, grade, reasons[grade]));
+        log(review, '保存答案', '第 ' + round.answers.length + ' 题，AI 原判为「' + labels[grade] + '」。');
+        if (round.kind === 'formal' && grade === 'wrong' && consecutiveWrong(round.answers) === 1 &&
+            !round.lookedBack && round.answers.length < practiceQuestions) {
+          review.phase = 'question';
+          log(review, '追加一题', '第一次答错，保留上一题反馈和改判入口。');
+        } else {
+          review.phase = 'feedback';
+        }
+        review.resumed = false;
+      }
+
+      function override(grade) {
+        const last = review.round.answers.at(-1);
+        last.final = grade;
+        log(review, '更新最终判定', 'AI 原判保留为「' + labels[last.grade] + '」，本次最终计为「' + labels[grade] + '」。');
+      }
+
+      function settle() {
+        if (review.result) {
+          log(review, '拦截重复结算', '发现轮次已有结束标记，返回原结果，正式计划沿用上次写入值。');
+          return;
+        }
+        const round = review.round;
+        review.result = planFor(round.answers, round, review.topic, review.today);
+        review.phase = 'settled';
+        if (round.demo) {
+          log(review, '演示轮结束', '保存轮次结果，跳过正式层级、到期日与次数的更新。');
+          return;
+        }
+        const { level, due } = review.result;
+        const count = review.topic.count + (round.kind === 'formal' ? 1 : 0);
+        review.topic = { level, due, count };
+        log(review, '写入正式排期', '本轮为「' + review.result.label + '」，下次到期 ' + due + '。');
+      }
+
+      function feedback(answer) {
+        return excerpt('已提交的回答', questions[answer.question].options[answer.choice].text) +
+          callout('<strong>AI 原判：' + labels[answer.grade] + '</strong> · ' + answer.reason, answer.grade === 'wrong' ? 'bad' : 'good') +
+          '<details><summary>查看参考答案</summary>' + excerpt('参考答案', questions[answer.question].options.complete.text) + '</details>';
+      }
+
+      function overrideControl(answer) {
+        return answer.final === 'wrong' ? action('correct', '人工改为正确') : action('wrong', '人工改为错误');
+      }
+
+      function reviewQuestion() {
+        const round = review.round;
+        const previous = round.answers.at(-1);
+        const question = questions[nextQuestionIndex()];
+        const choices = Object.entries(question.options).map(([id, option]) =>
+          '<label><input type="radio" name="response" value="' + id + '">' + option.text + '</label>').join('');
+        const priorFeedback = previous && previous.final === 'wrong' && !round.lookedBack
+          ? '<details><summary>核对上一题反馈或改判</summary>' + feedback(previous) +
+            actions(overrideControl(previous)) + '</details>'
+          : '';
+        return heading('作答 · 第 ' + (round.answers.length + 1) + ' 题', question.prompt) + priorFeedback +
+          '<fieldset class="choices"><legend>选择一条回答</legend>' + choices + '</fieldset>' +
+          actions(action('submit', '提交并查看判分', true, true),
+            round.answers.length ? action('interrupt', '模拟刷新', false, false, 'utility-action') : '');
+      }
+
+      function reviewFeedback() {
+        const round = review.round;
+        const answer = round.answers.at(-1);
+        const needsLookback = round.kind === 'formal' && !round.lookedBack && consecutiveWrong(round.answers) >= 2;
+        const continueAction = needsLookback ? action('lookback', '回看原文', true)
+          : round.kind === 'formal' && !round.lookedBack && round.answers.length < practiceQuestions
+            ? action('ask', '继续问') : '';
+        return heading(review.resumed ? '已恢复刷新前的反馈' : '本轮反馈', questions[answer.question].prompt) +
+          feedback(answer) +
+          (needsLookback ? callout('已连续答错两次。可以回看原文后重测，或结束本轮并安排次日复习。', 'warn') : '') +
+          actions(overrideControl(answer), continueAction, action('settle', '结束本轮', !needsLookback),
+            action('interrupt', '模拟刷新', false, false, 'utility-action'));
+      }
+
+      function comparePlans() {
+        const selected = selectedRoute();
+        if (!selected) return '';
+        const comparison = routes.map(({ label, plan }) =>
+          '<div' + (plan.outcome === selected.plan.outcome ? ' data-current' : '') + '><dt>' + label +
+          '</dt><dd>L' + plan.level + ' · ' + plan.days + ' 天</dd><dd class="result-date">' + plan.due + '</dd></div>'
+        ).join('');
+        return '<dl class="compare" aria-label="同一轮的三种结算分支">' + comparison + '</dl>';
+      }
+
+      function settledView() {
+        const { result, round } = review;
+        const reason = result.factor === null ? '本轮未掌握，保持层级并在次日复习。'
+          : 'L' + result.level + ' 的基础间隔 ' + result.base + ' 天 × 掌握系数 ' + result.factor + '，四舍五入为 ' + result.days + ' 天。';
+        const context = round.demo ? '演示轮结算' : round.kind === 'baseline' ? '当天摸底已结算' : '正式排期已结算';
+        return heading(context, result.label, reason) +
+          metrics(['结算层级', 'L' + result.level], ['复习间隔', result.days + ' 天'], [round.demo ? '试算到期日' : '下次到期', result.due]) +
+          (round.demo ? callout('右侧正式记录与结算前相同。本轮的答案和结果仍保留。') : '') +
+          comparePlans() +
+          actions(round.kind === 'baseline' ? action('to-queue', '前进到正式复习日', true) : '',
+            action('settle', '重复提交结算'), action('reset-review', '重走当前场景', false, false, 'utility-action'));
+      }
+
+      const reviewViews = {
+        intake: () => heading('录入笔记', '选取刚学过的一小段', '样例摘自 Learning Notes 的 MySQL 事务实践。') +
+          excerpt('笔记摘录', note) + actions(action('organize', '整理为复习项', true)),
+        candidate: () => heading('确认候选', topicTitle, '以下候选由预设 AI 响应提供。确认后将候选与来源摘录关联。') +
+          excerpt('候选摘要', '判断哪个行版本可见，必要时沿 Undo Log 找到旧版本。') +
+          actions(action('confirm', '确认加入复习计划', true), action('intake', '返回原文')),
+        queue: () => {
+          const due = review.today >= review.topic.due;
+          const minutes = review.topic.level === 0 ? '1–2' : '1–3';
+          return heading('今日复习 · ' + review.today, topicTitle,
+            due ? '今天到期 · 预计 ' + minutes + ' 分钟' : '已进入计划 · 预计在 ' + review.topic.due + ' 进入到期队列') +
+            (due ? actions(action('formal', '开始复习', true))
+              : actions(action('baseline', '当天先做一道摸底题', true), action('advance', '跳过摸底，前进到到期日')));
+        },
+        recall: () => heading(review.round.kind === 'baseline' ? '当天摸底' : '正式复习', '出题前先自己回忆') +
+          excerpt('知识点摘要', '说出 Read View 和 Undo Log 在一致性读中的分工。') + actions(action('ask', '开始出题', true)),
+        question: reviewQuestion,
+        feedback: reviewFeedback,
+        lookback: () => heading('连续答错两次', '回看相关笔记', '复习会记下本轮已看过原文，以便用对应系数结算。') +
+          excerpt('原文摘录', note) + actions(action('ask', '回看后再测一次', true), action('settle', '结束本轮')),
+        interrupted: () => heading('刷新后发现未完成轮次', '已保存 ' + review.round.answers.length + ' 道题的答案',
+          '已提交的答案可恢复。作答页里还没提交的选项随页面状态一同清除。') +
+          actions(action('resume', '继续这一轮', true), action('abandon', '放弃这一轮')),
+        settled: settledView,
+        abandoned: () => heading('结束未完成的轮次', '本轮已放弃', '逐题记录保留，正式到期日、层级和次数保持原值。') +
+          actions(action('reset-review', '重走当前场景', true))
+      };
+
+      const reviewActions = {
+        organize() {
+          review.phase = 'candidate';
+          log(review, '收到预设候选', '展示摘要，等待确认后入队。');
+        },
+        intake() { review.phase = 'intake'; },
+        confirm() {
+          review.phase = 'queue';
+          review.topic = { level: 0, due: datesAfter(review.today, 1), count: 0 };
+          log(review, '确认入队', '已关联原文。未摸底项默认次日到期。');
+        },
+        advance() {
+          review.today = review.topic.due;
+          log(review, '条目到期', '把样例日期推进到 ' + review.today + '。');
+        },
+        baseline() { startRound('baseline'); },
+        formal() { startRound('formal'); },
+        'to-queue'() {
+          review.today = review.topic.due;
+          review.phase = 'queue';
+          review.round = null;
+          review.result = null;
+          log(review, '进入到期队列', '用摸底结果生成的日期开始下一轮正式复习。');
+        },
+        ask() {
+          review.phase = 'question';
+          review.resumed = false;
+        },
+        submit: submitAnswer,
+        correct() { override('correct'); },
+        wrong() { override('wrong'); },
+        lookback() {
+          review.round.lookedBack = true;
+          review.phase = 'lookback';
+          log(review, '打开原文', '本轮标记为已回看；重测答对时按回看系数结算。');
+        },
+        interrupt() {
+          review.phase = 'interrupted';
+          review.resumed = false;
+          log(review, '模拟刷新', '清除页面状态，读取已经保存的作答记录。');
+        },
+        resume() {
+          review.phase = 'feedback';
+          review.resumed = true;
+          log(review, '恢复同一轮', '根据最后一条答案重建反馈，等待用户继续或结算。');
+        },
+        abandon() {
+          review.phase = 'abandoned';
+          log(review, '放弃未完成轮次', '写入结束标记，未推进正式排期。');
+        },
+        settle,
+        'reset-review': resetReview
+      };
+
+      function paintFlow(id, current) {
+        Array.from(byId(id).children).forEach((step, index) => {
+          step.toggleAttribute('data-done', index < current);
+          if (index === current) step.setAttribute('aria-current', 'step');
+          else step.removeAttribute('aria-current');
+        });
+      }
+
+      function paintEvents(id, events, label) {
+        const recent = events.slice(-5);
+        byId(id).innerHTML = '<h2>' + label + '</h2><ol class="events" start="' +
+          (events.length - recent.length + 1) + '" aria-live="polite">' +
+          recent.map(event => '<li><strong>' + event.title + '</strong>' + event.text + '</li>').join('') + '</ol>';
+      }
+
+      function paintReview(focusTarget = true) {
+        const { phase, topic, round } = review;
+        byId('review-work').innerHTML = reviewViews[phase]();
+        const reviewStages = { intake: 0, candidate: 0, queue: 1, settled: 3, abandoned: 3 };
+        paintFlow('review-flow', reviewStages[phase] ?? 2);
+        document.querySelectorAll('[data-preset]').forEach(button =>
+          button.setAttribute('aria-pressed', button.dataset.preset === preset));
+        const answers = round?.answers || [];
+        const last = answers.at(-1);
+        const wrongCount = consecutiveWrong(answers);
+        const statuses = { interrupted: '可恢复', settled: '已结算', abandoned: '已放弃' };
+        const active = round && (answers.length ? statuses[phase] || '未结束' : '待提交首题');
+        const committed = phase === 'settled' && !round.demo;
+        byId('review-data').dataset.write = committed;
+        const recordState = committed ? '已写入正式排期' : phase === 'settled' ? '仅记录演示' : phase === 'abandoned' ? '保留原排期' : '等待结算';
+        const pillText = round ? (round.demo ? '演示轮 · ' : '') + active : topic ? '待开始复习' : '待录入';
+        const pillTone = committed ? 'good' : round?.demo || phase === 'abandoned' ? 'warn' : '';
+        const auditHtml = answers.length ? '<div class="audit-bar" aria-label="最新判定与结算去向">' +
+          '<span class="audit-step">AI 原判 ' + gradeBadge(labels[last.grade], gradeTone(last.grade)) + '</span>' +
+          '<span class="audit-arrow" aria-hidden="true">→</span>' +
+          '<span class="audit-step">最终 ' + gradeBadge(labels[last.final] + (last.final !== last.grade ? ' · 人工' : ''), gradeTone(last.final)) + '</span>' +
+          '<span class="audit-arrow" aria-hidden="true">→</span>' +
+          '<span class="audit-step">' + gradeBadge(recordState, committed ? 'good' : round?.demo ? 'warn' : '') + '</span>' +
+          '</div>' : '';
+        byId('review-data').innerHTML =
+          '<div class="panel-head"><h2>正式计划与本轮记录</h2><span class="status-pill"' +
+          (pillTone ? ' data-tone="' + pillTone + '"' : '') + '>' + pillText + '</span></div>' +
+          metrics(['层级', topic ? 'L' + topic.level : '—'], ['下次到期', topic?.due || '—'], ['正式复习', topic ? topic.count + ' 次' : '—']) +
+          auditHtml +
+          '<div class="round-meta"><span>' + (round ? (round.demo ? '演示模式不影响正式排期' : '正式轮次以最终判定结算') : topic ? '等待开启本轮测试' : '确认候选后写入正式队列') +
+          '</span><span>连续答错 <strong' + (wrongCount ? ' data-tone="bad"' : '') + '>' + wrongCount + '</strong> 次</span></div>' +
+          (answers.length ? table(['答题记录', 'AI 原判', '最终判定'], answers.map((answer, index) =>
+            row('第 ' + (index + 1) + ' 题',
+              gradeBadge(labels[answer.grade], gradeTone(answer.grade)),
+              gradeBadge(labels[answer.final] + (answer.final !== answer.grade ? ' · 人工' : ''), gradeTone(answer.final))))) : '');
+        paintEvents('review-events', review.events, '复习事件');
+        highlightReplay();
+        if (focusTarget) byId('review-work').querySelector('h2').focus({ preventScroll: true });
+      }
+      const fixtureRecords = { topics: 22, sessions: 12, answers: 14 };
+      const backupFixtures = {
+        missing: { label: '缺少 topics.summary', detail: '文件可读、四张表齐全，复习项表缺少应用读取的必需字段。', readable: true, summary: false, links: 0 },
+        broken: { label: '外键引用断开', detail: '一条复习项指向不存在的原文记录。', readable: true, summary: true, links: 1 },
+        legacy: { label: '缺少 category 的旧版备份', detail: '必需字段齐全，分类是后来新增、可由初始化补齐的字段。', readable: true, summary: true, links: 0, legacy: true },
+        damaged: { label: '文件损坏', detail: 'SQLite 无法读取备份文件。', readable: false, summary: false, links: 0 }
+      };
+
+      function resetBackup() {
+        backup = {
+          fixture: 'missing', current: { topics: 20, sessions: 11, answers: 13 },
+          beforeRestore: null, checks: [], phase: 'select', events: []
+        };
+        log(backup, '读取当前库摘要', '复习项 20 条，复习轮次 11 个，答题记录 13 条。');
+      }
+
+      function chooseFixture(value) {
+        backup.fixture = value;
+        backup.checks = [];
+        backup.phase = 'select';
+        backup.beforeRestore = null;
+        log(backup, '更换备份样例', backupFixtures[value].label + '。');
+      }
+
+      function validateBackup() {
+        const fixture = backupFixtures[backup.fixture];
+        const schema = fixture.readable && fixture.summary;
+        const check = (label, result, detail) => ({ label, result, detail });
+        backup.checks = [
+          check('SQLite 完整性', fixture.readable ? 'pass' : 'fail', fixture.readable ? 'integrity_check：ok' : 'SQLite 无法读取'),
+          check('必需表与字段', fixture.readable ? schema ? 'pass' : 'fail' : 'skip',
+            !fixture.readable ? '前序校验失败' : schema ? fixture.legacy ? 'category 可迁移' : '表与必需字段齐全' : '缺少 topics.summary'),
+          check('外键引用', schema ? fixture.links ? 'fail' : 'pass' : 'skip',
+            schema ? fixture.links ? '1 处断开的引用' : '引用完整' : '前序校验失败')
+        ];
+        const failure = backup.checks.find(entry => entry.result === 'fail');
+        backup.phase = failure ? 'rejected' : 'ready';
+        log(backup, failure ? '拒绝覆盖' : '只读校验通过',
+          failure ? failure.detail + '。当前库计数不变。' : '已满足恢复条件，等待用户触发写入。');
+      }
+
+      function restoreBackup() {
+        if (backup.phase !== 'ready') return;
+        const failAfterWrite = byId('write-fault').checked;
+        backup.beforeRestore = { ...backup.current };
+        log(backup, '保存回滚副本', '记住覆盖前的原库记录。');
+        backup.current = { ...fixtureRecords };
+        log(backup, '写入备份', '写入备份样例记录，随后再次校验。');
+        if (failAfterWrite) {
+          backup.current = { ...backup.beforeRestore };
+          backup.phase = 'rolled-back';
+          log(backup, '回滚成功', '写入后校验失败，已从副本恢复覆盖前的记录。');
+        } else {
+          backup.phase = 'restored';
+          log(backup, '恢复成功', backupFixtures[backup.fixture].legacy ? '通过写入后校验，初始化补齐 category 字段。' : '通过写入后校验。');
+        }
+      }
+
+      function recordCounts(record) {
+        return metrics(['复习项', record.topics], ['复习轮次', record.sessions], ['答题记录', record.answers]);
+      }
+
+      function checkGates() {
+        const checkLabels = { pass: ['✓', '通过'], fail: ['×', '失败'], skip: ['–', '未执行'], pending: ['○', '待检查'] };
+        const checks = backup.checks.length ? backup.checks : ['SQLite 完整性', '必需表与字段', '外键引用']
+          .map(label => ({ label, result: 'pending', detail: '' }));
+        return '<ol class="gate-track" aria-label="备份预检关卡">' + checks.map(({label, result, detail}) =>
+          '<li class="gate" data-check="' + result + '"><span class="gate-icon" aria-hidden="true">' + checkLabels[result][0] +
+          '</span><div><strong>' + label + '</strong>' + (detail ? '<small>' + detail + '</small>' : '') +
+          '</div><span class="gate-status">' + checkLabels[result][1] + '</span></li>').join('') + '</ol>';
+      }
+
+      function paintBackup(focusTarget = true) {
+        const fixture = backupFixtures[backup.fixture];
+        const phases = { select: 0, rejected: 1, ready: 2, restored: 3, 'rolled-back': 3 };
+        const notices = {
+          rejected: ['已拒绝恢复。原库未被覆盖。', 'bad'],
+          ready: ['只读校验通过。点击恢复后，先保留原库副本。', 'good'],
+          restored: ['恢复成功，旧备份的 category 由初始化补齐。', 'good'],
+          'rolled-back': ['写入后校验失败，原库已从回滚副本恢复。', 'warn']
+        };
+        const options = Object.entries(backupFixtures).map(([id, entry]) =>
+          '<option value="' + id + '"' + (id === backup.fixture ? ' selected' : '') + '>' + entry.label + '</option>').join('');
+        const notice = notices[backup.phase];
+        byId('backup-work').innerHTML =
+          heading('备份恢复', '这个备份能覆盖当前数据吗？', '比较 SQLite 文件完整性、应用需要的字段和记录之间的引用。') +
+          '<label class="selectors">备份样例<select id="backup-fixture">' + options + '</select></label>' +
+          excerpt('样例内容', fixture.detail) +
+          (notice ? callout(...notice) : '') +
+          (backup.phase === 'ready' ? '<label class="fault"><input id="write-fault" type="checkbox">模拟写入后校验失败</label>' : '') +
+          actions(backup.phase === 'ready' ? action('restore-backup', '恢复备份', true)
+            : action('validate-backup', '运行只读校验', true));
+        const rolledBack = backup.phase === 'rolled-back';
+        byId('backup-data').dataset.backup = backup.phase;
+        const pillMap = {
+          select: ['待预检', ''],
+          rejected: ['已拦截', 'bad'],
+          ready: ['预检通过', 'good'],
+          restored: ['已恢复', 'good'],
+          'rolled-back': ['已回滚', 'warn']
+        };
+        const [bPillText, bPillTone] = pillMap[backup.phase];
+        byId('backup-data').innerHTML =
+          '<div class="panel-head"><h2>当前库与校验结果</h2><span class="status-pill"' +
+          (bPillTone ? ' data-tone="' + bPillTone + '"' : '') + '>' + bPillText + '</span></div>' +
+          recordCounts(backup.current) +
+          checkGates() + (backup.beforeRestore ? processStrip('写入和恢复前后的复习项数量', [
+            ['原库快照', backup.beforeRestore.topics + ' 项'],
+            ['写入备份', fixtureRecords.topics + ' 项', rolledBack ? 'warn' : 'good'],
+            [rolledBack ? '回滚后' : '恢复后', backup.current.topics + ' 项', 'good']
+          ]) : '');
+        paintFlow('backup-flow', phases[backup.phase]);
+        paintEvents('backup-events', backup.events, '恢复事件');
+        if (focusTarget) byId('backup-work').querySelector('h2').focus({ preventScroll: true });
+      }
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        byId('review').hidden = mode !== 'review';
+        byId('backup').hidden = mode !== 'backup';
+        document.querySelectorAll('[data-mode]').forEach(button =>
+          button.setAttribute('aria-pressed', button.dataset.mode === mode));
+        highlightReplay();
+      }
+
+      function loadMisgrade() {
+        preset = 'misgrade';
+        resetReview();
+        setMode('review');
+      }
+
+      function showReviewWork() {
+        byId('review-work').scrollIntoView({ block: 'start' });
+        byId('review-work').querySelector('h2').focus({ preventScroll: true });
+      }
+
+      function replayRoute(id) {
+        loadMisgrade();
+        if (id === 'corrected') override('correct');
+        if (id === 'lookback') {
+          reviewActions.lookback();
+          reviewActions.ask();
+          submitAnswer('complete');
+        }
+        settle();
+        paintReview(false);
+        signalAudit('settle');
+      }
+
+      workspace.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const { mode: nextMode, preset: nextPreset, action: name, replay } = button.dataset;
+        if (replay) {
+          replayRoute(replay);
+        } else if (nextMode) {
+          setMode(nextMode);
+        } else if (nextPreset) {
+          if (preset === nextPreset) return;
+          preset = nextPreset;
+          resetReview();
+          paintReview();
+        } else if (name === 'validate-backup' || name === 'restore-backup') {
+          if (name === 'validate-backup') validateBackup();
+          else restoreBackup();
+          paintBackup();
+          const affected = name === 'validate-backup' ? '.gate:is([data-check="pass"], [data-check="fail"])' : '.process-node';
+          signalSequence(byId('backup-data').querySelectorAll(affected));
+        } else if (name && Object.hasOwn(reviewActions, name)) {
+          const alreadySettled = Boolean(review.result);
+          reviewActions[name]();
+          paintReview();
+          if (name !== 'settle' || !alreadySettled) signalAudit(name);
+        }
+      });
+
+      workspace.addEventListener('change', event => {
+        if (event.target.name === 'response') {
+          byId('review-work').querySelector('[data-action="submit"]').disabled = false;
+        } else if (event.target.id === 'backup-fixture') {
+          chooseFixture(event.target.value);
+          paintBackup(false);
+          byId('backup-fixture').focus();
+        }
+      });
+
+      byId('reset').addEventListener('click', () => {
+        if (mode === 'review') {
+          resetReview();
+          paintReview();
+        } else {
+          resetBackup();
+          paintBackup();
+        }
+      });
+
+      byId('manual-review').addEventListener('click', () => {
+        loadMisgrade();
+        paintReview(false);
+        showReviewWork();
+      });
+      byId('inspect-replay').addEventListener('click', showReviewWork);
+
+      const precisePointer = matchMedia('(hover: hover) and (pointer: fine)');
+      reducedMotion.addEventListener('change', event => {
+        if (event.matches) travelRoute();
+      });
+      let pointerFrame = 0;
+      hero.addEventListener('pointermove', event => {
+        if (reducedMotion.matches || event.pointerType === 'touch' || !precisePointer.matches) return;
+        cancelAnimationFrame(pointerFrame);
+        pointerFrame = requestAnimationFrame(() => {
+          const rect = hero.getBoundingClientRect();
+          hero.style.setProperty('--light-x', ((event.clientX - rect.left) * 100 / rect.width).toFixed(1) + '%');
+          hero.style.setProperty('--light-y', ((event.clientY - rect.top) * 100 / rect.height).toFixed(1) + '%');
+        });
+      });
+      hero.addEventListener('pointerleave', () => {
+        cancelAnimationFrame(pointerFrame);
+        hero.style.removeProperty('--light-x');
+        hero.style.removeProperty('--light-y');
+      });
+
+      resetReview();
+      resetBackup();
+      drawReplayRoutes();
+      paintReview(false);
+      paintBackup(false);
+    })();
+  </script>
+</body>
+</html>
