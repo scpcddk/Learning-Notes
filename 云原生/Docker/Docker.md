@@ -941,7 +941,9 @@ flowchart TB
 
 ##### 3.3.4.2 容器互访与宿主机端口发布
 
-- **隔离后仍可通信**：Docker 可以通过虚拟网络接口、bridge 等机制连接不同命名空间；具体能否通信取决于网络配置。见 [§6.2 自定义网络](#62-自定义网络)及 [Docker 网络概览](https://docs.docker.com/engine/network/)。
+- **隔离后仍可通信**：Docker 可以通过虚拟网络接口、bridge 等机制连接不同命名空间；具体能否通信取决于网络配置。同一自定义网络内的容器可通过对方的 IP 或容器名访问监听端口，例如各自监听 80 的两个 Nginx 容器可用 `172.18.0.x:80` 互访。见 [§6.2 自定义网络](#62-自定义网络)及 [Docker 网络概览](https://docs.docker.com/engine/network/)。
+
+- **加入同一网络不等于共享 Namespace**：各容器的 IP、网络接口、回环地址、路由表和端口空间仍然独立。可以理解为连接同一个路由器的几台电脑：网络环境各自独立，只是彼此可达。
 
 - **宿主机发布端口另算**：两个容器内部都监听 80，并不意味着它们能同时发布到宿主机同一 IP 的同一 TCP 端口。见 [§6.5 端口绑定](#65--p-绑定-ip127001-vs-0000)。
 
@@ -953,7 +955,7 @@ flowchart TB
 
 ##### 3.3.5.1 挂载与文件系统视图
 
-`/` 是进程看到的文件系统根目录。**挂载（mount）**由内核把文件系统或目录接到指定路径，例如把另一块磁盘的文件系统挂载到 `/data`。符号链接（symlink）通过一个特殊文件记录目标路径。 [Linux 符号链接手册](https://man7.org/linux/man-pages/man7/symlink.7.html)
+`/` 是进程看到的文件系统根目录。**挂载（mount）** 由内核把文件系统或目录接到指定路径，例如把另一块磁盘的文件系统挂载到 `/data`。符号链接（symlink）通过一个特殊文件记录目标路径。 [Linux 符号链接手册](https://man7.org/linux/man-pages/man7/symlink.7.html)
 
 Mount Namespace 隔离进程看到的挂载结构。两个容器执行 `ls /` 时，看到哪些目录取决于镜像与挂载配置。容器可以使用同一块磁盘上的数据。 [Linux Mount Namespace 手册](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html)
 
@@ -1031,7 +1033,7 @@ cgroups 控制的是**可以使用多少宿主机资源**，不会为容器创�
 
 #### 3.4.2 使用示例与易错点
 
-在 Bash 中运行以下命令，为 Nginx 容器设置 CPU 和内存上限。
+多个服务共用宿主机内存时，某个程序内存泄漏会挤占其他容器。`--memory` 通过 cgroups 设置内存上限，降低这种风险。下面同时为 Nginx 容器设置 CPU 和内存上限。
 
 ```bash
 docker run -d \
@@ -1046,9 +1048,17 @@ docker run -d \
 | `--memory=512m` | 设置 512 MiB 的内存硬限制。 |
 | `--cpus=1.5` | CPU 计算时间配额上限相当于 1.5 个逻辑 CPU。 |
 
-- **CPU 配额不是独占核心**。它限制可用的计算时间，达到配额后会被节流，不代表绑定或独占指定物理核心。 [Docker CPU 限制](https://docs.docker.com/engine/containers/resource_constraints/#cpu)
+- **CPU 配额不是独占核心**。`--cpus` 限制的是总体计算时间，容器线程仍可被调度到任意逻辑 CPU 上；需要限定具体 CPU 时用 `--cpuset-cpus`。cgroups 按周期（典型 100 ms）分配配额：`--cpus 0.5` 相当于每 100 ms 最多执行 50 ms。配额用尽后进入 CPU Throttling，等待下一周期继续执行。 [Docker CPU 限制](https://docs.docker.com/engine/containers/resource_constraints/#cpu)
 
-- **内存上限不是预先分配**。程序按需使用内存，不会因为设置了 `512m` 就立即占满。达到上限且无法回收时，可能触发 OOM，终止相关进程。 [Linux 内存限制](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
+- **内存上限不是预先分配**。程序按需使用内存，设置 `512m` 不会立即占用 512 MiB；多个容器的上限之和也可以超过物理内存，未使用的部分不预留，其他容器仍可使用剩余物理内存。 [Linux 内存限制](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files)
+
+- **超过上限会触发 OOM Kill**。内核先尝试回收内存，仍无法满足时终止相关进程；OOM 即 Out Of Memory。若被终止的是容器主进程，容器会停止，`--restart` 可按策略重新启动，但无法修复内存泄漏。
+
+| 对比 | `--memory` | `--cpus` |
+| :--- | :--- | :--- |
+| 限制对象 | 内存使用量。 | CPU 计算时间配额。 |
+| 达到限制后的表现 | 回收内存，仍不足可能 OOM Kill。 | CPU 限流，等待后续周期。 |
+| 是否终止容器 | 主进程被杀时容器停止。 | 通常不会，只表现为执行变慢。 |
 
 `--memory` 不等于内存与 Swap 的总额度，Swap 额度还受宿主机和 `--memory-swap` 配置影响。 [Docker 内存与 Swap](https://docs.docker.com/engine/containers/resource_constraints/#--memory-swap-details)
 
@@ -1190,7 +1200,7 @@ Volume 和 Bind Mount 的数据不属于普通容器可写层，其保留与清�
 | `--env-file 文件` | 从文件批量读取环境变量，见 [§4.3](#311--e)。 |
 | `-v 宿主机目录:容器目录` | 挂载宿主机目录或数据卷，持久化数据，见 [§7.1](#42-数据挂载三种方式)。 |
 | `--mount type=…,source=…,target=…` | 显式声明挂载参数，见 [§7.1.4](#714---mount更明确的挂载写法)。 |
-| `--restart=always` | 设置自动重启策略。 |
+| `--restart=always` | 设置自动重启策略，见 [§4.8](#48--restart自动重启策略)。 |
 | `-m 512m`（`--memory=512m`） | 设置 512 MiB 内存硬限制。 |
 | `--cpus="1.5"` | 设置 CPU 配额限制。 |
 | `--network` | 指定容器加入的网络，见 [§6.2.1.4](#6214---network-与--p-的区别)。 |
@@ -1763,7 +1773,7 @@ docker run --rm --env-file docker-lab.env alpine:latest printenv
 | `docker unpause` | 恢复被暂停的容器 | `docker unpause container_name` |
 | `docker wait` | 阻塞当前终端，直到容器停止并返回退出码 | `docker wait container_name` |
 | `docker rename` | 重命名一个已有的容器 | `docker rename old_name new_name` |
-| `docker update` | 更新资源上限。`--cpus=2` 设置 CPU 时间配额，`-m 4G` 设置 4 GiB 内存上限。 [资源更新选项](https://docs.docker.com/reference/cli/docker/container/update/) | `docker update --cpus=2 -m 4G container_name` |
+| `docker update` | 更新资源上限。`--cpus=2` 设置 CPU 时间配额，`-m 4G` 设置 4 GiB 内存上限；也可用 `--restart` 修改重启策略。 [资源更新选项](https://docs.docker.com/reference/cli/docker/container/update/) | `docker update --cpus=2 -m 4G container_name` |
 | `docker kill` | **强制杀死**容器进程（发送 SIGKILL，比 `stop` 更粗暴） | `docker kill container_name` |
 | `docker container prune` | 删除所有**已停止**的容器。`-f`（`--force`）跳过确认。 [容器清理选项](https://docs.docker.com/reference/cli/docker/container/prune/) | `docker container prune -f` |
 
@@ -1964,6 +1974,53 @@ docker image inspect '替换为删除前记录的完整镜像ID'
 | :--- | :--- | :--- |
 | **`docker cp`** | ==在**主机与容器**之间**拷贝**文件/目录== | `docker cp ./local.txt container:/app/` |
 | `docker diff` | 查看容器**文件系统**相对于镜像的改动（新增/修改/删除） | `docker diff container_name` |
+
+---
+
+<a id="48--restart自动重启策略"></a>
+
+### 4.8 `--restart`：自动重启策略
+
+长期运行的服务（Spring Boot、MySQL、Nginx 等）可能因程序异常、Docker Engine 重启或服务器重启而停止。`--restart` 让容器在符合条件时自动恢复运行，不必每次手动 `docker start`。
+
+**语法**：
+
+```text
+--restart 策略名称
+```
+
+| 策略 | 作用 |
+| :--- | :--- |
+| `no` | 不自动重启，默认策略。 |
+| `on-failure` | 主进程以非零退出码退出时自动重启；可加次数，如 `on-failure:3`。 |
+| `always` | 容器退出后自动重启，但手动停止时保持停止。 |
+| `unless-stopped` | 类似 `always`，且手动停止的容器在 Docker Engine 重启后也保持停止。 |
+
+**修改已有容器**：`docker update --restart unless-stopped 容器名` 可在容器创建后更新重启策略。 [`docker update` 选项](https://docs.docker.com/reference/cli/docker/container/update/)
+
+**`on-failure:3` 与退出码**：`on-failure:3` 表示最多自动重试 3 次。退出码 `0` 表示程序正常结束，不重启；非 `0` 表示异常退出，才触发重启。`on-failure` 不会仅因 Docker Engine 重启而自动启动容器。
+
+**`always` 与 `unless-stopped` 的区别**：
+
+| 场景 | `always` | `unless-stopped` |
+| :--- | :--- | :--- |
+| 主进程异常退出 | 自动重启 | 自动重启 |
+| 主进程正常退出 | 自动重启 | 自动重启 |
+| 手动 `docker stop` | 保持停止 | 保持停止 |
+| 运行时 Docker Engine 重启 | 自动启动 | 自动启动 |
+| 手动停止后 Docker Engine 重启 | 自动启动 | 保持停止 |
+
+**选择建议**：
+
+| 场景 | 推荐策略 |
+| :--- | :--- |
+| 临时实验、一次性任务 | `no` 或 `on-failure:3` |
+| 批处理脚本等「完成即退出」的任务 | `on-failure` |
+| Spring Boot、MySQL、Nginx、Redis、MinIO 等长期服务 | `unless-stopped` |
+| 必须始终保持运行的基础组件 | `always` |
+
+> [!WARNING]
+> **自动重启不是自动修复。** 配置错误导致应用不断退出时，重启并不能修正问题；程序卡死但主进程仍然存在时，重启策略也不会触发。
 
 ---
 
@@ -2256,6 +2313,8 @@ Network Namespace 与端口隔离的原理见 [§3.3.4](#334-network-namespace-�
 | **container** | 与另一个容器共享网络栈 | 如 Sidecar 模式（日志采集、代理） |
 | **自定义 bridge** | 用户创建的 bridge 网络，支持 DNS 自动解析（服务名互访） | docker compose 默认使用 |
 
+**默认桥接网络**：创建容器时未指定 `--network`，容器会加入 Docker 自动创建的 `bridge` 网络，等价于 `--network bridge`。bridge 可理解为一个**虚拟交换机**，负责连接各容器的网络接口；Network Namespace 负责隔离网络环境，两者并不矛盾。
+
 ```bash
 # 查看容器网络详情
 docker inspect 容器名 | grep -A 20 "NetworkSettings"
@@ -2273,6 +2332,18 @@ docker inspect 容器名 | grep -A 20 "NetworkSettings"
 Compose 默认创建 `bridge` 网络，同一网络内的容器可直接用**服务名**作为域名通信。
 
 容器默认拥有各自独立的 Network Namespace（见 [§3.3.4](#334-network-namespace-与端口隔离)）。要让两个容器通信，需让它们接入同一个 Docker 网络；`docker run --network` 就是在创建容器时指定加入哪个网络。
+
+**默认桥接网络与自定义桥接网络的差异**：
+
+| 对比项 | 默认桥接网络 | 自定义桥接网络 |
+| :--- | :--- | :--- |
+| 网络名称 | `bridge` | 用户指定（如 `app-net`） |
+| 创建方式 | Docker 自动创建 | `docker network create` |
+| 容器间通过 IP 通信 | 支持 | 支持 |
+| 自动解析容器名 | 默认不支持 | 支持 |
+| 项目间网络隔离 | 较弱 | 更方便 |
+
+不同项目可各用一个自定义网络（如 `project-a-net`、`project-b-net`），默认隔离彼此的直接通信。
 
 ```yaml
 networks:
@@ -2313,6 +2384,19 @@ docker run -d --name mysql --network app-net \
 ```
 
 此时 `backend` 容器内可以通过 `mysql:3306` 连接数据库。自定义 bridge 网络自带 DNS 解析，容器名可以作为主机名使用。Spring Boot 中对应 `jdbc:mysql://mysql:3306/school`。
+
+**JDBC 地址拆解**：
+
+| 部分 | 含义 |
+| :--- | :--- |
+| `jdbc` | Java Database Connectivity，Java 数据库连接技术。 |
+| `mysql` | MySQL 的 JDBC 子协议；`//` 之后再次出现的 `mysql` 是容器名（主机名）。 |
+| `3306` | 数据库监听端口。 |
+| `school` | 数据库名。 |
+
+**容器名如何解析**：自定义网络内置 DNS，把容器名解析为容器 IP（例如 `172.18.0.3`）后再建立 TCP 连接；DNS 只负责解析，数据库请求不经过 DNS 转发。重新创建容器导致 IP 变化时，只要容器名和网络不变，JDBC 地址无需修改。
+
+容器 IP 变化时 JDBC 地址无需修改，但容器重建会断开已有连接，应用需要重新连接，还可能受 DNS 缓存影响——**配置不变不代表连接永不中断**。
 
 > [!tip]
 > **同一个自定义 Docker 网络中的容器，通常不需要通过 `-p` 就能相互访问监听中的服务**
@@ -2366,7 +2450,32 @@ networks:
 | `--network` | 指定容器连接到哪个网络。 |
 | `-p` | 将容器端口发布到宿主机。 |
 
-MySQL 只供同一自定义网络中的 Spring Boot 访问时，通常不需要给它设置 `-p`：容器之间直接用容器名通信即可，还能避免把数据库端口暴露到宿主机。只有需要从宿主机或外部访问时，才发布端口。
+MySQL 只供同一自定义网络中的 Spring Boot 访问时，通常不需要给它设置 `-p`。
+
+**两种访问场景**：
+
+| 场景 | 是否通常需要 `-p` | JDBC 主机名 | JDBC 端口 |
+| :--- | :--- | :--- | :--- |
+| Spring Boot 在 Windows（IDEA），MySQL 在 Docker | 需要 | `localhost` | 宿主机发布端口（如 `3307`） |
+| Spring Boot 与 MySQL 都在同一 Docker 网络 | 不需要 | 容器名（如 `mysql`） | 容器内监听端口 `3306` |
+
+`--network` 解决容器之间的连接问题，`-p` 解决通过宿主机发布端口访问容器服务的问题。同网络访问无需发布端口，也能避免把数据库暴露到宿主机。
+
+**是否部署端口，取决于访问者能否直接到达容器 IP。** 同一 Docker 网络内的容器可以（如 `mysql:3306`）；Windows 宿主机上的程序通常不能直接访问 bridge 网络内的容器 IP，需要通过 `-p` 发布端口。
+
+> [!WARNING]
+> **Windows 中的 Spring Boot 不能用容器名。** 它没有加入 `app-net`，无法利用 Docker DNS 解析容器名，应使用 `localhost:宿主机发布端口`；只有同一 Docker 网络内的容器才能用容器名互访。
+
+> [!NOTE]
+> 同一网络中的容器仍各自拥有**独立的 Network Namespace**：IP、网络接口、回环地址、路由表和端口空间都不共享；能互访是因为 bridge 提供了连接路径，不是共享网络环境。**隔离不等于断开，连接不等于共享。**
+
+| 概念 | 负责什么 |
+| :--- | :--- |
+| Network Namespace | 隔离各自的网络环境。 |
+| Bridge | 连接不同的网络环境。 |
+| Docker DNS | 将容器名称解析为 IP。 |
+| `--network` | 指定容器加入哪个网络。 |
+| `-p` | 将容器端口发布到宿主机。 |
 
 ---
 
@@ -2580,6 +2689,8 @@ Network Namespace + 协议 + 本地 IP 地址 + 端口
 | 不同 Network Namespace，分别监听相同 IP 和端口 | 端口空间独立，可以同时监听。 |
 | 同一 Network Namespace，满足 `SO_REUSEPORT` 条件 | 多个独立的监听 Socket 可以绑定同一地址。 |
 | 多个进程共享一个已打开的监听 Socket | 可以共同使用这个 Socket，无需各自重复绑定。 |
+
+**判断容器端口冲突，看两个监听是否在同一 Network Namespace 内竞争相同的地址、协议和端口。** 两个容器内部都监听 80 不冲突，是否属于同一个 Docker 网络也不影响；只有当它们发布到宿主机同一端口（例如都用 `-p 8080:80`）时才冲突。
 
 - **`SO_REUSEPORT`：多个 Socket 共同绑定。** 每个参与的 Socket 都需在 `bind()` 前启用该选项，绑定进程还需满足相同有效 UID 等条件；内核可以在这些监听 Socket 之间分配新连接。 [Linux Socket 选项](https://man7.org/linux/man-pages/man7/socket.7.html)
 
@@ -2930,25 +3041,7 @@ YAML 配置与多服务项目的实操安排在学习计划的阶段 6。 [§8 D
 | **restart** | **重启**策略，推荐 `unless-stopped` | `restart: unless-stopped` |
 | **environment** | 注入**环境变量** | `SPRING_PROFILES_ACTIVE=docker` |
 
-**重启策略**：
-
-| 策略               | 含义                                  |
-| ---------------- | ----------------------------------- |
-| `no`             | 默认，不自动重启                            |
-| `on-failure`     | 主进程以非零退出码结束时自动重启                    |
-| `always`         | 容器退出后通常自动重启                         |
-| `unless-stopped` | 自动重启，但主动停止的容器不会在 Docker 守护进程重启后自动恢复 |
-
-**在 `docker run` 中设置重启策略**：
-
-```bash
-docker run -d \
-  --name backend \
-  --restart unless-stopped \
-  myapp:1.0
-```
-
-这里的 `--restart unless-stopped` 表示：容器退出后，Docker 通常会尝试重启；如果主动停止容器，则保持停止，直到再次手动启动。
+`restart` 字段对应 `docker run --restart`，各策略含义与选择建议见 [§4.8](#48--restart自动重启策略)。
 
 ---
 

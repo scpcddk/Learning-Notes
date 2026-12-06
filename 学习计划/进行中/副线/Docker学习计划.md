@@ -205,10 +205,10 @@ docker logs
 - [x] `--env-file`
 - [x] `-v`
 - [x] `--mount`
-- [ ] `--network`
-- [ ] `--restart`
-- [ ] `--memory`
-- [ ] `--cpus`
+- [x] `--network`
+- [x] `--restart`
+- [x] `--memory`
+- [x] `--cpus`
 
 理解不同命令中相同短参数可能有不同含义，例如 `docker build -t` 与 `docker run -t`。
 
@@ -226,7 +226,7 @@ docker logs
 ## 实操任务
 
 - [x] 拉取 Ubuntu 或 Alpine 镜像
-- [ ] 创建一个有名称的容器
+- [x] 创建一个有名称的容器
 - [ ] 进入容器执行命令
 - [ ] 从宿主机复制文件到容器
 - [ ] 从容器复制文件到宿主机
@@ -236,11 +236,11 @@ docker logs
 
 ## 阶段验收
 
-- [ ] 不查笔记完成镜像和容器基本操作
+- [x] 不查笔记完成镜像和容器基本操作
 - [x] 正确区分 `run`、`start`、`restart`
 - [x] 正确区分 `rm` 与 `rmi`
-- [ ] 能解释 `docker run` 常用参数的实际作用
-- [ ] 能根据需求独立写出完整 `docker run` 命令
+- [x] 能解释 `docker run` 常用参数的实际作用
+- [x] 能根据需求独立写出完整 `docker run` 命令
 
 ---
 
