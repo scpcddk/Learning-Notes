@@ -27,6 +27,15 @@
     "diagram": {"nodes": ["Client", "SSE Stream", "Retry-After"], "break": 1, "caption": "流中断回滚 · 限流延迟重试"}
   },
   {
+    "path": "AI/AI实践记录/ReviewPlanner 复习结算与人工改判.md",
+    "title": "ReviewPlanner 复习排期与人工改判",
+    "summary": "用同一轮作答对比三种复习排期，并验证中断恢复、演示隔离与 SQLite 备份回滚。",
+    "subject": "AI",
+    "tags": ["AI 判分", "复习排期", "SQLite"],
+    "card_summary": "对比人工改判前后的到期日，验证中断恢复与备份回滚。",
+    "diagram": {"nodes": ["AI 判分", "人工改判", "复习排期"], "break": null, "caption": "从最终判定到正式排期"}
+  },
+  {
     "path": "软件工程与计算机基础/软件测试/软件测试实践记录/MySQL 测试实践.md",
     "title": "选课系统 MySQL 约束与种子数据验收",
     "summary": "核对 11 张表的初始化结果，用反例验证唯一键、CHECK 与外键，并查询回滚后的授课周。",

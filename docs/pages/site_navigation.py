@@ -39,6 +39,7 @@ HOME_LABS = {
     5: ("DIGITAL MODULES", "比较三种进位结构，观察多体交叉编址怎样重叠访存。", ("RCA / CLA", "前缀树", "多体交叉")),
     3: ("SEQUENTIAL LOGIC", "用上升沿驱动状态机，并与时钟波形的采样点对照。", ("触发器", "Moore / Mealy", "时序约束")),
     "llm_stream_recovery": ("STREAMING RECOVERY", "逐帧核对屏幕缓冲与已提交历史，观察 SSE 断流回滚和 429 退避重试。", ("SSE", "历史回滚", "Retry-After")),
+    "review_planner_simulation": ("REVIEW SETTLEMENT", "回放原判、回看和人工改判三条路径，核对排期变化与备份回滚。", ("AI 改判", "复习排期", "备份回滚")),
     "mysql_mvcc_concurrency": ("MYSQL CONCURRENCY", "对比 RC 与 RR 的读取结果，跟踪 Undo 版本链、行锁移交和死锁回滚。", ("MVCC", "Undo Log", "行锁与死锁")),
     "nginx_502_troubleshooting": ("NGINX TROUBLESHOOTING", "跟踪 502 请求折返，逐层核对 8080 监听、容器网络和 Worker 配置。", ("Nginx 502", "Docker Bridge", "配置重载")),
 }

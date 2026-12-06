@@ -373,9 +373,30 @@ def nginx_troubleshooting():
     ))
 
 
+def review_planner():
+    art = [
+        box(61, 62, 518, 54, "plate", 9),
+        label(320, 95, "同一轮 L1 复习 · 三种结算", "node"),
+        trace("M75 116v191", "bus"),
+    ]
+    choices = ((154, "接受 AI 原判", 1, "fault"), (218, "回看后答对", 2, "signal"),
+               (282, "人工改判", 3, "data"))
+    for y, name, days, style in choices:
+        end = 295 + 72 * days
+        art.extend((
+            box(91, y - 21, 488, 42, "plate", 8), trace(f"M75 {y}H91", "engrave"),
+            dot(75, y, 4, "pin"), label(183, y + 6, name, "node"),
+            trace(f"M295 {y}H511", "trunk"), signal(f"M295 {y}H{end}", style),
+            dot(end, y, 4.5, "active-pin"), label(548, y + 5, f"{days} 天", "small"),
+        ))
+    art.extend((trace("M63 334H577", "engrave"), label(320, 357, "AI 原判 · 最终判定 · 下次复习", "node")))
+    return "".join(art)
+
+
 LAB_ART = {
     1: cmos, 2: karnaugh, 3: clock_fsm, 5: prefix_tree, 6: mips, 7: pipeline, 8: cache,
     "llm_stream_recovery": stream_recovery,
+    "review_planner_simulation": review_planner,
     "mysql_mvcc_concurrency": mysql_concurrency,
     "nginx_502_troubleshooting": nginx_troubleshooting,
 }
@@ -393,6 +414,9 @@ CASE_ICONS = {
     "Swagger": "M-17-12h34v24h-34zM-17-5H17M-10-9h3m3 0h3M-11 1l-3 3 3 3M11 1l3 3-3 3M3-1l-6 10",
     "Spring Boot": "M-17 5h7l6-13 8 20 7-12h6M-17-12v24h34",
     "SSE Stream": "M-19-9h8l4 4h7m-19 6H3l6-6h10M13-9l6 4-6 4M-19 11h25l5-5h8",
+    "AI 判分": "M-15-12h30v24h-30zM-9-5h18M-9 2h11M-9 8h7",
+    "人工改判": "M-14-12h28v24h-28zM-8 0l6 6L8-5",
+    "复习排期": "M-15-10h30v23h-30zM-15-3h30M-8-14v8m16-8v8M-8 4h4m4 0h4m4 0h3",
     "Seed SQL": "M-13-16h17l9 9v23h-26zM4-16v9h9M-8 0H8M-8 6H8M-8 12h8",
     "Rollback": "M-13-4a14 14 0 1 1 4 15M-13-13v9h9",
     "Nginx 502": "M-15-12h30v24h-30zM-8 6V-6l16 12V-6M-20-5h5m-5 10h5M15-5h5m-5 10h5",
