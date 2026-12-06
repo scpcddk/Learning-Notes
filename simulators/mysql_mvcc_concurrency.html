@@ -12,6 +12,7 @@
 <style>
 :root {
   color-scheme: light;
+  --lab-content-width: 1360px;
   --ground: #f6f3eb; --porcelain: #fff; --tray: #f4f5ee; --text: #26382f; --muted-text: #54665c;
   --forest: #1e4d3b; --active: #28734e; --soft-green: #e3f0e7; --border: #d5dcd0;
   --edge: #779681; --metal: #9a7d43; --brass: #7c5b19; --sand: #f7ecd3;
@@ -43,7 +44,7 @@ button:not(:disabled):hover { border-color: var(--active); }
 button:disabled { cursor: default; opacity: .42; }
 :focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
 code, kbd { font-family: var(--mono); }
-.layout { width: min(1360px, calc(100% - 44px)); margin-inline: auto; }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
 .mast { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 9px; border-bottom: 1px solid var(--border); }
 .brand { display: flex; align-items: center; gap: 9px; color: var(--forest); font-family: var(--serif); font-weight: 700; }
 .brand svg { background: #1e4d3b; color: #e6ce96; border-radius: 7px; padding: 5px; width: 27px; height: 27px; }

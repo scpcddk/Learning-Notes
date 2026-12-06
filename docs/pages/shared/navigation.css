@@ -545,21 +545,6 @@
 
 @media (min-width: 1320px) {
   .catalog-page:has(.home-intro) { --home-gutter: max(var(--page-gutter), 76px); }
-  .catalog-page:has(.home-intro) > .catalog-ornament {
-    --corner-size: clamp(26px, calc((100vw - var(--home-width)) / 2 - var(--frame-inset) - 18px), 168px);
-    --side-vine-width: clamp(24px, calc(var(--corner-size) * .44), 64px);
-    --side-vine-offset: calc(var(--corner-size) * .12 - var(--side-vine-width) / 2);
-  }
-  .catalog-ornament .side-vine {
-    position: absolute; inset-block: calc(var(--corner-size) + 14px);
-    width: var(--side-vine-width);
-    background: url("../catalog-medieval-vine.webp") center / 100% auto;
-    background-repeat: no-repeat space;
-    opacity: .72;
-  }
-  .side-vine-left { left: var(--side-vine-offset); }
-  .side-vine-right { right: var(--side-vine-offset); transform: scaleX(-1); }
-  :root[data-theme="dark"] .catalog-ornament .side-vine { filter: brightness(1.24); opacity: .55; }
 
   /* Keep the glass within the reading column so it clears both corner flourishes. */
   .home-masthead { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }

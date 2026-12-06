@@ -2038,14 +2038,6 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
     }
     for slug in catalog_covers:
         shutil.copytree(PAGE_ROOT / slug / "阅读资源", output / slug / "阅读资源", dirs_exist_ok=True)
-    ornament = "catalog-corner.webp"
-    shutil.copyfile(PAGE_ROOT / "shared" / ornament, output / ornament)
-    vine = "catalog-medieval-vine.webp"
-    shutil.copyfile(PAGE_ROOT / "shared" / vine, output / vine)
-    ornaments = '<div class="catalog-ornament" aria-hidden="true">' + ''.join(
-        f'<img class="corner-{corner}" src="{ornament}" alt="" width="160" height="160" loading="lazy" decoding="async">'
-        for corner in ("top-left", "top-right", "bottom-left", "bottom-right")
-    ) + '<span class="side-vine side-vine-left"></span><span class="side-vine side-vine-right"></span></div>'
 
     def repository_url(path):
         if path == REPO:
@@ -2074,7 +2066,6 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
             hero_art = "<!--HOME_HERO_INDEX-->" if not slug else ""
         values = {"TITLE": escape(title), "SEO_DESCRIPTION": escape(description, quote=True),
                   "HOME_URL": prefix or "./", "ASSET_BASE": prefix, "REPO_URL": escape(github, quote=True),
-                  "ORNAMENTS": ornaments if not slug else "",
                   "BREADCRUMB": ('<nav class="catalog-trail" aria-label="位置"><a href="../">学习笔记</a><span>/</span>'
                                  + ('<a href="'+escape(parent[1], quote=True)+'">'+escape(parent[0])+'</a><span>/</span>' if parent else '')
                                  + '<span>'+escape(title)+'</span></nav>') if slug else '',

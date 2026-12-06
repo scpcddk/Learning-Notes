@@ -187,10 +187,11 @@ def home_collections(features, routes, featured_labs, labs, practices, labs_by_s
 def build_navigation(output, repo, templates, github, branch, data_pattern, labs):
     install_labs(repo, output, labs)
     shared = output / "shared"
-    for name in ("lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp"):
+    for name in ("lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp",
+                 "catalog-corner.webp", "catalog-medieval-vine.webp"):
         (shared / name).write_bytes((templates / "shared" / name).read_bytes())
     asset_paths = {}
-    for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "practice-filter.js"):
+    for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "practice-filter.js", "ornaments.css"):
         data = (templates / "shared" / name).read_bytes()
         (shared / name).write_bytes(data)
         asset_paths[name] = f"{name}?v={sha256(data).hexdigest()[:12]}"
@@ -199,6 +200,17 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
         return (f'<link rel="stylesheet" href="{prefix}/{asset_paths["navigation.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
                 f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>')
+
+    def with_ornament(text, prefix, *, lab=False):
+        kind = " lab-ornament" if lab else ""
+        frame = f'<div class="page-ornament{kind}" aria-hidden="true">' + "".join(
+            f'<img class="corner-{corner}" src="{prefix}/catalog-corner.webp" alt="" '
+            'width="160" height="160" loading="lazy" decoding="async" fetchpriority="low">'
+            for corner in ("top-left", "top-right", "bottom-left", "bottom-right")
+        ) + '<span class="side-vine side-vine-left"></span><span class="side-vine side-vine-right"></span></div>'
+        stylesheet = f'<link rel="stylesheet" href="{prefix}/{asset_paths["ornaments.css"]}">'
+        text = text.replace("</head>", stylesheet + "</head>", 1)
+        return re.sub(r"<body\b[^>]*>", lambda match: match[0] + "\n" + frame, text, count=1)
 
     by_source = defaultdict(list)
     for lab in labs:
@@ -240,9 +252,13 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
         text = text.replace("</head>", assets(prefix) + "</head>", 1)
         if page != output / "index.html":
             text = text.replace("<!--HOME_COLLECTIONS-->", "")
-        page.write_text(text, encoding="utf-8", newline="\n")
+        page.write_text(with_ornament(text, prefix), encoding="utf-8", newline="\n")
 
     for lab in labs:
+        page = output / unquote(lab.url)
+        prefix = relative(shared, page.parent)
+        text = with_ornament(page.read_text(encoding="utf-8"), prefix, lab=True)
+        page.write_text(text, encoding="utf-8", newline="\n")
         index.append(dict(title=lab.title, subject=lab.subject + " · 交互式实验室",
                           text=" ".join((*lab.tags, lab.summary)), url=lab.url))
     for path in (lab.note.relative_to(repo).as_posix() for lab in labs):
@@ -254,7 +270,8 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
     archive = output / "practice"
     archive.mkdir(exist_ok=True)
     (archive / "index.html").write_text(
-        practice_page(practices, assets("../shared"), asset_paths["practice-filter.js"]), encoding="utf-8", newline="\n"
+        with_ornament(practice_page(practices, assets("../shared"), asset_paths["practice-filter.js"]), "../shared"),
+        encoding="utf-8", newline="\n"
     )
     practice_count = sum(map(len, practices.values()))
     index.append(dict(title="全部工程实战", subject="站点导航", url="practice/",

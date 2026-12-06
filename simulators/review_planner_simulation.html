@@ -12,6 +12,7 @@
   <style>
     :root {
       color-scheme: light;
+      --lab-content-width: 1240px;
       --rv-page: #edf2ef;
       --rv-card: #fafffc;
       --rv-ink: #162f29;
@@ -69,7 +70,7 @@
     }
     h1, h2, h3, p, dl, dd { margin: 0; }
     h1, h2, h3 { font-family: var(--rv-serif); line-height: 1.32; }
-    .shell { width: min(1240px, calc(100% - 40px)); margin-inline: auto; }
+    .shell { width: min(var(--lab-content-width), calc(100% - 40px)); margin-inline: auto; }
 
     /* Top masthead */
     .mast {

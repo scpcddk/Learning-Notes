@@ -145,35 +145,6 @@
 
   /* Catalogs: one rhythm from the main directory to the subject directories. */
   .catalog-page :is(header, main, footer) { width: min(1160px, calc(100% - 2 * var(--page-gutter))); }
-  .catalog-ornament { display: none; }
-  @media (min-width: 1320px) {
-    .catalog-page:has(.catalog-ornament) { position: relative; }
-    .catalog-ornament {
-      --frame-inset: clamp(18px, 2.5vw, 42px);
-      --corner-size: clamp(38px, calc((100vw - 1160px) / 2 - var(--frame-inset) - 18px), 168px);
-      position: absolute;
-      inset: 12px var(--frame-inset);
-      display: block;
-      pointer-events: none;
-    }
-    .catalog-ornament::before {
-      content: "";
-      position: absolute;
-      inset: var(--corner-size) calc(var(--corner-size) * .12);
-      border-inline: 1px solid color-mix(in srgb, var(--green) 14%, transparent);
-    }
-    .catalog-ornament img {
-      position: absolute;
-      width: var(--corner-size);
-      height: auto;
-      opacity: .64;
-    }
-    .corner-top-left { top: 0; left: 0; }
-    .corner-top-right { top: 0; right: 0; transform: scaleX(-1); }
-    .corner-bottom-left { bottom: 0; left: 0; transform: scaleY(-1); }
-    .corner-bottom-right { bottom: 0; right: 0; transform: rotate(180deg); }
-    html[data-theme="dark"] .catalog-ornament img { filter: brightness(1.6); opacity: .44; }
-  }
   .catalog-page header { height: 88px; }
   .catalog-actions { display: flex; align-items: center; gap: 20px; }
   .catalog-page .brand { font-size: 19px; }
@@ -396,7 +367,7 @@
   }
 }
 @media print {
-  .catalog-theme, .catalog-ornament { display: none !important; }
+  .catalog-theme { display: none !important; }
 }
 </style>
 </head>

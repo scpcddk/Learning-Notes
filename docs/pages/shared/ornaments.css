@@ -1,0 +1,76 @@
+/* The bookplate frame sits in the page margins, outside interactive content. */
+body:has(> .page-ornament) { position: relative; }
+
+.page-ornament {
+  --frame-top: 12px;
+  --frame-sidebar: 0px;
+  --frame-content-width: 1130px;
+  --frame-min-gutter: var(--page-gutter, 20px);
+  --frame-gutter: max(var(--frame-min-gutter), calc((100vw - var(--frame-sidebar) - var(--frame-content-width)) / 2));
+  --frame-inset: clamp(4px, calc((100vw - 1000px) / 45), 28px);
+  --corner-size: clamp(10px, calc(var(--frame-gutter) - var(--frame-inset) - 7px), 168px);
+  --vine-width: clamp(8px, calc(var(--corner-size) * .57), 64px);
+  --vine-offset: max(calc(2px - var(--frame-inset)), calc(var(--corner-size) * .12 - var(--vine-width) / 2));
+  position: absolute;
+  inset: var(--frame-top) var(--frame-inset) 12px calc(var(--frame-sidebar) + var(--frame-inset));
+  pointer-events: none;
+}
+.catalog-page > .page-ornament { --frame-content-width: 1160px; }
+.reader-page > .page-ornament {
+  --frame-top: 80px;
+  --frame-sidebar: var(--sidebar-width);
+  --frame-content-width: 1280px;
+  --frame-gutter: calc(var(--frame-min-gutter) + max(0px, (100vw - var(--frame-sidebar) - var(--frame-content-width)) / 2));
+}
+.lab-ornament {
+  --frame-content-width: var(--lab-content-width, 1510px);
+  --frame-min-gutter: 9px;
+  --frame-inset: 3px;
+  --corner-size: clamp(7px, calc(var(--frame-gutter) - var(--frame-inset) - 5px), 148px);
+  --vine-width: clamp(6px, calc(var(--corner-size) * .49), 56px);
+}
+
+.page-ornament::before {
+  content: "";
+  position: absolute;
+  inset: var(--corner-size) calc(var(--corner-size) * .12);
+  border-inline: 1px solid #66886c25;
+}
+.page-ornament img {
+  position: absolute;
+  width: var(--corner-size);
+  height: auto;
+  opacity: .64;
+}
+.page-ornament .corner-top-left { top: 0; left: 0; }
+.page-ornament .corner-top-right { top: 0; right: 0; transform: scaleX(-1); }
+.page-ornament .corner-bottom-left { bottom: 0; left: 0; transform: scaleY(-1); }
+.page-ornament .corner-bottom-right { bottom: 0; right: 0; transform: rotate(180deg); }
+
+.page-ornament .side-vine {
+  position: absolute;
+  inset-block: calc(var(--corner-size) + 10px);
+  width: var(--vine-width);
+  background: url("catalog-medieval-vine.webp") center / 100% auto no-repeat space;
+  opacity: .72;
+}
+.page-ornament .side-vine-left { left: var(--vine-offset); }
+.page-ornament .side-vine-right { right: var(--vine-offset); transform: scaleX(-1); }
+:root[data-theme="dark"] .page-ornament img { filter: brightness(1.6); opacity: .44; }
+:root[data-theme="dark"] .page-ornament .side-vine { filter: brightness(1.24); opacity: .55; }
+
+@media (min-width: 1320px) {
+  .catalog-page:has(.home-intro) > .page-ornament {
+    --frame-inset: clamp(18px, 2.5vw, 42px);
+    --corner-size: clamp(26px, calc((100vw - var(--home-width)) / 2 - var(--frame-inset) - 18px), 168px);
+    --vine-width: clamp(24px, calc(var(--corner-size) * .44), 64px);
+  }
+}
+@media (max-width: 600px) {
+  .page-ornament { --frame-top: 78px; }
+  .reader-page > .page-ornament { --frame-top: 68px; }
+  .lab-ornament { --frame-top: 54px; }
+}
+@media print, (forced-colors: active) {
+  .page-ornament { display: none; }
+}

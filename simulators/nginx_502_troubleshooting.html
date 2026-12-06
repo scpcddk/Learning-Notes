@@ -12,6 +12,7 @@
 <style>
 :root {
   color-scheme: light;
+  --lab-content-width: clamp(1220px, 147vh, 1920px);
   --page: #F7F5F0; --paper: #fff; --stone: #EFECE4; --stone-edge: #d9d2c1;
   --ink: #273b32; --muted: #54685d; --forest: #1E4D3B; --wire: #397758; --edge: #d3ddd2;
   --glass: #f2f5ed; --green-pale: #e4eee4; --gold: #826329; --gold-pale: #f7efd9;
@@ -41,7 +42,7 @@ button:not(:disabled):hover { border-color: var(--wire); }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--wire); outline-offset: 2px; }
 code, pre { font-family: var(--mono); }
-.layout { width: min(clamp(1220px, 147vh, 1920px), calc(100% - 44px)); margin-inline: auto; }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
 .mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--edge); }
 .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--forest); font: 700 .92rem var(--serif); text-decoration: none; }
 .brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; color: #e8d29b; background: #1E4D3B; }
