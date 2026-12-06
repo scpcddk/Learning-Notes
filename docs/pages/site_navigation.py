@@ -34,14 +34,13 @@ def relative(path, directory):
 
 
 HOME_LABS = {
+    "llm_stream_recovery": ("STREAMING RECOVERY", "逐帧核对屏幕缓冲与已提交历史，观察 SSE 断流回滚和 429 退避重试。", ("SSE", "历史回滚", "Retry-After")),
+    "mysql_mvcc_concurrency": ("MYSQL CONCURRENCY", "对比 RC 与 RR 的读取结果，跟踪 Undo 版本链、行锁移交和死锁回滚。", ("MVCC", "Undo Log", "行锁与死锁")),
+    "nginx_502_troubleshooting": ("NGINX TROUBLESHOOTING", "跟踪 502 请求折返，逐层核对 8080 监听、容器网络和 Worker 配置。", ("Nginx 502", "Docker Bridge", "配置重载")),
     7: ("CPU DESIGN", "逐拍追踪 CPU 数据通路，辨认流水线前递、停顿和关键路径。", ("五级流水线", "冒险与前递", "关键路径")),
     8: ("MEMORY & I/O", "沿信号线跟踪 TLB、页表和两级 Cache，再观察缺失回填。", ("Cache", "地址翻译", "AMAT")),
     5: ("DIGITAL MODULES", "比较三种进位结构，观察多体交叉编址怎样重叠访存。", ("RCA / CLA", "前缀树", "多体交叉")),
-    3: ("SEQUENTIAL LOGIC", "用上升沿驱动状态机，并与时钟波形的采样点对照。", ("触发器", "Moore / Mealy", "时序约束")),
-    "llm_stream_recovery": ("STREAMING RECOVERY", "逐帧核对屏幕缓冲与已提交历史，观察 SSE 断流回滚和 429 退避重试。", ("SSE", "历史回滚", "Retry-After")),
     "review_planner_simulation": ("REVIEW SETTLEMENT", "回放原判、回看和人工改判三条路径，核对排期变化与备份回滚。", ("AI 改判", "复习排期", "备份回滚")),
-    "mysql_mvcc_concurrency": ("MYSQL CONCURRENCY", "对比 RC 与 RR 的读取结果，跟踪 Undo 版本链、行锁移交和死锁回滚。", ("MVCC", "Undo Log", "行锁与死锁")),
-    "nginx_502_troubleshooting": ("NGINX TROUBLESHOOTING", "跟踪 502 请求折返，逐层核对 8080 监听、容器网络和 Worker 配置。", ("Nginx 502", "Docker Bridge", "配置重载")),
 }
 HOME_LAB_PREFIX = {"AI": "AI LAB", "数据库工程": "DB LAB", "云原生": "OPS LAB"}
 CASE_SUBJECTS = {"云原生": "CLOUD NATIVE", "编程语言": "BACKEND", "数据库": "DATABASE", "AI": "AI ENGINEERING"}
@@ -160,15 +159,13 @@ def home_collections(features, routes, featured_labs, labs, practices, labs_by_s
     lab_groups = [(title, f"labs/index.html#{anchor}")
                   for subject, (anchor, title) in GALLERY_GROUPS.items() if subject in subjects]
     lab_entries = [(index, title, href) for index, (title, href) in enumerate(lab_groups, 1)]
-    lab_index = quick_index_panel("实验分类", "LAB INDEX", lab_entries,
-                                  quick_index_image("shared/lab-index-art.webp", (1774, 887)))
-    practice_labs, chapter_labs = [], []
+    lab_cards = [quick_index_panel("实验分类", "LAB INDEX", lab_entries,
+                                   quick_index_image("shared/lab-index-art.webp", (1774, 887)))]
     for key, lab, name, summary, tags in featured_labs:
         prefix = f"LAB {lab.chapter:02d}" if lab.chapter else HOME_LAB_PREFIX.get(lab.subject, "LAB")
-        cards = chapter_labs if lab.subject == "计算机组成原理" else practice_labs
-        cards.append(collection_card("home-lab", lab.url, f"{prefix} / {name}", lab.title,
-                                         summary, tags, "启动交互实验", lab_art(key)))
-    lab_cards = [lab_index, *practice_labs, *chapter_labs]
+        lab_cards.append(collection_card(
+            "home-lab", lab.url, f"{prefix} / {name}", lab.title, summary, tags, "启动交互实验", lab_art(key)
+        ))
     case_groups = [(group, PRACTICE_GROUPS[group][1]) for group, entries in practices.items() if entries]
     case_entries = [(index, title, f"practice/index.html#{group}")
                     for index, (group, title) in enumerate(case_groups, 1)]
