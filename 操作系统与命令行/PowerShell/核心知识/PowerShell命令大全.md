@@ -25,12 +25,87 @@
 
 ## 0.1 使用前说明
 
-- `Get-*` 通常用于查询，`Set-*` 用于设置，`New-*` 用于创建，`Remove-*` 用于移除；完整命令名比别名更适合笔记和脚本。
+- 完整命令名比别名更适合笔记和脚本；`Verb-Noun` 的命名规律见 0.2。
 - 下文语法是**常用写法摘要**，并非完整参数集；`<路径>` 等是占位符，方括号表示可选部分，不要原样输入。
 - PowerShell cmdlet 常输出对象，外部程序（如 `git.exe`、`docker.exe`）通常输出文本。不要把终端列名当成所有命令的实际属性名。
 - `-WhatIf` 仅适用于支持该参数的命令，用于预览拟执行操作，不代表已完成，也不是所有风险的保证。
 - Windows 自带的 NetTCPIP、DnsClient、Storage 等模块依赖 Windows 版本与安装情况；在 Linux 版 PowerShell 中不能默认使用。通过 `Get-Command` 确认可用性。
 - 涉及删除、结束进程、启动或停止服务、修改环境变量及权限的示例，应先确认目标，必要时备份；不要在生产环境直接照抄。
+
+---
+
+## 0.2 Verb-Noun 命名规则
+
+PowerShell 的 cmdlet 采用 `Verb-Noun`（动词-名词）命名：动词表示执行什么操作，名词表示操作的目标或资源。例如 `Get-Process`（获取进程）、`Stop-Service`（停止服务）、`Remove-Item`（删除项）。即使第一次见到某个命令，也能从名称初步推测作用。
+
+| 动词 | 含义 | 示例 |
+| --- | --- | --- |
+| Get | 获取信息 | `Get-Process` |
+| Set | 修改或设置 | `Set-Location` |
+| New | 创建 | `New-Item` |
+| Remove | 删除 | `Remove-Item` |
+| Add | 添加 | `Add-Content` |
+| Start / Stop / Restart | 启动 / 停止 / 重启 | `Start-Service`、`Stop-Process` |
+| Test | 测试 | `Test-Path` |
+| Select | 选择 | `Select-Object` |
+| ConvertTo / ConvertFrom | 转换为某格式 / 从某格式转换 | `ConvertTo-Json`、`ConvertFrom-Json` |
+
+同一名词搭配不同动词，行为一目了然：`Get-Item` 获取、`New-Item` 创建、`Copy-Item` 复制、`Move-Item` 移动、`Remove-Item` 删除、`Rename-Item` 重命名。Bash 中对应的是 `ls`、`mkdir`、`cp`、`mv`、`rm` 等，命名并不统一。
+
+查询推荐的标准动词：
+
+```powershell
+Get-Verb
+Get-Verb -Verb Get
+Get-Verb -Group Data
+```
+
+命名规则只约束 cmdlet 和遵循该规范的函数；`java`、`git`、`docker`、`wsl` 等是外部程序，不受约束。命令名只能帮助推测作用，不能保证命令存在，也不代表参数和行为与推测一致，仍应结合 `Get-Command`、`Get-Help` 确认。
+
+---
+
+## 0.3 如何阅读命令语法
+
+`Get-Help`、`Get-Command -Syntax` 以及各类文档中的语法摘要使用同一套记法，先认识符号：
+
+| 符号 | 含义 |
+| --- | --- |
+| `[ ]` | 可选内容；没有方括号的通常是必填项 |
+| `<String>` / `<Int32>` | 参数值类型：字符串 / 32 位整数 |
+| `<String[]>` / `<Int32[]>` | 对应类型的数组，多个值用逗号分隔 |
+| `[-Module]` | 可选的开关参数，只表示开启或关闭，不需要值 |
+
+以 `Get-Process` 的简化语法为例：
+
+```powershell
+Get-Process [[-Name] <String[]>] [-Module] [-FileVersionInfo]
+Get-Process -Id <Int32[]> [-Module] [-FileVersionInfo]
+```
+
+`[[-Name] <String[]>]` 表示：整个名称参数可以省略；如果提供名称，参数名 `-Name` 也可以省略，因为它支持位置参数。因此下面两种写法等效：
+
+```powershell
+Get-Process -Name java
+Get-Process java
+```
+
+类型是数组时，还可以一次查询多个名称：
+
+```powershell
+Get-Process -Name java,chrome
+```
+
+`Get-Command -Syntax` 或 `Get-Help` 可能列出多行语法，对应不同的**参数集（Parameter Set）**：每组允许一种参数组合。例如：
+
+```powershell
+Get-Process -Name java   # Name 参数集
+Get-Process -Id 1024     # Id 参数集
+```
+
+不同参数集的参数不能随意混用，`Get-Process -Name java -Id 1024` 会因参数集冲突而报错。可以类比 Java 的方法重载：同一个名称有多种调用形式，但 PowerShell 的参数集由参数组合决定，实现机制不同。
+
+> [!TIP] **先读语法，再记参数**
+> ==**学会阅读语法，比记住所有命令参数更重要。**== 语法会说明哪些参数必填、值是什么类型、参数名能否省略；具体用法再用 `Get-Help -Examples` 和 `-Parameter` 查询。
 
 ---
 
@@ -62,61 +137,117 @@ $PSVersionTable.PSEdition
 
 ### 1.2 `Get-Help`
 
-**作用：** 查看命令帮助及参数说明。
+**作用：** 查看命令帮助，包括用途、语法、参数、示例与注意事项；作用类似 Linux 的 `man`，但帮助机制不同。语法记法见 0.3。
 
 **语法：**
 
 ```powershell
-Get-Help <命令> [-Examples | -Full | -Parameter <名称> | -Online]
+Get-Help <命令> [-Detailed | -Full | -Examples | -Parameter <名称> | -Online]
 ```
 
 **常用参数：**
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Examples` | 只查看示例 |
-| `-Full` | 详细帮助 |
-| `-Parameter` | 查询指定参数 |
-| `-Online` | 打开在线帮助 |
+| `-Detailed` | 详细说明，含参数描述与示例 |
+| `-Full` | 完整帮助，含全部参数元数据 |
+| `-Examples` | 只查看使用示例 |
+| `-Parameter` | 查询指定参数的说明 |
+| `-Online` | 在浏览器中打开官方在线帮助 |
+| `-ShowWindow` | 在独立窗口显示帮助（仅 Windows） |
 
 **典型示例：**
 
 ```powershell
-Get-Help Get-ChildItem -Examples
-Get-Help Remove-Item -Parameter Recurse
-Get-Help Get-Process -Full
+Get-Help Get-Process
+Get-Help Get-Process -Detailed
+Get-Help Get-Process -Examples
+Get-Help Get-Process -Parameter Id
+Get-Help Get-Process -Online
 ```
 
-**注意事项：** 本地帮助可能不完整；可以用 `Update-Help` 更新（可能需要联网或管理员权限），或使用 `-Online`。
+日常排查通常只需要 `-Examples` 和 `-Parameter`：先看示例怎么用，再确认某个参数的含义，不必通读整份文档。
+
+区分“使用参数”和“查询参数”：
+
+| 场景 | 写法 | 原因 |
+| --- | --- | --- |
+| 执行命令 | `Get-ChildItem -Recurse` | 直接使用 `Recurse` 参数 |
+| 查询参数帮助 | `Get-Help Get-ChildItem -Parameter Recurse` | `Recurse` 是 `-Parameter` 的字符串值 |
+
+`-Parameter <String>` 接收的是参数名称本身，不要带前导 `-`。写成 `-Parameter -Recurse` 会被当作名为 `-Recurse` 的参数，查不到结果；需要引号时写成 `-Parameter "Recurse"`，效果相同。
+
+**注意事项：** 本地帮助可能不完整；可以用 `Update-Help` 更新（例如 `Update-Help -UICulture en-US`，可能需要联网或管理员权限）。部分模块可能因权限、网络或帮助资源不可用而更新失败，此时直接用 `-Online` 查看官方文档。
 
 ---
 
 ### 1.3 `Get-Command`
 
-**作用：** 查询命令是否存在、来源及类型。
+**作用：** 查询命令是否存在、类型、来源模块和实际路径，以及是否存在同名冲突；部分功能类似 Linux 的 `which`、`type`、`command -v`。
 
 **语法：**
 
 ```powershell
-Get-Command <名称> [-All] [-CommandType <类型>]
+Get-Command [<名称>] [-All] [-CommandType <类型>] [-Module <模块>] [-Syntax]
+Get-Command -Verb <动词> -Noun <名词>
 ```
 
 **常用参数：**
 
 | 参数 | 说明 |
 | --- | --- |
+| `-Name` | 按名称查询，支持通配符 |
+| `-CommandType` | 按 Alias、Function、Cmdlet、ExternalScript、Application 等过滤 |
+| `-Module` | 查询指定模块中的命令 |
+| `-Verb` | 按动词过滤，如 `Get` |
+| `-Noun` | 按名词过滤，如 `Process` |
 | `-All` | 列出所有同名匹配（包括被遮蔽者） |
-| `-CommandType` | 按 Alias、Function、Cmdlet、Application 等过滤 |
-| `-Module` | 按模块查询 |
+| `-Syntax` | 只显示命令语法 |
 
 **典型示例：**
 
 ```powershell
+Get-Command Get-Process
+Get-Command -Name Get-*
+Get-Command -Noun Process
 Get-Command java -All
-Get-Command curl -All
 Get-Command -Module NetTCPIP
 Get-Command Get-Process -Syntax
 ```
+
+**命令类型（CommandType）：**
+
+| 类型 | 含义 | 示例 |
+| --- | --- | --- |
+| `Alias` | 命令别名 | `ls` |
+| `Function` | PowerShell 函数 | 自定义函数 |
+| `Cmdlet` | PowerShell 命令组件 | `Get-Process` |
+| `ExternalScript` | 外部 `.ps1` 脚本 | `check-env.ps1` |
+| `Application` | 外部可执行程序 | `java.exe` |
+
+示例输出：
+
+```text
+CommandType  Name                 Version    Source
+-----------  ----                 -------    ------
+Alias        ls -> Get-ChildItem
+Cmdlet       Get-Process          7.0.0.0    Microsoft.PowerShell.Management
+Application  java.exe             21.0.0.0   C:\Java\jdk-21\bin\java.exe
+```
+
+需要完整路径时用 `(Get-Command java).Source`：先取出命令对象，再访问它的 `Source` 属性，不受表格列宽截断影响。
+
+同名命令通常按别名 → 函数 → cmdlet → 外部脚本/程序的顺序解析，所以别名或函数可能遮蔽同名程序，`-All` 可以列出全部匹配。PATH 如何参与外部程序查找见 [Windows开发环境](../补充理解/Windows开发环境.md) 的 4.1。
+
+**与 `Get-Help` 的分工：**
+
+| 需求 | 使用命令 |
+| --- | --- |
+| 查询命令如何使用 | `Get-Help` |
+| 查询命令是否存在 | `Get-Command` |
+| 查询参数列表 | `Get-Help` 或 `Get-Command -Syntax` |
+| 查询程序安装路径 | `Get-Command` |
+| 排查同名命令冲突 | `Get-Command -All` |
 
 **注意事项：** 同名函数或别名可能遮蔽可执行文件。排查版本冲突时要结合实际路径及版本输出。
 
@@ -139,6 +270,7 @@ Get-Alias [-Name <名称>] [-Definition <命令>]
 
 | 参数 | 说明 |
 | --- | --- |
+| `-Name` | 查询指定别名 |
 | `-Definition` | 反查指定命令的别名 |
 
 **典型示例：**
@@ -149,8 +281,37 @@ Get-Alias -Definition Get-ChildItem
 Get-Alias -Definition Remove-Item
 ```
 
-> [!NOTE]
-> 别名只缩短命令名，不会把 Bash 参数转换为 PowerShell 参数；例如 `ls -la` 不能按 Linux 的含义使用。
+**常见默认别名：**
+
+| 别名 | 实际命令 | 作用 |
+| --- | --- | --- |
+| `ls`、`dir`、`gci` | `Get-ChildItem` | 查看目录内容 |
+| `cd` | `Set-Location` | 切换目录 |
+| `pwd` | `Get-Location` | 查看当前位置 |
+| `cat`、`gc` | `Get-Content` | 查看文件内容 |
+| `cp`、`copy` | `Copy-Item` | 复制文件 |
+| `mv`、`move` | `Move-Item` | 移动文件 |
+| `rm`、`del` | `Remove-Item` | 删除文件 |
+| `ps` | `Get-Process` | 查看进程 |
+| `kill` | `Stop-Process` | 结束进程 |
+| `cls`、`clear` | `Clear-Host` | 清空屏幕 |
+| `echo` | `Write-Output` | 输出对象 |
+| `?` | `Where-Object` | 筛选对象 |
+| `%` | `ForEach-Object` | 逐个处理对象 |
+
+默认别名随平台、版本和用户配置不同，必要时以 `Get-Alias` 的实际结果为准。
+
+**同名不代表同用法。** 别名只改变调用名称，不会改变原命令的参数规则。`ls -la` 在 PowerShell 中实际执行的是 `Get-ChildItem -la`，而 `Get-ChildItem` 没有 `la` 参数；查看含隐藏项的目录应使用 `Get-ChildItem -Force` 或 `ls -Force`。
+
+模拟输出：
+
+```text
+CommandType     Name                         Version    Source
+-----------     ----                         -------    ------
+Alias           ls -> Get-ChildItem
+```
+
+`Alias` 表示命令类型，`ls` 是别名名称，`Get-ChildItem` 是它指向的命令。需要创建自定义别名时见 1.7 `Set-Alias`。
 
 ---
 
@@ -198,6 +359,31 @@ Get-History -Count 10
 ```
 
 **注意事项：** 与 PSReadLine 的跨会话持久历史不是同一份记录；不要随意分享可能包含凭据的历史。
+
+---
+
+### 1.7 `Set-Alias`
+
+**作用：** 为命令创建当前会话可用的别名。
+
+**语法：**
+
+```powershell
+Set-Alias [-Name] <别名> [-Value] <命令>
+```
+
+**典型示例：**
+
+```powershell
+Set-Alias -Name gp1 -Value Get-Process
+gp1
+```
+
+**注意事项：**
+
+- 自定义别名默认只在当前会话有效；需要每次启动都可用时，写入 `$PROFILE`。
+- 别名不能预绑定固定参数；需要固定参数组合时，改用函数封装（见 [对象管道与脚本](./对象管道与脚本.md)）。
+- 日常交互可以使用熟悉的别名；学习、写脚本、技术笔记和团队共享脚本优先写完整命令，减少环境差异与兼容问题。
 
 ---
 

@@ -24,17 +24,17 @@ PowerShell 作为辅助开发工具进行学习，不追求专业 Windows 运维
 
 #### 1. 基础认识
 
-- [ ] CMD、PowerShell、Windows Terminal、WSL 的区别
-- [ ] Windows PowerShell 5.1 与 PowerShell 7 的区别
-- [ ] PowerShell 与 Linux Shell 的区别
-- [ ] Verb-Noun 命令命名规则
-- [ ] 命令别名机制
+- [x] CMD、PowerShell、Windows Terminal、WSL 的区别
+- [x] Windows PowerShell 5.1 与 PowerShell 7 的区别
+- [x] PowerShell 与 Linux Shell 的区别
+- [x] Verb-Noun 命令命名规则
+- [x] 命令别名机制
 
 #### 2. 命令查询
 
-- [ ] Get-Help：查询命令帮助
-- [ ] Get-Command：查询命令及其来源
-- [ ] Get-Alias：查询命令别名
+- [x] Get-Help：查询命令帮助
+- [x] Get-Command：查询命令及其来源
+- [x] Get-Alias：查询命令别名
 
 #### 3. 文件与目录管理
 

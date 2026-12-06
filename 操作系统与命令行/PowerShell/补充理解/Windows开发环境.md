@@ -71,6 +71,43 @@ Windows 宿主机
 
 ### 2.1 Windows Terminal、PowerShell、CMD 与 WSL
 
+四个工具都与命令行有关，但处在不同层级：终端提供交互界面，Shell 解释并执行命令，WSL2 提供 Linux 运行环境。
+
+```mermaid
+%%{init: {"theme":"base","htmlLabels":true,"themeVariables":{"fontFamily":"Microsoft YaHei, PingFang SC, Arial, sans-serif","fontSize":"15px","lineColor":"#6b6259","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"linear","rankSpacing":48,"nodeSpacing":26,"diagramPadding":14,"padding":12}}}%%
+flowchart TB
+    T("<div style='width:280px;text-align:center;line-height:1.6'><b>Windows Terminal</b><br/>终端界面：输入、输出、标签页</div>")
+    C("<div style='width:230px;text-align:center;line-height:1.6'><b>CMD（cmd.exe）</b><br/>传统命令解释器，处理文本</div>")
+    P("<div style='width:230px;text-align:center;line-height:1.6'><b>PowerShell 7（pwsh）</b><br/>Shell + 脚本语言，传递对象</div>")
+    subgraph W["<b>WSL2：Linux 运行环境（轻量虚拟机）</b>"]
+        direction TB
+        B("<div style='width:210px;text-align:center;line-height:1.6'><b>Bash</b><br/>Linux Shell，解释 Linux 命令</div>")
+        K("<div style='width:210px;text-align:center;line-height:1.6'><b>Linux 内核</b><br/>提供 Linux 系统调用</div>")
+        B --> K
+    end
+    I("<div style='width:300px;text-align:center;line-height:1.6'><b>Windows 系统接口</b><br/>文件、进程、注册表、网络</div>")
+
+    T --> C
+    T --> P
+    T --> W
+    C --> I
+    P --> I
+
+    classDef terminal fill:#e8f0fe,stroke:#7c9fe0,color:#1f355c;
+    classDef cmd fill:#f1f3f6,stroke:#9aa4b2,color:#333a44;
+    classDef ps fill:#e3f2fd,stroke:#4a90d9,color:#123a5c;
+    classDef bash fill:#e8f5e9,stroke:#6aa96f,color:#1f4a26;
+    classDef kernel fill:#ffe9d6,stroke:#cf8a4f,color:#5a3212;
+    classDef winapi fill:#f3f0ea,stroke:#b0a89a,color:#3d382f;
+    class T terminal;
+    class C cmd;
+    class P ps;
+    class B bash;
+    class K kernel;
+    class I winapi;
+    style W fill:#fffaf2,stroke:#d9a45b,stroke-width:2px,color:#5a3a18;
+```
+
 | 名称 | 性质 | 典型用途 |
 | --- | --- | --- |
 | Windows Terminal | 终端宿主应用 | 打开多个 PowerShell、CMD 或 Ubuntu 标签页 |
@@ -80,9 +117,80 @@ Windows 宿主机
 | WSL2 | Linux 运行环境 | 使用 Linux 工具、运行 Linux 程序 |
 | Bash | Shell | Ubuntu 中常用的命令解释器 |
 
-Windows Terminal 不等于 PowerShell。打开 Ubuntu 标签页后，执行命令的是 Linux Shell，而不是 Windows PowerShell。
+- **CMD（`cmd.exe`）**：Windows 传统命令解释器，支持 `.bat`、`.cmd` 批处理，管道主要传递文本，多用于兼容旧工具与旧脚本；能看懂常见命令即可，不必专门深入。
+- **PowerShell**：建立在 .NET 之上的 Shell 兼脚本语言，采用 `Verb-Noun` 命名，cmdlet 之间传递对象，支持变量、函数、条件判断、循环和异常处理；PowerShell 7 可跨 Windows、Linux、macOS 运行。
+- **Windows Terminal**：终端宿主应用，负责输入输出界面、多标签、分屏与主题，本身不解释命令。同一个窗口的不同标签页，实际执行命令的程序不同，类似 IDE 内置终端与 Shell 的关系。
+- **WSL2**：通过轻量虚拟机运行真正的 Linux 内核，提供 Linux 运行环境；WSL 本身不是 Shell，进入发行版后通常由 Bash 解释命令。
 
-### 2.2 确认当前执行环境
+> [!NOTE] 三层职责：界面、Shell 与运行环境
+> 在 PowerShell 标签页执行 `wsl`，`wsl.exe` 由 PowerShell 启动；进入 Ubuntu 后执行 `ls -la`，该命令由 Bash 解析并运行在 Linux 内核上，Windows Terminal 始终只负责显示。打开 Ubuntu 标签页时，执行命令的是 Linux Shell，而不是 Windows PowerShell。
+
+### 2.2 Windows PowerShell 5.1 与 PowerShell 7
+
+PowerShell 有两套并存的产品体系，可以同时安装在同一台 Windows 电脑上；PowerShell 7 不是对 5.1 的覆盖升级。
+
+```mermaid
+%%{init: {"theme":"base","htmlLabels":true,"themeVariables":{"fontFamily":"Microsoft YaHei, PingFang SC, Arial, sans-serif","fontSize":"15px","lineColor":"#6b6259","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"linear","rankSpacing":50,"nodeSpacing":30,"diagramPadding":14,"padding":12}}}%%
+flowchart TB
+    T("<div style='width:300px;text-align:center;line-height:1.6'><b>Windows Terminal</b><br/>统一终端界面</div>")
+    P5("<div style='width:290px;text-align:center;line-height:1.6'><b>Windows PowerShell 5.1</b><br/>powershell.exe · .NET Framework</div>")
+    P7("<div style='width:290px;text-align:center;line-height:1.6'><b>PowerShell 7</b><br/>pwsh.exe · 现代 .NET</div>")
+    OS("<div style='width:320px;text-align:center;line-height:1.6'><b>Windows 操作系统</b><br/>系统模块、文件与进程</div>")
+
+    T --> P5
+    T --> P7
+    P5 --> OS
+    P7 --> OS
+
+    classDef terminal fill:#e8f0fe,stroke:#7c9fe0,color:#1f355c;
+    classDef legacy fill:#f1f3f6,stroke:#9aa4b2,color:#333a44;
+    classDef modern fill:#e3f2fd,stroke:#4a90d9,color:#123a5c;
+    classDef os fill:#f3f0ea,stroke:#b0a89a,color:#3d382f;
+    class T terminal;
+    class P5 legacy;
+    class P7 modern;
+    class OS os;
+```
+
+| 对比项 | Windows PowerShell 5.1 | PowerShell 7 |
+| --- | --- | --- |
+| 可执行程序 | `powershell.exe` | `pwsh.exe` |
+| 底层运行平台 | .NET Framework | 现代 .NET |
+| 支持平台 | Windows | Windows、Linux、macOS |
+| 安装方式 | Windows 系统自带 | 独立安装 |
+| 管道机制 | 对象管道 | 对象管道 |
+| 旧版 Windows 模块兼容性 | 较好 | 部分模块需要兼容机制 |
+| 新功能开发 | 不再增加主要新功能 | 持续发展 |
+
+两者可以互相启动：在 PowerShell 7 中执行 `powershell.exe`，或在 Windows PowerShell 5.1 中执行 `pwsh.exe`。这相当于启动另一个 Shell 进程，不会改变当前 Shell 的版本。
+
+**判断当前版本。** `$PSVersionTable` 是自动变量，保存当前 PowerShell 的版本与运行环境。示例输出（版本号仅示意）：
+
+```powershell
+$PSVersionTable
+```
+
+```text
+Name                      Value
+----                      -----
+PSVersion                 7.x.y
+PSEdition                 Core
+OS                        Microsoft Windows ...
+Platform                  Win32NT
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `PSVersion` | 当前 PowerShell 版本 |
+| `PSEdition` | 产品体系：`Desktop` 或 `Core` |
+| `OS` | 当前操作系统信息 |
+| `Platform` | 运行平台 |
+
+`PSEdition` 为 `Desktop` 通常表示 Windows PowerShell 5.1；为 `Core` 表示 PowerShell 6 及后续版本（含 7.x）。也可以直接看 `$PSVersionTable.PSVersion.Major`，或确认 `(Get-Process -Id $PID).Path` 指向 `powershell.exe` 还是 `pwsh.exe`。
+
+**为什么保留 5.1。** 主要是兼容旧版 Windows 管理模块、企业脚本和依赖 .NET Framework 的工具。日常 Java 后端开发优先使用 PowerShell 7，只在遇到旧模块兼容问题时改用 Windows PowerShell 5.1。两套体系多数基础命令相同，不需要专门学两遍；但个别模块、参数与行为存在差异，脚本跨版本使用前应先验证。
+
+### 2.3 确认当前执行环境
 
 ```powershell
 # PowerShell 版本及发行版
@@ -108,9 +216,9 @@ pwd
 whoami
 ```
 
-`$PSVersionTable.PSEdition` 为 `Core` 通常表示 PowerShell 7 等现代版本；Windows PowerShell 5.1 为 `Desktop`。`$IsWindows` 是现代 PowerShell 的自动变量，不适用于直接判断 5.1。
+版本与产品体系的判断见 2.2。`$IsWindows` 是现代 PowerShell 的自动变量，Windows PowerShell 5.1 中通常不存在，不要用它判断版本。
 
-### 2.3 命令、脚本与可执行文件
+### 2.4 命令、脚本与可执行文件
 
 ```powershell
 Get-Command java, mvn, python, git -ErrorAction SilentlyContinue |
