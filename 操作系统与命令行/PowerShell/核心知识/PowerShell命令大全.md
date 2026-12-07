@@ -131,7 +131,8 @@ $PSVersionTable.PSVersion
 $PSVersionTable.PSEdition
 ```
 
-**注意事项：** `pwsh.exe` 通常是 PowerShell 7，`powershell.exe` 通常是 Windows PowerShell 5.1；Windows Terminal 是终端宿主，不等于 Shell。
+> [!NOTE] **`pwsh.exe` 与 `powershell.exe`**
+> `pwsh.exe` 通常是 PowerShell 7，`powershell.exe` 通常是 Windows PowerShell 5.1；Windows Terminal 是终端宿主，不等于 Shell。
 
 ---
 
@@ -149,12 +150,12 @@ Get-Help <命令> [-Detailed | -Full | -Examples | -Parameter <名称> | -Online
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Detailed` | 详细说明，含参数描述与示例 |
-| `-Full` | 完整帮助，含全部参数元数据 |
-| `-Examples` | 只查看使用示例 |
-| `-Parameter` | 查询指定参数的说明 |
-| `-Online` | 在浏览器中打开官方在线帮助 |
-| `-ShowWindow` | 在独立窗口显示帮助（仅 Windows） |
+| `-Detailed` | 详细说明，含**参数描述与示例** |
+| `-Full` | 完整帮助，含**全部参数元数据** |
+| **`-Examples`** | 只查看使用示例 |
+| **`-Parameter`** | 查询**指定参数**的说明 |
+| **`-Online`** | 在浏览器中打开官方在线帮助 |
+| `-ShowWindow` | 在独立窗口显示帮助（**仅 Windows**） |
 
 **典型示例：**
 
@@ -168,7 +169,7 @@ Get-Help Get-Process -Online
 
 日常排查通常只需要 `-Examples` 和 `-Parameter`：先看示例怎么用，再确认某个参数的含义，不必通读整份文档。
 
-区分“使用参数”和“查询参数”：
+#### 1.2.1 使用参数与查询参数
 
 | 场景 | 写法 | 原因 |
 | --- | --- | --- |
@@ -196,13 +197,13 @@ Get-Command -Verb <动词> -Noun <名词>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Name` | 按名称查询，支持通配符 |
+| **`-Name`** | 按名称查询，**支持通配符** |
 | `-CommandType` | 按 Alias、Function、Cmdlet、ExternalScript、Application 等过滤 |
-| `-Module` | 查询指定模块中的命令 |
+| `-Module` | 查询**指定模块**中的命令 |
 | `-Verb` | 按动词过滤，如 `Get` |
 | `-Noun` | 按名词过滤，如 `Process` |
-| `-All` | 列出所有同名匹配（包括被遮蔽者） |
-| `-Syntax` | 只显示命令语法 |
+| **`-All`** | 列出所有同名匹配（**包括被遮蔽者**） |
+| **`-Syntax`** | 只显示**命令语法** |
 
 **典型示例：**
 
@@ -215,7 +216,7 @@ Get-Command -Module NetTCPIP
 Get-Command Get-Process -Syntax
 ```
 
-**命令类型（CommandType）：**
+#### 1.3.1 命令类型（CommandType）
 
 | 类型 | 含义 | 示例 |
 | --- | --- | --- |
@@ -237,22 +238,25 @@ Application  java.exe             21.0.0.0   C:\Java\jdk-21\bin\java.exe
 
 需要完整路径时用 `(Get-Command java).Source`：先取出命令对象，再访问它的 `Source` 属性，不受表格列宽截断影响。
 
+#### 1.3.2 同名命令与查找顺序
+
 同名命令通常按别名 → 函数 → cmdlet → 外部脚本/程序的顺序解析，所以别名或函数可能遮蔽同名程序，`-All` 可以列出全部匹配。PATH 如何参与外部程序查找见 [Windows开发环境](../补充理解/Windows开发环境.md) 的 4.1。
-
-**与 `Get-Help` 的分工：**
-
-| 需求 | 使用命令 |
-| --- | --- |
-| 查询命令如何使用 | `Get-Help` |
-| 查询命令是否存在 | `Get-Command` |
-| 查询参数列表 | `Get-Help` 或 `Get-Command -Syntax` |
-| 查询程序安装路径 | `Get-Command` |
-| 排查同名命令冲突 | `Get-Command -All` |
 
 **注意事项：** 同名函数或别名可能遮蔽可执行文件。排查版本冲突时要结合实际路径及版本输出。
 
 > [!EXAMPLE] **查清同名命令来自哪里**
 > `Get-Command java -All | Select-Object CommandType,Name,Source` 可列出命令类型和来源。看到多个 JDK 时，直接调用预期 JDK 下的 `java.exe` 并加上 `-version`，核对实际版本。
+
+#### 1.3.3 三个查询命令的分工
+
+| 需求 | 使用命令 |
+| --- | --- |
+| 查询命令如何使用 | `Get-Help` |
+| 查询命令是否存在、属于什么类型、来自哪里 | `Get-Command` |
+| 查询参数列表 | `Get-Help` 或 `Get-Command -Syntax` |
+| 查询程序安装路径 | `Get-Command` |
+| 排查同名命令冲突 | `Get-Command -All` |
+| 别名实际指向哪个命令 | `Get-Alias` |
 
 ---
 
@@ -270,18 +274,21 @@ Get-Alias [-Name <名称>] [-Definition <命令>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Name` | 查询指定别名 |
-| `-Definition` | 反查指定命令的别名 |
+| **`-Name`** | 查询指定别名 |
+| **`-Definition`** | **反查**指定命令的别名 |
+| `-Scope` | 查询指定**作用域**中的别名 |
 
 **典型示例：**
 
 ```powershell
+Get-Alias
 Get-Alias ls
+Get-Alias -Name g*
 Get-Alias -Definition Get-ChildItem
 Get-Alias -Definition Remove-Item
 ```
 
-**常见默认别名：**
+#### 1.4.1 常见默认别名
 
 | 别名 | 实际命令 | 作用 |
 | --- | --- | --- |
@@ -301,7 +308,12 @@ Get-Alias -Definition Remove-Item
 
 默认别名随平台、版本和用户配置不同，必要时以 `Get-Alias` 的实际结果为准。
 
-**同名不代表同用法。** 别名只改变调用名称，不会改变原命令的参数规则。`ls -la` 在 PowerShell 中实际执行的是 `Get-ChildItem -la`，而 `Get-ChildItem` 没有 `la` 参数；查看含隐藏项的目录应使用 `Get-ChildItem -Force` 或 `ls -Force`。
+#### 1.4.2 同名不代表同用法
+
+> [!WARNING] **别名不会翻译 Linux 参数**
+> 别名只改变调用名称，不会改变原命令的参数规则。`ls -la` 在 PowerShell 中实际执行的是 `Get-ChildItem -la`，而 `Get-ChildItem` 没有 `la` 参数；查看含隐藏项的目录应使用 `Get-ChildItem -Force` 或 `ls -Force`。
+
+#### 1.4.3 输出解读
 
 模拟输出：
 
@@ -311,7 +323,7 @@ CommandType     Name                         Version    Source
 Alias           ls -> Get-ChildItem
 ```
 
-`Alias` 表示命令类型，`ls` 是别名名称，`Get-ChildItem` 是它指向的命令。需要创建自定义别名时见 1.7 `Set-Alias`。
+`Alias` 表示命令类型，`ls` 是别名名称，`Get-ChildItem` 是它指向的命令。需要创建自定义别名时见 1.7 `Set-Alias`；三个查询命令的分工见 1.3。
 
 ---
 
@@ -349,7 +361,7 @@ Get-History [-Count <数量>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Count` | 获取最近指定数量的历史 |
+| **`-Count`** | 获取**最近**指定数量的历史 |
 | `-Id` | 按历史编号查询 |
 
 **典型示例：**
@@ -406,7 +418,8 @@ Get-Location
 (Get-Location).Path
 ```
 
-**注意事项：** 类似 `pwd`，但 PowerShell 位置也可以是 Env: 等非文件系统驱动器。
+> [!NOTE] **位置不一定是磁盘目录**
+> 类似 `pwd`，但 PowerShell 位置也可以是 `Env:` 等非文件系统驱动器。
 
 ---
 
@@ -424,7 +437,7 @@ Set-Location [-Path] <路径>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-LiteralPath` | 按字面路径解析，不展开通配符 |
+| **`-LiteralPath`** | 按字面路径解析，**不展开通配符** |
 
 **典型示例：**
 
@@ -437,29 +450,66 @@ Set-Location -LiteralPath 'D:/My Projects'
 
 **注意事项：** PowerShell 可直接跨盘符切换，不需要 CMD 的 `cd /d`。
 
+#### 2.2.1 位置不局限于文件系统
+
+PowerShell 通过 Provider（提供程序）把不同类型的存储映射成类似文件系统的驱动器。
+
+```powershell
+Set-Location Env:
+Get-ChildItem
+Get-PSDrive      # 查看当前可用的驱动器
+Get-PSProvider   # 查看已注册的提供程序
+```
+
+同一套命令在不同驱动器上的效果：
+
+| 操作对象 | 传统做法 | PowerShell 做法 |
+| --- | --- | --- |
+| 硬盘文件 | `cd` 进入目录后 `ls` 或 `dir` | `Set-Location C:\Users` 后 `Get-ChildItem` |
+| 环境变量 | `env` 或 `printenv` | `Set-Location Env:` 后 `Get-ChildItem` |
+| 注册表 | 用 `regedit` 图形界面逐层展开 | `Set-Location HKCU:` 后 `Get-ChildItem` |
+
+常见驱动器与 Provider 的对应关系：
+
+| 驱动器 | 实际访问对象 | Provider |
+| --- | --- | --- |
+| `C:`、`D:` | 文件和目录 | `FileSystem` |
+| `Env:` | 环境变量 | `Environment` |
+| `HKCU:`、`HKLM:` | Windows 注册表 | `Registry` |
+| `Alias:` | 命令别名 | `Alias` |
+| `Function:` | PowerShell 函数 | `Function` |
+| `Variable:` | PowerShell 变量 | `Variable` |
+
+并非所有 Provider 都支持多级目录，例如 `Env:` 是平面的。
+
+这些位置并不都是磁盘中的真实目录，而是 Provider 提供的访问空间。命令使用 `Location`、`Item` 而不是 `Directory`、`File`，正是为了让同一套命令适用于多种数据源；具体支持哪些操作取决于对应的 Provider。
+
 ---
 
 ### 2.3 `Get-ChildItem`
 
-**作用：** 列出目录内容，也用于递归查找文件。
+**作用：** 列出目录内容，也用于递归查找文件；常见别名 `ls`、`dir`、`gci`。
 
 **语法：**
 
 ```powershell
-Get-ChildItem [-Path <路径>] [-Filter <模式>] [-Recurse] [-File | -Directory] [-Force]
+Get-ChildItem [-Path <路径>] [-Filter <模式>] [-Include <模式>] [-Exclude <模式>] [-Recurse] [-File | -Directory] [-Force]
 ```
 
 **常用参数：**
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Recurse` | 递归遍历子目录 |
+| **`-Recurse`** | **递归**遍历子目录 |
 | `-Depth` | 限制递归深度 |
-| `-File` | 只返回文件 |
+| **`-File`** | **只返回文件** |
 | `-Directory` | 只返回目录 |
-| `-Filter` | 由文件系统提供程序进行过滤 |
-| `-Force` | 包含隐藏项等，不绕过访问权限 |
-| `-LiteralPath` | 不展开路径中的通配符 |
+| **`-Filter`** | 由文件系统 Provider 执行过滤，通常**性能较好**，只接受一个模式 |
+| `-Include` | 包含指定名称模式，可多个；常与 `-Recurse` 搭配 |
+| `-Exclude` | 排除指定名称模式，可多个 |
+| **`-Force`** | 包含隐藏项等，**不绕过访问权限** |
+| `-LiteralPath` | **不展开**路径中的通配符 |
+| `-Name` | **只返回名称**，不返回对象 |
 
 **典型示例：**
 
@@ -476,17 +526,45 @@ Get-ChildItem . -Recurse -File -Filter 'application.yml'
 
 **注意事项：** 对应 Linux 的 `ls` 和部分 `find` 场景。递归整个磁盘可能较慢并产生权限错误；优先限制搜索根目录。
 
-常见输出字段：
+#### 2.3.1 输出字段与 Mode
 
 | 字段 | 含义 |
 | --- | --- |
-| Mode | 文件属性简写，如 `d` 表示目录，`h` 表示隐藏项 |
+| Mode | 项目类型与属性简写 |
 | LastWriteTime | 最后修改时间 |
-| Length | 文件大小，字节；目录不是其内部文件大小总和 |
+| Length | 文件大小，字节；目录通常为空，不代表占用空间为零 |
 | Name | 文件或目录名 |
 | FullName | 完整路径（可用 `Select-Object FullName` 查看） |
 
-`-Filter '*.log'` 适合简单文件名过滤；复杂条件可使用 `Where-Object`。
+Mode 常见标记：
+
+| 标记 | 含义 |
+| --- | --- |
+| `d` | 目录（Directory） |
+| `a` | 存档属性（Archive） |
+| `r` | 只读属性（ReadOnly） |
+| `h` | 隐藏属性（Hidden） |
+| `s` | 系统属性（System） |
+| `l` | 链接或其他重解析点 |
+
+> [!WARNING] **Mode 不是 Linux 的 `rwx` 权限**
+> Windows 文件属性与访问控制权限是两套不同的机制，不能直接类比。目录的 `Length` 通常为空，也不代表该目录占用空间为零。
+
+#### 2.3.2 -Filter 与 -Include
+
+`-Filter` 由 Provider 执行筛选，文件系统中通常**性能更好**，但只接受一个筛选字符串：
+
+```powershell
+Get-ChildItem -Recurse -File -Filter '*.java'
+```
+
+`-Include` 可以接受多个模式，使用时通常配合 `-Recurse`：
+
+```powershell
+Get-ChildItem -Recurse -File -Include *.java,*.xml
+```
+
+日常查找单一类型优先用 `-Filter`；需要多种模式时再用 `-Include`，复杂条件交给 `Where-Object`。
 
 > [!TIP] **路径里有方括号时用 `-LiteralPath`**
 > 例如先用 `Get-ChildItem -LiteralPath './logs/[old]' -File` 查看文件。引号让路径作为一个参数传入，但 `-Path` 仍可能把 `[old]` 当作通配符。
@@ -507,7 +585,7 @@ Get-Item [-Path] <路径> [-Force]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-LiteralPath` | 按字面路径解析 |
+| **`-LiteralPath`** | 按字面路径解析 |
 | `-Force` | 包含隐藏项等 |
 
 **典型示例：**
@@ -517,37 +595,77 @@ Get-Item ./pom.xml
 Get-Item ./pom.xml | Select-Object FullName,Length,LastWriteTime
 ```
 
-**注意事项：** `Get-Item` 看目标本身，`Get-ChildItem` 看目标下的内容。
+> [!NOTE] **Get-Item 与 Get-ChildItem 的分工**
+> `Get-Item` 看目标本身，`Get-ChildItem` 看目标下的内容。
 
 ---
 
 ### 2.5 `New-Item`
 
-**作用：** 创建目录或文件。
+**作用：** 创建文件、目录、符号链接等项目；通过其他 Provider 也可以创建注册表项等。对应 Linux 中 `mkdir`、`touch` 的部分功能。
 
 **语法：**
 
 ```powershell
-New-Item -Path <路径> -ItemType File|Directory
+New-Item [-Path] <路径> [-Name <名称>] -ItemType <类型> [-Value <内容>] [-Force] [-WhatIf]
 ```
 
 **常用参数：**
 
 | 参数 | 说明 |
 | --- | --- |
-| `-ItemType` | File 或 Directory |
-| `-Value` | 创建文件时提供内容 |
-| `-Force` | 允许某些已有项的操作，创建文件时可能覆盖内容 |
+| **`-Path`** | 指定创建位置或目标路径 |
+| `-Name` | 在 `-Path` 指定的目录下创建项目时指定名称 |
+| **`-ItemType`** | 项目类型，如 File、Directory |
+| **`-Value`** | 创建文件时写入初始内容；链接类型中表示目标 |
+| `-Force` | 允许创建多级目录或处理已有项，文件可能被**覆盖** |
+| `-WhatIf` | 预览操作，不实际执行 |
 
 **典型示例：**
 
 ```powershell
-New-Item -Path ./logs -ItemType Directory -Force
+New-Item -Path ./logs -ItemType Directory
 New-Item -Path ./logs/app.log -ItemType File
-New-Item -Path ./demo.txt -ItemType File -Value 'hello' 
+New-Item -Path ./project -Name app.txt -ItemType File
+New-Item -Path ./hello.txt -ItemType File -Value 'Hello PowerShell'
+New-Item -Path ./src, ./logs, ./config -ItemType Directory
 ```
 
-**注意事项：** 不要把 `-Force` 当成通用的无害参数。创建已有目录与覆盖已有文件的行为不同。
+#### 2.5.1 常见 ItemType
+
+| 类型 | 含义 |
+| --- | --- |
+| `File` | 文件 |
+| `Directory` | 目录 |
+| `SymbolicLink` | 符号链接 |
+| `HardLink` | 硬链接 |
+| `Junction` | 目录联接 |
+
+后三种用于链接场景，初学阶段了解即可。
+
+#### 2.5.2 `-Force`：多级目录与覆盖风险
+
+`-Force` 的行为取决于命令和项目类型，不能简单类比 Linux 的 `-f`。创建多级目录时，父目录不存在也能成功：
+
+```powershell
+New-Item -Path ./project/src/main -ItemType Directory -Force
+```
+
+相当于 Linux 的 `mkdir -p project/src/main`。但目标已存在时需要区分：
+
+| 操作 | 目标已存在时的行为 |
+| --- | --- |
+| 创建目录 | 默认通常报错 |
+| 创建目录并使用 `-Force` | 保留已有目录及其内容 |
+| 创建文件 | 默认报错 |
+| 创建文件并使用 `-Force` | **可能覆盖已有文件内容** |
+
+> [!WARNING] **不要习惯性添加 `-Force`**
+> 特别是 `New-Item -ItemType File -Force`，可能导致已有文件内容丢失。执行前先确认目标是新建还是替换；`-Force` 也不绕过操作系统的访问控制权限。
+
+#### 2.5.3 与 Linux 命令的区别
+
+`mkdir`、`mkdir -p`、`touch` 与 `New-Item` 的完整对应见 [Linux 与 PowerShell 命令对照表](../../Linux与PowerShell命令对照表.md)。其中 `touch` 还能更新已有文件的时间戳，`New-Item` 不用于更新时间戳，两者并不完全等价。
 
 ---
 
@@ -558,29 +676,39 @@ New-Item -Path ./demo.txt -ItemType File -Value 'hello'
 **语法：**
 
 ```powershell
-Copy-Item -Path <源> -Destination <目标> [-Recurse] [-WhatIf]
+Copy-Item -Path <源> -Destination <目标> [-Recurse] [-Force] [-WhatIf] [-Confirm]
 ```
 
 **常用参数：**
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Recurse` | 递归复制目录内容 |
-| `-Force` | 允许某些只读或隐藏项操作 |
+| **`-Path`** | 源路径，支持通配符 |
+| `-LiteralPath` | 源路径按字面处理，**不展开通配符** |
+| **`-Destination`** | 目标路径 |
+| **`-Recurse`** | **递归复制**目录内容 |
+| `-Force` | 允许操作某些隐藏或只读项，**不绕过 ACL** |
 | `-WhatIf` | 预览操作 |
+| `-Confirm` | 执行前请求确认 |
+| `-PassThru` | 返回复制后的项目对象 |
 
 **典型示例：**
 
 ```powershell
+Copy-Item ./app.txt ./backup.txt
+# 目标目录已存在时，文件会复制到目录内
+Copy-Item ./app.txt ./backup/
+Copy-Item ./*.md ./backup/
 Copy-Item ./application.yml ./application.yml.bak
 # 将 src 复制到备份路径，先预览
 Copy-Item ./src ./src-backup -Recurse -WhatIf
 ```
 
-**注意事项：** 目标目录是否已存在会影响复制后的层级；复制可能覆盖已有文件。不要在未确认目的地时使用递归覆盖。
+> [!WARNING] **先确认目标目录的层级**
+> 目标目录是否已存在会影响复制后的层级；复制默认就可能覆盖目标位置的同名普通文件，并不是只有 `-Force` 才会覆盖。不要在未确认目的地时使用递归覆盖。
 
 > [!EXAMPLE] **先看目录复制后落在哪一层**
-> 如果 `./src-backup` 已存在，复制 `./src` 会在里面再创建一层 `src`。若只要复制内容，可先用 `Copy-Item -Path './src/*' -Destination './src-backup' -Recurse -WhatIf` 预览。
+> 如果 `./src-backup` 已存在，复制 `./src` 会在里面再创建一层 `src`。若只要复制内容，可先用 `Copy-Item -Path './src/*' -Destination './src-backup' -Recurse -WhatIf` 预览。用 `*` 复制内容时，隐藏项可能不会复制，需要时加 `-Force`。
 
 ---
 
@@ -591,23 +719,36 @@ Copy-Item ./src ./src-backup -Recurse -WhatIf
 **语法：**
 
 ```powershell
-Move-Item -Path <源> -Destination <目标> [-WhatIf]
+Move-Item -Path <源> -Destination <目标> [-Force] [-WhatIf] [-Confirm]
 ```
 
 **常用参数：**
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Force` | 某些情况下允许覆盖或操作只读项 |
+| **`-Path`** | 源路径 |
+| `-LiteralPath` | 按原始路径处理，**不展开通配符** |
+| **`-Destination`** | 目标路径 |
+| `-Force` | 允许某些受限制的移动，**不绕过 ACL** |
 | `-WhatIf` | 预览操作 |
+| `-Confirm` | 执行前请求确认 |
+| `-PassThru` | 返回移动后的项目对象 |
 
 **典型示例：**
 
 ```powershell
+Move-Item ./app.txt ./backup/
+Move-Item ./project ./backup/
+Move-Item ./old.txt ./new.txt
+Move-Item ./*.log ./backup/
 Move-Item ./app.log ./logs/app.log -WhatIf
 ```
 
-**注意事项：** 移动并非复制，实际执行后源路径可能不存在。
+> [!NOTE] **移动不是复制**
+> 实际执行后源路径可能不存在。
+
+> [!IMPORTANT] **移动目录不需要 `-Recurse`**
+> `Move-Item` 没有 `-Recurse` 参数，移动目录会连同内容一起移动。目标位置存在同名普通文件时默认通常报错；`-Force` 的行为取决于命令与对象，也不绕过访问控制权限。
 
 ---
 
@@ -625,7 +766,7 @@ Rename-Item -Path <路径> -NewName <新名称>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-NewName` | 新名称，而不是其他目录的路径 |
+| **`-NewName`** | 新名称，**而不是其他目录的路径** |
 | `-WhatIf` | 预览重命名 |
 
 **典型示例：**
@@ -634,38 +775,76 @@ Rename-Item -Path <路径> -NewName <新名称>
 Rename-Item ./demo.txt -NewName demo-old.txt -WhatIf
 ```
 
-**注意事项：** 需要改变目录时使用 `Move-Item`。
+> [!TIP] **改名用 Rename-Item，换目录用 Move-Item**
+> `Rename-Item` 只改名称；需要改变所在目录时使用 `Move-Item`。
 
 ---
 
 ### 2.9 `Remove-Item`
 
-**作用：** 删除文件、目录或其他提供程序项。
+**作用：** 删除文件、目录或其他提供程序项；对应 Linux 的 `rm`，常见别名 `rm`、`del`、`ri`。
 
 **语法：**
 
 ```powershell
-Remove-Item -LiteralPath <路径> [-Recurse] [-Force] [-WhatIf]
+Remove-Item -Path <路径> [-Recurse] [-Force] [-WhatIf] [-Confirm]
 ```
 
 **常用参数：**
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Recurse` | 递归删除目录及内部内容 |
-| `-Force` | 允许删除某些隐藏或只读项，不绕过 ACL |
-| `-LiteralPath` | 不展开通配符 |
+| **`-Path`** | 删除路径，**支持通配符** |
+| `-LiteralPath` | 按原始路径处理，**不展开通配符** |
+| **`-Recurse`** | **递归删除**目录及内部内容 |
+| **`-Force`** | 允许删除隐藏或只读项，**不绕过 ACL** |
 | `-WhatIf` | 预览删除 |
 | `-Confirm` | 显式请求确认 |
+| `-Filter` | 按名称筛选项目 |
+| `-Include` | 包含指定名称模式 |
+| `-Exclude` | 排除指定名称模式 |
 
 **典型示例：**
 
 ```powershell
-# 先确认目标及删除范围
-Get-ChildItem ./target -Recurse -Force
-Remove-Item -LiteralPath ./target -Recurse -WhatIf
-# 确认是可重新构建的目录后，再自行决定是否实际删除
+Remove-Item ./test.txt
+Remove-Item ./test -Recurse
+Remove-Item ./*.log
+Remove-Item ./test.txt -Force
+Remove-Item ./test -Recurse -WhatIf
+Remove-Item ./test.txt -Confirm
 ```
+
+#### 2.9.1 `-Path` 与 `-LiteralPath`：`[]` 也是通配符
+
+PowerShell 的通配符不只 `*` 和 `?`，`[]` 也会被当作字符集合。若目录中有 `report[1].txt`：
+
+```powershell
+# 可能匹配并删除 report1.txt，而不是 report[1].txt
+Remove-Item -Path 'report[1].txt'
+
+# 按字面名称删除
+Remove-Item -LiteralPath 'report[1].txt'
+```
+
+| 参数 | 是否解析通配符 |
+| --- | --- |
+| `-Path` | 是 |
+| `-LiteralPath` | 否 |
+
+> [!WARNING] **引号不会关闭通配符**
+> 单引号或双引号只影响字符串插值，不会让 `-Path` 停止解析通配符。这一区别同样适用于 `Get-ChildItem`、`Copy-Item`、`Move-Item` 等支持 `-LiteralPath` 的命令。
+
+#### 2.9.2 与 Linux 命令对照
+
+`rm`、`rm -r`、`rm -f`、`rm -rf`、`rm -i` 与 `Remove-Item` 的对应关系见 [Linux 与 PowerShell 命令对照表](../../Linux与PowerShell命令对照表.md)。其中 `-Force` 与 `-f` 并不完全等价：它不绕过访问权限，也不保证能删除被占用的文件。
+
+#### 2.9.3 删除前的检查
+
+- 非空目录未加 `-Recurse` 时，可能先出现删除确认提示。
+- 文件被其他程序锁定时，`-Force` 也可能失败，需要先释放占用。
+- 批量删除前先用 `-WhatIf` 查看范围，必要时先备份。
+- `-Filter` 配合 `-Recurse` 会扩大匹配范围。只删当前层日志可直接用 `Remove-Item ./logs/*.log`；需要限定为文件时用 `Get-ChildItem ./logs -File -Filter *.log | Remove-Item`。
 
 > [!CAUTION] **删除范围**
 > 一般不会进入回收站。`-Recurse -Force` 可能造成不可恢复的删除；避免对根目录、空变量生成的路径或不明通配符直接执行。
@@ -686,8 +865,8 @@ Test-Path [-Path] <路径> [-PathType Leaf|Container|Any]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-PathType Leaf` | 文件等叶子项 |
-| `-PathType Container` | 目录等容器项 |
+| **`-PathType Leaf`** | 文件等叶子项 |
+| **`-PathType Container`** | 目录等容器项 |
 | `-LiteralPath` | 按字面路径检查 |
 
 **典型示例：**
@@ -718,7 +897,7 @@ Join-Path -Path <父路径> -ChildPath <子路径>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Resolve` | 尝试解析为现有路径 |
+| **`-Resolve`** | 尝试解析为**现有路径** |
 
 **典型示例：**
 
@@ -745,7 +924,7 @@ Resolve-Path [-Path] <路径>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-LiteralPath` | 不展开通配符 |
+| **`-LiteralPath`** | **不展开通配符** |
 
 **典型示例：**
 
@@ -772,8 +951,8 @@ Split-Path -Path <路径> [-Parent | -Leaf]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Parent` | 父路径 |
-| `-Leaf` | 最后一段名称 |
+| **`-Parent`** | 父路径 |
+| **`-Leaf`** | **最后一段**名称 |
 
 **典型示例：**
 
@@ -784,11 +963,29 @@ Split-Path 'D:/Projects/demo/pom.xml' -Leaf
 
 ---
 
+### 2.14 `-WhatIf` 与 `-Confirm`
+
+修改类命令常用的两个安全参数：
+
+| 参数 | 行为 |
+| --- | --- |
+| `-WhatIf` | 显示将要执行的操作，**不实际执行** |
+| `-Confirm` | 执行前**请求确认**，确认后才执行 |
+
+```powershell
+Copy-Item ./project ./backup -Recurse -WhatIf
+Remove-Item ./logs/old -Recurse -Confirm
+```
+
+批量复制、移动和删除前，先用 `-WhatIf` 检查操作范围。并非所有命令都支持这两个参数，以 `Get-Help` 或参数表为准；它们也不能替代备份和权限检查。
+
+---
+
 ## 3. 文本、日志与文件比较
 
 ### 3.1 `Get-Content`
 
-**作用：** 读取文本文件及实时追踪日志。
+**作用：** 读取文本文件及实时追踪日志；常见别名 `cat`、`gc`、`type`，可覆盖 Linux `cat`、`head`、`tail` 的部分功能。
 
 **语法：**
 
@@ -800,11 +997,14 @@ Get-Content -Path <文件> [-TotalCount <数量>] [-Tail <数量>] [-Wait] [-Raw
 
 | 参数 | 说明 |
 | --- | --- |
+| **`-Path`** | 指定文件路径，**支持通配符** |
+| `-LiteralPath` | 按字面路径处理，**不展开通配符** |
 | `-TotalCount` | 读取前 N 行 |
-| `-Tail` | 读取最后 N 行 |
-| `-Wait` | 持续等待追加内容，Ctrl+C 结束 |
-| `-Raw` | 将整个文件读为一个字符串 |
+| **`-Tail`** | 读取**最后 N 行** |
+| **`-Wait`** | **持续等待**追加内容，Ctrl+C 结束 |
+| **`-Raw`** | 将整个文件读为**一个字符串** |
 | `-Encoding` | 指定文本编码，如 utf8 |
+| `-AsByteStream` | 以**字节**形式读取，适合二进制文件 |
 
 **典型示例：**
 
@@ -813,6 +1013,23 @@ Get-Content ./application.yml
 Get-Content ./logs/app.log -TotalCount 20
 Get-Content ./logs/app.log -Tail 50 -Wait
 Get-Content ./config.json -Raw -Encoding utf8
+```
+
+Linux 的 `cat`、`head`、`tail` 对应写法见 [Linux 与 PowerShell 命令对照表](../../Linux与PowerShell命令对照表.md)。
+
+#### 3.1.1 默认读取与 `-Raw` 的结构差异
+
+默认读取按行返回**字符串数组**，`-Raw` 返回**一个完整字符串**。终端里看起来相似，后续处理方式不同：
+
+| 写法 | 返回结构 | 适合场景 |
+| --- | --- | --- |
+| `Get-Content ./hello.txt` | 字符串数组，每个元素一行 | 逐行筛选、统计 |
+| `Get-Content ./hello.txt -Raw` | 单个字符串，保留原有换行 | JSON、完整文本、跨行匹配 |
+
+可类比 Java 的 `Files.readAllLines()` 与 `Files.readString()`。读取 JSON 配置时使用 `-Raw`，否则逐行数组不会自动拼成完整 JSON：
+
+```powershell
+Get-Content ./config.json -Raw | ConvertFrom-Json
 ```
 
 **注意事项：** `-Wait` 跟踪当前文件的追加，不保证处理所有日志轮转、替换或截断场景；`-Raw` 对大文件会增加内存占用。
@@ -824,34 +1041,41 @@ Get-Content ./config.json -Raw -Encoding utf8
 
 ### 3.2 `Select-String`
 
-**作用：** 按文本或正则表达式搜索文件内容。
+**作用：** 按文本或正则表达式搜索文件内容，类似 Linux 的 `grep`；返回包含文件、行号和行内容的 `MatchInfo` 对象，而不是纯文本。
 
 **语法：**
 
 ```powershell
-Select-String -Path <路径> -Pattern <模式> [-SimpleMatch] [-Context <前>,<后>]
+Select-String -Path <路径> -Pattern <模式> [-SimpleMatch] [-CaseSensitive] [-NotMatch] [-Context <前>,<后>]
 ```
 
 **常用参数：**
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Pattern` | 默认按正则表达式匹配 |
-| `-SimpleMatch` | 按字面字符串搜索 |
-| `-CaseSensitive` | 区分大小写 |
-| `-Context` | 展示命中行前后指定行数 |
+| **`-Path`** | 搜索的文件路径，**支持通配符** |
+| **`-Pattern`** | 匹配模式，**默认按正则表达式** |
+| **`-SimpleMatch`** | 按**字面字符串**搜索 |
+| **`-CaseSensitive`** | 区分大小写，默认不区分 |
+| **`-Context`** | 展示命中行**前后指定行数** |
+| `-NotMatch` | 返回**不匹配**的行 |
 | `-List` | 每个输入文件只返回第一条匹配 |
+| `-AllMatches` | 获取每行中的**全部正则匹配** |
+| `-Quiet` | 只返回**布尔值**，表示是否存在匹配 |
 
 **典型示例：**
 
 ```powershell
 Select-String -Path ./logs/app.log -Pattern 'ERROR|Exception' -Context 2,5
+Select-String 'ERROR' ./logs/app.log -CaseSensitive
 Select-String -Path ./logs/*.log -Pattern '[ERROR]' -SimpleMatch
+Select-String -Path ./logs/app.log -Pattern 'INFO' -NotMatch
 # 递归搜索 Java 源代码
 Get-ChildItem ./src -Recurse -File -Filter '*.java' | Select-String -Pattern '@Transactional' -SimpleMatch
 ```
 
-**注意事项：** 默认不区分大小写。`[ERROR]` 作为正则会匹配字符集合，而非完整标记；按字面查找时使用 `-SimpleMatch`。
+> [!NOTE] **默认按正则匹配，字面搜索要用 `-SimpleMatch`**
+> 默认不区分大小写。`[ERROR]` 作为正则会匹配字符集合，而非完整标记；按字面查找时使用 `-SimpleMatch`。
 
 模拟输出：
 
@@ -859,7 +1083,48 @@ Get-ChildItem ./src -Recurse -File -Filter '*.java' | Select-String -Pattern '@T
 logs/app.log:128: ERROR Failed to bind port 8080
 ```
 
-含义：文件路径、行号、命中的文本。可进一步读取匹配对象的 `Path`、`LineNumber` 和 `Line`。发现异常后应结合上下文、时间戳和堆栈根因，不只搜索单个 ERROR。
+含义：文件路径、行号、命中的文本。
+
+#### 3.2.1 `MatchInfo` 对象
+
+每条结果都是对象，可直接读取属性：
+
+| 属性 | 含义 |
+| --- | --- |
+| `Path` | 文件完整路径 |
+| `Filename` | 文件名称 |
+| `LineNumber` | 匹配内容所在行号 |
+| `Line` | 匹配行的完整内容 |
+| `Pattern` | 使用的匹配模式 |
+| `Matches` | 正则匹配结果集合 |
+
+```powershell
+(Select-String -Path ./logs/app.log -Pattern 'ERROR').Line
+(Select-String -Path ./logs/app.log -Pattern 'ERROR').LineNumber
+```
+
+发现异常后应结合上下文、时间戳和堆栈根因，不只搜索单个 ERROR。
+
+#### 3.2.2 `-Context` 与 grep 的差异
+
+`-Context 2,3` 表示命中行之前 2 行、之后 3 行；只写一个数字时前后行数相同，如 `-Context 5`。grep 的 `-C 5` 也是前后各 5 行。
+
+`grep` 默认**区分大小写**，`Select-String` 默认**不区分**；需要与 grep 一致时加 `-CaseSensitive`。更多对应写法见 [Linux 与 PowerShell 命令对照表](../../Linux与PowerShell命令对照表.md)。
+
+#### 3.2.3 字面匹配与正则表达式
+
+`-SimpleMatch` 把每个字符都当作普通字符；默认正则会把部分符号当作指令。以 `[ERROR]` 为例：字面匹配要求连续出现完整的 `[ERROR]`，正则则理解为“`E`、`R`、`O` 中任意一个字符”。
+
+| `-Pattern` | `-SimpleMatch` 查找 | 默认正则查找 |
+| --- | --- | --- |
+| `[ERROR]` | 完整的 `[ERROR]` | 任意一个 `E`、`R`、`O` |
+| `1.5` | 精确的 `1.5` | `1` + 任意一个字符 + `5`，如 `1a5` |
+| `file*` | 带星号的 `file*` | `fil` 后跟 0 个或多个 `e` |
+| `^admin` | 带尖号的 `^admin` | 出现在行首的 `admin` |
+
+固定词、代码片段、报错原文（尤其含 `[`、`.`、`*`、`$` 等符号）优先用 `-SimpleMatch`；需要按规律匹配 IP、日期，或用 `ERROR|FATAL` 同时匹配多种内容时使用正则。
+
+这与 `-LiteralPath` 的思路一致：都是让 PowerShell 不把特殊符号当作指令，只是一个作用于路径通配符，一个作用于正则表达式。
 
 ---
 
@@ -877,9 +1142,9 @@ Set-Content -Path <文件> -Value <内容> [-Encoding <编码>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Value` | 待写入内容 |
-| `-Encoding` | 指定字符编码 |
-| `-NoNewline` | 不追加换行 |
+| **`-Value`** | 待写入内容 |
+| **`-Encoding`** | 指定字符编码 |
+| `-NoNewline` | **不追加换行** |
 
 **典型示例：**
 
@@ -908,8 +1173,8 @@ Add-Content -Path <文件> -Value <内容>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Encoding` | 指定文本编码 |
-| `-NoNewline` | 不追加换行 |
+| **`-Encoding`** | 指定文本编码 |
+| `-NoNewline` | **不追加换行** |
 
 **典型示例：**
 
@@ -935,7 +1200,7 @@ Add-Content ./demo.txt -Value 'next line' -Encoding utf8
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Append` | 追加而非覆盖 |
+| **`-Append`** | **追加**而非覆盖 |
 | `-Encoding` | 输出编码 |
 | `-Width` | 控制格式化输出宽度 |
 
@@ -964,8 +1229,8 @@ Compare-Object -ReferenceObject <集合A> -DifferenceObject <集合B>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Property` | 指定对象比较属性 |
-| `-IncludeEqual` | 显示相同项 |
+| **`-Property`** | 指定对象比较属性 |
+| **`-IncludeEqual`** | **显示相同项** |
 
 **典型示例：**
 
@@ -991,7 +1256,7 @@ Get-FileHash -Path <文件> [-Algorithm SHA256]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Algorithm` | 哈希算法，默认 SHA256 |
+| **`-Algorithm`** | 哈希算法，**默认 SHA256** |
 
 **典型示例：**
 
@@ -1022,9 +1287,9 @@ Get-Process [-Name <名称>] [-Id <PID>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Name` | 按进程名匹配，可用通配符 |
-| `-Id` | 按 PID 精确查找 |
-| `-IncludeUserName` | 显示进程所属用户，可能需要管理员权限 |
+| **`-Name`** | 按进程名匹配，**可用通配符** |
+| **`-Id`** | 按 PID **精确查找** |
+| `-IncludeUserName` | 显示进程所属用户，**可能需要管理员权限** |
 
 **典型示例：**
 
@@ -1038,7 +1303,7 @@ Get-Process -Name java | Select-Object Id,ProcessName,Path,StartTime
 
 **注意事项：** 访问部分系统进程的详细属性可能需要更高权限。没有匹配进程时可能报错，不表示 Get-Process 本身损坏。
 
-**如何理解进程输出（模拟输出节选）**
+#### 4.1.1 如何解读进程输出
 
 ```text
  Id ProcessName CPU WorkingSet64
@@ -1074,10 +1339,10 @@ Stop-Process -Id <PID> [-WhatIf] [-Confirm]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Id` | 指定 PID，优先使用 |
-| `-Name` | 按名称，可能同时匹配多个进程 |
-| `-Force` | 抑制某些确认，不提升权限 |
-| `-WhatIf` | 预览 |
+| **`-Id`** | 指定 PID，**优先使用** |
+| `-Name` | 按名称，**可能同时匹配多个进程** |
+| **`-Force`** | 抑制某些确认，**不提升权限** |
+| **`-WhatIf`** | 预览 |
 
 **典型示例：**
 
@@ -1107,11 +1372,11 @@ Start-Process -FilePath <程序> [-ArgumentList <参数>] [-WorkingDirectory <�
 
 | 参数 | 说明 |
 | --- | --- |
-| `-ArgumentList` | 传递启动参数 |
+| **`-ArgumentList`** | 传递启动参数 |
 | `-WorkingDirectory` | 设置工作目录 |
-| `-Wait` | 等待进程退出 |
+| **`-Wait`** | **等待进程退出** |
 | `-PassThru` | 返回进程对象 |
-| `-Verb RunAs` | 请求以管理员身份启动（Windows） |
+| `-Verb RunAs` | 请求以**管理员身份**启动（Windows） |
 
 **典型示例：**
 
@@ -1120,7 +1385,8 @@ Start-Process notepad.exe
 Start-Process -FilePath java.exe -ArgumentList '-version' -NoNewWindow -Wait
 ```
 
-**注意事项：** 直接运行 `java -version` 通常更简单。`Start-Process` 的参数字符串涉及引号转义；不要将未经验证的用户输入拼成命令。
+> [!TIP] **能直接运行就不必用 Start-Process**
+> 直接运行 `java -version` 通常更简单。`Start-Process` 的参数字符串涉及引号转义；不要将未经验证的用户输入拼成命令。
 
 ---
 
@@ -1138,8 +1404,8 @@ Get-CimInstance -ClassName <CIM类> [-Filter <WQL条件>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-ClassName` | CIM 类名 |
-| `-Filter` | WQL 筛选条件 |
+| **`-ClassName`** | CIM 类名 |
+| **`-Filter`** | **WQL 筛选条件** |
 | `-Property` | 指定要获取的属性 |
 
 **典型示例：**
@@ -1172,10 +1438,10 @@ Get-Counter -Counter <计数器路径> [-SampleInterval <秒>] [-MaxSamples <次
 
 | 参数 | 说明 |
 | --- | --- |
-| `-ListSet` | 列出计数器集合 |
-| `-SampleInterval` | 采样间隔（秒） |
+| **`-ListSet`** | 列出计数器集合 |
+| **`-SampleInterval`** | 采样间隔（秒） |
 | `-MaxSamples` | 采样次数 |
-| `-Continuous` | 持续采样，Ctrl+C 停止 |
+| **`-Continuous`** | **持续采样**，Ctrl+C 停止 |
 
 **典型示例：**
 
@@ -1205,11 +1471,11 @@ Get-NetTCPConnection [-LocalPort <端口>] [-State <状态>] [-OwningProcess <PI
 
 | 参数 | 说明 |
 | --- | --- |
-| `-LocalPort` | 本机端口 |
-| `-RemotePort` | 对端端口 |
+| **`-LocalPort`** | **本机**端口 |
+| `-RemotePort` | **对端**端口 |
 | `-LocalAddress` | 本地地址 |
-| `-State` | Listen、Established、TimeWait 等 |
-| `-OwningProcess` | 所属进程 PID |
+| **`-State`** | Listen、Established、TimeWait 等 |
+| **`-OwningProcess`** | 所属进程 PID |
 
 **典型示例：**
 
@@ -1224,7 +1490,7 @@ Get-NetTCPConnection -OwningProcess 8420
 
 **注意事项：** 对应 Linux `ss -lntp` 的部分用途。它查看的是 Windows 网络栈；WSL2 内部和容器内部的监听情况需要在相应环境检查。无匹配时可能产生查询错误；权限或模块问题也需单独排除。
 
-**监听地址与连接状态（模拟输出）**
+#### 5.1.1 监听地址与连接状态
 
 ```text
 LocalAddress LocalPort RemoteAddress RemotePort State       OwningProcess
@@ -1246,7 +1512,7 @@ LocalAddress LocalPort RemoteAddress RemotePort State       OwningProcess
 
 监听所有地址不等于任何网络都能访问：防火墙、路由、WSL 网络模式、容器端口发布等都会影响可达性。
 
-**根据端口反查进程**
+#### 5.1.2 根据端口反查进程
 
 ```powershell
 Get-NetTCPConnection -LocalPort 8080 -State Listen |
@@ -1276,7 +1542,7 @@ Get-NetUDPEndpoint [-LocalPort <端口>] [-OwningProcess <PID>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-LocalPort` | 按本地端口过滤 |
+| **`-LocalPort`** | 按本地端口过滤 |
 | `-OwningProcess` | 按 PID 过滤 |
 
 **典型示例：**
@@ -1285,7 +1551,8 @@ Get-NetUDPEndpoint [-LocalPort <端口>] [-OwningProcess <PID>]
 Get-NetUDPEndpoint -LocalPort 53
 ```
 
-**注意事项：** UDP 没有 TCP 的 Listen、Established 等连接状态。
+> [!NOTE] **UDP 没有连接状态**
+> UDP 没有 TCP 的 `Listen`、`Established` 等连接状态。
 
 ---
 
@@ -1303,10 +1570,10 @@ netstat.exe -ano
 
 | 参数 | 说明 |
 | --- | --- |
-| `-a` | 显示连接及监听端口 |
-| `-n` | 以数字显示地址与端口 |
-| `-o` | 显示 PID |
-| `-b` | 显示关联可执行文件，通常需要管理员权限且可能较慢 |
+| **`-a`** | 显示连接及监听端口 |
+| **`-n`** | 以**数字**显示地址与端口 |
+| **`-o`** | 显示 PID |
+| `-b` | 显示关联可执行文件，**通常需要管理员权限**且可能较慢 |
 
 **典型示例：**
 
@@ -1315,7 +1582,8 @@ netstat.exe -ano
 netstat.exe -ano | Select-String ':8080\s' 
 ```
 
-**注意事项：** 文本搜索结果可能命中远端端口；应检查 Local Address、Foreign Address 和 State 列。TCP 精确过滤优先使用 `Get-NetTCPConnection`。
+> [!NOTE] **文本搜索会命中远端端口**
+> 应检查 Local Address、Foreign Address 和 State 列。TCP 精确过滤优先使用 `Get-NetTCPConnection`。
 
 ---
 
@@ -1334,8 +1602,8 @@ Test-NetConnection -ComputerName <主机> [-Port <端口>] [-InformationLevel De
 | 参数 | 说明 |
 | --- | --- |
 | `-ComputerName` | 主机名或 IP |
-| `-Port` | 测试 TCP 端口 |
-| `-InformationLevel` | 详细输出或仅布尔结果 |
+| **`-Port`** | 测试 **TCP 端口** |
+| **`-InformationLevel`** | 详细输出或**仅布尔结果** |
 
 **典型示例：**
 
@@ -1347,6 +1615,8 @@ Test-NetConnection 127.0.0.1 -Port 3306 -InformationLevel Quiet
 
 > [!IMPORTANT]
 > 端口测试只证明 TCP 连接能否建立，不证明 HTTP、MySQL 或其他应用协议正常。此命令不是通用 UDP 探测工具。
+
+#### 5.4.1 输出解读
 
 模拟输出：
 
@@ -1376,7 +1646,7 @@ Get-NetIPConfiguration [-All] [-Detailed]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-All` | 包含更多接口，包括部分虚拟或断开接口 |
+| **`-All`** | 包含更多接口，**包括部分虚拟或断开接口** |
 | `-Detailed` | 显示详细信息 |
 
 **典型示例：**
@@ -1404,9 +1674,9 @@ ipconfig.exe [/all]
 
 | 参数 | 说明 |
 | --- | --- |
-| `/all` | 详细网卡、DNS、DHCP 等信息 |
+| **`/all`** | 详细网卡、DNS、DHCP 等信息 |
 | `/displaydns` | 查看 DNS 客户端缓存 |
-| `/flushdns` | 清除 DNS 客户端缓存，可能需要权限 |
+| **`/flushdns`** | 清除 DNS 客户端缓存，**可能需要权限** |
 
 **典型示例：**
 
@@ -1434,9 +1704,9 @@ Get-NetRoute [-AddressFamily IPv4|IPv6]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-DestinationPrefix` | 按目标网络前缀过滤 |
+| **`-DestinationPrefix`** | 按目标网络前缀过滤 |
 | `-InterfaceIndex` | 按接口索引过滤 |
-| `-AddressFamily` | IPv4 或 IPv6 |
+| **`-AddressFamily`** | IPv4 或 IPv6 |
 
 **典型示例：**
 
@@ -1463,8 +1733,8 @@ Resolve-DnsName -Name <域名> [-Type A|AAAA|CNAME|MX] [-Server <DNS服务器>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Type` | 记录类型 |
-| `-Server` | 指定 DNS 服务器 |
+| **`-Type`** | 记录类型 |
+| **`-Server`** | **指定 DNS 服务器** |
 | `-DnsOnly` | 只使用 DNS 查询 |
 
 **典型示例：**
@@ -1492,8 +1762,8 @@ ping.exe [-n <次数>] <地址>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-n` | 发送次数 |
-| `-t` | 持续发送，Ctrl+C 停止 |
+| **`-n`** | 发送次数 |
+| **`-t`** | **持续发送**，Ctrl+C 停止 |
 | `-4` | 使用 IPv4 |
 | `-6` | 使用 IPv6 |
 
@@ -1504,7 +1774,8 @@ ping.exe -n 4 127.0.0.1
 ping.exe -n 4 example.com
 ```
 
-**注意事项：** Windows 参数不同于 Linux 的 `ping -c`。ICMP 被过滤时不能据此判断 TCP 不可用。
+> [!WARNING] **ICMP 不通不等于 TCP 不可用**
+> Windows 参数也不同于 Linux 的 `ping -c`；ICMP 被过滤时不能据此判断 TCP 不可用。
 
 ---
 
@@ -1522,7 +1793,7 @@ tracert.exe [-d] <地址>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-d` | 不反向解析路由节点名称 |
+| **`-d`** | **不反向解析**路由节点名称 |
 | `-h` | 最大跃点数 |
 
 **典型示例：**
@@ -1549,12 +1820,12 @@ Invoke-WebRequest -Uri <URL> [-Method Get|Head|Post] [-OutFile <路径>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Method` | HTTP 方法 |
-| `-Headers` | 请求头哈希表 |
+| **`-Method`** | HTTP 方法 |
+| **`-Headers`** | 请求头哈希表 |
 | `-Body` | 请求体 |
 | `-ContentType` | 请求体媒体类型 |
 | `-OutFile` | 保存响应内容 |
-| `-SkipHttpErrorCheck` | 允许返回 HTTP 错误响应供检查（PowerShell 7） |
+| **`-SkipHttpErrorCheck`** | 允许返回 HTTP 错误响应供检查（**PowerShell 7**） |
 
 **典型示例：**
 
@@ -1589,8 +1860,8 @@ Invoke-RestMethod -Uri <URL> [-Method <方法>] [-Body <内容>] [-ContentType <
 | 参数 | 说明 |
 | --- | --- |
 | `-Headers` | 设置请求头 |
-| `-Method` | GET、POST 等 |
-| `-Body` | 请求体 |
+| **`-Method`** | GET、POST 等 |
+| **`-Body`** | 请求体 |
 | `-ContentType` | 媒体类型 |
 
 **典型示例：**
@@ -1621,13 +1892,13 @@ curl.exe [选项] <URL>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-I` | 发送 HEAD 请求 |
-| `-i` | 输出响应头和响应体 |
-| `-v` | 详细连接与协议调试信息 |
+| **`-I`** | 发送 HEAD 请求 |
+| **`-i`** | 输出**响应头和响应体** |
+| **`-v`** | 详细连接与协议**调试信息** |
 | `--connect-timeout` | 连接阶段超时（秒） |
 | `--max-time` | 整个请求最大时长（秒） |
 | `-o` | 保存响应内容 |
-| `-f` | HTTP 400 及以上状态通常作为失败处理 |
+| `-f` | HTTP 400 及以上状态通常作为**失败处理** |
 
 **典型示例：**
 
@@ -1662,7 +1933,8 @@ $env:JAVA_HOME
 $env:PATH -split ';' 
 ```
 
-**注意事项：** 环境变量是当前进程视角，不等于注册表中的最新设置。全量输出可能含秘密，避免直接分享。
+> [!WARNING] **环境变量是进程视角**
+> 不等于注册表中的最新设置；全量输出可能含秘密，避免直接分享。
 
 ---
 
@@ -1729,7 +2001,7 @@ where.exe <程序名称>
 
 | 参数 | 说明 |
 | --- | --- |
-| `/R` | 从指定目录递归查找，可能较慢 |
+| **`/R`** | 从指定目录**递归查找**，可能较慢 |
 
 **典型示例：**
 
@@ -1739,7 +2011,8 @@ where.exe mvn
 where.exe python
 ```
 
-**注意事项：** `where` 在 PowerShell 中通常是 Where-Object 的别名，需写 `where.exe`。它不能完整表示 PowerShell 的别名和函数解析规则；优先结合 `Get-Command -All`。
+> [!WARNING] **`where` 不是 `where.exe`**
+> 在 PowerShell 中，`where` 通常是 `Where-Object` 的别名，查找可执行文件需写 `where.exe`。它不能完整表示 PowerShell 的别名和函数解析规则；优先结合 `Get-Command -All`。
 
 #### 6.3.1 JAVA_HOME 正确但 Java 版本错误
 
@@ -1773,7 +2046,7 @@ Get-Service [-Name <服务名>] [-DisplayName <显示名>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Name` | 内部服务名，可通配 |
+| **`-Name`** | 内部服务名，**可通配** |
 | `-DisplayName` | 显示名称 |
 | `-DependentServices` | 依赖该服务的服务 |
 | `-RequiredServices` | 该服务依赖的服务 |
@@ -1804,8 +2077,8 @@ Start-Service -Name <服务名> [-WhatIf]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Name` | 内部服务名 |
-| `-WhatIf` | 预览操作 |
+| **`-Name`** | 内部服务名 |
+| **`-WhatIf`** | 预览操作 |
 
 **典型示例：**
 
@@ -1833,8 +2106,8 @@ Stop-Service -Name <服务名> [-WhatIf]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Force` | 可能停止存在依赖服务的目标，需谨慎 |
-| `-WhatIf` | 预览 |
+| **`-Force`** | 可能停止**存在依赖服务**的目标，需谨慎 |
+| **`-WhatIf`** | 预览 |
 
 **典型示例：**
 
@@ -1861,8 +2134,8 @@ Restart-Service -Name <服务名> [-WhatIf]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-WhatIf` | 预览重启 |
-| `-Force` | 某些依赖情形下强制操作，谨慎使用 |
+| **`-WhatIf`** | 预览重启 |
+| **`-Force`** | 某些依赖情形下**强制操作**，谨慎使用 |
 
 **典型示例：**
 
@@ -1892,8 +2165,8 @@ Get-WinEvent -FilterHashtable <筛选条件> [-MaxEvents <数量>]
 | 参数 | 说明 |
 | --- | --- |
 | `-LogName` | 日志名称，如 System、Application |
-| `-FilterHashtable` | 按日志、级别、时间等在查询时筛选 |
-| `-MaxEvents` | 最多返回的事件数 |
+| **`-FilterHashtable`** | 按日志、级别、时间等在**查询时筛选** |
+| **`-MaxEvents`** | 最多返回的事件数 |
 
 **典型示例：**
 
@@ -1923,8 +2196,8 @@ whoami.exe [/user | /groups | /priv]
 
 | 参数 | 说明 |
 | --- | --- |
-| `/user` | 当前用户及 SID |
-| `/groups` | 当前令牌中的组信息 |
+| **`/user`** | 当前用户及 **SID** |
+| **`/groups`** | 当前令牌中的组信息 |
 | `/priv` | 当前令牌的权限信息 |
 
 **典型示例：**
@@ -1934,7 +2207,8 @@ whoami.exe
 whoami.exe /groups
 ```
 
-**注意事项：** 属于 Administrators 组不一定表示当前进程已经通过 UAC 提权。不要只根据用户名判断权限。
+> [!IMPORTANT] **在 Administrators 组不等于已提权**
+> 属于 Administrators 组不一定表示当前进程已经通过 UAC 提权。不要只根据用户名判断权限。
 
 ---
 
@@ -1952,7 +2226,7 @@ Get-Acl -Path <路径>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-LiteralPath` | 按字面路径解析 |
+| **`-LiteralPath`** | 按字面路径解析 |
 
 **典型示例：**
 
@@ -1979,8 +2253,8 @@ icacls.exe <路径>
 
 | 参数 | 说明 |
 | --- | --- |
-| `/T` | 递归处理子项，可能很慢 |
-| `/save` | 保存 ACL 供后续恢复（需配合路径和文件参数） |
+| **`/T`** | **递归处理**子项，可能很慢 |
+| **`/save`** | 保存 ACL 供后续恢复（**需配合路径和文件参数**） |
 
 **典型示例：**
 
@@ -2007,7 +2281,7 @@ Get-NetFirewallProfile [-Name Domain|Private|Public]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Name` | 指定网络配置文件 |
+| **`-Name`** | 指定**网络配置文件** |
 
 **典型示例：**
 
@@ -2033,9 +2307,9 @@ Get-NetFirewallRule [-Enabled True|False] [-Direction Inbound|Outbound]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-DisplayName` | 按显示名匹配 |
-| `-Enabled` | 筛选启用状态 |
-| `-Direction` | 入站或出站 |
+| **`-DisplayName`** | 按显示名匹配 |
+| **`-Enabled`** | 筛选启用状态 |
+| **`-Direction`** | **入站或出站** |
 | `-PolicyStore` | 指定规则策略存储 |
 
 **典型示例：**
@@ -2065,7 +2339,7 @@ Get-ExecutionPolicy [-List] [-Scope <范围>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-List` | 列出各范围策略 |
+| **`-List`** | 列出**各范围策略** |
 | `-Scope` | 查看指定范围 |
 
 **典型示例：**
@@ -2096,9 +2370,9 @@ Set-ExecutionPolicy -ExecutionPolicy <策略> -Scope <范围>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Scope Process` | 仅当前会话 |
+| **`-Scope Process`** | **仅当前会话** |
 | `-Scope CurrentUser` | 当前用户持久配置 |
-| `-Scope LocalMachine` | 系统范围，通常需要管理员权限 |
+| **`-Scope LocalMachine`** | 系统范围，**通常需要管理员权限** |
 
 **典型示例：**
 
@@ -2108,7 +2382,8 @@ Set-ExecutionPolicy -ExecutionPolicy <策略> -Scope <范围>
 Get-ExecutionPolicy -List
 ```
 
-**注意事项：** RemoteSigned 对标记为来自互联网的脚本要求可信签名等条件；不是代码安全检查。不要默认设置 Bypass/Unrestricted，更不要违反组织策略。
+> [!WARNING] **执行策略不是安全边界**
+> RemoteSigned 对标记为来自互联网的脚本要求可信签名等条件；它不是代码安全检查。不要默认设置 Bypass/Unrestricted，更不要违反组织策略。
 
 ---
 
@@ -2128,8 +2403,8 @@ Get-PSDrive [-PSProvider FileSystem]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-PSProvider` | 筛选提供程序 |
-| `-Name` | 指定驱动器名称 |
+| **`-PSProvider`** | 筛选提供程序 |
+| **`-Name`** | 指定驱动器名称 |
 
 **典型示例：**
 
@@ -2138,7 +2413,8 @@ Get-PSDrive -PSProvider FileSystem
 Get-PSDrive -Name C
 ```
 
-**注意事项：** 文件系统驱动器的 Used、Free 用于了解盘空间；Env:、Registry 等非文件系统驱动器不是物理磁盘。
+> [!NOTE] **驱动器不等于物理磁盘**
+> 文件系统驱动器的 Used、Free 用于了解盘空间；`Env:`、`Registry` 等非文件系统驱动器不是物理磁盘。
 
 ---
 
@@ -2156,7 +2432,7 @@ Get-Volume [-DriveLetter <盘符>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-DriveLetter` | 盘符，不带冒号 |
+| **`-DriveLetter`** | 盘符，**不带冒号** |
 | `-FileSystemLabel` | 按卷标过滤 |
 
 **典型示例：**
@@ -2166,7 +2442,8 @@ Get-Volume
 Get-Volume -DriveLetter C | Select-Object DriveLetter,FileSystem,Size,SizeRemaining,HealthStatus
 ```
 
-**注意事项：** 卷容量不等于整个物理磁盘容量；也不等于 WSL2 文件系统内部可用空间。
+> [!NOTE] **卷容量不等于磁盘容量**
+> 卷容量不等于整个物理磁盘容量；也不等于 WSL2 文件系统内部可用空间。
 
 > [!EXAMPLE] **把剩余空间换算为 GiB**
 > `[math]::Round((Get-Volume -DriveLetter C).SizeRemaining / 1GB, 2)` 会把 C 盘剩余字节换算成 GiB，便于记录清理前后的变化。
@@ -2187,7 +2464,7 @@ Get-Disk [-Number <编号>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Number` | 磁盘编号 |
+| **`-Number`** | 磁盘编号 |
 
 **典型示例：**
 
@@ -2213,7 +2490,7 @@ Get-ComputerInfo [-Property <属性>]
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Property` | 指定属性，减少输出 |
+| **`-Property`** | 指定属性，**减少输出** |
 
 **典型示例：**
 
@@ -2262,7 +2539,7 @@ Get-CimInstance Win32_OperatingSystem |
 
 | 参数 | 说明 |
 | --- | --- |
-| `-MemberType` | 按成员类型过滤 |
+| **`-MemberType`** | 按成员类型过滤 |
 | `-Name` | 按成员名称过滤 |
 
 **典型示例：**
@@ -2291,7 +2568,8 @@ Get-Process | Where-Object { $_.WorkingSet64 -gt 500MB }
 Get-Service | Where-Object Status -eq Running
 ```
 
-**注意事项：** `$_` 表示当前管道对象。`500MB` 为 500 MiB。
+> [!TIP] **`$_` 与 `MB` 的含义**
+> `$_` 表示当前管道对象；`500MB` 为 500 MiB。
 
 ---
 
@@ -2309,10 +2587,10 @@ Get-Service | Where-Object Status -eq Running
 
 | 参数 | 说明 |
 | --- | --- |
-| `-First` | 前 N 个 |
+| **`-First`** | 前 N 个 |
 | `-Last` | 后 N 个 |
-| `-ExpandProperty` | 展开一个属性值 |
-| `-Unique` | 去重 |
+| **`-ExpandProperty`** | **展开**一个属性值 |
+| `-Unique` | **去重** |
 
 **典型示例：**
 
@@ -2337,8 +2615,8 @@ Get-ChildItem -File | Select-Object -ExpandProperty FullName
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Descending` | 降序 |
-| `-Unique` | 排序并去重 |
+| **`-Descending`** | 降序 |
+| `-Unique` | 排序并**去重** |
 
 **典型示例：**
 
@@ -2362,9 +2640,9 @@ Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 5 Proc
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Sum` | 求和 |
-| `-Average` | 平均值 |
-| `-Maximum` | 最大值 |
+| **`-Sum`** | 求和 |
+| **`-Average`** | 平均值 |
+| **`-Maximum`** | 最大值 |
 | `-Minimum` | 最小值 |
 
 **典型示例：**
@@ -2408,8 +2686,8 @@ Get-Process | Group-Object ProcessName | Sort-Object Count -Descending | Select-
 
 | 参数 | 说明 |
 | --- | --- |
-| `-AutoSize` | 根据内容调整列宽，可能需要缓冲 |
-| `-Wrap` | 允许长内容换行 |
+| **`-AutoSize`** | 根据内容调整列宽，**可能需要缓冲** |
+| `-Wrap` | 允许**长内容换行** |
 
 **典型示例：**
 
@@ -2438,9 +2716,9 @@ Get-Process | Select-Object -First 10 | Format-Table Id,ProcessName,CPU -AutoSiz
 
 | 参数 | 说明 |
 | --- | --- |
-| `-NoTypeInformation` | 不写类型信息，PowerShell 7 默认如此 |
-| `-Encoding` | 文件编码 |
-| `-Append` | 追加 |
+| **`-NoTypeInformation`** | 不写类型信息，**PowerShell 7 默认如此** |
+| **`-Encoding`** | 文件编码 |
+| `-Append` | **追加** |
 
 **典型示例：**
 
@@ -2466,7 +2744,7 @@ Import-Csv -Path <文件>
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Delimiter` | 指定分隔符 |
+| **`-Delimiter`** | 指定分隔符 |
 | `-Encoding` | 指定字符编码 |
 
 **典型示例：**
@@ -2496,8 +2774,8 @@ Import-Csv ./processes.csv | Select-Object -First 5
 
 | 参数 | 说明 |
 | --- | --- |
-| `-Depth` | 控制嵌套序列化深度（默认 2） |
-| `-Compress` | 压缩格式，省略不必要空白 |
+| **`-Depth`** | 控制嵌套序列化深度（**默认 2**） |
+| `-Compress` | 压缩格式，**省略不必要空白** |
 
 **典型示例：**
 
@@ -2523,7 +2801,7 @@ Import-Csv ./processes.csv | Select-Object -First 5
 
 | 参数 | 说明 |
 | --- | --- |
-| `-AsHashtable` | 转换为哈希表形式，便于键访问 |
+| **`-AsHashtable`** | 转换为哈希表形式，**便于键访问** |
 
 **典型示例：**
 
@@ -2554,11 +2832,11 @@ wsl.exe <选项>
 
 | 参数 | 说明 |
 | --- | --- |
-| `--list --verbose` | 列出发行版、状态和 WSL 版本 |
-| `--status` | 查看 WSL 状态 |
-| `--version` | 查看 WSL 组件版本（取决于安装版本） |
-| `-d` | 指定发行版 |
-| `--shutdown` | 关闭所有运行的 WSL 发行版及 WSL 2 轻量虚拟机 |
+| **`--list --verbose`** | 列出发行版、状态和 **WSL 版本** |
+| **`--status`** | 查看 WSL 状态 |
+| `--version` | 查看 WSL 组件版本（**取决于安装版本**） |
+| **`-d`** | 指定发行版 |
+| `--shutdown` | **关闭所有**运行的 WSL 发行版及 WSL 2 轻量虚拟机 |
 
 **典型示例：**
 
@@ -2655,7 +2933,8 @@ Get-NetTCPConnection -LocalPort 8080 -State Listen
 Get-Process -Id 8420
 ```
 
-确认进程身份、用途及是否可以停止，再决定优雅关闭旧应用或更改本应用端口。不要直接结束未知进程。
+> [!CAUTION] **先确认再结束进程**
+> 确认进程身份、用途及是否可以停止，再决定优雅关闭旧应用或更改本应用端口。不要直接结束未知进程。
 
 ---
 
@@ -2676,7 +2955,8 @@ curl.exe -i --max-time 10 http://127.0.0.1:8080/
 | HTTP 502/504 | 查看代理及上游日志、地址、连通性和超时 |
 | HTTP 500 | 查看应用日志和实际异常 |
 
-HTTP 响应也可能来自代理，需确认返回者，不能据状态码直接断言根因。
+> [!NOTE] **状态码不一定来自目标应用**
+> HTTP 响应也可能来自代理，需确认返回者，不能据状态码直接断言根因。
 
 ---
 
@@ -2758,5 +3038,3 @@ docker system df
 - [对象管道与脚本](./对象管道与脚本.md)：对象机制、语法与脚本设计。
 - [Linux 与 PowerShell 命令对照表](../../Linux与PowerShell命令对照表.md)：跨平台快速对照。
 - [Linux 命令大全](../../Linux/核心知识/Linux命令大全.md)：Linux 命令与相关原理。
-
-> 本文以提供的 Linux 笔记风格说明为模板，按 Windows + PowerShell 7 设计；未直接读取本地 D 盘原文。命令示例经过静态检查，未在实际 Windows 主机逐项运行。学习时按需验证，参考笔记覆盖范围不等于学习已完成。

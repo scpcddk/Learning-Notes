@@ -38,16 +38,16 @@ PowerShell 作为辅助开发工具进行学习，不追求专业 Windows 运维
 
 #### 3. 文件与目录管理
 
-- [ ] Get-Location：查看当前目录
-- [ ] Set-Location：切换目录
-- [ ] Get-ChildItem：查看文件与目录
-- [ ] New-Item：创建文件与目录
-- [ ] Copy-Item：复制文件
-- [ ] Move-Item：移动文件
-- [ ] Remove-Item：删除文件
-- [ ] Get-Content：查看文件内容
-- [ ] Select-String：搜索文本内容
-- [ ] Windows 路径与 Linux 路径的区别
+- [x] Get-Location：查看当前目录
+- [x] Set-Location：切换目录
+- [x] Get-ChildItem：查看文件与目录
+- [x] New-Item：创建文件与目录
+- [x] Copy-Item：复制文件
+- [x] Move-Item：移动文件
+- [x] Remove-Item：删除文件
+- [x] Get-Content：查看文件内容
+- [x] Select-String：搜索文本内容
+- [x] Windows 路径与 Linux 路径的区别
 
 阶段目标：能够独立管理项目文件、查找配置文件、查看及搜索日志。
 

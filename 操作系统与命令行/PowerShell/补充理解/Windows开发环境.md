@@ -662,7 +662,42 @@ explorer.exe '\\wsl.localhost\Ubuntu\home'
 
 不要直接到 WSL 发行版内部数据目录中修改其虚拟磁盘文件。Windows 访问 Linux 文件时使用受支持的 WSL 路径和工具。
 
-### 9.3 环境变量与配置文件的边界
+### 9.3 Windows 与 Linux 路径差异
+
+| 对比项 | Windows | Linux |
+| --- | --- | --- |
+| 根目录 | `C:\`、`D:\` 等 | `/` |
+| 路径分隔符 | `\` | `/` |
+| 当前目录 / 上级目录 | `.` / `..` | `.` / `..` |
+| 用户主目录 | `~` | `~` |
+| 文件名大小写 | 默认通常不区分 | 通常区分 |
+| 隐藏文件 | 通过隐藏属性标记 | 文件名以 `.` 开头 |
+| 文件系统组织 | 多个驱动器 | 统一的目录树 |
+
+PowerShell 自身的文件系统命令通常也接受 `/`，例如 `Get-ChildItem D:/LearningNotes`；但外部程序不一定同时支持两种分隔符。
+
+Windows 中四种写法含义不同。假设当前位于 `C:\Users\Alice`，D 盘上次停留位置为 `D:\Work`（本次会话未访问过 D 盘时默认为 `D:\`）：
+
+| 路径 | 示例指向 | 规则 |
+| --- | --- | --- |
+| `D:\Project` | `D:\Project` | 去 D 盘，从**根目录**开始 |
+| `D:Project` | `D:\Work\Project` | 去 D 盘，从该盘**保存位置**开始 |
+| `\Project` | `C:\Project` | 留在当前盘，从**根目录**开始 |
+| `.\Project` | `C:\Users\Alice\Project` | 留在当前目录 |
+
+区分要点：盘符后紧跟 `\` 表示从该盘根目录开始，不跟 `\` 则相对该盘的保存位置；单独的 `\` 是当前盘根目录，`.` 是当前目录。
+
+![Windows 路径表示法对比：当前位于 C:\Users\Alice，D 盘记忆位置为 D:\Work](assets/windows-path-forms.jpg)
+
+PowerShell 会为每个驱动器保存当前位置。若之前在 `D:\LearningNotes`，之后切到 C 盘，执行 `Set-Location D:` 会回到 `D:\LearningNotes`，而 `Set-Location D:\` 会进入 D 盘根目录。
+
+路径含空格时加引号，例如 `Set-Location 'C:\Program Files'`。PowerShell 字符串中反斜杠通常**不是转义字符**，转义使用反引号；`"D:\Project\logs"` 不需要写成双反斜杠。
+
+执行当前目录下的脚本要显式写出相对路径：`.\check.ps1`，而不是 `check.ps1`，与 Linux 的 `./check.sh` 类似，可减少误执行同名程序的风险。
+
+WSL2 与 Windows 的路径互访、`wslpath` 转换见 9.2。
+
+### 9.4 环境变量与配置文件的边界
 
 | 配置 | 管理对象 |
 | --- | --- |
@@ -675,7 +710,7 @@ explorer.exe '\\wsl.localhost\Ubuntu\home'
 
 Windows 环境变量不应被视为自动、完整地同步到 Linux。跨系统传递特定环境变量可使用 WSL 支持的 `WSLENV` 等机制，但日常开发更适合在项目实际运行的一侧配置对应环境。
 
-### 9.4 WSL2 生命周期与资源管理
+### 9.5 WSL2 生命周期与资源管理
 
 ```powershell
 wsl --list --verbose
@@ -870,7 +905,7 @@ ip route show default
 
 ### 12.3 学习验收
 
-- [ ] 能区分终端、Shell、Windows、WSL2 和 Docker Engine。
+- [x] 能区分终端、Shell、Windows、WSL2 和 Docker Engine。
 - [ ] 能说明进程级、用户级和系统级环境变量的区别及生效机制。
 - [ ] 能用命令定位 PATH 中的工具版本冲突，并理解 `JAVA_HOME` 的独立作用。
 - [ ] 能检查 Maven 与 IDE 实际使用的 JDK，定位 Python 与 pip 的对应关系。
