@@ -710,18 +710,18 @@ Prompt 通过提示词提出格式要求。JSON Mode 主要约束 JSON 语法。
 > 掌握原生 JSON Schema 后，学习 Python 生态中定义和校验结构化数据的标准工具。
 > 以实际应用为主，不深入研究 Pydantic 底层源码。
 
-* [ ] 理解 Pydantic 的定位与作用
-* [ ] BaseModel
-* [ ] 类型注解（str / int / float / bool / list / Optional）
-* [ ] Field（描述、约束、默认值）
-* [ ] 必填字段与 Optional 字段（区分允许为 `None` 和允许省略）
-* [ ] Enum 字段
-* [ ] 嵌套 Model
-* [ ] 严格类型校验（Strict Mode）
-* [ ] model_validate_json()
-* [ ] model_json_schema()
-* [ ] ValidationError 处理
-* [ ] Pydantic Model 与 JSON Schema 的对应关系
+* [x] 理解 Pydantic 的定位与作用
+* [x] BaseModel
+* [x] 类型注解（str / int / float / bool / list / Optional）
+* [x] Field（描述、约束、默认值）
+* [x] 必填字段与 Optional 字段（区分允许为 `None` 和允许省略）
+* [x] Enum 字段
+* [x] 嵌套 Model
+* [x] 严格类型校验（Strict Mode）
+* [x] model_validate_json()
+* [x] model_json_schema()
+* [x] ValidationError 处理
+* [x] Pydantic Model 与 JSON Schema 的对应关系
 
 重点：
 
@@ -779,7 +779,7 @@ Prompt 通过提示词提出格式要求。JSON Mode 主要约束 JSON 语法。
 
 阶段完成标准：
 
-* [ ] 能使用 Pydantic 定义结构化输出 Schema
+* [x] 能使用 Pydantic 定义结构化输出 Schema
 * [ ] 能使用官方 SDK 完成 API 调用和结构化输出
 * [ ] 能让模型按照指定 Schema 返回数据
 * [ ] 能让 Python 程序读取和校验结果

@@ -588,3 +588,261 @@ content
 > `raise` 是抛出异常，`except` 才是捕获异常。
 
 ---
+
+## 错题21：Schema 的作用与执行时机
+
+**错误理解：** Schema 属于事前判断，能在 `json.loads()` 之前拦截错误，且只能判断数据类型。
+
+**正确理解：** Schema 只定义规则，不执行规则，执行规则的是具体工具：
+
+| 阶段 | 执行者 | 作用 |
+|---|---|---|
+| 模型生成阶段 | 支持 Schema 约束的 API | 限制生成数据的结构 |
+| 模型生成之后 | jsonschema 等校验工具 | 检查实际数据是否符合规则 |
+
+与 Java 类比：`@Min(0) @Max(100)` 注解描述规则，仍需 Bean Validation 执行；JSON Schema 同理。
+
+**能力边界：** 类型、数值范围、字符串长度、数组元素数、必填字段、枚举都能校验；课程 ID 是否真实存在、记录是否符合用户实际、分析结果是否准确，都不能。
+
+**核心记忆**
+
+> Schema 是规则定义而非执行工具；结构正确 ≠ 业务正确 ≠ 事实准确。
+
+---
+
+## 错题22：Prompt、JSON Mode 与 Schema 约束输出
+
+**错误理解：** 混淆 JSON Mode、Schema 约束输出与程序端 Schema 校验。
+
+**正确区分：**
+
+| 能力 | Prompt 约束 | JSON Mode | Schema 约束输出 |
+|---|---|---|---|
+| 引导模型完成任务 | 支持 | 依靠 Prompt | 依靠 Prompt |
+| 约束 JSON 语法 | 不保证 | 支持 | 支持 |
+| 约束字段名称 / 类型 / 必填 | 不保证 | 不保证 | 支持 |
+| 约束数值范围 | 不保证 | 不保证 | 取决于 API |
+| 保证事实准确 | 不能 | 不能 | 不能 |
+
+JSON Mode 只保证合法 JSON，不知道业务结构：`{"score":"85"}`、`{"score":150}`、`{"result":85}` 都能通过，但都不满足业务要求。
+
+与 Pydantic 的关系：`model_json_schema()` 把规则交给 API，`model_validate_json()` 在程序端验收；单纯定义 Pydantic Model 不会自动约束模型输出，Schema 需通过 Prompt 或 API 参数主动传递。
+
+**核心记忆**
+
+> Prompt 负责引导，JSON Mode 负责格式，Schema 约束输出负责结构，校验工具负责程序端验收。
+
+---
+
+## 错题23：JSON Schema 的约束层级
+
+**错误理解：** 把 `required` 写进 `properties`，把 `minItems`、`uniqueItems` 写进 `items`。
+
+**正确理解：** 约束哪个对象，就在哪个对象对应的层级定义规则。
+
+| 关键字 | 作用对象 | 作用 |
+|---|---|---|
+| `properties` / `required` / `additionalProperties` | Object | 字段、必填、额外字段 |
+| `items` / `minItems` / `maxItems` / `uniqueItems` | Array | 元素规则、数量、唯一 |
+| `minLength` / `maxLength` | String | 长度 |
+| `minimum` / `maximum` | Number | 范围 |
+| `enum` | 当前数据 | 取值集合 |
+
+层级从外到内：外层 Object → Array → items Object → 具体字段，各层各管各的。
+
+```json
+"items": { "type": "string", "minItems": 1, "uniqueItems": true }
+```
+
+`items` 约束的是字符串元素，`minItems` 与 `uniqueItems` 应写在数组层：
+
+```json
+"minItems": 1, "uniqueItems": true, "items": { "type": "string" }
+```
+
+外层约束不会自动传递：外层 `additionalProperties: false` 只管外层对象，内层对象要单独设置。
+
+Pydantic 对应：外层与元素各定义一个 Model，列表长度用 `Field(min_length=1, max_length=10)`，两个 Model 各自 `extra="forbid"`。
+
+**核心记忆**
+
+> 约束哪个对象，就在哪个对象对应的层级写规则。
+
+---
+
+## 错题24：uniqueItems 与单个字段唯一性
+
+**错误理解：** 把 `uniqueItems` 放进 `properties` 就能实现指定字段唯一。
+
+**正确理解：** `uniqueItems: true` 比较完整元素，与单个字段无关：
+
+```text
+[{"name":"finally","priority":"高"}, {"name":"finally","priority":"低"}]  → 通过，元素不完全相同
+[{"name":"finally","priority":"高"}, {"name":"finally","priority":"高"}]  → 拒绝，元素完全相同
+```
+
+类比 MySQL：`uniqueItems` 类似 `UNIQUE (name, priority)` 联合唯一，不是 `UNIQUE (name)`，两者实现机制不同。
+
+指定字段唯一需要业务校验：
+
+```python
+names = [item.name for item in record.weak_points]
+if len(names) != len(set(names)):
+    raise ValueError("知识点名称重复")
+
+# 需要忽略大小写与首尾空格时先标准化
+names = [item.name.strip().casefold() for item in record.weak_points]
+```
+
+**核心记忆**
+
+> `uniqueItems` 管完整元素唯一；指定字段唯一靠业务校验，挪动 `uniqueItems` 的位置实现不了。
+
+---
+
+## 错题25：结构化输出失败后的处理策略
+
+**错误理解：** 模型连续三次返回不合格数据，就应该修复程序。
+
+**正确理解：** 模型输出错误不一定意味着程序有错——`Field(ge=0, le=100)` 拒绝 120，说明校验机制在正常工作；不能为了让错误数据通过而放宽业务约束。
+
+| 异常情况 | 可能原因 | 处理方式 |
+|---|---|---|
+| JSON 解析失败 | 模型返回非法 JSON | 有限次数重新生成 |
+| 类型 / 范围 / 必填错误 | 模型未遵守输出要求 | 反馈错误并重新生成 |
+| Schema 定义错误 | 开发者编写的规则有问题 | 修复 Schema |
+| 输出截断 | 长度限制或传输异常 | 排查具体原因 |
+| 连续失败达到上限 | 重试预算用尽 | 停止请求并提示失败 |
+
+两种重试分开：**请求重试**解决通信与服务可用性，**生成重试**解决输出质量。
+
+反馈比盲目重发有效：用 `e.errors()` 取 `loc` / `msg`，整理成 Prompt 告诉模型错在哪，要求按原始输入重新生成。
+
+**核心记忆**
+
+> 模型输出错误、网络错误、程序定义错误分别处理；达到重试上限先停止调用，确认是程序 / Schema / Prompt 缺陷才修改实现。
+
+---
+
+## 错题26：如何正确测试模型输出异常
+
+**错误表现：** 向 `input()` 输入非法 JSON `{"score":85`，期望触发 `JSONDecodeError`，程序却正常返回了默认结果。
+
+**原因：** 程序有两个输入位置——`question` 是用户输入，被解析的是 `content = result["choices"][0]["message"]["content"]`；模型会把非法输入重新生成为合法 JSON，错误数据根本没到达被测代码。
+
+| 对比 | 错误方式 | 正确方式 |
+|---|---|---|
+| 控制变量 | `question`（用户输入） | `content`（模型输出） |
+| 经过大模型处理 | 是 | 否 |
+| 消耗 API 额度 | 是 | 否 |
+| 稳定触发预期异常 | 不能 | 能 |
+
+**改善设计：** 拆分职责——`ask_ai()` 只管调 API 返回 `content`，`parse_content()` 只管解析校验；测试时直接喂构造数据：
+
+```python
+parse_content('{"score":85')                                     # JSONDecodeError
+parse_content('{"topic":"Python","score":120,"mastered":true}')  # ValidationError
+```
+
+Pydantic 后只换实现：`return StudyRecord.model_validate_json(content)`。可测场景：`json_invalid`、`less_than_equal`、`missing`、`int_type`、`extra_forbidden`，都通过 `e.errors()` 读取。
+
+这就是单元测试与集成测试的分工：单元测试隔离外部依赖、可精确模拟异常、结果可复现；真实 API 集成测试验证整条链路。与 Java 用 Mockito 模拟外部接口返回 `score=120` 再断言 Service 拒绝，是同一思想。
+
+**核心记忆**
+
+> 想测试哪个模块，就直接控制该模块的输入，避免无关外部依赖干扰测试。
+
+---
+
+## 错题27：finally 的执行机制
+
+**错误理解：** 发生异常后 `finally` 不会执行，或只有程序正常结束才执行。
+
+**正确理解：** 在正常控制流与异常传播过程中，`try` 无论正常结束还是抛异常，`finally` 都会执行。
+
+| 场景 | 是否执行 finally | 之后 |
+|---|---|---|
+| try 正常结束 | 是 | 继续运行 |
+| 异常被 except 捕获 | 是 | 继续运行 |
+| 异常未被捕获 | 是 | 先执行 finally，异常继续向外传播 |
+| try / except 中 return | 是 | 先执行 finally，再完成返回 |
+
+```python
+try:
+    raise KeyError("score")
+except ValueError:
+    print("捕获异常")
+finally:
+    print("处理结束")  # 依然执行，然后 KeyError 向外传播
+```
+
+**finally 适合收尾，不适合成功逻辑：** 关闭文件 / 连接、释放资源、记录结束日志适合；打印请求成功、保存模型输出不适合——执行 `finally` 不代表 `try` 成功。进程强杀、断电、`os._exit()` 等极端情况下 `finally` 可能没有机会执行。
+
+**核心记忆**
+
+> finally 负责收尾操作；执行 finally 不代表程序执行成功。
+
+---
+
+## 错题28：重试次数的统计范围
+
+**原疑问：** HTTP 已返回 200，流式输出中途异常后重新调用，重试次数是否重新计算？
+
+**正确理解：** 重试次数按同一轮逻辑业务请求累计，不能每次 HTTP 请求清零。
+
+| 层面 | 成功条件 |
+|---|---|
+| HTTP 请求成功 | 收到成功状态码 |
+| 响应传输成功 | 完整接收模型响应 |
+| 业务处理成功 | 完成解析、校验与业务处理 |
+
+HTTP 200 后传输中断、或 200 后校验失败，都属于业务失败，不能凭 200 判定整轮成功。
+
+**最大重试次数 ≠ 最大请求次数**：`最大请求次数 = 1 + 最大重试次数`，上限 2 时最多发起 3 次请求。
+
+计数器必须放在循环外：
+
+```python
+retry_count = 0  # 放在 while 外；放循环内每次异常只能加到 1，可能无限重试
+while True:
+    try:
+        return request_and_validate(question)
+    except RetryableError:
+        if retry_count >= MAX_RETRIES:
+            raise
+        retry_count += 1
+```
+
+多层重试会叠乘：SDK 自动重试 2 次 × 业务重试 2 次，最坏 3 × 3 = 9 次底层请求，需关注总调用次数、总耗时与费用预算。
+
+**核心记忆**
+
+> HTTP 成功 ≠ 业务成功；同一轮业务请求的重试持续累计，收到 200 不清零。
+
+---
+
+## 错题29：Optional 与必填字段的关系
+
+**性质：** 非正式错题，复习价值高——类型注解与默认值是两个独立维度。
+
+| 概念 | 含义 |
+|---|---|
+| 是否必填 | 创建实例时能否省略该字段 |
+| 是否允许空值 | 能否明确传入 `None` |
+
+| 定义 | 必填 | 允许 None | 默认值 |
+|---|---|---|---|
+| `topic: str` | 是 | 否 | 无 |
+| `level: str = "未知"` | 否 | 否 | `"未知"` |
+| `remark: str \| None` | 是 | 是 | 无 |
+| `advice: str \| None = None` | 否 | 是 | `None` |
+
+Field 特例：`Field(ge=0, le=100)` 有等号但无默认值，仍必填；`Field(default_factory=list)` 每次实例化生成独立的空列表，避免可变默认值共享。
+
+生成的 Schema 中，`remark` 与 `advice` 都允许 `null`（`anyOf`），但只有无默认值的 `remark` 进入 `required`。
+
+**核心记忆**
+
+> 类型注解决定允许什么值，默认值决定字段能否省略。
+
+---
