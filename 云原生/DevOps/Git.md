@@ -30,35 +30,123 @@
 
 父子目录都已初始化时，以当前目录实际找到的仓库为准，见[嵌套仓库与项目组织](#14-嵌套仓库与项目组织)。
 
+`git init` 创建本地仓库。普通仓库的对象、引用及其他管理数据通常放在 `.git/` 目录中。
+
+| 命令 | 新仓库的初始分支名 |
+|---|---|
+| `git init` | 取 `init.defaultBranch` 设置的值。未设置时，使用当前 Git 版本的内置默认名。 |
+| `git init -b main` | 明确指定为 `main`。`-b` 是 `--initial-branch` 的简写，长写法为 `git init --initial-branch=main`。 |
+
+`main` 和 `master` 都是普通的分支名，按项目约定选用。`-b` 也可以指定 `dev` 等其他名称。[Git init 文档](https://git-scm.com/docs/git-init)
+
 ```bash
 # 在需要建立独立仓库的目录中执行。
 git init -b main
+git status
 ```
 
-- `git init` **创建本地仓库**
-  - 通常将 Git 的对象、引用及其他管理数据放在隐藏的 `.git/` 目录中
-  - `-b main` 指定初始分支名
-- 首次提交前，`git status` 会显示 `No commits yet`。文件要经过暂存和提交才进入提交历史，推送是独立的远程操作。[Git init 文档](https://git-scm.com/docs/git-init)
+首次提交前，`git status` 的英文输出开头通常如下。
+
+```text
+On branch main
+
+No commits yet
+```
+
+> [!note] 首次提交建立分支引用
+>
+> 此时 `HEAD` 已指向 `main` 这个分支名，`main` 还没有指向任何提交。首次成功提交后，`main` 才指向新的根提交。
+
+文件经暂存和提交后进入本地历史，推送是独立的远程操作。[首次提交的输出](#251-读懂首次提交的输出) · [Git 术语表](https://git-scm.com/docs/gitglossary)
 
 #### 1.1.2 克隆已有工程
 
 接手已有工程时从远程克隆。`git clone` 通常配置 `origin`，并检出远程默认分支。项目有子模块时，见[嵌套仓库与项目组织](#14-嵌套仓库与项目组织)。已有本地提交和已有远程提交时，先 `fetch` 查清双方历史，再决定如何整合。[Git clone 文档](https://git-scm.com/docs/git-clone)
 
+---
+
 #### 1.1.3 配置提交身份
 
-`--local` **只设置当前仓库**，`--global` **设置当前用户的默认值**。公司和个人项目需要不同身份时，可在各仓库用本地配置覆盖。`--show-origin` 可确认实际值来自哪个配置文件。
+##### 1.1.3.1 配置范围与覆盖顺序
 
-**提交身份会写入历史**，远程认证则使用 SSH 密钥、凭证助手或托管平台的令牌。[Git config](https://git-scm.com/docs/git-config) · [Git 凭证](https://git-scm.com/docs/gitcredentials)
+| 参数 | 作用范围 | 常见配置文件 |
+|---|---|---|
+| `--system` | 读取这份系统配置的 Git 安装环境中的各用户和仓库。写入通常需要管理员权限。 | `$(prefix)/etc/gitconfig`，例如 Ubuntu 的 `/etc/gitconfig`。 |
+| `--global` | 当前用户在该 Git 环境下的默认设置。 | `~/.gitconfig` 或 XDG 配置目录中的 `git/config`。 |
+| `--local` | 当前仓库。查询和写入都需要在 Git 仓库上下文中执行。 | 普通仓库中的 `.git/config`。 |
+
+指定范围时，查询只读对应层，设置只写对应层。在仓库中写入配置时，默认写入仓库级配置。查询时省略范围，Git 会读取各层并按优先级选择值。[Git config](https://git-scm.com/docs/git-config)
+
+例如，在多用户共用的 Linux 开发服务器上，管理员可以在 `/etc/gitconfig` 预设公共默认值，如 HTTP 代理（`http.proxy`）和编辑器（`core.editor`）。
+
+每位开发者再通过 `--global` 设置自己的 `user.name` 和 `user.email`，项目有专用身份时再用 `--local` 覆盖。[Git config](https://git-scm.com/docs/git-config)
+
+> [!important] 按配置项逐个判断优先级
+>
+> 对 `user.name`、`user.email` 等单值配置，这三个范围的优先级从高到低是 **`local` → `global` → `system`**。仓库级只设置用户名时，邮箱仍可使用用户级的值。
+
+假设这三个范围的配置如下，并且没有更高优先级的覆盖。
+
+| 配置项 | 系统级 | 用户级 | 仓库级 | 当前仓库查询结果 |
+|---|---|---|---|---|
+| `user.name` | `SystemDev` | `Developer` | `ProjectDev` | `ProjectDev`（`local`） |
+| `user.email` | `system@example.com` | `dev@example.com` | 未设置 | `dev@example.com`（`global`） |
+
+启用了独立工作树配置时，`worktree` 层优先于 `local`。`git -c` 提供的命令级配置还可覆盖这些文件中的值。[Git config](https://git-scm.com/docs/git-config)
+
+##### 1.1.3.2 设置和核对提交身份
+
+公司和个人项目需要不同身份时，可在相应仓库设置 `--local` 值。例如，团队项目需要指定邮箱时，只在该项目中设置 `user.email` 就够了。同一用户的其他仓库仍会按各自的配置取值。
 
 ```bash
 git config --local user.name "你的提交名"
 git config --local user.email "your-name@example.com"
-git config --show-origin --get user.email
 ```
+
+**分层查询**
+
+在仓库中运行以下只读命令，分别查看系统级、用户级和仓库级的用户名。`--includes` 会读取该层引入的配置文件。
+
+```bash
+git config --system --includes --show-origin --get user.name
+git config --global --includes --show-origin --get user.name
+git config --local --includes --show-origin --get user.name
+```
+
+**查询当前仓库取值**
+
+`--show-scope` 显示 Git 选中值的作用域，`--show-origin` 显示来源。[Git config 查询选项](https://git-scm.com/docs/git-config)
+
+```bash
+git config --show-scope --show-origin --get user.name
+git config --show-scope --show-origin --get user.email
+```
+
+查询系统级的 `user.name` 时，如果无输出、无报错且退出码为 `1`，表示这次查询没有找到该键。要查看系统级还设置了什么，可用 `git config --system --includes --name-only --list`，只列配置键名。[Git config](https://git-scm.com/docs/git-config)
+
+##### 1.1.3.3 提交作者与 GitHub 账号
+
+> [!note] 提交身份与远程认证
+>
+> **提交作者信息会写入历史**。推送时用 SSH 密钥或 HTTPS 凭证验证推送者的身份，凭证助手可管理平台令牌等凭证。同一个有推送权限的账号可以推送包含多位作者的提交。[Git config](https://git-scm.com/docs/git-config) · [Git 凭证](https://git-scm.com/docs/gitcredentials)
+
+GitHub 根据**提交作者邮箱**关联 GitHub 账号。可以使用与账号关联的邮箱，也可以使用 GitHub 为该账号提供的 `noreply` 地址。[GitHub 提交邮箱](https://docs.github.com/en/account-and-profile/concepts/email-addresses#commit-email-addresses)
+
+| 提交中的作者邮箱 | GitHub 账号归属 |
+|---|---|
+| 邮箱相同或不同，均关联到同一个账号 | 同一个账号，提交中的作者名可以不同。 |
+| 两个邮箱分别关联到不同账号 | 分别归到对应账号。 |
+| 某次提交的邮箱未关联任何账号 | 该提交仍有 Git 作者信息，GitHub 上可能显示为未关联作者。 |
+
+---
 
 #### 1.1.4 选择 Git 命令行环境
 
-**Git Bash** 随 Git for Windows 提供，使用 Bash 作为命令行 Shell，可运行 Git 和常用 Unix 命令。PowerShell 是跨平台 Shell。WSL 可在 Windows 上运行 Ubuntu 等 Linux 发行版。[Git for Windows](https://gitforwindows.org/) · [PowerShell](https://learn.microsoft.com/powershell/scripting/overview) · [WSL](https://learn.microsoft.com/en-us/windows/wsl/faq)
+- **Git Bash** 随 Git for Windows 提供，使用 Bash 作为命令行 Shell，可运行 Git 和常用 Unix 命令。[Git for Windows](https://gitforwindows.org/)
+
+- **PowerShell** 是跨平台 Shell。[PowerShell](https://learn.microsoft.com/powershell/scripting/overview)
+
+- **WSL** 可在 Windows 上运行 Ubuntu 等 Linux 发行版。[WSL](https://learn.microsoft.com/en-us/windows/wsl/faq)
 
 | 环境 | 同一个 D 盘目录的写法 | 列出目录内容 |
 |---|---|---|
@@ -68,7 +156,31 @@ git config --show-origin --get user.email
 
 Windows 上的 PowerShell 把 `ls` 和 `rm` 分别设为 `Get-ChildItem` 和 `Remove-Item` 的别名，参数按 PowerShell 语法解释。[PowerShell 别名](https://learn.microsoft.com/en-us/powershell/scripting/learn/shell/using-aliases)
 
-PowerShell 和 Git Bash 可以调用同一套 Git for Windows。在**同一个工作树**中运行 `git status` 和 `git log`，查看的是同一份暂存区和提交历史。
+PowerShell 和 Git Bash 可以调用同一套 Git for Windows。
+
+##### 1.1.4.1 Windows Git 与 WSL Ubuntu 的配置来源
+
+Windows 和 WSL Ubuntu 分别安装 Git 时，两套 Git 默认各自读取用户全局配置。[Microsoft Learn 的 WSL Git 指南](https://learn.microsoft.com/en-us/windows/wsl/tutorials/wsl-git)
+
+- **Windows PowerShell** 通常调用 `git.exe`，常见的全局配置路径是 `C:\Users\用户名\.gitconfig`。
+
+- **WSL Ubuntu** 通常调用 `/usr/bin/git`，常见的全局配置路径是 `/home/用户名/.gitconfig`。
+
+Git 还可读取 XDG 配置目录中的 `git/config`，也可通过 `GIT_CONFIG_GLOBAL` 指定全局配置文件。[Git 配置文件](https://git-scm.com/docs/git-config)
+
+> [!note] 同一个工作树共用仓库数据
+>
+> 在 WSL 默认挂载下，`D:\LearningNotes` 和 `/mnt/d/LearningNotes` 指向同一个目录。如果两边操作的是同一个工作树，就共用工作区文件、暂存区、提交历史和仓库级配置（普通仓库中的 `.git/config`）。[WSL 文件系统](https://learn.microsoft.com/en-us/windows/wsl/filesystems) · [Git 仓库结构](https://git-scm.com/docs/gitrepository-layout)
+>
+> 仓库级的 `user.name` 或 `user.email` 会覆盖对应的全局值。如果两端的全局值不同，且没有更高优先级配置或作者身份覆盖，提交里就可能记录不同的作者信息。[Git config](https://git-scm.com/docs/git-config)
+
+只读核对时，在 PowerShell 用 `Get-Command git`，在 WSL Ubuntu 的 Bash 用 `command -v git`，先确认各自调用的 Git。随后在两个终端进入同一个工作树，分别查询两端全局范围内的用户名、邮箱及来源。
+
+```bash
+git config --global --includes --show-origin --get-regexp '^user\.(name|email)$'
+```
+
+两端的值相同时，仍要看来源路径才能判断各自读取了哪份配置。要确认当前仓库最终选中的值，见[设置和核对提交身份](#1132-设置和核对提交身份)中带 `--show-scope` 的查询。
 
 ---
 
@@ -119,7 +231,11 @@ HTTPS 可以用受支持的凭证助手管理凭证。SSH 方式需要在平台�
 git push -u origin main
 ```
 
-`-u` **设置本地 `main` 的上游为 `origin/main`**。常见的同名分支配置下，后续可以省略远程名和分支名。团队主分支通常通过 PR/MR 合入，见[分支协作与代码审查](#三分支协作与代码审查)。[Git push](https://git-scm.com/docs/git-push)
+> [!tip] 设置上游分支
+>
+> `-u` **设置本地 `main` 的上游为 `origin/main`**。常见的同名分支配置下，后续可以省略远程名和分支名。[Git push](https://git-scm.com/docs/git-push)
+
+团队主分支通常通过 PR/MR 合入，见[分支协作与代码审查](#三分支协作与代码审查)。
 
 ---
 
@@ -221,12 +337,17 @@ flowchart TB
     class O remote;
 ```
 
-- `git add` **读取工作区文件当时的内容**，用它**更新暂存区**
-  - 继续编辑同一个文件时，工作区和暂存区可以有不同版本。要让新修改进入下一次提交，需要再次暂存。[Git add 文档](https://git-scm.com/docs/git-add)
+`git add` **读取工作区文件当时的内容**，用它**更新暂存区**。
+
+> [!tip] 暂存后再次编辑
+>
+> 继续编辑同一个文件时，工作区和暂存区可以有不同版本。要让新修改进入下一次提交，需要再次暂存。[Git add 文档](https://git-scm.com/docs/git-add)
 
 通常 `.git/index` **记录待提交路径及其内容对象**。暂存时 Git 就会按需将新内容写入对象库。`git commit` 才**将索引对应的快照写入提交历史**，之后可用 `git log` 找到它。[Pro Git 对象模型](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
 
 #### 2.1.2 按文件或目录暂存
+
+##### 2.1.2.1 指定文件
 
 ```bash
 # 只暂存列出的路径。
@@ -237,9 +358,38 @@ git diff --cached --stat
 
 `--` 要作为**独立参数**，后面用空格接路径。路径含空格时，用引号括住整个路径，例如 `git add -- "docs/API 接口设计.md"`。把 `--` 和路径连写时，Git 可能将其当成选项并报 `unknown option`。
 
-要批量暂存当前目录及子目录中的新增、修改和删除，可用 `git add .`。匹配忽略规则的未跟踪文件默认跳过。尚未检查的文件较多时，可先列出本次准备提交的路径，再按[状态、差异和历史](#22-查看状态差异和历史)核对全部暂存内容。
+##### 2.1.2.2 选择暂存路径范围
 
-指定目录可以缩小批量操作范围。`git add -- tests/` 更新该目录下的索引，包含未被忽略的新增文件、已跟踪文件的修改和删除。匹配忽略规则的未跟踪缓存会跳过。[Git add 路径规则](https://git-scm.com/docs/git-add)
+在现代 Git 中，按目录暂存和使用 `-A` 都会更新所选范围内的新增、修改和删除。`.` 表示当前目录，`-A` 是 `--all` 的简写。[Git add 路径规则](https://git-scm.com/docs/git-add)
+
+| 命令 | 暂存范围 |
+|---|---|
+| `git add -- B.java` | 明确指定的文件。 |
+| `git add -- src/service/` | 指定目录及其子目录。例子中的路径从仓库根目录算起。 |
+| `git add .` | 当前目录及其子目录。 |
+| `git add -A` | 不带路径参数时，暂存当前工作树中的全部改动，所在子目录不缩小范围。 |
+
+在仓库根目录执行 `git add .` 时，暂存范围与不带路径的 `git add -A` 相同。从仓库根目录也可以一次指定多个目录。
+
+```bash
+git add -- src/service/ src/mapper/
+```
+
+批量暂存会默认跳过匹配忽略规则的未跟踪文件，例如未跟踪的 `.env` 和 `target/` 中的生成文件。范围内的已跟踪文件仍会按当前改动更新索引，见[忽略文件](#61-忽略文件gitignore)。
+
+##### 2.1.2.3 从子目录执行的示例
+
+假设以下改动起初均未暂存，新增文件也未被忽略。从仓库根目录执行 `git add -- src/service/`，与进入 `src/service/` 后执行 `git add .`，会选中同样的路径。留在 `src/service/` 执行不带路径的 `git add -A`，则会选中整棵工作树。
+
+| 路径 | 改动 | 只暂存 `src/service/` | 暂存整棵工作树 |
+|---|---|---|---|
+| `src/service/StudentService.java` | 修改 | 暂存 | 暂存 |
+| `src/service/UserService.java` | 新增 | 暂存 | 暂存 |
+| `src/service/impl/StudentServiceImpl.java` | 删除 | 暂存 | 暂存 |
+| `src/mapper/StudentMapper.java` | 修改 | 未暂存 | 暂存 |
+| `README.md` | 修改 | 未暂存 | 暂存 |
+
+暂存后可用 `git diff --cached --name-status` 核对 `A`（新增）、`M`（修改）和 `D`（删除），见[状态、差异和历史](#22-查看状态差异和历史)。
 
 #### 2.1.3 文件的跟踪与改动状态
 
@@ -255,14 +405,16 @@ git diff --cached --stat
 
 已有提交时，是否为 **Staged** 取决于索引与 `HEAD` 的差异。若 `main.py` 在工作区、索引和 `HEAD` 中的版本一致，执行 `git add -- main.py` 后仍是 **Tracked + Unmodified**。
 
+图中标注了 [`git status -sb` 的状态码](#2224-简略状态的文件列)，其中 `□` 代表实际输出中的空格。
+
 ```mermaid
 %%{init: {"theme":"base","htmlLabels":true,"themeVariables":{"fontFamily":"Microsoft YaHei, PingFang SC, Arial, sans-serif","fontSize":"16px","lineColor":"#755d50","edgeLabelBackground":"#fff8f2"},"flowchart":{"curve":"linear","rankSpacing":60,"nodeSpacing":24,"diagramPadding":12,"padding":14}}}%%
 flowchart TB
-    U("<div style='width:420px;text-align:center;line-height:1.6'><b>Untracked（未跟踪）</b><br/>新建未被忽略的 agent.py</div>")
-    A("<div style='width:420px;text-align:center;line-height:1.6'><b>Tracked + Staged</b><br/>新文件开始被跟踪，内容已暂存</div>")
-    C("<div style='width:420px;text-align:center;line-height:1.6'><b>Tracked + Unmodified</b><br/>工作区、索引和提交中的版本一致</div>")
-    M("<div style='width:420px;text-align:center;line-height:1.6'><b>Tracked + Modified</b><br/>工作区有未暂存修改</div>")
-    S("<div style='width:420px;text-align:center;line-height:1.6'><b>Tracked + Staged</b><br/>本次修改已暂存</div>")
+    U("<div style='width:420px;text-align:center;line-height:1.6'><b>Untracked（未跟踪）</b><br/>新建未被忽略的 agent.py（??）</div>")
+    A("<div style='width:420px;text-align:center;line-height:1.6'><b>Tracked + Staged</b><br/>新文件开始被跟踪，内容已暂存（A□）</div>")
+    C("<div style='width:420px;text-align:center;line-height:1.6'><b>Tracked + Unmodified</b><br/>工作区、索引和提交中的版本一致<br/>简略状态省略该文件</div>")
+    M("<div style='width:420px;text-align:center;line-height:1.6'><b>Tracked + Modified</b><br/>工作区有未暂存修改（□M）</div>")
+    S("<div style='width:420px;text-align:center;line-height:1.6'><b>Tracked + Staged</b><br/>本次修改已暂存（M□）</div>")
 
     U -->|"git add -- agent.py"| A
     A -->|"git commit"| C
@@ -277,7 +429,11 @@ flowchart TB
     class C local;
 ```
 
-暂存后又继续编辑时，同一文件可以同时是 **Tracked + Staged + Modified**。已跟踪文件从工作区删除且删除尚未暂存时，`git status` 会报告未暂存的 `deleted`。
+已跟踪的文件再次编辑后仍被跟踪，改动暂时留在工作区。
+
+暂存后继续编辑时，同一文件可以同时是 **Tracked + Staged + Modified**。例如，新文件的状态可以从 `??` 变为 `A□`，首次提交前再次修改则显示 `AM`。
+
+已跟踪文件从工作区删除且删除尚未暂存时，`git status` 会报告未暂存的 `deleted`。
 
 ---
 
@@ -290,6 +446,12 @@ flowchart TB
 ```bash
 git status                    # 详细状态
 git status -s                 # 简略模式
+git status -sb                # 简略模式，同时显示分支和上游信息
+```
+
+`git status -sb` 等价于 `git status -s -b` 和 `git status --short --branch`。`-s` 将文件状态压缩成两列，`-b` 加上分支和上游摘要，见[简略状态的分支行](#2223-简略状态的分支行)和[文件列](#2224-简略状态的文件列)。[Git status](https://git-scm.com/docs/git-status)
+
+```bash
 git diff                      # 工作区相对暂存区的改动
 git diff --stat               # 未暂存改动的文件及增删行数摘要
 git diff --cached --stat      # 已暂存改动的文件及增删行数摘要
@@ -324,6 +486,8 @@ git show 提交哈希                  # 查看某次提交的详细内容
 git show --stat HEAD              # 只读查看当前提交的信息和文件改动统计
 ```
 
+---
+
 #### 2.2.2 先确认在比较哪两层
 
 ##### 2.2.2.1 差异输出
@@ -340,7 +504,7 @@ git show --stat HEAD              # 只读查看当前提交的信息和文件�
 
 若差异段头是 `@@ -10,3 +10,4 @@`，旧侧从第 10 行起有 3 行，新侧有 4 行，行数包含上下文。[Git diff](https://git-scm.com/docs/git-diff)
 
-##### 2.2.2.2 状态输出
+##### 2.2.2.2 详细状态输出
 
 | `git status` 输出 | 含义 |
 |---|---|
@@ -351,25 +515,86 @@ git show --stat HEAD              # 只读查看当前提交的信息和文件�
 
 同一文件暂存后又修改时，可以**同时出现在已暂存和未暂存分组中**。末尾显示 `no changes added to commit` 时，表示当前没有已暂存的改动。[Git status 文档](https://git-scm.com/docs/git-status)
 
-> [!example] 暂存后继续编辑同一个文件
+##### 2.2.2.3 简略状态的分支行
+
+`git status -sb` 的首行以 `##` 开头。以 `## main...origin/main [ahead 2]` 为例，当前分支是 `main`，上游是 `origin/main`。
+
+- `ahead 2` 表示本地分支独有 2 个提交。
+- `behind 3` 表示上游分支独有 3 个提交。
+- 两者同时出现表示双方都有独有提交。
+
+当上游是 `origin/main` 这类远程跟踪引用时，计数来自 Git 在本地保存的引用。需要按远端的最新状态比较时，先 `fetch`。见[获取远程状态并开始任务](#32-获取远程状态并开始任务)。
+
+##### 2.2.2.4 简略状态的文件列
+
+对已跟踪且无冲突的文件，两列各比较一组内容。[Git status 简略格式](https://git-scm.com/docs/git-status#_short_format)
+
+- 左列 `X` 比较**索引与 `HEAD`**，表示已暂存改动。
+- 右列 `Y` 比较**工作区与索引**，表示未暂存改动。
+
+表中用 `□` 标出空格。
+
+| `XY` | 含义 |
+|---|---|
+| `M□` | 修改已暂存。 |
+| `□M` | 修改尚未暂存。 |
+| `MM` | 有已暂存的修改，工作区还有后续修改。 |
+| `A□` | 新文件已暂存。 |
+| `AM` | 新文件已暂存，工作区还有后续修改。 |
+| `□D` | 工作区文件已删除，删除尚未暂存。 |
+| `D□` | 删除已暂存。 |
+| `??` | 未跟踪路径。 |
+
+未解决的冲突有专门的两列编码，见[解决冲突并验证](#35-解决冲突并验证)。
+
+`□A` 可出现在 `git add -N`（`--intent-to-add`）之后，表示已在索引登记添加意图，文件内容仍待暂存。普通新建且未被忽略的文件在纳入索引前显示 `??`。[Git add](https://git-scm.com/docs/git-add)
+
+> [!example] 从简略状态判断提交内容
 >
-> 为 `main.py` 添加异常处理后执行 `git add -- main.py`，再添加日志。此时 `git status` 的两组记录分别对应两次改动。
+> **提交前**
+>
+> 假设运行 `git status -sb` 得到以下输出。
 >
 > ```text
-> Changes to be committed:
->     modified: main.py
->
-> Changes not staged for commit:
->     modified: main.py
+> ## main...origin/main [ahead 2]
+> M  config.py
+> MM main.py
+>  M service.py
+> A  tests/test_main.py
+> ?? scratch.txt
 > ```
 >
-> `git diff --cached -- main.py` 显示已暂存的异常处理，`git diff -- main.py` 显示还在工作区的新增日志。普通 `git commit` 会记录索引中的 `main.py`。要一起提交两次改动，再用 `git add -- main.py` 更新索引。
+> 执行 `git commit -m "更新代码"`，本次提交的改动来自 `config.py`、`main.py` 和 `tests/test_main.py` 的**索引版本**。
+>
+> 以 `main.py` 为例，它在暂存异常处理后又加了日志。提交前可以分两次查看改动。
+>
+> - `git diff --cached -- main.py` 看已暂存的异常处理。
+> - `git diff -- main.py` 看还在工作区的日志。
+>
+> 若要一起提交两次改动，可以先用 `git add -- main.py` 更新索引。
+>
+> **提交后**
+>
+> 假设只提交原来已暂存的改动，且上游引用的位置未变，预期状态如下。
+>
+> ```text
+> ## main...origin/main [ahead 3]
+>  M main.py
+>  M service.py
+> ?? scratch.txt
+> ```
+>
+> `main.py` 由 `MM` 变为 `□M`，因为暂存的异常处理已提交，后加的日志仍留在工作区。`config.py` 和 `tests/test_main.py` 已无改动，简略状态省略这两行。
 
-##### 2.2.2.3 IDEA 项目树的文件状态颜色
+##### 2.2.2.5 IDEA 项目树的文件状态颜色
 
 IDEA 可用文件名颜色标记版本控制状态。默认配色中，棕色或柔红色常表示 **未跟踪（Unversioned）**，蓝色表示 **已修改（Modified）**，绿色表示 **已添加（Added）**。颜色随主题和配置变化，可在 **设置 → 版本控制 → 文件状态颜色** 核对。 [IDEA 文件状态](https://www.jetbrains.com/help/idea/adding-files-to-version-control.html)
 
-新建 Spring Boot 项目时，如果 `src/` 下的文件变色，可以用 `git status --short --untracked-files=all -- src/` 查看具体文件，`??` 表示该文件尚未被 Git 跟踪。Maven 依赖解析则看 `pom.xml` 中的具体报错和 IDEA 的 Maven 同步结果。终端的 `BUILD SUCCESS` 对应该次命令行构建。 [Git 状态输出](https://git-scm.com/docs/git-status#_short_format) · [IDEA Maven 排查](./Maven.md#idea-和终端使用同一份-maven-配置)
+新建 Spring Boot 项目时，如果 `src/` 下的文件变色，可以用 `git status --short --untracked-files=all -- src/` 查看具体文件，`??` 表示该文件尚未被 Git 跟踪。
+
+Maven 依赖解析则看 `pom.xml` 中的具体报错和 IDEA 的 Maven 同步结果。终端的 `BUILD SUCCESS` 对应该次命令行构建。 [Git 状态输出](https://git-scm.com/docs/git-status#_short_format) · [IDEA Maven 排查](./Maven.md#idea-和终端使用同一份-maven-配置)
+
+---
 
 #### 2.2.3 读懂暂存差异
 
@@ -405,14 +630,19 @@ index 0000000..7a60b85
 
 #### 2.2.4 检查暂存改动的格式
 
-`git diff --cached --check` **检查新增的合并冲突标记和空白错误**，例如行尾空格与文件末尾新增空行。空白判定取决于 `core.whitespace`。检查通过时通常无输出，发现问题会提示位置并返回非零退出码。修正后重新暂存再检查。敏感内容仍要在具体差异中审查。[Git diff 文档](https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---check)
+`git diff --cached --check` **检查新增的合并冲突标记和空白错误**，例如行尾空格与文件末尾新增空行。空白判定取决于 `core.whitespace`。
+
+检查通过时通常无输出，发现问题会提示位置并返回非零退出码。修正后重新暂存再检查。敏感内容仍要在具体差异中审查。[Git diff 文档](https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---check)
 
 #### 2.2.5 审查配置与认证代码
 
-- `git diff --cached -- config.py` 用于检查配置改动，`git diff --cached -- main.py` 用于检查调用代码。公开接口、模型名和超时值通常属于普通配置。变量名引用和动态构造认证头可以进入代码，**真实凭证应由运行环境提供**。
-- `git diff --cached -- tests/` 将审查限定在测试目录。检查测试数据、调试打印和失败输出中的真实凭证与私人信息。模拟测试使用 `"mock-test-key"` 之类的虚构值。检查环境变量时，只显示是否读取到非空值。凭证能否通过认证由实际服务响应判断。
-- `.gitignore` 按路径匹配。已暂存代码中的真实 API Key、Token 和密码，需要在本地审查差异时发现并处理。分享差异前先遮盖敏感内容。
-- 差异展示相对旧版本的改动。输出截断时，判断范围以实际看到的内容为准。要读完整的暂存版本，可在本地用 `git show :config.py` 读取索引中的文件。[Git 差异格式](https://git-scm.com/docs/diff-format) · [Git 索引路径语法](https://git-scm.com/docs/gitrevisions)
+- **配置和调用代码**。`git diff --cached -- config.py` 用于检查配置改动，`git diff --cached -- main.py` 用于检查调用代码。公开接口、模型名和超时值通常属于普通配置。变量名引用和动态构造认证头可以进入代码，**真实凭证应由运行环境提供**。
+
+- **测试目录**。`git diff --cached -- tests/` 将审查限定在测试目录。检查测试数据、调试打印和失败输出中的真实凭证与私人信息。模拟测试使用 `"mock-test-key"` 之类的虚构值。检查环境变量时，只显示是否读取到非空值。凭证能否通过认证由实际服务响应判断。
+
+- **暂存内容和凭证**。`.gitignore` 按路径匹配。已暂存代码中的真实 API Key、Token 和密码，需要在本地审查差异时发现并处理。分享差异前先遮盖敏感内容。
+
+- **查看暂存版本全文**。差异展示相对旧版本的改动。输出截断时，判断范围以实际看到的内容为准。要读完整的暂存版本，可在本地用 `git show :config.py` 读取索引中的文件。[Git 差异格式](https://git-scm.com/docs/diff-format) · [Git 索引路径语法](https://git-scm.com/docs/gitrevisions)
 
 ---
 
@@ -429,20 +659,24 @@ git diff --cached
 git commit -m "fix: handle empty model response"
 ```
 
-`git add .` 的路径范围是**当前目录及其子目录**。在仓库根目录执行时，范围是整棵工作树。准备协作时，推送当前任务分支并开 PR/MR。[Git add](https://git-scm.com/docs/git-add)
+> [!important] 批量暂存前核对范围
+>
+> 同一工作树有多个任务的改动时，先用 `git status` 核对本次要提交的文件，再用 `git add -- 路径` 明确指定。需要批量暂存时，先确认[所选路径范围](#2122-选择暂存路径范围)包含哪些改动。
+
+准备协作时，推送当前任务分支并开 PR/MR。
 
 ---
 
 ### 2.4 提交说明（Conventional Commits）
 
-使用统一的提交标签可以使项目历史更清晰，便于自动化生成更新日志
+使用统一的提交标签可以使项目历史更清晰，便于自动化生成更新日志。
 
 常见格式是 `type(scope): summary`，例如 `fix(api): handle empty model response`。正文可交代原因、验证方式与兼容影响。破坏性变更用 `!` 或 `BREAKING CHANGE:` 标明，版本编号见[版本发布与生产回滚](#四版本发布与生产回滚)。[Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 
 #### 2.4.1 常用类型
 
 | 标签 | 全称 | 适用场景 | 举个例子 |
-| ------ | ------ | ---------- | ---------- |
+|---|---|---|---|
 | `feat` | feature | 开发**新功能**。只要是系统里以前没有、现在刚写完的功能，都用它 | `feat: 编写GourmetCoffee的购物车商品添加功能` |
 | `fix` | fix | **修复 Bug**。代码报错、逻辑漏洞、死循环，只要是改错都用它 | `fix: 修复咖啡数量输入负数时导致金额计算错误的Bug` |
 | `docs` | documentation | 仅仅**修改了文档**。比如改了 README.md、写了注释、改了脑图 | `docs: 更新W4阶段Python测试接口脑图说明` |
@@ -454,7 +688,7 @@ git commit -m "fix: handle empty model response"
 #### 2.4.2 其他类型
 
 | 标签 | 全称 | 适用场景 | 举个例子 |
-| ------ | ------ | ---------- | ---------- |
+|---|---|---|---|
 | `perf` | performance | **性能优化**相关的改动 | `perf: 优化图片加载策略减少首页白屏时间` |
 | `build` | build | 影响**构建系统或外部依赖**的改动（如 Maven/Gradle 配置） | `build: 升级Spring Boot版本至2.7.0` |
 | `ci` | continuous integration | 修改 **CI 配置或脚本**（如 GitHub Actions、Jenkins） | `ci: 添加自动化测试流水线` |
@@ -565,7 +799,9 @@ git stash pop             # 恢复最近一次保存；成功后删除记录，�
 git stash list            # 查看暂存列表
 ```
 
-想先预览可用 `git stash show -p 'stash@{0}'`。用 `git stash apply 'stash@{0}'` **恢复并保留备份项**，加 `--index` 会尝试一并恢复原有暂存状态。验收工作区和暂存区后再删除已用完的记录。[Git stash](https://git-scm.com/docs/git-stash)
+> [!tip] 恢复现场时保留 stash 记录
+>
+> 想先预览可用 `git stash show -p 'stash@{0}'`。用 `git stash apply 'stash@{0}'` **恢复并保留备份项**，加 `--index` 会尝试一并恢复原有暂存状态。验收工作区和暂存区后再删除已用完的记录。[Git stash](https://git-scm.com/docs/git-stash)
 
 ---
 
@@ -583,9 +819,17 @@ git stash list            # 查看暂存列表
 
 ### 3.2 获取远程状态并开始任务
 
-`origin/main` 是**本地的远程跟踪引用**，在 `fetch` 时更新。`git branch -r` 列出这类引用，`git branch -a` 同时列出本地分支。`git branch -vv` 可检查各本地分支和上游的关系。Fork 协作时，查看上游原仓库的最新状态应从 `upstream` 获取。[Git fetch](https://git-scm.com/docs/git-fetch) · [Git branch](https://git-scm.com/docs/git-branch)
+`origin/main` 是**本地的远程跟踪引用**，在 `fetch` 时更新。Fork 协作时，查看上游原仓库的最新状态应从 `upstream` 获取。[Git fetch](https://git-scm.com/docs/git-fetch)
 
-`git fetch` 把获取的提交及所需对象写入**本地 Git 对象库**，普通仓库中通常位于 `.git/objects`。例如，本地 `main` 在 C，远程 `main` 已到 D。按默认跟踪配置获取后，本地 `origin/main` 指向 D，本地 `main` 仍指向 C。[Git 仓库结构](https://git-scm.com/docs/gitrepository-layout)
+- `git branch -r` 列出远程跟踪引用。
+- `git branch -a` 同时列出本地分支。
+- `git branch -vv` 显示各本地分支和上游的关系。[Git branch](https://git-scm.com/docs/git-branch)
+
+`git fetch` 把获取的提交及所需对象写入**本地 Git 对象库**，普通仓库中通常位于 `.git/objects`。[Git 仓库结构](https://git-scm.com/docs/gitrepository-layout)
+
+> [!example] 获取后查看两个分支引用
+>
+> 本地 `main` 在 C，远程 `main` 已到 D。按默认跟踪配置获取后，本地 `origin/main` 指向 D，本地 `main` 仍指向 C。
 
 ```bash
 git fetch origin
@@ -594,7 +838,9 @@ git switch -c feature/chat-retry origin/main
 git push -u origin feature/chat-retry
 ```
 
-`git switch -c` 的 `-c` 表示 `--create`，可用 `git checkout -b` 完成同样的建分支操作。已有分支直接用 `git switch 分支名` 或 `git checkout 分支名` 切换。已有未提交修改时，先明确它们应归哪个分支，必要时用[暂存工作现场](#26-暂存工作现场stash)。[Git switch](https://git-scm.com/docs/git-switch)
+`git switch -c` 的 `-c` 表示 `--create`，可用 `git checkout -b` 完成同样的建分支操作。
+
+已有分支直接用 `git switch 分支名` 或 `git checkout 分支名` 切换。已有未提交修改时，先明确它们应归哪个分支，必要时用[暂存工作现场](#26-暂存工作现场stash)。[Git switch](https://git-scm.com/docs/git-switch)
 
 ---
 
@@ -613,13 +859,19 @@ git push -u origin feature/chat-retry
 | `git pull --no-rebase` | 获取后**以合并方式整合**，可能快进，也可能创建合并提交。 |
 | `git pull --rebase` | 获取后**将本地独有提交重放到上游**。适合可重写的个人提交。 |
 
-在团队中先同步，再根据分支约定整合。`git diff HEAD origin/main` 比较两个提交的快照，`git log --left-right --oneline HEAD...origin/main` 查看双方各自独有的提交。临时收起改动后，可在确认更新成功时用 `git stash apply` 恢复并检查。[Git pull](https://git-scm.com/docs/git-pull) · [Git diff](https://git-scm.com/docs/git-diff) · [Git log](https://git-scm.com/docs/git-log)
+在团队中先同步，再根据分支约定整合。`git diff HEAD origin/main` 比较两个提交的快照，`git log --left-right --oneline HEAD...origin/main` 查看双方各自独有的提交。
+
+临时收起改动后，可在确认更新成功时用 `git stash apply` 恢复并检查。[Git pull](https://git-scm.com/docs/git-pull) · [Git diff](https://git-scm.com/docs/git-diff) · [Git log](https://git-scm.com/docs/git-log)
 
 #### 3.3.2 快进与三方合并
 
 本地 `main` 的顶端 C 是待整合提交 D 的祖先时，允许快进的合并会**直接将 `main` 移到已有提交 D**，并更新索引和工作区。[Git 快进合并](https://git-scm.com/docs/git-merge#_fast_forward_merge)
 
-获取 D 后，也可以继续在 C 上创建本地提交 E。此时 `main` 指向 E，`origin/main` 指向 D，两条历史从 C 分叉。直接推送 E 到远程 `main` 通常会收到 `non-fast-forward` 拒绝。**文件冲突在整合时才可能发生**。[Git push](https://git-scm.com/docs/git-push#_note_about_fast_forwards)
+获取 D 后，也可以继续在 C 上创建本地提交 E。此时 `main` 指向 E，`origin/main` 指向 D，两条历史从 C 分叉。
+
+> [!note] 分叉后的推送与冲突
+>
+> 直接推送 E 到远程 `main` 通常会收到 `non-fast-forward` 拒绝。**文件冲突在整合时才可能发生**。[Git push](https://git-scm.com/docs/git-push#_note_about_fast_forwards)
 
 在 `main` 上执行 `git merge origin/main`，Git 以**共同祖先 C、本地 E 和待合入的 D** 为依据进行三方合并。合并完成后，本地 `main` 指向新的合并提交 M，M 的两个父提交是 E 和 D。[Pro Git 分支与合并](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)
 
@@ -659,8 +911,11 @@ flowchart LR
 #### 3.4.1 审查流程
 
 1. **选对目标与来源**。目标是希望合入的分支，来源是任务分支。关联需求或缺陷，说明改动原因、验证方法、兼容影响与迁移要求。
+
 2. **检查实际差异**。可以用 `git diff origin/main...HEAD` 查看从共同祖先到当前任务分支的改动。审查时重点核对权限、数据迁移、依赖、异常路径和测试覆盖。
+
 3. **通过合并条件**。保护分支可要求审查通过、必需 CI 检查通过、限制直接推送。按仓库规则配置代码所有者和必要审批。主分支频繁接收 PR 时，可用合并队列对实际合入顺序进行验证。
+
 4. **选用团队约定的合并方式**。合并后同步本地目标分支，核对任务分支已完成再清理。[GitHub 保护分支](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
 #### 3.4.2 选择合入方式
@@ -697,11 +952,24 @@ flowchart LR
 > **最终内容以业务需求为准**。如果核对后确认上限应为 50 人，就将包含冲突标记的整段替换为 `学生选课最大人数：50人`，再暂存解决后的文件。
 
 1. 用 `git status` 确认当前在 merge、rebase 或 cherry-pick 的哪个阶段。`Unmerged paths` 列出尚未解决的路径，`both modified` 表示双方都修改了该路径。
-2. 阅读双方改动，编辑成预期结果，处理新增、删除、重命名等路径冲突。文本冲突需要清理 `<<<<<<<`、`=======`、`>>>>>>>`。
-3. 用 `git add -- 路径` 暂存编辑结果并**标记该路径已解决**，确认删除时用 `git rm -- 路径`。再次用 `git status` 核对剩余冲突，再用 `git diff --cached --check` 检查暂存内容并运行受影响的测试。
-4. 普通合并中，`All conflicts fixed but you are still merging.` 表示所有冲突路径已标记解决，合并正在等待提交。根据进行中的操作运行 `git merge --continue`、`git rebase --continue` 或 `git cherry-pick --continue`。普通合并也可用 `git commit` 创建合并提交。
 
-   `git merge --abort` 中止进行中的合并，并**尝试恢复到合并前的状态**。合并前已有未提交改动时，恢复可能不完整。在干净工作区开始整合，便于回到起点。变基或拣选使用各自的 `--abort`。[Git merge](https://git-scm.com/docs/git-merge) · [Git rebase](https://git-scm.com/docs/git-rebase) · [Git cherry-pick](https://git-scm.com/docs/git-cherry-pick)
+2. 阅读双方改动，编辑成预期结果，处理新增、删除、重命名等路径冲突。文本冲突需要清理 `<<<<<<<`、`=======`、`>>>>>>>`。
+
+3. 用 `git add -- 路径` 暂存编辑结果并**标记该路径已解决**，确认删除时用 `git rm -- 路径`。
+
+   再次用 `git status` 核对剩余冲突，再用 `git diff --cached --check` 检查暂存内容并运行受影响的测试。
+
+4. 普通合并中，`All conflicts fixed but you are still merging.` 表示所有冲突路径已标记解决，合并正在等待提交。
+
+   根据进行中的操作选择命令。
+
+   - 普通合并用 `git merge --continue`，也可用 `git commit` 创建合并提交。
+   - 变基用 `git rebase --continue`。
+   - 拣选用 `git cherry-pick --continue`。
+
+   `git merge --abort` 中止进行中的合并，并**尝试恢复到合并前的状态**。合并前已有未提交改动时，恢复可能不完整。
+
+   在干净工作区开始整合，便于回到起点。变基或拣选使用各自的 `--abort`。[Git merge](https://git-scm.com/docs/git-merge) · [Git rebase](https://git-scm.com/docs/git-rebase) · [Git cherry-pick](https://git-scm.com/docs/git-cherry-pick)
 
 > [!note] 按改动内容解决冲突
 >
@@ -738,13 +1006,21 @@ flowchart LR
 | 构建、分发与部署 | 将 Git SHA 和版本记录到产物及部署信息。产生制品的构建、校验值或容器镜像 digest 能对应到同一版本。 |
 | 生产验收 | 记录部署到哪个环境、使用哪个制品及结果。用关键功能与运行指标判断是否需要恢复。 |
 
-产品采用语义化版本时，公共 API 有不兼容改动**升主版本**，向后兼容的新功能**升次版本**，向后兼容的修复**升补丁版本**。`1.4.0-rc.1` 表示预发布候选。已发布版本的内容应保持稳定，修复通过下一版本交付。[SemVer 2.0.0](https://semver.org/spec/v2.0.0.html)
+> [!tip] 语义化版本怎么递增
+>
+> - 公共 API 有不兼容改动时，**升主版本**。
+> - 增加向后兼容的功能时，**升次版本**。
+> - 修复问题且保持向后兼容时，**升补丁版本**。[SemVer 2.0.0](https://semver.org/spec/v2.0.0.html)
+
+`1.4.0-rc.1` 表示预发布候选。已发布版本的内容应保持稳定，修复通过下一版本交付。
 
 ---
 
 ### 4.2 建立标签并触发发布
 
-确认当前 `HEAD` 是已验证的发布提交后，可创建带说明的附注标签。附注标签包含标签创建者、时间、说明和可选签名，轻量标签是指向对象的引用。需要签名时，用已配置的密钥以 `git tag -s` 创建，并用 `git verify-tag` 验证。[Git tag](https://git-scm.com/docs/git-tag) · [Git verify-tag](https://git-scm.com/docs/git-verify-tag)
+确认当前 `HEAD` 是已验证的发布提交后，可创建带说明的附注标签。附注标签包含标签创建者、时间、说明和可选签名，轻量标签是指向对象的引用。
+
+需要签名时，用已配置的密钥以 `git tag -s` 创建，并用 `git verify-tag` 验证。[Git tag](https://git-scm.com/docs/git-tag) · [Git verify-tag](https://git-scm.com/docs/git-verify-tag)
 
 ```bash
 git tag -a v1.4.0 -m "Release 1.4.0"
@@ -752,16 +1028,29 @@ git show --no-patch v1.4.0
 git push origin refs/tags/v1.4.0
 ```
 
-平台的 Release 可以绑定标签，附发布说明和构建产物。团队可让 PR 跑检查，让已批准的主分支提交或发布标签触发交付。
+平台的 Release 可以绑定标签，附发布说明和构建产物。团队可让 PR 跑检查，让已批准的主分支提交或发布标签触发交付。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 
-CI 记录源码 SHA，构建一次并在验证与生产阶段使用**同一个已校验制品**。部署所需凭证由对应环境提供，外部贡献的 PR 检查按最小权限配置。流水线和环境配置见 [CI/CD 笔记](CI-CD.md)。[GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) · [GitHub Actions 安全使用](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions)
+> [!important] 验证和部署使用同一个制品
+>
+> CI 记录源码 SHA，构建一次并在验证与生产阶段使用**同一个已校验制品**。
+
+部署所需凭证由对应环境提供，外部贡献的 PR 检查按最小权限配置。参见 [CI/CD 笔记](CI-CD.md) 和 [GitHub Actions 安全使用](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions)。
 
 ---
 
 ### 4.3 回滚发布与修复代码
 
-- **恢复服务**。识别事故对应的制品和配置版本，确认旧制品还能读取当前数据和配置，再部署上一个已验证版本并检查监控。数据库迁移涉及数据状态时，按迁移方案执行兼容修复、回迁或恢复。只回滚应用制品覆盖不了数据变化。
-- **修复代码历史**。在受保护分支上用 `git revert` 或修复提交，经审查和测试后走发布。**回滚部署与生成撤销提交是两个独立动作**。需要紧急补丁时，从实际生产标签创建修复分支，交付后把补丁合入仍受支持的开发与发布分支。[Git revert](https://git-scm.com/docs/git-revert)
+> [!note] 生产回滚与代码撤销
+>
+> 回滚部署与生成撤销提交是两个独立动作。
+
+- **恢复服务**。识别事故对应的制品和配置版本，确认旧制品还能读取当前数据和配置，再部署上一个已验证版本并检查监控。
+
+  数据库迁移涉及数据状态时，按迁移方案执行兼容修复、回迁或恢复。只回滚应用制品覆盖不了数据变化。
+
+- **修复代码历史**。在受保护分支上用 `git revert` 或修复提交，经审查和测试后走发布。
+
+  需要紧急补丁时，从实际生产标签创建修复分支，交付后把补丁合入仍受支持的开发与发布分支。[Git revert](https://git-scm.com/docs/git-revert)
 
 ---
 
@@ -782,7 +1071,9 @@ git diff -- main.py
 git diff --cached -- main.py
 ```
 
-两条差异都为空时，该文件在工作区、索引和 `HEAD` 中一致。仅 `git diff -- main.py` 为空时，仍可能保留已暂存的改动。默认的 `git status` 显示 `working tree clean` 时，整个工作树也没有其他待处理的改动。[Git diff](https://git-scm.com/docs/git-diff) · [Git status](https://git-scm.com/docs/git-status)
+- 两条差异都为空时，该文件在工作区、索引和 `HEAD` 中一致。
+- 仅 `git diff -- main.py` 为空时，仍可能保留已暂存的改动。[Git diff](https://git-scm.com/docs/git-diff)
+- 默认的 `git status` 显示 `working tree clean` 时，整个工作树也没有其他待处理的改动。[Git status](https://git-scm.com/docs/git-status)
 
 > [!important] 恢复前先看差异
 >
@@ -856,19 +1147,31 @@ git commit --amend -m "新的提交信息"
 | `git reset --mixed HEAD~1` | 改成目标提交，等同省略模式 | 保留 |
 | `git reset --hard HEAD~1` | 改成目标提交 | 改成目标提交，覆盖不一致的已跟踪内容 |
 
-`--hard` 还可能**覆盖阻挡目标路径的未跟踪文件**。需要保留现有提交时，先为它建立一个临时分支。首个提交没有 `HEAD~1`，应按具体目标选择操作。[Git reset](https://git-scm.com/docs/git-reset)
+> [!warning] 硬重置前检查覆盖范围
+>
+> `--hard` 还可能**覆盖阻挡目标路径的未跟踪文件**。需要保留现有提交时，先为它建立一个临时分支。[Git reset](https://git-scm.com/docs/git-reset)
+
+首个提交没有 `HEAD~1`，应按具体目标选择操作。
 
 ---
 
 ### 5.5 撤销已推送到远程的提交
 
-使用 `git revert <commit-id>` **创建反向提交**，再按团队流程审查和合入。若要撤销的恰是当前提交，可写 `git revert HEAD`。撤销合并提交要用 `-m` 指定应保留的主线父节点，先确认父节点顺序与合入方向。[Git revert](https://git-scm.com/docs/git-revert)
+使用 `git revert <commit-id>` **创建反向提交**，再按团队流程审查和合入。若要撤销的恰是当前提交，可写 `git revert HEAD`。
+
+> [!important] 撤销合并提交前确认主线
+>
+> 撤销合并提交要用 `-m` 指定应保留的主线父节点，先确认父节点顺序与合入方向。[Git revert](https://git-scm.com/docs/git-revert)
 
 ---
 
 ### 5.6 找回提交与清理未跟踪文件
 
-误用 `reset`、`rebase` 或删除本地分支后，**先查 `git reflog`**。找到旧提交后用 `git branch recovery/old-work <commit-id>` 在该处建立分支，再比较差异。处于 detached HEAD 且刚提交时，可以立即用 `git switch -c recovery/old-work` 保存当前位置。Reflog 记录的是本地引用变化，会过期，能恢复的是仍可访问的对象。[Git reflog](https://git-scm.com/docs/git-reflog) · [Git switch](https://git-scm.com/docs/git-switch)
+误用 `reset`、`rebase` 或删除本地分支后，**先查 `git reflog`**。找到旧提交后用 `git branch recovery/old-work <commit-id>` 在该处建立分支，再比较差异。
+
+处于 detached HEAD 且刚提交时，可以立即用 `git switch -c recovery/old-work` 保存当前位置。
+
+Reflog 记录的是本地引用变化，会过期，能恢复的是仍可访问的对象。[Git reflog](https://git-scm.com/docs/git-reflog) · [Git switch](https://git-scm.com/docs/git-switch)
 
 > [!important] 清理未跟踪文件先预览
 >
@@ -885,7 +1188,14 @@ git commit --amend -m "新的提交信息"
 | 大范围提交里何时开始出现故障 | 用 `git bisect` 在已知正常和故障版本之间二分，逐个运行同一验收用例。 |
 | 只把一个修复带到维护分支 | 切到目标分支，使用 `git cherry-pick -x <commit-id>`，再验证目标版本的依赖、测试和行为。 |
 
-二分时用 `git bisect start` 开始，标记已知 `bad` 和 `good`。每次检查当前版本后继续标记，无法判断的版本用 `git bisect skip`。找到可疑提交后验证其与前一版本的行为，最后用 `git bisect reset` 回到起点。[Git bisect](https://git-scm.com/docs/git-bisect) · [Git log](https://git-scm.com/docs/git-log) · [Git cherry-pick](https://git-scm.com/docs/git-cherry-pick)
+二分排查可以按下面的顺序进行。
+
+1. 用 `git bisect start` 开始，标记已知 `bad` 和 `good`。
+2. 每次检查当前版本后继续标记，无法判断的版本用 `git bisect skip`。
+3. 找到可疑提交后验证其与前一版本的行为。
+4. 用 `git bisect reset` 回到起点。
+
+[Git bisect](https://git-scm.com/docs/git-bisect) · [Git log](https://git-scm.com/docs/git-log) · [Git cherry-pick](https://git-scm.com/docs/git-cherry-pick)
 
 ---
 
@@ -938,7 +1248,33 @@ Python 在导入源码模块时通常把编译后的字节码缓存为 `__pycach
 
 `#` 开头的行是注释，`__pycache__/` 的尾部斜杠限定为目录。`.env.*` 匹配 `.env.local` 等本地配置，靠后的 `!.env.example` 为无真实密钥的模板保留例外。
 
-已有 `.gitignore` 时，先保留并核对原有规则，再合并新增项。**忽略规则适用于匹配的未跟踪文件**。已跟踪文件需先从索引移除，再提交变更，历史版本按下节处理。[Git `.gitignore` 文档](https://git-scm.com/docs/gitignore)
+已有 `.gitignore` 时，先核对原有规则，再合并新增项。
+
+> [!note] 忽略规则何时适用
+>
+> **忽略规则适用于匹配的未跟踪文件**。`git status` 默认省略这类文件，`git add .` 也会跳过它们。
+>
+> 新文件经 `git add` 写入本地索引时就进入跟踪状态，这一步发生在提交和推送之前。后来补写规则，Git 仍会报告该文件的改动。[文件的跟踪与改动状态](#213-文件的跟踪与改动状态) · [Git `.gitignore` 文档](https://git-scm.com/docs/gitignore)
+
+- **文件刚作为新增项暂存**。已有 `HEAD` 时，用 `git restore --staged -- 文件名` 将其移出索引。
+
+  首次提交前，若暂存内容与磁盘一致，用 `git rm --cached -- 文件名`。移出索引后，匹配的忽略规则立即适用。[撤销暂存区的文件](#52-撤销暂存区的文件已-add-未-commit)
+
+- **当前提交里已有该文件**。用 `git rm --cached -- 文件名` 将其移出索引并保留本地文件。规则随即可以忽略磁盘上的文件。
+
+  再将暂存的删除与新增的忽略规则一起提交，把删除记录到新版本中。普通 `git rm` 会同时移除索引条目和工作区文件。[Git rm 文档](https://git-scm.com/docs/git-rm)
+
+例如，`target/` 中的构建产物已经提交过，在仓库根目录的 `.gitignore` 加入 `target/` 后，可用 `-r` 递归移除该目录下的索引条目。
+
+```bash
+git rm -r --cached -- target/
+git add -- .gitignore
+git diff --cached --name-status
+```
+
+预期看到原先被跟踪的产物标为 `D`，这是下一次提交要记录的删除，本地文件仍在。核对待提交内容后再提交。
+
+历史提交仍可能包含旧文件，若涉及凭证，按[敏感文件误入 Git 的处理](#62-敏感文件误入-git-的处理)判断影响。
 
 ---
 
@@ -999,7 +1335,7 @@ git add -- .gitignore
 git status
 ```
 
-> [!Example]
+> [!example] 旧提交仍保留原文件
 >
 > 在提交 A 中加入 `.env`，在提交 B 中记录删除。提交 B 的文件快照已经排除 `.env`，**从提交 A 仍可读取旧文件**。`git revert` 同样会创建一个新提交并保留原提交。
 
@@ -1009,7 +1345,9 @@ git status
 
 #### 6.2.4 清理已发布的历史
 
-`git-filter-repo` 可按指定路径或内容重写历史。改写会改变受影响的提交 ID，更新远程可能需要强制推送，并与协作者协调分支和克隆。旧数据仍可能保留在克隆、Fork、Pull Request 引用或平台缓存中。根据暴露范围核对这些副本，再决定是否需要协调清理或联系平台支持。[GitHub 敏感数据清理指南](https://docs.github.com/zh/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
+`git-filter-repo` 可按指定路径或内容重写历史。改写会改变受影响的提交 ID，更新远程可能需要强制推送，并与协作者协调分支和克隆。
+
+旧数据仍可能保留在克隆、Fork、Pull Request 引用或平台缓存中。根据暴露范围核对这些副本，再决定是否需要协调清理或联系平台支持。[GitHub 敏感数据清理指南](https://docs.github.com/zh/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
 
 ---
 
@@ -1051,7 +1389,9 @@ $bytes / 1KB
 
 工程仓库通常跟踪源码、自动化测试、README、随代码更新的配置模板以及适用的依赖锁文件。README 要说明启动和验证入口。公共发行项目还要明确许可证和第三方依赖的授权。编译输出由流水线按版本生成。
 
-项目级规则用 `.gitignore` 随代码共享。个人的临时文件可写入 `.git/info/exclude`，跨项目的个人规则可通过 `core.excludesFile` 配置。`git check-ignore -v -- 路径` 可定位匹配的规则来源。若文件已经被跟踪，需要专门验证规则是否匹配时，加 `--no-index`。[Git ignore](https://git-scm.com/docs/gitignore) · [Git check-ignore](https://git-scm.com/docs/git-check-ignore)
+项目级规则用 `.gitignore` 随代码共享。个人的临时文件可写入 `.git/info/exclude`，跨项目的个人规则可通过 `core.excludesFile` 配置。
+
+`git check-ignore -v -- 路径` 可定位匹配的规则来源。若文件已经被跟踪，需要专门验证规则是否匹配时，加 `--no-index`。[Git ignore](https://git-scm.com/docs/gitignore) · [Git check-ignore](https://git-scm.com/docs/git-check-ignore)
 
 #### 6.4.1 用 .gitattributes 描述文件
 
@@ -1066,13 +1406,19 @@ LF（`\n`）常见于 Linux，CRLF（`\r\n`）常见于 Windows。`LF will be re
 *.png binary
 ```
 
-为已有项目引入规则时，把换行归一化放在单独提交中。可用 `git add --renormalize .` 重新按规则处理已跟踪文件，再审查暂存差异。
+> [!tip] 单独提交换行归一化
+>
+> 为已有项目引入规则时，把换行归一化放在单独提交中。可用 `git add --renormalize .` 重新按规则处理已跟踪文件，再审查暂存差异。
 
 脚本需要在 Linux 直接执行时，可核对索引中的执行位，例如用 `git update-index --chmod=+x -- scripts/deploy.sh` 设置。[Git attributes](https://git-scm.com/docs/gitattributes) · [Git update-index](https://git-scm.com/docs/git-update-index)
 
 #### 6.4.2 本地 Hook 与仓库门禁
 
-本地 Hook 可运行格式检查或提交说明检查。`.git/hooks` 里的脚本通常由各工作环境安装，也可通过 `core.hooksPath` 指向项目提供的受控脚本。团队共同依赖的检查应在 CI 或服务端规则中执行，并由目标分支保护来要求通过。签名提交或标签前要确认使用的密钥和团队信任规则。[Git hooks](https://git-scm.com/docs/githooks) · [GitHub 提交签名](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
+本地 Hook 可运行格式检查或提交说明检查。`.git/hooks` 里的脚本通常由各工作环境安装，也可通过 `core.hooksPath` 指向项目提供的受控脚本。
+
+团队共同依赖的检查应在 CI 或服务端规则中执行，并由目标分支保护来要求通过。
+
+签名提交或标签前要确认使用的密钥和团队信任规则。[Git hooks](https://git-scm.com/docs/githooks) · [GitHub 提交签名](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
 
 ---
 
@@ -1087,7 +1433,11 @@ git worktree add -b hotfix/session ../hotfix-session origin/main
 git worktree list
 ```
 
-通常同一分支只在一个工作树中检出。任务结束后，先确认新工作树干净，再用 `git worktree remove ../hotfix-session` 关闭它。[Git worktree](https://git-scm.com/docs/git-worktree)
+通常同一分支只在一个工作树中检出。
+
+> [!important] 关闭工作树前检查状态
+>
+> 任务结束后，先确认新工作树干净，再用 `git worktree remove ../hotfix-session` 关闭它。[Git worktree](https://git-scm.com/docs/git-worktree)
 
 #### 6.5.2 根据瓶颈选择方案
 
@@ -1119,8 +1469,11 @@ git worktree list
 #### 6.6.1 迁移托管平台
 
 1. 盘点默认分支、受保护分支、标签与 LFS 对象，明确迁移起点，并保留旧仓库备份。
+
 2. 将所需分支和标签同步到新仓库。在两端用 `git ls-remote --heads --tags <仓库地址>` 核对引用，再从新地址独立克隆，验证检出和构建。`git push --mirror` 会按本地引用**覆盖或删除远程引用**，适用于明确接受镜像覆盖的目标仓库。
+
 3. 单独迁移或重建托管平台的 PR/MR、议题、发布附件、权限、分支规则、CI 凭证和 Webhook。若子模块地址改变，更新 `.gitmodules`，并在切换后核对子仓库访问。
+
 4. 验收后切换协作者和流水线的远程地址，按项目安排保留旧仓库用于回查。[Git push](https://git-scm.com/docs/git-push) · [Git ls-remote](https://git-scm.com/docs/git-ls-remote)
 
 ---

@@ -32,10 +32,10 @@
 
 - [x] 使用 `git --version` 检查 Git 安装情况。
 - [x] 在 PowerShell / Windows Terminal 中运行 Git，了解 Git Bash 的区别。
-- [ ] 理解 Windows Git 与 WSL Ubuntu 中的 Git 可能使用不同配置。
+- [x] 理解 Windows Git 与 WSL Ubuntu 中的 Git 可能使用不同配置。
 - [x] 使用 `git config --global user.name` 配置用户名。
 - [x] 使用 `git config --global user.email` 配置邮箱。
-- [ ] 区分 `--system`、`--global`、`--local` 的配置范围和优先级。
+- [x] 区分 `--system`、`--global`、`--local` 的配置范围和优先级。
 - [ ] 使用 `git config --list` 查看配置。
 - [ ] 使用 `git config --show-origin --list` 查看配置及来源。
 - [ ] 使用 `git config --show-origin --get user.email` 查询指定配置的来源。
@@ -47,7 +47,7 @@
 ## 03. 仓库创建与初始化【核心】
 
 - [x] 使用 `git init` 初始化已有项目。
-- [ ] 使用 `git init -b main` 指定初始分支。
+- [x] 使用 `git init -b main` 指定初始分支。
 - [ ] 使用 `git clone <URL>` 克隆远程仓库。
 - [ ] 使用 `git clone <URL> <目录>` 指定克隆位置。
 - [ ] 理解 `.git` 目录的作用。
@@ -59,7 +59,7 @@
 ## 04. 工作区状态与代码差异【核心】
 
 - [x] 使用 `git status` 查看文件状态。
-- [ ] 使用 `git status -sb` 查看简洁状态及当前分支。
+- [x] 使用 `git status -sb` 查看简洁状态及当前分支。
 - [x] 使用 `git diff` 查看尚未暂存的修改。
 - [x] 使用 `git diff --staged` 查看已经暂存的修改。
 - [ ] 使用 `git diff HEAD` 查看相对当前提交的已跟踪文件修改。
@@ -74,8 +74,8 @@
 ## 05. 暂存区与本地提交【核心】
 
 - [x] 使用 `git add <文件>` 暂存指定文件。
-- [ ] 使用 `git add <目录>` 暂存目录内的改动。
-- [ ] 理解 `git add .` 和 `git add -A` 的作用及路径范围差异。
+- [x] 使用 `git add <目录>` 暂存目录内的改动。
+- [x] 理解 `git add .` 和 `git add -A` 的作用及路径范围差异。
 - [ ] 使用 `git add -p` 选择性暂存部分修改。
 - [x] 使用 `git restore --staged <文件>` 取消暂存。
 - [x] 理解暂存文件后再次修改时，暂存内容可能不同于工作区内容。

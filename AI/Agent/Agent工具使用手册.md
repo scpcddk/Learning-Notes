@@ -2,7 +2,7 @@
 
 > 回答“Agent 工具如何安装、配置、启动、日常操作、管理会话、控制权限、排查问题”。任务设计见 [Agent工作流指南](./Agent实践案例/Agent工作流指南.md)，真实案例见 [Agent实践记录](./Agent实践案例/Agent实践记录.md)，工作原理见 [Agent原理与开发](./Agent原理与开发.md)。
 >
-> **更新时间**：2026-11-24；主要环境为 Windows + Windows Terminal + PowerShell，WSL2 按需使用。
+> **更新时间**：2026-12-08；主要环境为 Windows + Windows Terminal + PowerShell，WSL2 按需使用。
 >
 > **内容范围**：工具用途、操作命令、参数说明、配置方法和故障排查。示例路径按实际项目替换，命令随版本变化，优先查看 `<工具> --help` 和交互菜单。
 
@@ -299,6 +299,8 @@ Codex 会根据任务读取文件、选择工具、返回分析结果。**是否
 
 每次启动或切换会话后，用 `/status` 重新核对工作目录和权限，不沿用上一次会话的判断。
 
+**并排审查（0.174.0）**：侧栏可用时，`/diff` 在对话旁打开 Git 差异，否则进入全屏差异视图。打开代码引用会高亮完整引用行段，`/status` 可查看当前会话实际生效的权限。[Codex CLI 0.174.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.174.0)
+
 小技巧：在交互界面输入 `/` 查看当前可用命令；使用 `@` 查找并引用工作区文件；部分版本允许使用 `!` 前缀执行本地命令，命令仍受当前审批与沙箱限制。详细快捷键以 `?` 或官方界面帮助为准。
 
 **TUI Workspace（0.171.0）** 从该版本起默认启用。可搜索和预览文档、预览图片，并在侧栏打开子 Agent 的对话记录。非 Vim 输入模式支持自定义撤销和重做快捷键。该版也修复了切换工作目录时丢失权限配置、迟到的完成事件取消新一轮审批的问题，并加强了 Linux 下对 x32 系统调用的 seccomp 限制。[Codex CLI 0.171.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
@@ -360,6 +362,9 @@ codex resume --last
 
 恢复后直接输入「接着检查昨天讨论的选课接口校验」。如果从其他目录选中会话时出现工作目录提示，选择原会话的目录即可回到原项目。项目文件以所选目录里的实际状态为准。[Codex CLI 命令参考](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-resume)
 
+- **会话链接（0.172.0）**：在终端打开搜索结果或对话记录里的会话链接，可跳到已保存的会话或对应子 Agent。侧栏进不去时，可以从已有链接回看审查记录。[Codex CLI 0.172.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
+- **只读恢复（0.174.0）**：修复反复恢复只读会话时可能回退到可写默认配置的问题。恢复后用 `/status` 核对实际权限。[Codex CLI 0.174.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.174.0)
+
 #### 让新会话接手项目
 
 把长期协作约定写进 `AGENTS.md`，把项目进度、已确认的设计决定和验证结果记在仓库文档中，例如 `notes/开发记录.md`。从项目目录启动 Codex 时，它会读取适用的项目指令。可在 `AGENTS.md` 中注明开发记录的位置，方便新会话按任务查阅。这种交接方式无需开启 `memories`。[项目指令说明](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
@@ -379,6 +384,8 @@ codex exec --sandbox read-only "概括当前项目目录和主要文件，不要
 非交互模式适合脚本化检查，但**不要在不了解权限、网络和费用影响时直接用于无人值守写入任务**。接入脚本或 CI 前，先用只读命令确认行为和输出。
 
 从 0.171.0 起，`codex exec --remote <ADDR>` 可在已运行的 App Server 上启动或恢复非交互会话。执行位置和权限以该服务器的环境及配置为准。[Codex CLI 0.171.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
+
+从 0.172.0 起，`codex exec resume` 默认沿用会话保存的沙箱权限、工作目录与工作区根目录。显式传入的设置可以覆盖保存值。[Codex CLI 0.172.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
 
 #### 会话分叉与子 Agent
 
@@ -529,6 +536,8 @@ Pi 1.5.2 找不到可用的 `fd` 或 `rg`（ripgrep）时，会在支持的平�
 
 #### Pi 会话管理与分支操作
 
+**终端恢复（1.7.0）**：终端通过 OSC 7577 恢复 Pi 时，会带回原启动命令的 `--tools`、`--no-extensions` 等选项。先在 Windows Terminal + WSL 核对终端是否支持。手动恢复时，显式带上原限制参数。[Pi 1.7.0 发布说明](https://github.com/earendil-works/pi/releases/tag/v1.7.0)
+
 **查看会话信息：** 在 Pi 输入框执行 `/session`，可核对会话文件、ID、消息与工具调用统计、Token 用量及费用等信息，具体字段以版本为准。默认会话目录为 `~/.pi/agent/sessions/`，按工作目录组织 `.jsonl` 文件；Windows 下通常对应 `%USERPROFILE%\.pi\agent\sessions\`。`/session` 只查看信息，不会创建分支。
 
 | 命令（Pi 输入框） | 作用与适用情况 |
@@ -610,6 +619,9 @@ pi --continue
 | MCP | 对外部工具/服务的标准化连接 | 需要连接额外系统时 |
 
 扩展可以读取上下文、注册工具、拦截工具调用；同样也可能访问你的文件和凭据。**不要运行不明来源的 Pi 扩展**。可通过 `pi -e ./my-extension.ts` 在隔离环境临时测试受信扩展；正式目录与自动加载规则见官方 Extensions 文档。
+
+- **子任务用量（1.8.0）**：扩展可主动调用 `pi.appendUsage()` 上报子 Agent 的模型用量，计入状态栏费用和 `/session` 统计。现有扩展是否计入取决于实现。[Pi 1.8.0 发布说明](https://github.com/earendil-works/pi/releases/tag/v1.8.0)
+- **Windows MCP 配置（1.8.0）**：如果旧配置把启动命令和参数写在同一个 `command` 字符串里，把可执行文件留在 `command`，参数拆到 `args` 数组。[Pi 1.8.0 发布说明](https://github.com/earendil-works/pi/releases/tag/v1.8.0)
 
 **官方来源（2026-11-04）**：[Quickstart](https://pi.dev/docs/latest/quickstart) · [终端操作](https://pi.dev/docs/latest/usage) · [命令行参考](https://pi.dev/docs/latest/cli) · [斜杠命令](https://pi.dev/docs/latest/slash-commands) · [安全](https://pi.dev/docs/latest/security) · [扩展](https://pi.dev/docs/latest/extensions)。
 
@@ -921,11 +933,12 @@ dsh --version
 
 **注意**：Web UI 的权限审批取决于启用的策略与操作类型；在所有情况下都不能把自然语言请求当成系统级强制隔离。
 
-**DSH 预发布版本的工作流变化（2026-11-17 至 11-22）**
+**DSH 预发布版本的工作流变化**
 
 - `0.2.2-rc.4` 改善了异常模型响应处理，并修复桌面端 LiveShare 创建分享失败的问题。`0.2.2-rc.5` 将 DeepSeek 模型的搜索切换到服务端，其他模型默认使用 DeepSeek Search API。[rc.4 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.4) · [rc.5 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.5)
 - `0.2.3-alpha.1` 新增实验性 Timeline，展示任务树、阻塞和进展。会话状态区显示工作目录、子 Agent 和插件等状态。代码审查页可查看与自己相关的 GitHub PR 及 diff，支持页内协作审查，也支持 GitLab MR 的审查和合并。[Alpha 1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.1)
 - 同版的 worktree 支持自定义分支名、选择远程基分支，并在发送首条消息后创建。核对会话实际工作目录，再结合 Timeline 跟进任务，最后以 diff 和测试结果验收。MCP 支持 OAuth 与凭据自动刷新，可选用按需加载工具以减少上下文占用。[Alpha 1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.1)
+- `0.2.3-alpha.3` 的重试记录可通过检查入口直接打开「轨迹」中的对应模型请求。排查项目内 `httpx` 请求时，查看项目客户端日志。[Alpha 3 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
 
 ### 6.3 DSH CLI / 运行配置（Profile）基础
 
@@ -1020,6 +1033,8 @@ Headless 的流程是"提交任务 → 执行 → 输出结果 → 退出"，中
 - **插件**：可提供工具、服务、能力与 UI 部分；具体接口因版本变化应以官方文档为准。
 - **插件管理**：通过 `dsh plugin --profile <name> ...` 将包操作应用于对应 Profile；`...` 不是实际可直接执行的命令。
 - **开发插件**：为运行时提供自定义能力，具体接口见对应版本的开发文档。
+
+**SSH 远端执行（0.2.3-alpha.4）**：实验性 Environment 插件可让文件、搜索和 Shell 工具通过 SSH 在远端按沙箱策略运行。可先在已配好 JDK 和构建工具的测试机上验证 Spring Boot 构建。[Alpha 4 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.4)
 
 **插件的添加入口（0.2.2-rc.1 界面观察）**
 
