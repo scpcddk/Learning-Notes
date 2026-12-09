@@ -28,10 +28,7 @@
 
 ## 在线阅读
 
-
-
-Uploading simulator_demo_bilibili.mp4…
-
+https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 
 
 在网站按 `Ctrl+K` 或 `Cmd+K` 搜索笔记，使用方向键选择结果，按 `Enter` 打开。阅读页支持代码复制和深浅色切换，长文可通过本篇目录跳到对应章节。
