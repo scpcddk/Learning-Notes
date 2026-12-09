@@ -746,12 +746,13 @@ studentMapper.insert(student);
 System.out.println(student.getId()); // 自增 id 已回填
 ```
 
-**`useGeneratedKeys` + `keyProperty` 的作用与价值**：
+**生成键回填的配置**
 
 - **`AUTO_INCREMENT`**：MySQL 自动生成新的主键 ID。
 - **`useGeneratedKeys="true"`**：启用 JDBC 获取数据库生成的主键。
 - **`keyProperty="id"`**：指定将生成的主键写回 Java 对象的 `id` 属性。
   - `keyProperty` 指 ==**Java 对象**== 的属性名，不是数据库列名。
+- **`keyColumn`** 指定向 JDBC 请求返回的 ==**数据库生成键列名**==。MySQL 的单列自增主键通常可省略该项。是否需要指定取决于数据库和驱动的返回行为。[MyBatis XML 映射器](https://mybatis.org/mybatis-3/zh_CN/sqlmap-xml.html#insert-update-和-delete)
 
 > [!important] 核心价值
 > **一次 INSERT 后，同时知道“插入是否成功/影响几行”和“刚插入的数据 ID 是多少”，方便后续代码继续使用这个 ID。**
@@ -3059,7 +3060,7 @@ try {
 - 只有 `autoCommit = false` 时，`commit/rollback` 才有意义。
 - 开了手动事务却忘记提交，**会形成长事务**，导致锁等待、连接占用。
 - DDL（如 `CREATE/ALTER/DROP`）很多数据库会隐式提交，事务中慎用。
-- Spring 的 `@Transactional` 底层就是临时把 `autoCommit` 设为 `false`，方法结束再提交或回滚。
+- Spring 新建本地 JDBC 事务时会按需关闭 `autoCommit`，由事务管理器负责提交或回滚。
 
 > [!tip] 一句话
 > **autoCommit=true：每条 SQL 自动提交；autoCommit=false：自己控制事务，最后 commit 或 rollback。**
@@ -3071,7 +3072,10 @@ try {
 ### 46.1 核心功能
 
 > [!note] 一句话理解
-> `@Transactional` 就是让 Spring 用 AOP 代理在方法调用前后画一条**事务边界线**。线内共用同一个 `Connection`，正常一起提交，异常一起回滚；线外是否独立，由传播行为决定。
+> 经由 Spring 事务代理调用时，默认的 `REQUIRED` 会加入已有事务，或在没有事务时新建。参与同一个 JDBC 事务的操作统一提交或回滚。
+
+- **事务外的 Mapper 调用**。MyBatis-Spring 会自动提交单次调用。多次 Mapper 调用需要共享事务时，应在外层定义事务边界。[MyBatis-Spring 事务](https://mybatis.org/spring/transactions.html)
+- **锁定读与后续写入**。用 `SELECT ... FOR UPDATE` 保护后续写入时，两步放在同一个数据库事务中。InnoDB 在该事务提交或回滚时释放锁。[MySQL 锁定读](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html)
 
 【**Spring Boot 整合**】
 

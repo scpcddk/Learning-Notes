@@ -735,6 +735,22 @@ public void doCriticalBusiness() {
 | DTO | 层间数据传输 | 禁止包含持久化相关注解 |
 | VO | 返回给前端的视图对象 | 禁止包含敏感字段 |
 
+#### 请求 DTO 与持久化实体分离
+
+普通 CRUD 可用同一个 `Student` 实体完成新增、查询和更新。请求 DTO 按各场景允许提交的字段与校验规则设计。
+
+| 对比项 | 请求 DTO `CreateStudentRequest` | 持久化实体 `Student` |
+| --- | --- | --- |
+| 职责 | 定义调用方可提交的字段 | 表示待持久化的数据 |
+| 主键 `id` | 省略 | 由数据库生成 |
+| 学籍状态 | 字符串 `"NORMAL"`，可省略 | 数字状态码 `1` |
+
+- **字段映射。** Service 只映射允许写入的字段，校验并转换学籍状态，省略时按业务规则补默认值。
+- **状态双向映射。** API 使用含义明确的字符串，数据库存固定数字码。请求入库时把字符串转为数字码，组装响应时把数字码转回接口约定的字符串。两个方向共用枚举中显式定义的映射，数据库编码保持独立于常量的声明顺序。
+- **新增与部分更新。** `CreateStudentRequest` 要求入学年份必填。部分更新可用路径里的 `{id}` 定位学生，`UpdateStudentRequest` 只声明可修改的字段。若学号不可改，更新 DTO 省略 `studentNo`。
+
+> **未知 JSON 字段。** Spring Boot 3 默认忽略。启用 `spring.jackson.deserialization.fail-on-unknown-properties` 可拒绝额外字段。[Jackson 配置](https://docs.spring.io/spring-boot/3.4/how-to/spring-mvc.html#howto.spring-mvc.customize-jackson-objectmapper)
+
 #### 面试高频问答
 
 **Q：为什么要分层？如果项目很小，可以不分层吗？**
@@ -778,6 +794,9 @@ public interface UserMapper {
 #### 5.3.1 核心原理
 
 `@RestControllerAdvice` + `@ExceptionHandler` 全局拦截异常，配合 `spring-boot-starter-validation` 实现请求参数自动校验。
+
+- **重复键与 HTTP `409`。** 并发写入的唯一性由数据库唯一约束保证，两次请求可能同时通过写入前的查重。MyBatis-Spring 可将重复键错误翻译为 `DuplicateKeyException`，它涵盖主键和唯一键冲突。请求与已有数据冲突时可返回 `409 Conflict`。确认冲突对应的约束后，再返回具体字段的重复提示。[MyBatis-Spring 异常翻译](https://mybatis.org/spring/apidocs/org/mybatis/spring/MyBatisExceptionTranslator.html) · [Spring DuplicateKeyException](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/dao/DuplicateKeyException.html) · [RFC 9110 §15.5.10](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.10)
+- **更新零行与 HTTP `404`。** 普通 `UPDATE` 在 MySQL Connector/J 中默认返回匹配行数。设置 `useAffectedRows=true` 后返回实际变更行数，重复写入相同值也可能返回 `0`。更新接口需要返回资源时，可在同一事务内按主键回读。查不到资源时返回 `404`，查到时可用 `200` 返回当前资源。[Connector/J 连接属性](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-connection.html) · [MySQL `ROW_COUNT()`](https://dev.mysql.com/doc/refman/8.4/en/information-functions.html#function_row-count)
 
 #### 5.3.2 典型代码模板
 
@@ -971,7 +990,7 @@ public class GlobalExceptionHandler {
 | ------ | ---------- | ------ |
 | `@NotNull` | 任意类型 | 值不能为 `null` |
 | `@Null` | 任意类型 | 值必须为 `null` |
-| `@NotBlank` | `CharSequence` | 非 `null` 且至少有一个非空白字符 |
+| `@NotBlank` | `CharSequence` | 非 `null` 且至少有一个非空白字符。校验保留原字符串，去除首尾空白需另行处理 |
 | `@NotEmpty` | `CharSequence`、`Collection`、`Map`、数组 | 非 `null` 且大小 > 0 |
 | `@Size(min, max)` | `CharSequence`、`Collection`、`Map`、数组 | 长度或大小在指定闭区间内。`null` 通过校验 |
 | `@Min(value)` | `BigDecimal`、`BigInteger`、`byte`、`short`、`int`、`long` 及包装类 | ≥ 指定值 |
@@ -1022,6 +1041,7 @@ public class UserDTO {
 - **字段校验**在 Controller 执行前完成。`@RequestBody` 将 JSON 绑定为 `CreateStudentRequest`，`@Valid` 触发字段约束。Controller 通过构造器注入 `StudentService`，字段校验通过后调用 Service。
 - **跨字段业务校验**在 Service 中比较 `studentNo.substring(0, 4)` 和 `String.valueOf(entryYear)`。取前四位依赖上游保证学号为 8 位数字，入学年份由 `@NotNull` 保证非空。`"20260001"` 配 `2025` 时两个字段各自合法，组合应返回 `400`。年份匹配后，再按 `majorId` 检查专业是否存在及其招生状态。
 - `ResponseStatusException(HttpStatus.BAD_REQUEST, ...)` 可由 Spring MVC 映射为 HTTP `400`。已有统一业务异常映射时可沿用项目约定。[Spring 异常解析器](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/annotation/ResponseStatusExceptionResolver.html)
+- `reason` 是否出现在响应体中取决于异常处理方式。Spring Boot 3 的默认 `/error` 响应省略 `message`（`server.error.include-message=never`）。[Spring Boot 错误配置](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/#application-properties.server.server.error.include-message)
 - **MockMvc 字段校验用例**覆盖合法请求回显学号，以及学号含字母、姓名全空格、缺少 `majorId`、缺少 `entryYear` 各返回 `400`。还可用七位学号和末尾带空格的学号验证正则边界。最初的合法用例断言 `201`，仅校验并回显的版本应断言 `200`。
 - **验证范围**：上述 5 个用例覆盖 Controller 和 DTO。用 MockMvc 验证跨字段规则时需执行真实 Service。完整 Maven 打包因本地依赖 JAR 访问错误未完成，错误原因待确认。[Spring MockMvc 文档](https://docs.spring.io/spring-framework/reference/testing/mockmvc.html)
 
@@ -1267,6 +1287,8 @@ public class AiService {
 
 #### 本章核心定位
 测试 Web 层的"轻量级方案"，只启动 Spring 上下文，通过 Mock 对象模拟 HTTP 请求，验证接口行为。
+
+- **使用 Mapper 替身。** 保留真实 Controller 和 Service 时，可断言传给 Mapper 的参数、响应 JSON，以及模拟数据访问异常后返回的 HTTP 状态。使用真实数据库的集成测试可进一步验证唯一约束、驱动异常翻译与事务回滚。[Spring MockMvc 文档](https://docs.spring.io/spring-framework/reference/testing/mockmvc.html)
 
 #### 典型代码模板
 

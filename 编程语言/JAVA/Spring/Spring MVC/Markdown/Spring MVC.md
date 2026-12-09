@@ -463,6 +463,7 @@ public Result save(@RequestBody @Valid User user) {
 ```
 
 - **`@RequestBody` 读取请求体**，由 `HttpMessageConverter` 将内容转换为参数对象。发送 JSON 时使用 `Content-Type: application/json`，Spring Boot 通常通过 Jackson 将 JSON 反序列化为 DTO。 [请求体](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html) · [Spring Boot JSON 支持](https://docs.spring.io/spring-boot/reference/features/json.html)
+- DTO 的实例化由 Jackson 决定，例如可用 `@JsonCreator` 标记的有参构造器接收 JSON 字段。[Jackson 构造器绑定](https://github.com/FasterXML/jackson-databind#annotations-using-custom-constructor)
 - 普通 DTO 参数省略 `@RequestBody` 时，若无其他参数解析器处理，Spring MVC 会按隐式 `@ModelAttribute` 从查询参数、表单字段等来源绑定。此时字段值取决于绑定结果和对象默认值。 [模型属性](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/modelattrib-method-args.html)
 - **`@Valid` 触发字段校验**，在 DTO 反序列化后应用 `@NotBlank`、`@Pattern` 等约束。普通请求体参数仅声明字段约束时，**Spring MVC 不会自动触发这一步**。**`@Validated` 也可触发校验，并支持显式选择校验组**。 [Spring MVC 校验](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html)
 - `POST`、`PUT`、`PATCH` 常用请求体。GET 请求体没有普遍定义的语义，客户端、代理和服务器支持也不一致，应使用查询参数；不能据此断言 Tomcat 必然忽略或 Spring 绝对无法读取 GET 请求体。
@@ -597,6 +598,8 @@ public String getUser(@SessionAttribute("userId") Long userId) {
 ### 6.2 `ResponseEntity`
 
 **`ResponseEntity<T>`** 可同时指定 HTTP 状态码、响应头和响应体，`T` 是响应体的 Java 类型。[Spring `ResponseEntity` 文档](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responseentity.html)
+
+`ResponseEntity<Map<String, Object>>` 的 `T` 是整个 `Map<String, Object>`。响应字段名是字符串，各字段的值可以有不同的 Java 类型。
 
 类上的 `@RequestMapping` 指定公共路径，方法上的无路径 `@PostMapping` 直接匹配 **`POST /api/v1/admin/students`**。示例仅验证请求绑定和校验链路，`message` 和 `studentNo` 均为字符串，响应体用 `Map<String, String>` 表达。[Spring 请求映射文档](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html)
 

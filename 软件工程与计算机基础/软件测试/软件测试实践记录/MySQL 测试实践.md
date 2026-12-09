@@ -73,3 +73,48 @@ VALUES ('20269914', '年份测试', @test_major_id, 2025);
 | 对不存在的时段 `-1` 插入第 `1` 周 | `1452` | `fk_meeting_week_meeting` |
 
 三条反例均被目标约束拒绝。`mysql --force` 让批处理继续执行到 `ROLLBACK` 后的查询，实测授课周仍为 `1、3、5`。 [MySQL 客户端 `--force`](https://dev.mysql.com/doc/refman/8.0/en/mysql-command-options.html#option_mysql_force)
+
+---
+
+### 1.3 案例 003｜新增学生实库验收排错
+
+> [!note] 实践信息
+> - **环境**　MySQL 测试库 `course_selection_test`
+> - **证据**　授权步骤来自排错记录，接口结果来自 PowerShell 终端输出
+
+#### 1.3.1 首次执行与定位
+
+最初两次请求均使用 `majorId = 2`。
+
+- 第一次是 `curl: (7)`，客户端未能连接 `localhost:8080`。具体原因待根据当时的启动日志和端口监听记录确认。
+- 第二次收到 HTTP `500`，应用在开启数据库事务时抛出 `Could not open JDBC Connection for transaction`。管理员会话能写入测试库，应用使用的 `'student_app'@'localhost'` 缺少该库的访问权限。
+
+#### 1.3.2 修正与重跑
+
+在 MySQL 管理员会话中为应用账号补齐测试库的读写权限，授权范围为 `course_selection_test`。
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON course_selection_test.*
+TO 'student_app'@'localhost';
+```
+
+`GRANT` 会自动更新 MySQL 的授权。可用同一应用账号新建连接，核对对目标库的访问权限。[MySQL 授权生效时机](https://dev.mysql.com/doc/refman/8.4/en/privilege-changes.html)
+
+在 PowerShell 中再次显式设置 `majorId = 2`，向同一接口发送新增请求，学号保持 `20269901`。新增成功后，原样重发同一请求验证重复提交。
+
+```powershell
+$studentCheckRequest.majorId = 2
+$studentCheckRequest | ConvertTo-Json -Compress |
+    curl.exe -sS -i -H 'Content-Type: application/json' --data-binary '@-' `
+        'http://localhost:8080/api/v1/admin/students'
+```
+
+#### 1.3.3 实测结果
+
+| 复验操作 | HTTP 状态 | 响应结果 |
+| --- | --- | --- |
+| 新增学生 `20269901` | `201` | `id` 为 `2`，`enrollmentStatus` 为 `NORMAL` |
+| 原样重发同一请求两次 | 两次均为 `409` | 两次响应均为 `Conflict` |
+
+> [!note] 验证范围
+> 已核对 HTTP 响应。数据库行数、落库状态码和并发停招结果待核对。

@@ -3306,6 +3306,7 @@ ReadView {
 - 兼容：`S-S` 兼容；`S-X`、`X-X` 冲突。
 - 加在索引记录上；无索引可能锁很多行。
 - `SELECT ... FOR SHARE` 加 S；`FOR UPDATE`/`UPDATE`/`DELETE` 加 X；普通 `SELECT` 快照读通常不加锁。
+- MySQL 8.4 执行 `SELECT ... FOR UPDATE` 需要 `SELECT` 权限，并至少具有 `UPDATE`、`DELETE`、`LOCK TABLES` 三项中的一项。[MySQL 8.4 锁定读](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html)
 
 ```
 S锁

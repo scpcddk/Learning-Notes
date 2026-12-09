@@ -1893,12 +1893,17 @@ curl.exe [选项] <URL>
 | 参数 | 说明 |
 | --- | --- |
 | **`-I`** | 发送 HEAD 请求 |
-| **`-i`** | 输出**响应头和响应体** |
+| **`-i`** | 在响应体前显示 HTTP 状态行和响应头 |
+| `-X` | 显式指定请求方法，如 `POST` 或 `PATCH` |
+| `-H` | 设置请求头。发送普通 JSON 时可按接口约定设置 `Content-Type: application/json` |
+| `--data-binary` | 发送请求体。值为 `@-` 时从标准输入读取数据 |
 | **`-v`** | 详细连接与协议**调试信息** |
 | `--connect-timeout` | 连接阶段超时（秒） |
 | `--max-time` | 整个请求最大时长（秒） |
 | `-o` | 保存响应内容 |
 | `-f` | HTTP 400 及以上状态通常作为**失败处理** |
+
+只加 `-i` 时，curl 仍默认发送 `GET`。使用 `--data-binary` 时默认发送 `POST`，需要用 `PATCH` 时可加 `-X PATCH`。[curl 手册](https://curl.se/docs/manpage.html)
 
 **典型示例：**
 

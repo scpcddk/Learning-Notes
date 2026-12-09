@@ -1100,6 +1100,21 @@ spring:
 - `${DB_PASSWORD}` 通过 Spring 配置解析取值，可以来自环境变量；不要把真实密码提交到 Git。
 - 数据库工具或另一运行配置连接成功，不代表当前 JUnit 配置也正确。
 
+### 38.1 按 JDBC 连接的根因排查
+
+`Could not open JDBC Connection for transaction` 表示 Spring 未能为事务准备 JDBC 连接。沿异常链找具体的驱动报错，再按实际启动进程使用的连接参数复现。
+
+| 根因提示 | 简短判断 | 核对内容 |
+| --- | --- | --- |
+| `Connection refused` / 连接超时 | 连接未建立 | 核对 JDBC 目标主机、端口、网络可达性和数据库监听状态 |
+| MySQL `1045` | 登录被拒绝 | 核对实际账号、密码、来源主机及认证方式 |
+| MySQL `1044` | 目标库无权限 | 核对生效账号的 `user@host`，用 `SHOW GRANTS` 确认授权覆盖目标库 |
+| `Public Key Retrieval is not allowed` | RSA 公钥检索被驱动拒绝 | 检查 Connector/J 的认证和 TLS 配置，核对可信证书或预配置的服务端 RSA 公钥 |
+
+[MySQL 错误码](https://dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html#idrefman-server-errors) · [Connector/J 安全属性](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-security.html)
+
+`GRANT` 会让 MySQL 自动更新授权。现有连接的库级权限在下次执行 `USE` 时生效。重发 HTTP 请求可能复用池中的连接，授权后可用同一应用账号建立新的数据库连接复核。[MySQL 授权生效时机](https://dev.mysql.com/doc/refman/8.4/en/privilege-changes.html)
+
 ---
 
 ## 39：区分 Java 中的 null 对象引用与对象属性为 null

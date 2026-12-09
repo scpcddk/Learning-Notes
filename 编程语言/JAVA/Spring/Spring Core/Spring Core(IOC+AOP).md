@@ -312,6 +312,9 @@ public class UserService {
 }
 ```
 
+- **`@RequiredArgsConstructor`** 由 Lombok 在编译时生成构造器。未在声明时初始化的实例字段，只要声明为 `final` 或标有 `@NonNull`，就会成为构造器参数。Spring 调用构造器完成依赖注入。[Lombok 构造器文档](https://projectlombok.org/features/constructor)
+- **手写构造器与 Lombok**。手写构造器可与 `@RequiredArgsConstructor` 生成的构造器共存，签名相同会导致编译错误。每个正常结束的构造器都必须保证空白 `final` 实例字段已赋值，也可以通过 `this(...)` 委托给另一个构造器。[Lombok 构造器文档](https://projectlombok.org/features/constructor) · [Java 语言规范 §8.3.1.2](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.2)
+
 #### 🔥(3) Setter 注入（可选依赖）
 
 ```java
@@ -364,6 +367,20 @@ public class ProdConfig {
 
 > [!TIP]
 > **使用场景**：不同环境（开发/测试/生产）使用不同的数据源、缓存、中间件配置
+
+#### (1) Profile 与 Bean 依赖
+
+- **条件注册**。`@Profile` 根据环境中的 Profile 决定是否注册组件。外部资源的连接与可用性由各自的配置和运行状态决定。
+- **必需依赖**。创建 Bean 时必须满足其必需依赖。
+- **路由注册**。Spring MVC 从已注册的 Controller 中发现路由，因此 Profile 也会影响路由注册。
+- **启动类与主配置**。JVM 执行 `main`，Spring 按 Profile 条件加载配置。若 `@SpringBootApplication` 类的 Profile 条件不匹配，由该类触发的组件扫描和自动配置也会被跳过。多种模式共用启动类时，让主配置在各模式下生效，把环境条件加到专属组件或配置上。[Spring Profile API](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/context/annotation/Profile.html) · [Spring Boot 启动注解](https://docs.spring.io/spring-boot/reference/using/using-the-springbootapplication-annotation.html)
+
+#### (2) 按数据库依赖启用组件
+
+两种模式分别是 `standalone`（无数据库）和 `mysql`（使用 MySQL）。判断组件是否**直接或间接依赖数据库**。
+
+- ==**无需数据库**==。组件可在两种模式共用。
+- ==**需要数据库**==。用 `@Profile("mysql")` 将组件限定在 `mysql` 模式。
 
 ---
 
@@ -688,7 +705,7 @@ public class OrderService {
 
 - **核心规则**：
   - **默认只有运行时异常（`RuntimeException`）及 `Error` 才自动回滚**
-  - 可指定 `rollbackFor = Exception.class` 让所有异常回滚
+  - `rollbackFor = Exception.class` 匹配抛出到事务拦截器的 `Exception` 及其子类，因此也覆盖受检异常。`Error` 仍按默认规则回滚。[Spring 声明式事务回滚](https://docs.spring.io/spring-framework/reference/6.2/data-access/transaction/declarative/rolling-back.html)
   - 可指定 `noRollbackFor = BusinessException.class` 控制特定异常不回滚
   - 默认传播行为是 `REQUIRED`（加入已有事务或新建）
   - 默认隔离级别是 `DEFAULT`（跟随数据库默认）
