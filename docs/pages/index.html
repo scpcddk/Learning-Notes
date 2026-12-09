@@ -32,7 +32,8 @@
     <div class="catalog-actions">
       <!--HOME_SEARCH-->
       <button class="catalog-theme" type="button" aria-label="切换深色模式" aria-pressed="false">深色</button>
-      <a class="repo" href="<!--REPO_URL-->">在 GitHub 查看 ↗</a>
+      <button class="ln-contact-nav" type="button" data-contact-trigger aria-haspopup="dialog">联系作者</button>
+      <a class="repo" href="<!--REPO_URL-->" aria-label="在 GitHub 查看"><span class="ln-repo-word">在 </span>GitHub<span class="ln-repo-word"> 查看</span> ↗</a>
     </div>
   </header>
   <!--HOME_HEADER_CLOSE-->
@@ -42,7 +43,7 @@
       <div class="eyebrow"><!--EYEBROW--></div>
       <h1><!--HEADING--></h1>
       <p><!--DESCRIPTION--></p>
-      <div class="intro-meta"><!--META--></div>
+      <div class="intro-meta-row"><div class="intro-meta"><!--META--></div><!--HOME_CONTACT_PILL--></div>
       </div><!--HERO_ART-->
     </section>
     <!--HOME_COLLECTIONS-->
@@ -55,6 +56,6 @@
     <section class="more"><div><h2><!--MORE_TITLE--></h2><p><!--MORE_TEXT--></p></div><a href="<!--SOURCE_URL-->">查看仓库目录 ↗</a></section>
     <p class="reading-tip"><!--READING_TIP--></p>
   </main>
-  <footer><span>个人学习笔记 · 持续整理</span><a href="<!--REPO_URL-->">Learning Notes ↗</a></footer>
+  <footer class="ln-colophon"><div class="ln-colophon-meta"><span class="ln-colophon-kicker">COLOPHON</span><span>个人学习笔记 · 持续编修</span></div><div class="ln-colophon-links"><button class="ln-colophon-btn" type="button" data-contact-trigger aria-haspopup="dialog">打开联系卡片</button><a href="https://github.com/scpcddk" target="_blank" rel="noopener">GitHub 主页 ↗</a><a href="<!--REPO_URL-->">Learning Notes ↗</a></div></footer>
 </body>
 </html>

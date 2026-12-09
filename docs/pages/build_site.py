@@ -69,6 +69,10 @@ SUBJECTS = (
 DATA = re.compile(r'(<script type="application/json" id="chapter-data">)([\s\S]*?)(</script>)')
 HREF = re.compile(r'(?P<prefix>\bhref\s*=\s*)(?P<q>["\'])(?P<url>[^"\']*)(?P=q)')
 READER_CONFIG = re.compile(r'(<script type="application/json" id="language-data">)([\s\S]*?)(</script>)')
+OFFLINE_CONTACT_ASSETS = (
+    '<link rel="stylesheet" href="../shared/contact.css">\n'
+    '<script defer src="../shared/contact.js"></script>\n'
+)
 
 
 def reading_digest(path):
@@ -88,6 +92,7 @@ def read_template(path, *, catalog=False):
     kind = "catalog-page" if catalog else "reader-page"
     if path.name == "阅读页模板.html" and path.parent.name in ("calculus", "linear-algebra"):
         kind += " math-reader"
+        text = text.replace("</head>", OFFLINE_CONTACT_ASSETS + "</head>", 1)
     return text.replace('<body>', '<body class="' + kind + '">', 1)
 
 
@@ -2078,6 +2083,8 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                   "HOME_HEADER_OPEN": '<div class="home-masthead">' if not slug else "",
                   "HOME_HEADER_CLOSE": '</div>' if not slug else "",
                   "HOME_NAV": "<!--HOME_NAV-->" if not slug else "",
+                  "HOME_CONTACT_PILL": ('<button type="button" class="intro-contact-pill" data-contact-trigger '
+                                        'aria-haspopup="dialog">开放交流与内推 · 联系作者 ↗</button>') if not slug else "",
                   "HOME_SEARCH": ('<button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" '
                                   'aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">'
                                   '<span class="ln-search-glyph" aria-hidden="true"></span>'
@@ -2251,7 +2258,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
     index_art = "quick-index-art.webp"
     shutil.copyfile(PAGE_ROOT / "shared" / index_art, output / index_art)
     quick_index = quick_index_panel("学科分类", "QUICK INDEX", index_links, quick_index_image(index_art, (1728, 910)))
-    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "从数学推演到工程实践，按学科翻阅笔记、例题与项目记录。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续整理中"), "root-catalog", "首页按仓库一级板块组织。先选择板块，再选择科目或目录。", index_panel=quick_index)
+    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "从数学推演到工程实践，按学科翻阅笔记、例题与项目记录。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续编修中"), "root-catalog", "首页按仓库一级板块组织。先选择板块，再选择科目或目录。", index_panel=quick_index)
     print(f"Packaged learning catalog: {len(root_cards)} repository boards and a mathematics subject directory.")
 
 
@@ -2296,6 +2303,7 @@ def build(output, repository, branch):
         destination = output / slug
         destination.mkdir(parents=True, exist_ok=True)
         text = (source / "速查笔记.html").read_text(encoding="utf-8")
+        text = text.replace(OFFLINE_CONTACT_ASSETS, "", 1)
         match = DATA.search(text)
         if not match:
             raise ValueError(f"No embedded note data in {source}")

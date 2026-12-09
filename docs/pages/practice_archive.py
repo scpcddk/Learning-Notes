@@ -158,6 +158,10 @@ def practice_page(sections, assets, filter_script):
         <p class="practice-count" role="status">共 {count} 篇</p>
       </div>
       <div class="practice-sections">{"".join(groups)}</div>
+      <footer class="ln-colophon">
+        <div class="ln-colophon-meta"><span class="ln-colophon-kicker">COLOPHON</span><span>全部工程实战 · 个人学习笔记</span></div>
+        <div class="ln-colophon-links"><button class="ln-colophon-btn" type="button" data-contact-trigger aria-haspopup="dialog">打开联系卡片</button><a href="https://github.com/scpcddk" target="_blank" rel="noopener">GitHub 主页 ↗</a><a href="../">返回学习导航 ↗</a></div>
+      </footer>
     </main>
   </div>
 </body>

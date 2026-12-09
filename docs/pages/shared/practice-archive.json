@@ -18,7 +18,7 @@
   "backend": [
     {"path": "编程语言/JAVA/实战日志/心跳与事件接口测试复盘.md", "label": "接口回归", "from": "问题现象"},
     {"path": "软件工程与计算机基础/软件测试/软件测试实践记录/MySQL 测试实践.md", "label": "数据验收", "from": "在空测试库运行"},
-    {"path": "学习计划/进行中/主线/项目总计划书.md", "title": "学生选课与成绩管理系统设计基线", "label": "需求基线", "from": "带权重的分轮竞争选课", "tags": ["选课规则", "成绩管理", "需求追踪"]},
+    {"path": "云原生/运维与服务部署/学生选课系统/项目总计划书.md", "title": "学生选课与成绩管理系统设计基线", "label": "需求基线", "from": "带权重的分轮竞争选课", "tags": ["选课规则", "成绩管理", "需求追踪"]},
     {"path": "云原生/数据库与中间件/MySQL/操作踩坑手册/MySQL 实践记录.md", "label": "数据库实操", "from": "记录范围", "tags": ["MySQL", "执行计划", "事务"]},
     {"path": "编程语言/JAVA/MyBatis/MyBatis实践记录/MyBatis 实践记录.md", "label": "持久层实践", "from": "实践中总结的 MyBatis 核心机制", "tags": ["MyBatis", "Mapper", "事务"]},
     {"path": "编程语言/JAVA/MyBatis/MyBatis实践记录/MyBatis-Plus 实践记录.md", "label": "持久层实践", "from": "核心机制总结", "tags": ["MyBatis-Plus", "Wrapper", "乐观锁"]},

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from html import escape
 from html.parser import HTMLParser
+from os.path import relpath
 from pathlib import Path
 import re
 from urllib.parse import quote
@@ -150,19 +151,23 @@ def gallery(repo, labs, *, offline):
     shared = "docs/pages/shared/" if offline else "../shared/"
     favicon = "docs/pages/favicon.png" if offline else "../favicon.png"
     home = "" if offline else '<a href="../">学科首页</a>'
+    offline_contact = (f'<link rel="stylesheet" href="{shared}contact.css">'
+                       f'<script defer src="{shared}contact.js"></script>') if offline else ""
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>交互式实验室 · 学习笔记</title>
 <link rel="icon" href="{favicon}" type="image/png">
 <link rel="stylesheet" href="{shared}design-system.css"><link rel="stylesheet" href="{shared}labs.css">
-<script src="{shared}theme.js"></script></head>
+<script src="{shared}theme.js"></script>{offline_contact}</head>
 <body><div class="lab-layout">
 <header class="lab-nav"><strong>Learning Notes</strong><nav class="actions" aria-label="导航">{home}<button type="button" class="catalog-theme">切换主题</button></nav></header>
 <main><div class="lab-hero"><h1>交互式实验室</h1>
 <p>{len(labs)} 个模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择实验，加载预设，逐步观察信号、数据与状态的变化。</p></div>
 <nav class="lab-categories" aria-label="实验分类">{"".join(category_links)}</nav>
-{''.join(groups)}</main></div>
+{''.join(groups)}
+<footer class="ln-colophon"><div class="ln-colophon-meta"><span class="ln-colophon-kicker">COLOPHON</span><span>交互式实验室 · 个人学习笔记</span></div><div class="ln-colophon-links"><button class="ln-colophon-btn" type="button" data-contact-trigger aria-haspopup="dialog">打开联系卡片</button><a href="https://github.com/scpcddk" target="_blank" rel="noopener">GitHub 主页 ↗</a></div></footer>
+</main></div>
 <script>
 if (location.protocol === 'file:') document.addEventListener('click', event => {{
   const card = event.target.closest('a.lab-card');
@@ -179,18 +184,37 @@ def themed_lab(text):
     return text.replace("</head>", css + "\n" + js + "\n</head>", 1)
 
 
-def install_labs(repo, output, labs):
+def without_lab_contact(text):
+    return re.sub(r"<(style|script) data-lab-contact\b[^>]*>.*?</\1>\n?"
+                  r"|<link data-lab-contact\b[^>]*>\n?", "", text, flags=re.S)
+
+
+def contact_lab(text, github):
+    css = '<style data-lab-contact>\n' + (SHARED / "contact.css").read_text(encoding="utf-8") + '</style>'
+    js = (f'<script data-lab-contact data-repository="{escape(github, quote=True)}">\n'
+          + (SHARED / "contact.js").read_text(encoding="utf-8") + '</script>')
+    text = without_lab_contact(text)
+    return text.replace("</head>", css + "\n" + js + "\n</head>", 1)
+
+
+def install_labs(repo, output, labs, github):
     output = Path(output)
     folder = output / "labs"
     folder.mkdir(parents=True, exist_ok=True)
     shared = output / "shared"
     shared.mkdir(parents=True, exist_ok=True)
-    for name in ("theme.js", "design-system.css", "labs.css"):
+    for name in ("theme.js", "design-system.css", "labs.css", "contact.css", "contact.js"):
         (shared / name).write_bytes((SHARED / name).read_bytes())
+    # Some notes also expose a copy of a simulator as a downloadable resource.
+    # Those copies live at different depths from their repository sources.
+    for page in output.rglob("*.html"):
+        text = page.read_text(encoding="utf-8-sig")
+        if "<link data-lab-contact " in text:
+            page.write_text(contact_lab(text, github), encoding="utf-8", newline="\n")
     for lab in labs:
         # Custom demos define their own dark styles. Keep rendering controls
         # and synchronize the data-theme attribute for same-origin embedding.
-        text = themed_lab(lab.source.read_text(encoding="utf-8-sig"))
+        text = contact_lab(themed_lab(lab.source.read_text(encoding="utf-8-sig")), github)
         head = LabHead()
         head.feed(text.partition("</head>")[0])
         if not head.has_icon:
@@ -204,5 +228,10 @@ if __name__ == "__main__":
     entries = discover_labs(repository)
     (repository / "index.html").write_text(gallery(repository, entries, offline=True), encoding="utf-8")
     for entry in entries:
+        text = without_lab_contact(entry.source.read_text(encoding="utf-8"))
         if entry.subject == "计算机组成原理":
-            entry.source.write_text(themed_lab(entry.source.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+            text = themed_lab(text)
+        prefix = quote(Path(relpath(SHARED, entry.source.parent)).as_posix())
+        assets = (f'<link data-lab-contact rel="stylesheet" href="{prefix}/contact.css">\n'
+                  f'<script data-lab-contact defer src="{prefix}/contact.js"></script>\n')
+        entry.source.write_text(text.replace("</head>", assets + "</head>", 1), encoding="utf-8", newline="\n")

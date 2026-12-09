@@ -185,13 +185,14 @@ def home_collections(features, routes, featured_labs, labs, practices, labs_by_s
 
 
 def build_navigation(output, repo, templates, github, branch, data_pattern, labs):
-    install_labs(repo, output, labs)
+    install_labs(repo, output, labs, github)
     shared = output / "shared"
     for name in ("lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp",
                  "catalog-corner.webp", "catalog-medieval-vine.webp"):
         (shared / name).write_bytes((templates / "shared" / name).read_bytes())
     asset_paths = {}
-    for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "practice-filter.js", "ornaments.css"):
+    for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "practice-filter.js", "ornaments.css",
+                 "contact.js", "contact.css"):
         data = (templates / "shared" / name).read_bytes()
         (shared / name).write_bytes(data)
         asset_paths[name] = f"{name}?v={sha256(data).hexdigest()[:12]}"
@@ -199,7 +200,10 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
     def assets(prefix):
         return (f'<link rel="stylesheet" href="{prefix}/{asset_paths["navigation.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
-                f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>')
+                f'<link rel="stylesheet" href="{prefix}/{asset_paths["contact.css"]}">'
+                f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>'
+                f'<script defer data-repository="{escape(github, quote=True)}" '
+                f'src="{prefix}/{asset_paths["contact.js"]}"></script>')
 
     def with_ornament(text, prefix, *, lab=False):
         kind = " lab-ornament" if lab else ""
