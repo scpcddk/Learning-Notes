@@ -34,10 +34,14 @@ PAGE_ROOT = Path(__file__).resolve().parent
 REPO = PAGE_ROOT.parents[1]
 ENGINEERING_BOARD = "软件工程与计算机基础"
 OPERATING_SYSTEMS_BOARD = "操作系统与命令行"
+PRODUCT_BUSINESS_BOARD = "产品与商业思考"
 # Keep published bookmarks and Markdown links working after these source moves.
 READER_PATH_MOVES = {
     "java": {
         "MyBatis/MyBatis错题与易错点.md": "MyBatis/MyBatis实践记录/MyBatis错题与易错点.md",
+    },
+    "cloud-native": {
+        "运维与服务部署/学生选课系统/面试复盘.md": "运维与服务部署/学生选课系统/学生选课系统面试复盘.md",
     },
     "learning-plans": {
         "AI辅助学习指南_软件工程大一.html": "已结束或舍弃/AI辅助学习指南_软件工程大一.html",
@@ -1536,6 +1540,12 @@ def build_subject_readers(output, github, branch):
              section_order=["核心知识", "补充理解"],
              section_descriptions={"核心知识": "查阅常用命令，理解对象管道和脚本语法。",
                                    "补充理解": "理解 Windows 开发环境，定位常见配置和运行故障。"}),
+        dict(slug="product-business", title=PRODUCT_BUSINESS_BOARD, label="PRODUCT & BUSINESS THINKING",
+             folder=REPO / PRODUCT_BUSINESS_BOARD, cover="product-business-hero-v4.webp",
+             description="从日常观察出发，探索产品设计、商业逻辑与企业发展。",
+             hero_lines=[PRODUCT_BUSINESS_BOARD], section_order=["产品分析", "商业模式分析", "现象分析"],
+             section_descriptions={"产品分析": "用户与产品", "商业模式分析": "价值与收益", "现象分析": "企业与市场"},
+             article_collection=True, math=True),
     ]
     published = set()
     for subject in subjects:
@@ -1602,6 +1612,9 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                  and not p.name.startswith("~$")
                  and not any(part.startswith('.') for part in p.relative_to(folder).parts)
                  and not (ai and p.suffix.lower() == ".py" and (p.stem.startswith("test_") or p.name == "conftest.py"))]
+        if language.get("article_collection"):
+            files = [p for p in files if p.suffix.lower() == ".md" and len(p.relative_to(folder).parts) > 1
+                     and p.relative_to(folder).parts[0] in group_order]
         if cloud:
             # Keep one entry for identical deployment manuals, preferring project records.
             fingerprints = {}
@@ -1720,6 +1733,10 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
             page["pending"] = not bool(text.strip())
             language["notes"] += not page["pending"]
             page["search"] = text
+            if language.get("article_collection"):
+                status = re.search(r"^>\s*(?:研究)?状态[：:]\s*(.+)$", text, re.M)
+                if status:
+                    page["status"] = status[1].strip()
             md = MarkdownIt("commonmark", {"html": True}).enable("table")
             latex = frontend and path.stem.casefold() == "latex"
             if reader_math or latex:
@@ -1963,6 +1980,8 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
             config["heroLines"] = language["hero_lines"]
             config["sectionHeading"] = "阅读目录"
             config["sectionIntro"] = "选择板块，查看笔记或资料。"
+        if language.get("article_collection"):
+            config["articleCollection"] = True
         config["noteNoun"] = "篇计划记录" if plans else "篇学习笔记"
         config["sectionNoun"] = "个计划分类" if plans else "个学习板块"
         config["resourceNoun"] = "份 HTML 指南" if plans else "份图解与资料"
@@ -2040,7 +2059,6 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         "numerical-analysis": "numerical-analysis-hero-v2.webp",
         "operating-systems": "operating-systems-hero.webp",
         "powershell": "powershell-hero.webp",
-        "product-business": "product-business-hero-v4.webp",
     }
     for slug in catalog_covers:
         shutil.copytree(PAGE_ROOT / slug / "阅读资源", output / slug / "阅读资源", dirs_exist_ok=True)
@@ -2137,11 +2155,11 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         "前端基础": ("front-end", "页面结构、样式、交互与前端基础知识。", "〈〉"),
         "学习计划": ("learning-plans", "学习目标、阶段计划与进度记录。", "✓"),
         "通识与拓展": ("general-studies", "跨学科阅读、通识知识与延伸思考。", "∞"),
-        "产品与商业思考": ("product-business", "从用户体验、商业模式与企业案例理解产品决策。", "◇"),
     }
     root_cards = []
     index_links = []
-    candidates = [p for p in REPO.iterdir() if p.is_dir() and not p.name.startswith('.') and p.name not in ("docs", "simulators")]
+    non_subjects = {"docs", "scripts", "simulators", "demos", PRODUCT_BUSINESS_BOARD}
+    candidates = [p for p in REPO.iterdir() if p.is_dir() and not p.name.startswith('.') and p.name not in non_subjects]
     candidates.sort(key=lambda p: (list(boards).index(p.name) if p.name in boards else len(boards), p.name))
     for index, path in enumerate(candidates, 1):
         slug, description, symbol = boards.get(path.name, ("section-"+hashlib.sha256(path.name.encode()).hexdigest()[:8], "按目录查阅这个板块的学习笔记。", "·"))
@@ -2260,7 +2278,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
     index_art = "quick-index-art.webp"
     shutil.copyfile(PAGE_ROOT / "shared" / index_art, output / index_art)
     quick_index = quick_index_panel("学科分类", "QUICK INDEX", index_links, quick_index_image(index_art, (1728, 910)))
-    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "从数学推演到工程实践，按学科翻阅笔记、例题与项目记录。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续编修中"), "root-catalog", "首页按仓库一级板块组织。先选择板块，再选择科目或目录。", index_panel=quick_index)
+    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "查阅计算机学习笔记、工程实战与交互实验，也记录产品设计和商业决策中的问题。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续编修中"), "root-catalog", "按学科选择板块，再查阅笔记、例题和项目记录。", index_panel=quick_index)
     print(f"Packaged learning catalog: {len(root_cards)} repository boards and a mathematics subject directory.")
 
 

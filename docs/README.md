@@ -532,7 +532,7 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │   │   ├── 打包备份操作手册.md
 │   │   │   └── 站点乱码问题排查与修复全记录.md
 │   │   └── 学生选课系统/
-│   │       ├── 面试复盘.md                                     # 授权审计、排课约束与 MySQL 建表排障
+│   │       ├── 学生选课系统面试复盘.md                         # 授权审计、并发停招与 Spring Boot 启动回归
 │   │       └── 项目总计划书.md                                 # 学生选课与成绩管理系统需求基线与阶段任务
 │   ├── AIOps/                                                  # 空
 │   ├── Kubernetes/
