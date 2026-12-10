@@ -2040,6 +2040,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         "numerical-analysis": "numerical-analysis-hero-v2.webp",
         "operating-systems": "operating-systems-hero.webp",
         "powershell": "powershell-hero.webp",
+        "product-business": "product-business-hero-v4.webp",
     }
     for slug in catalog_covers:
         shutil.copytree(PAGE_ROOT / slug / "阅读资源", output / slug / "阅读资源", dirs_exist_ok=True)
@@ -2136,6 +2137,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         "前端基础": ("front-end", "页面结构、样式、交互与前端基础知识。", "〈〉"),
         "学习计划": ("learning-plans", "学习目标、阶段计划与进度记录。", "✓"),
         "通识与拓展": ("general-studies", "跨学科阅读、通识知识与延伸思考。", "∞"),
+        "产品与商业思考": ("product-business", "从用户体验、商业模式与企业案例理解产品决策。", "◇"),
     }
     root_cards = []
     index_links = []
