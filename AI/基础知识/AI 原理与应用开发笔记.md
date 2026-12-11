@@ -853,6 +853,9 @@ httpx.Client.post：Python 发出该类请求的工具
 
 **URL 与 Base URL**：不要把 `/chat/completions` 重复拼两次，也不要漏掉服务商要求的 `/v1`。本文配置直接保存完整 Endpoint，减少拼接歧义。
 
+> [!warning] 两个常见拼接口径错误
+> 方法只是语义约定：GET 与 POST 都不提供传输保护，安全靠 HTTPS。Endpoint 的 `/v1` 与资源路径各出现一次，别漏也别重复，本文直接保存完整地址就是为了避开这类问题。
+
 ---
 
 ## 17. Request / Response：请求与响应的分工
@@ -1157,6 +1160,9 @@ flowchart LR
 | JSON 文件 → Python 对象 | `json.load(fp)` |
 | Python 对象 → JSON 文本 | `json.dumps(obj)` |
 | Python 对象 → JSON 文件 | `json.dump(obj, fp)` |
+
+> [!important] 方向口诀：带 `s` 的管字符串
+> `loads` 把 JSON **文本读进** Python，`dumps` 把 Python 对象**写成** JSON 文本；带 `s` 的对应 `text`，不带 `s` 的对应文件对象 `fp`。方向记反时，报错往往出现在取值的下一行，不在转换这一行。
 
 `fp` 是已经打开的文件对象，文本模式下可显式指定 `encoding="utf-8"`。Python 的 `json` 默认接受并可输出非标准数值 `NaN` 和 `Infinity`。严格输出可传 `allow_nan=False`，解码时可通过 `parse_constant` 拒绝这些字面量。[Python 3.11 `json` 文档](https://docs.python.org/3.11/library/json.html)
 
@@ -1644,6 +1650,9 @@ for name in technologies:
 ```
 
 `True` 表示对应范围有非空值，`False` 表示缺少变量或值为空。两个 `True` 可以对应不同的值，**API Key 是否有效仍由服务端验证**。
+
+> [!caution] `True` 只证明"当前范围读到了非空值"
+> User、Machine、进程三层分别检查时，两个 `True` 可能来自两份不同的值。它不验证 Key 是否有效，401 排查仍要回到服务端认证与 `Authorization` 请求头。
 
 | 现象 | 重点检查 |
 |---|---|
@@ -2767,6 +2776,9 @@ HTTP `401` 表示请求缺少目标资源认可的身份凭证。CLI 可记录�
 | 已输出一半的流 | 结束当前尝试，让用户明确重试 | 不能无痕拼接第二次答案 |
 | 创建订单等写工具 | 先设计幂等和结果查询 | 超时不证明服务端没有执行 |
 
+> [!question] 重试前先问：这个失败会自己好吗？
+> 参数、凭证、权限类错误重试只会重复浪费；429 与部分 5xx、临时连接失败才有恢复可能。已输出一半的流不能无痕拼接，写操作超时也不能当作"没执行"直接重发。
+
 **两种基础等待方式**：在决定可以重试之后，先等待一段时间，再发送下一次请求。
 
 | 方式 | 含义 | 等待间隔举例 | 基础写法 |
@@ -3430,10 +3442,10 @@ flowchart TB
 
 | 方式 | 如何生效 | 应用还要检查什么 |
 |---|---|---|
-| Prompt 指定格式 | 在消息里描述字段、类型和输出要求，沿用普通请求 | 额外说明、代码围栏、字段错误 |
-| JSON Mode | 启用 API 提供的 JSON 格式约束，只保证是合法 JSON，不约束字段与类型 | 字段是否齐全，类型和取值是否符合要求 |
-| Schema 约束输出 | 传入 Schema，由服务端约束其支持的字段、类型、枚举等规则 | 拒绝、截断和业务结果 |
-| 程序校验 | 解析结果并检查类型、范围与业务规则 | 业务结论是否有事实依据 |
+| **Prompt 指定格式** | 在消息里描述字段、类型和输出要求，沿用普通请求 | 额外说明、代码围栏、字段错误 |
+| **JSON Mode** | 启用 API 提供的 JSON 格式约束，只保证是合法 JSON，不约束字段与类型 | 字段是否齐全，类型和取值是否符合要求 |
+| **Schema 约束输出** | 传入 Schema，由服务端约束其支持的字段、类型、枚举等规则 | 拒绝、截断和业务结果 |
+| **程序校验** | 解析结果并检查类型、范围与业务规则 | 业务结论是否有事实依据 |
 
 例如，`{"score":"85"}` 是合法 JSON 对象，可以满足 JSON Mode 的格式要求。解析后 `score` 是字符串，要求整数的 Schema 会拒绝它。[Python 校验示例](#3281-用-jsonschema-校验-python-数据)
 
@@ -3494,6 +3506,9 @@ MySQL 在适用的插入场景会采用列的 `DEFAULT` 值。JSON Schema 的 `d
 
 数组的元素类型和元素数量是**两条规则**，分别用 `items` 和 `minItems`、`maxItems` 表达。[JSON Schema 数组](https://json-schema.org/understanding-json-schema/reference/array#length) · [JSON Schema 字符串](https://json-schema.org/understanding-json-schema/reference/string#length)
 
+> [!example] 数量与元素各管一层
+> `topics` 要求"至少一项、每项都是字符串"时，`items` 写 `{"type":"string"}` 约束每一项，`minItems: 1` 与它平级约束整个数组。只写 `items` 不限制个数，只写 `minItems` 不限制元素类型。
+
 ---
 
 ### 32.3 字段、类型与必填
@@ -3507,6 +3522,8 @@ Field 是**对象中的一个具体数据项**，例如 `topic`。
 #### 32.3.2 Type（类型）
 
 `type` **规定字段值允许的类型**。
+
+**类型名称区分大小写，且必须使用下面表中的写法**。写成 `"Object"`、`"Array"`、`"String"` 不会被识别为对应类型：有的校验器直接把这份 Schema 判为无效（`SchemaError`），把它交给支持 Schema 的 API 时也可能导致生成阶段不受约束。
 
 JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的 `json.loads()` 为准。[JSON Schema 类型关键字](https://json-schema.org/understanding-json-schema/reference/type) · [第 18.1 节：JSON 语法与类型](#181-json-语法与类型)
 
@@ -3610,6 +3627,25 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
    `"type":["string",null]` 符合 JSON 语法，但 `type` 数组里的类型名称必须是字符串，应写成 `"type":["string","null"]`。[JSON Schema `type` 规则](https://json-schema.org/draft/2020-12/json-schema-validation#name-type)
 
 3. **用实例确认约束生效。** `minmum`、`maxmum` 拼错时，校验器可能仍接受这份 Schema，因为未知关键字可被当作注解。此时预期的数值边界没有生效。用一个合法实例和几个反例分别检查越界、缺少必填键和出现额外键。[JSON Schema 2020-12 对未知关键字的处理](https://json-schema.org/draft/2020-12/json-schema-core#section-4.3.1)
+4. **检查 `required` 里的字段名拼写。** `required` 中的名字要和 `properties` 的键逐字一致（同样区分大小写）。写成 `"diffculty"` 这类拼错的名字时，`properties` 中没有同名定义，而 `additionalProperties: false` 又会禁止这个未定义字段，两条规则一起导致**任何正常数据都无法通过校验**。
+
+另一类常见的层级错误出现在数组字段上：
+
+> [!bug] 数组层级误用对象关键字：约束静默失效
+> 数组用 `items` 定义元素，对象用 `properties` 定义字段。把 `properties`、`required`、`additionalProperties` 直接写在 `"type": "array"` 这一层时，它们约束的仍是**对象**，不会作用到数组元素上。
+>
+> ```json
+> {
+>   "tasks": {
+>     "type": "array",
+>     "minItems": 1,
+>     "required": ["name", "minutes"],
+>     "properties": {"name": {"type": "string"}}
+>   }
+> }
+> ```
+>
+> 上面这份 `tasks` 缺少 `items`，数组元素没有任何约束。正确写法是在数组层只放 `type`、`minItems`、`maxItems`，再通过 `items` 进入元素的对象规则。逐项定义对象的示例见[第 32.7 节](#327-object-嵌套结构)。
 
 ---
 
@@ -3646,7 +3682,7 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 
 #### 32.6.1 数量与去重规则写在数组层
 
-**数组的数量和去重规则与 `items` 同级。** `minItems`、`maxItems` 检查数量，`uniqueItems: true` 要求元素互不重复。设为 `false` 或省略 `uniqueItems` 时，重复元素可以通过这项检查。把这些数组规则误写进上例的 `items` 时，校验对象会变成单个字符串，规则就无法限制外层数组。[数组校验关键字](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.4)
+**数组的数量和去重规则与 `items` 同级。** `minItems`、`maxItems` 检查数量，`uniqueItems: true` 要求元素互不重复。设为 `false` 或省略 `uniqueItems` 时，重复元素可以通过这项检查。把这些数组规则误写进上例的 `items` 时，校验对象会变成单个字符串，规则就无法限制外层数组。反方向的错误——把 `properties`、`required` 等对象关键字直接写在数组层、漏掉 `items`——见[第 32.4.1 节](#3241-排查-schema-定义错误)。[数组校验关键字](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.4)
 
 #### 32.6.2 uniqueItems 比较完整元素
 
@@ -3701,6 +3737,16 @@ JSON Schema 支持以下七个类型名称。表中的 Python 结果以默认的
 
 - `properties.weaknesses` 放数组规则，例如元素数量和 `uniqueItems`。
 - `properties.weaknesses.items` 放每项的对象规则。用 `properties` 声明 `name` 和 `priority`，用 `required` 要求这两个键必填，再用 `additionalProperties: false` 禁止额外键。[JSON Schema `items` 规则](https://json-schema.org/draft/2020-12/json-schema-core#section-10.3.1.2)
+
+> [!warning] 平级字段不要写成另一个字段的子属性
+> 同一对象里两个键是**并列**关系，用逗号分隔放在同一个 `properties` 中，不是嵌套。`minutes` 和 `completed` 是相邻的两个键时，写成 `"minutes": {"type":"integer", ... , "completed":{"type":"boolean"}}` 会让 `completed` 变成 `minutes` 的内部属性：`minutes` 被判为既要是整数又要包含 `completed`，两个对象字段互相冲突。
+>
+> ```json
+> "minutes":   {"type": "integer", "minimum": 5, "maximum": 120},
+> "completed": {"type": "boolean"}
+> ```
+>
+> 判断依据是**数据里的实际层级**。`{"minutes":20,"completed":false}` 中 `completed` 与 `minutes` 同级，Schema 就应把它们写在同一个 `properties` 下。
 
 ---
 
@@ -3792,11 +3838,20 @@ print(data["score"])  # 85
 
 ### 32.9 业务校验与事实核验
 
+> [!info] 两层检查的分工
+> **字段规则**由 Schema 描述：键是否出现、值是什么类型、是否落在允许范围。
+> **业务规则**检查字段之间的关系或外部条件：分数是否达到掌握线、各任务时长之和是否等于总时长。
+> 后者常常找不到对应的 Schema 关键字，需要在程序中完成。
+
+#### 32.9.1 字段规则与业务规则的边界
+
 假设成绩在 0～100 之间、`mastered` 是布尔值，`{"score":30,"mastered":true}` 满足这两条字段规则。如果达到 60 分才算掌握，这份结果与业务规则冲突。
 
 固定的跨字段条件可以写进标准 JSON Schema。例如，用 `if` 检查 `mastered` 是否为 `true`，再用 `then` 要求 `score` 至少为 60。由程序执行校验时，校验工具要支持这些关键字。[JSON Schema 条件校验](https://json-schema.org/understanding-json-schema/reference/conditionals#if-then-else)
 
-**按名称检查唯一性。** 先用 Schema 确认 `result` 含有 `weaknesses` 数组，且每项都有字符串 `name`。
+#### 32.9.2 按名称检查唯一性
+
+先用 Schema 确认 `result` 含有 `weaknesses` 数组，且每项都有字符串 `name`。
 
 ```python
 names = [item["name"] for item in result["weaknesses"]]
@@ -3806,7 +3861,29 @@ if len(set(names)) < len(names):
 
 去重后数量减少，说明有同名项。第 32.6 节中两个名为「索引」的对象会触发这个错误。
 
+#### 32.9.3 合计类条件
+
+要求「各任务时长之和等于总时长」时，Schema 没有求和关键字，只能在程序中累加后比较。
+
+```python
+total = 0
+for task in result["tasks"]:
+    total += task["minutes"]
+
+if total != result["total_minutes"]:
+    raise ValueError("任务时长之和与总时长不一致")
+```
+
+**这两条检查可以合并到同一次遍历**：在循环体里同时执行 `names.append(task["name"])` 和 `total += task["minutes"]`，循环结束后再分别判断名称是否重复、合计是否相等。判断放在循环之后，读取阶段不提前中断。
+
+这两条规则都不能改成常规 Schema 关键字：`uniqueItems` 比较的是完整元素，两个对象的 `name` 相同、其他字段不同时仍会通过（[第 32.6.2 节](#3262-uniqueitems-比较完整元素)）；求和则属于跨字段的算术关系。用 Pydantic 模型校验时，累加可写成 `sum(task.minutes for task in result.tasks)`，见[第 34 节](#34-完整结构化输出练习学习计划分析器)。
+
+#### 32.9.4 需要外部信息时的判断
+
 需要外部信息的判断**由应用完成**。课程 ID 的类型可以用 Schema 检查，是否对应一门已存在的课程要以 MySQL 中的课程数据为准。学习分析是否符合事实，要与原始学习记录或测验结果核对。
+
+> [!summary] 规则该写在哪一层
+> 能用 `if`/`then` 等关键字声明的固定条件写进 Schema；需要遍历、求和、判重，或依赖课程表、原始记录这类外部数据的规则，放在程序中执行。两层检查都通过，数据才进入业务处理。
 
 ---
 
@@ -3850,7 +3927,20 @@ except ValidationError:
     print("严格模式拒绝字符串分钟数")
 ```
 
-常用 API：`model_validate` 验证 Python 对象；`model_validate_json` 验证 JSON 文本；`model_dump` 转对象数据；`model_dump_json` 序列化；`model_json_schema` 生成 Schema。
+**五个核心方法**。前四个转换数据，最后一个只生成规则：
+
+| 方法 | 通过谁调用 | 输入 | 输出 | 作用 |
+|---|---|---|---|---|
+| `model_validate()` | 模型类 | Python 对象（dict 等） | Model 实例 | 校验已经解析好的数据 |
+| `model_validate_json()` | 模型类 | JSON 文本（str / bytes / bytearray） | Model 实例 | 解析与校验一步完成 |
+| `model_dump()` | 实例 | Model 实例 | Python 字典 | 转回程序可操作的 dict |
+| `model_dump_json()` | 实例 | Model 实例 | JSON 字符串 | 生成可传输或存储的文本 |
+| `model_json_schema()` | 模型类 | Model 类 | JSON Schema 字典 | 生成规则，不接触业务数据 |
+
+前三个通过**模型类**调用，`model_dump()` 和 `model_dump_json()` 通过**实例**调用。`Student.model_dump(record)` 这种写法能运行，但等价于把实例作为第一个参数传给实例方法，可读性差，统一写成 `record.model_dump()`。
+
+> [!tip] 记方向，不记名字
+> 带 `validate` 的负责**进入**模型，带 `dump` 的负责**离开**模型；带 `json` 的处理字符串，不带 `json` 的处理 Python 对象。`model_json_schema()` 面向模型类而非实例，产出的是规则。
 
 ---
 
@@ -3932,7 +4022,7 @@ Pydantic 用 Python 类和类型注解定义数据模型。同一个 Model 同�
 
 **复合类型写在方括号里**：`list[str]` 是字符串列表，`list[list[int]]` 是嵌套整数列表，`dict[str, int]` 表示键为字符串、值为整数的字典。Pydantic 会逐项检查元素，不只检查外层容器。这种写法与 Java 的 `List<String>`、`Map<String, Integer>` 类似。
 
-**允许空值用联合类型**：`advice: str | None` 等价于 `from typing import Optional` 后的 `Optional[str]`，对应 Schema 的 `"type": ["string", "null"]`。
+**允许空值用联合类型**：`advice: str | None` 等价于 `from typing import Optional` 后的 `Optional[str]`，对应 Schema 的 `"type": ["string", "null"]`。Python 3.9+ 直接用 `list[Task]`，3.10+ 用 `str | None` 即可，不必再从 `typing` 导入 `List`、`Optional`。
 
 > [!warning] 易混淆：允许为空 ≠ 可以省略
 > Pydantic V2 中，`advice: str | None` 只表示值可以为 `null`，该字段仍然必填；要允许省略，必须提供默认值。JSON Schema 里同理：键是否出现由 `required` 决定，与 `type` 是否包含 `null` 无关，见[第 32.3.3 节](#3233-required-field必填字段)。
@@ -3953,8 +4043,11 @@ Pydantic 用 Python 类和类型注解定义数据模型。同一个 Model 同�
 | `pattern` | 正则表达式约束 | `pattern` |
 | `description` | 字段描述 | `description` |
 | `default` | 默认值 | `default` |
+| `default_factory` | 由工厂函数生成默认值，适合列表、字典等可变类型 | 无固定对应 |
 
 同一字段可组合多个约束，例如 `Field(ge=0, le=100, description="掌握程度评分")`。
+
+**可变类型的默认值要用工厂**。`tags: list[str] = []` 会让所有实例共用同一个列表对象；写成 `tags: list[str] = Field(default_factory=list)` 时，每次创建实例都调用一次 `list()` 得到独立空列表。这类字段同样可以省略，因此不列入 `required`。
 
 #### 33.5.2 三项职责的分工
 
@@ -3991,6 +4084,9 @@ class StudyRecord(BaseModel):
 | `level` | ✅ | ❌ | `"未知"` |
 | `remark` | ❌ | ✅ | 无 |
 | `advice` | ✅ | ✅ | `None` |
+
+> [!abstract] 四象限速记
+> **必填看有没有默认值，可空看有没有 `| None`**。`str` 与 `str = "未知"` 都不接受 `None`；`str | None` 可以传空值但仍必须出现，`str | None = None` 才能整个省略。
 
 **与 JSON Schema 的对应**：Pydantic 自动生成的 Schema 会把 `| None` 写成 `"anyOf": [{"type": "..."}, {"type": "null"}]`；提供默认值时会附加 `"default": ...`；`required` 数组只列出没有默认值的字段。手动写 Schema 时，键是否出现由 `required` 决定，与字段 `type` 是否包含 `null` 无关，见[第 32.3.3 节](#3233-required-field必填字段)。
 
@@ -4036,6 +4132,9 @@ print(record.mastery_level.value)    # "基本掌握"
 ```
 
 传入枚举范围之外的字符串会抛 `ValidationError`。`name` 和 `value` 是两个不同的属性：`name` 是 Python 标识符，`value` 是业务值（与 JSON 中的 `enum` 值对齐）。
+
+> [!warning] 易混淆：`enum` 是模块名，`Enum` 是类名
+> `from enum import Enum` 中，`enum` 是标准库模块（小写），`Enum` 是模块中提供的类（PascalCase）。写成 `from enum import enum` 会抛 `ImportError`。同理，`from typing import List, Optional` 这类多个名称的导入要用逗号分隔。
 
 #### 33.7.2 何时用 Literal、何时用 Enum
 
@@ -4169,6 +4268,54 @@ flowchart TB
 
 `model_validate_json()` 把原来分开的 `json.loads(content)` + `validate(parsed, schema)` 两步合并成一次调用，解析失败时同样抛 `ValidationError`。
 
+> [!note] 反方向：从实例取出数据
+> 校验成功后拿到的是**模型实例**，不是字典。`record.tasks[0].name` 用属性访问；要按下标和键读取，先用 `model_dump()` 转成 `dict`，即 `data["tasks"][0]["name"]`。
+> 原始 `content` 是字符串，直接下标取值同样不成立；顺序永远是「先校验，再按实例属性读」。两个转出方法的输入输出见[第 33 节开头的五方法对照表](#33-用-pydantic-校验不用猜字段)。
+
+五个方法围绕模型实例的进出关系如图：
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "darkMode": false,
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "lineColor": "#755d50",
+    "edgeLabelBackground": "#fff8f2"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "diagramPadding": 16,
+    "nodeSpacing": 90,
+    "rankSpacing": 60,
+    "padding": 16,
+    "wrappingWidth": 680
+  },
+  "themeCSS": "background-color:#ffffff; .node rect { filter:drop-shadow(0 2px 2px #00000018); }"
+}}%%
+flowchart TB
+    D1("<div style='width:240px;text-align:center;line-height:1.6'><b style='font-size:17px'>Python 字典</b></div>")
+    J1("<div style='width:240px;text-align:center;line-height:1.6'><b style='font-size:17px'>JSON 字符串</b></div>")
+    M("<div style='width:240px;text-align:center;line-height:1.6'><b style='font-size:19px'>Model 实例</b></div>")
+    D2("<div style='width:240px;text-align:center;line-height:1.6'><b style='font-size:17px'>Python 字典</b></div>")
+    J2("<div style='width:240px;text-align:center;line-height:1.6'><b style='font-size:17px'>JSON 字符串</b></div>")
+
+    D1 -->|"model_validate()"| M
+    J1 -->|"model_validate_json()"| M
+    M -->|"model_dump()"| D2
+    M -->|"model_dump_json()"| J2
+
+    classDef field fill:#f2f4f7,stroke:#8a94a6,color:#2b3240,stroke-width:1px;
+    classDef core fill:#d7ece8,stroke:#4f8f86,color:#1f3a36,stroke-width:1.5px;
+    class D1,J1,D2,J2 field;
+    class M core;
+```
+
+`model_json_schema()` 属于另一条路径，用于生成数据规则，而不是转换实际业务数据。
+
 #### 33.10.1 与 AI API 双层 JSON 结构的结合
 
 HTTP API 返回的 JSON 结构分两层：外层是 API 自己的响应格式，内层才是模型生成的业务 JSON。Pydantic 只接管**内层**的解析与校验，外层仍要手动取：
@@ -4199,6 +4346,65 @@ record = StudyRecord.model_validate_json(content)     # 内层解析 + 校验 + 
 
 > [!tip] 一份模型，两处使用
 > 同一个 Pydantic Model 既用 `model_json_schema()` 生成 Schema 提供给模型 API，又用 `model_validate_json()` 校验模型返回，避免手写 Schema 与校验逻辑两套规则不一致。前两个方法处理实际数据，`model_json_schema()` 只生成数据规则。
+
+> [!warning] 生成 Schema 不等于使用 Schema
+> - `model_json_schema()` 只把模型换算成本地字典：**不校验数据，也不会自动随请求发送**。请求里写 `"response_format": {"type":"json_object"}` 只是启用 JSON Mode，服务端并不知道本地定义过什么模型。
+> - 要让生成阶段受限，必须通过接口提供的 Schema 参数显式传入（例如 Responses API 的 `text.format.json_schema`）；即便如此，返回值仍要再走 `model_validate_json()`。生成规则、约束生成、校验输出是**三个独立操作**，执行其中一个不会自动触发其余两个，各自的生效位置见[第 32.8 节](#328-生成约束与程序校验)。
+> 把 Schema 文本抄进 Prompt 只是提示，不构成强制约束，模型仍可能返回越界值。
+
+三者的实际位置关系如图，`schema 变量` 与远程服务之间只有一条标注「没有发送给 API」的虚线：
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "darkMode": false,
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "lineColor": "#755d50",
+    "edgeLabelBackground": "#fff8f2",
+    "clusterBkg": "#fffaf5",
+    "clusterBorder": "#d5b49d"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "diagramPadding": 16,
+    "rankSpacing": 40,
+    "padding": 16,
+    "wrappingWidth": 680
+  },
+  "themeCSS": "background-color:#ffffff; .node rect { filter:drop-shadow(0 2px 2px #00000018); }"
+}}%%
+flowchart TB
+    subgraph LOCAL["本地 Python 程序"]
+        M("<div style='width:230px;text-align:center;line-height:1.55'><b style='font-size:17px'>StudyRecord</b><br/>模型类</div>")
+        S("<div style='width:230px;text-align:center;line-height:1.55'><b style='font-size:17px'>schema 变量</b><br/>只是本地字典</div>")
+        C("<div style='width:230px;text-align:center;line-height:1.55'><b style='font-size:17px'>模型返回的 content</b><br/>JSON 文本</div>")
+        R("<div style='width:230px;text-align:center;line-height:1.55'><b style='font-size:17px'>模型实例</b><br/>解析与校验后的对象</div>")
+        M -->|"model_json_schema()"| S
+        C -->|"model_validate_json(content)"| R
+    end
+
+    subgraph REMOTE["远程模型服务"]
+        P("<div style='width:230px;text-align:center;line-height:1.55'><b style='font-size:17px'>接收 payload</b><br/>response_format: json_object</div>")
+        G("<div style='width:230px;text-align:center;line-height:1.55'><b style='font-size:17px'>生成 JSON 数据</b><br/>只受 JSON Mode 约束</div>")
+        P --> G
+    end
+
+    S -.->|"没有发送给 API"| P
+    G -->|"返回 content"| C
+
+    classDef cream fill:#fff4e9,stroke:#d5a58b,color:#382820,stroke-width:1px;
+    classDef peach fill:#ffe2cc,stroke:#bd7f5d,color:#382820,stroke-width:1px;
+    classDef olive fill:#e7eac6,stroke:#838b50,color:#382820,stroke-width:1px;
+    classDef rose fill:#f5ddea,stroke:#af7897,color:#382820,stroke-width:1px;
+    class M,P cream;
+    class S,G peach;
+    class C olive;
+    class R rose;
+```
 
 ---
 
@@ -4315,6 +4521,8 @@ except ValidationError as e:             # 接住的其实是 jsonschema 的类
 #### 33.14.1 validate_assignment：赋值时重新校验
 
 默认只在**创建实例时**校验，之后 `record.score = 150` 这类赋值不做检查。开启后，赋值违反约束会抛 `ValidationError`。
+
+**与 `strict` 的分工**：`strict` 决定**如何校验**，`validate_assignment` 决定**赋值时是否校验**，两者默认都是 `False`，也都作用于整个模型。只开 `validate_assignment` 而没开 `strict` 时，仍会进行常规类型转换：`record.score = "85"` 会先被转为 `85` 再通过；两项都开启时，`"85"` 和 `150` 都会被拒绝。
 
 注意这只覆盖**属性赋值**：对列表字段调用 `append()` 等原地修改操作不会自动触发校验。
 
@@ -6362,6 +6570,9 @@ print("轮廓系数：", round(silhouette_score(X_scaled, labels), 3))
 
 **特征值与特征向量**：`Av=λv`，v 必须非零；变换后仍沿 v 的方向（λ 为负时方向反转），λ 表示缩放。它们帮助理解线性变换、主成分等，但不能把神经网络参数理解为一组固定人类语义轴。
 
+> [!note] 先声明每个轴代表什么
+> `[B,H,L,D]` 这样的形状只有在写清 B、H、L、D 的含义之后才可读；`transpose` 交换轴顺序，`reshape` 重组形状，两者都不会替代码解释语义。
+
 ---
 
 ## 74. 概率、分布、期望、方差与统计估计
@@ -7636,6 +7847,9 @@ Langfuse 是可用于 LLM 应用追踪、Prompt 管理和评价的第三方平�
 
 **Fallback** 例如大模型失败时改为较小模型，但前提是满足任务的**最低质量和数据权限**；法律/金额计算等关键路径不应随意换成会猜测的回答。可以退回“只展示检索证据”“暂不可用”“人工处理”等明确信息。
 
+> [!danger] 降级不是偷偷换答案
+> 换模型、换路径必须仍满足最低质量与数据权限；金额、法律等关键路径宁可明确返回"暂不可用"或转人工，也不能让猜测结果冒充正常输出。
+
 **基础容灾**：备份主数据与索引生成配置，明确恢复流程、依赖故障处理、回滚策略与恢复时间目标。数据库、向量库和模型服务分别故障时，用户体验应有清楚状态。
 
 ---
@@ -8193,8 +8407,6 @@ Nginx 可负责 **TLS、反向代理与路由**。若实现了 SSE 路由，需�
 
 不要因为本文链接存在，就把某个未来版本接口**视为已验证**。模型名、价格、上下文、参数与库 API 是**优先复查项目**；同一地址的文档也会更新。
 
----
-
 ### 121.2 示例源码索引
 
 从仓库根目录进入实践目录后，可**按下表运行示例**。有本地模块依赖的脚本需放在**同一目录**。
@@ -8220,8 +8432,6 @@ Set-Location -LiteralPath 'AI/AI实践记录'
 
 短示例的依赖在**原章节说明**。**按需准备** NumPy、Chroma、PyTorch 或 Transformers 等库，再复制相应片段进行练习。
 
----
-
 ### 121.3 Git、SQL 与维护
 
 | 工具 | 基本职责 | 关键注意 |
@@ -8234,13 +8444,7 @@ Set-Location -LiteralPath 'AI/AI实践记录'
 
 **更新规则**：改知识先核对依据；改 API 写明版本；改示例补运行条件；发现过期项标注替代入口；每次扩展同步更新覆盖索引。季度复查可作为例行习惯，实际遇到接口变化要及时修订。
 
-| 版本 | 日期 | 内容 |
-|---|---|---|
-| 新版初稿 | 2026-10-23 | 依据原笔记知识范围扩展，按知识领域重组；补完整示例、原理边界、工程实践与覆盖索引 |
-| 缺漏补充 | 2026-10-23 | 补分词/模板/多模态、Token 预算、Pooling/重排、Chroma、流式工具、持久化与人工恢复、检索评价、离线测试、完整小模型和 LoRA 实践 |
-| CLI 基础细化 | 2026-10-23 | 对照后续学习内容，补状态检查、网络/超时模拟、ask_ai 分类处理、重试与历史恢复衔接、参数实验及场景验收 |
-| 配置分离与图解排版 | 2026-11-19 | 补配置 / 逻辑 / 状态区分、单项迁移、两种导入方式与模块缓存、编译检查边界、与 Settings / CLI 的衔接及自测；统一 Mermaid 卡片风格并优化相关段落排版 |
-| 完整示例归档 | 2026-11-19 | 较长练习移入 AI 实践记录，正文保留核心片段与源码链接。补充配置迁移后的硬编码排查。 |
-
 > [!important] 能力目标与进度
 > 这份笔记用于形成“能解释、能编程、能判断、能调试、能部署”的能力。收录某个知识点不代表已经掌握，学习进度仍由实际理解与实践决定。
+
+---
