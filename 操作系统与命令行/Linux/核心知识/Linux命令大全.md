@@ -1672,6 +1672,29 @@ journalctl -u myapp -f     # 实时查看 myapp 服务的日志
 
 ---
 
+## 8.9 jobs / fg / bg
+
+### 8.9.1 作业控制的作用
+
+* **jobs**：列出当前 shell 中的作业及其编号、状态
+* **fg**：把挂起或后台的作业调回前台，`fg %1` 指定编号，省略时取最近的作业；`fg` 即 foreground（前台）
+* **bg**：让挂起的作业在后台继续运行
+* 按 `Ctrl+Z` 发送 `SIGTSTP` 把前台进程**挂起**（暂停执行，不是终止），shell 会提示 `[1]+ Stopped <命令>`：`[1]` 是 shell 分配的作业编号（对应 `%1`），`Stopped` 表示进程仍在内存中，只是暂停并交还了终端
+
+### 8.9.2 示例
+
+```bash
+sudo mysql                  # 交互式会话中按 Ctrl+Z
+# [1]+  Stopped                 sudo mysql
+jobs                        # 查看作业编号与状态
+fg %1                       # 回到原来的 mysql 会话
+```
+
+> [!WARNING] **作业绑定当前 shell**
+> 作业编号只在启动它的那个 shell 里有效，换终端或关闭终端后就无法用 `fg` 找回。需要长期运行的任务应使用 `nohup`、`setsid` 或交给 `systemctl`，而不是靠 `bg` 挂着。
+
+---
+
 # 九、系统设置
 
 ## 9.1 hostname

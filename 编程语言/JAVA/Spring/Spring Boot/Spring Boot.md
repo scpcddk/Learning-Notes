@@ -513,6 +513,11 @@ public String encrypt(String plain) {
 | `@Qualifier` | 配合 `@Autowired` 指定 Bean 名称 | 多实现类区分 |
 | `@Primary` | 标注优先注入的实现类 | 多实现类默认注入 |
 
+> [!WARNING] **构造器依赖的 Bean 不存在时，应用启动即失败**
+> 报错形如 `Parameter 0 of constructor in ...StudentService required a bean of type 'java.time.Clock' that could not be found`。这不是业务代码问题，而是"谁负责注册这个对象"没有落实：`Clock` 要靠自己的 `@Bean` 提供，Mapper 接口则靠 `@Mapper`/`@MapperScan` 交给 MyBatis 生成代理。排查顺序：先确认类型确实在容器里（`@Bean` 方法是否被扫描到、启动类或 `@Configuration` 类是否在扫描路径内），再确认依赖它的类本身有没有被扫描到。
+
+启动类上的 `@SpringBootApplication` 既是配置入口（读取其中的 `@Bean` 方法），也是扫描起点（从所在包向下发现 `@Service` 等组件），所以把少量 `@Bean` 直接写在启动类里最省事；配置变多再拆到独立的 `@Configuration` 类，效果相同。
+
 ### 3.3 **分层架构注解**
 
 | 注解 | 作用 | 与 `@Component` 区别 |
@@ -544,8 +549,31 @@ public String encrypt(String plain) {
   - **删除操作永远用 `@CacheEvict`（驱逐），绝不用 `@CachePut`（更新），因为删除后缓存里不应再有该 Key**
 </details>
 
-### 3.5 条件注解速查表（★ v4.0 新增）
+#### 3.4.1 用 Clock 管理时间（可测试的时间源）
 
+业务代码里直接写 `LocalDateTime.now()` 会让时间不可控：测试无法固定当前时刻，不同时区部署也容易写乱。
+
+```java
+// 启动类或配置类里注册一次
+@Bean
+public Clock applicationClock() {
+    return Clock.systemUTC();
+}
+```
+
+```java
+// 业务方法里注入，按统一时区取值
+private final Clock clock;
+
+LocalDateTime changedAt = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+```
+
+- 注入 `Clock` 后，测试可用 `Clock.fixed(Instant.parse("2026-03-01T00:00:00Z"), ZoneOffset.UTC)` 固定时间，断言流水时间不必再容差。
+- **不要把 `Clock.systemUTC()` 直接写在 Service 里**：那样运行时能取到时间，但测试走到这一行仍然用真实时钟，无法验证"时间恰好是某个值"。差别不在能否取时间，而在时钟由谁创建。
+- `Clock.systemUTC()` 让取到的时间基准统一为 UTC，本地展示时再转时区，避免服务器时区变化影响落库值。
+- 配合 `@RequiredArgsConstructor`，`private final Clock clock;` 会自动加入构造器，不需要手写注入。
+
+### 3.5 条件注解速查表（★ v4.0 新增）
 | 注解 | 条件 | 典型使用场景 |
 | ------ | ------ | ------------- |
 | `@ConditionalOnClass` | classpath 存在指定类 | 有 MySQL 驱动才配置数据源 |

@@ -1487,3 +1487,79 @@ CREATE TABLE enrollment (
 Undo Log 与 MVCC 的关系已学习；完整日志协作和恢复机制尚待深入。
 
 ---
+
+### 案例 022：学籍状态流水表的建表与约束设计
+
+> [!note] 实践信息
+> - **技术**：CREATE TABLE、联合索引、CHECK、外键 ON DELETE RESTRICT、DATETIME(6)
+> - **状态**：静态审查通过，尚未在 MySQL 执行
+> - **来源**：学生选课系统 `database/schema.sql` 学籍流水表
+
+#### 1. 表结构
+
+```sql
+CREATE TABLE student_status_event (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    student_id BIGINT NOT NULL,
+    old_status TINYINT NOT NULL,
+    new_status TINYINT NOT NULL,
+    reason VARCHAR(255) NOT NULL,
+    operator_user_id BIGINT NOT NULL,
+    changed_at DATETIME(6) NOT NULL,
+
+    PRIMARY KEY (id),
+    KEY idx_student_status_event_history (student_id, changed_at, id),
+
+    CONSTRAINT fk_student_status_event_student
+        FOREIGN KEY (student_id) REFERENCES student (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_student_status_event_app_user
+        FOREIGN KEY (operator_user_id) REFERENCES app_user (id) ON DELETE RESTRICT,
+    CONSTRAINT chk_student_status_event_status_range
+        CHECK (old_status IN (1, 2, 3, 4) AND new_status IN (1, 2, 3, 4)),
+    CONSTRAINT chk_student_status_event_status_changed
+        CHECK (old_status <> new_status),
+    CONSTRAINT chk_student_status_event_reason_not_blank
+        CHECK (CHAR_LENGTH(TRIM(reason)) > 0)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+```
+
+#### 2. 三处设计意图
+
+- **索引 `(student_id, changed_at, id)`**：等值列、排序列、主键兜底这一段顺序，正好支持"查某学生按时间读历史"，同一时刻也能靠 `id` 排出稳定顺序；最左前缀原理见[案例 011](#案例-011联合索引与最左前缀原则)。
+- **`CHECK` 只保证"确实发生了变化"**：`old_status <> new_status` 挡住空变更，取值范围校验挡住非法枚举。但 `毕业 2 → 在读 1` 这类非法转移同样满足不等式，`CHECK` 表达不了转移规则，由 Java Service 按已确认的学籍规则拦下。`<>` 的语义见[基础知识 §2.3.17.8](<../基础知识/MySQL.md#23178-不等于与>)，列间约束写法见[§2.0.3.9](<../基础知识/MySQL.md#2039-用-check-校验字段格式与列间关系>)，此处不再重复。
+- **外键 `ON DELETE RESTRICT`**：学生与操作人都不能物理删除，流水随之不会被误删成孤儿；确需删除时先处理流水，避免审计链断裂。
+
+#### 3. 本次踩的坑
+
+- 最后一个外键约束后多写了一个逗号。建表语句中 `)` 前不能留逗号，否则语法报错——手工拼 DDL 时最容易在末尾约束处出这个问题。
+- `changed_at` 没有默认值，也没有 `ON UPDATE`，插入时必须由 Java 显式写入 UTC 时间；`DATETIME(6)` 保留微秒，避免同一秒内多条流水排序并列。
+- 约束与索引都显式命名（`fk_*`、`chk_*`、`idx_*`），出问题时能直接用报错里的名称定位。
+
+#### 4. 验证状态
+
+建表后 `SHOW CREATE TABLE` 与建表稿核对通过：主键、两个外键、三个 `CHECK`、历史查询索引一致。核对时多出一条 `KEY (operator_user_id)`，是 MySQL 为外键自动补的索引；`student_id` 已是历史联合索引首列，直接复用，没有再建。
+
+约束实测未执行。设计好的核对顺序如下：先取两个真实 ID，确认都有结果，再插入一条合法流水作为基线，之后以这条 `INSERT` 为底稿**每次只改一处**：
+
+```sql
+SET @test_student_id = (SELECT MIN(id) FROM student);
+SET @test_operator_id = (SELECT MIN(id) FROM app_user);
+SELECT @test_student_id, @test_operator_id;
+```
+
+| 修改 | 预期被哪个约束拦下 |
+| --- | --- |
+| `new_status` 改成 1 | `chk_student_status_event_status_changed` |
+| `new_status` 改成 9 | `chk_student_status_event_status_range` |
+| `reason` 改成 `'   '` | `chk_student_status_event_reason_not_blank` |
+
+测完执行 `ROLLBACK` 撤销测试流水。这组用例只写事件表，学生的当前学籍不受影响。
+
+实测进展：
+
+- `new_status` 改成 1 时已通过验证，返回 `ERROR 3819` 并命中 `chk_student_status_event_status_changed`，说明同状态写入被拦住。
+- 紧接着出现的 `1064` 不是约束问题，是同一条 `INSERT` 里粘进了两组 `VALUES`，语法在解析阶段就失败了，因此 `new_status = 9` 和全空格 `reason` 两条用例还没测到。
+- 会话中途按了 `Ctrl+Z`，终端显示 `[1]+ Stopped sudo mysql`。用 `fg %1` 回到原会话；提示符若变成 `->` 或 `'>`，说明上一条 SQL 没写完，按一次 `Ctrl+C` 清掉再继续（作业控制见 Linux 命令大全 §8.9）。
+
+---
+

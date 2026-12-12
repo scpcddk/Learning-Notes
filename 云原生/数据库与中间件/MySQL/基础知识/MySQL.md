@@ -716,6 +716,8 @@ mysql -u root -p order_db < /backup/order_db.sql
 
 **外键定义在子表。** `FOREIGN KEY` 指明本表的引用列，`REFERENCES` 指明被引用的父表和列。 [MySQL 8.0 外键语法](https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html)
 
+**外键列必须走索引，缺失时 MySQL 会自动补一个。** 建表时若外键列上没有可用索引（或已有索引的第一列不是该外键列），InnoDB 会自动以该列创建索引，因此 `SHOW CREATE TABLE` 里可能出现建表语句中没写的 `KEY`；若该列已是某个联合索引的最左列，则直接复用，不会重复建。 [外键与索引的关系](https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html)
+
 **推荐表级定义示例：**
 
 ```sql
@@ -2038,6 +2040,22 @@ FROM xxx AS xxx   → 给表/子查询起别名
 > [!tip]
 > **内层可以引用外层；外层不能引用内层**(内层可以看到外层的表别名)
 
+##### 2.3.17.8 不等于：`<>` 与 `!=`
+
+两种写法等价，`<>` 是 SQL 标准写法，`!=` 是 MySQL 兼容写法，选择上建议统一用 `<>`。`<>` 相当于 Java 里的 `!=`。
+
+```sql
+SELECT * FROM student WHERE status <> 1;
+SELECT * FROM student WHERE status != 1;   -- 结果相同
+```
+
+> [!warning] 注意与 `NULL` 的比较：
+>
+> - `status <> 1` 遇到 `status IS NULL` 的行时结果是 `UNKNOWN`，该行不会出现在结果里
+> - 判断"不为某值"又想保留 `NULL` 行时，需要写成 `status <> 1 OR status IS NULL`。 [MySQL 8.0 比较函数与运算符](https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html)
+
+`<>` 常用在 `CHECK` 约束里表达"新旧值必须不同"，例如 `CHECK (old_status <> new_status)` 能挡住把状态写成原值的无效流水；它只判断两值不同，不判断这种变化是否被业务允许，见[实践记录中的学籍流水表案例](<../操作踩坑手册/MySQL 实践记录.md#案例-022学籍状态流水表的建表与约束设计>)。
+
 ---
 
 ### 2.4 SQL 避坑指南与高频问题
@@ -3297,6 +3315,9 @@ ReadView {
 
 > [!tip]
 > **InnoDB 的锁行为与索引结构、查询条件密切相关**
+
+> [!NOTE] **锁和事务解决的不是同一件事**
+> `SELECT ... FOR UPDATE` 的行锁管**并发顺序**：两个人同时改同一条记录时依次处理，避免读到过期状态再做判断。事务管**一次业务变更的原子性**：状态更新与流水插入要么一起生效，要么一起撤销。两者要一起用，缺一个都会留下不一致（有锁无事务→前半成功后半失败；有事务无锁→并发覆盖）。
 
 ### 14.1 行锁/表锁/意向锁
 
