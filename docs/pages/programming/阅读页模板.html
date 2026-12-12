@@ -128,6 +128,45 @@
     if(!['guide','full'].includes(mode))mode='full';
     const groups=[...new Set(pages.map(p=>p.group))];
     const sections=config.sections||[], topics=sections.flatMap(section=>section.topics||[]);
+    const scriptLoads=new Map();
+    function loadReaderScript(url, read){
+      if(!scriptLoads.has(url)){
+        const loading=new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          script.src=url;
+          script.onload=()=>{
+            const data=read(script);
+            script.remove();
+            if(data===undefined)reject(new Error(url));
+            else resolve(data);
+          };
+          script.onerror=()=>{script.remove();reject(new Error(url))};
+          document.head.append(script);
+        });
+        scriptLoads.set(url,loading);
+        loading.catch(()=>scriptLoads.delete(url));
+      }
+      return scriptLoads.get(url);
+    }
+    function showLoadError(container, message, retry){
+      const status=document.createElement('p'), button=document.createElement('button');
+      status.className='empty';status.setAttribute('role','status');status.textContent=message;
+      button.type='button';button.textContent='重试';button.addEventListener('click',retry);
+      container.replaceChildren(status,button);
+    }
+    let articleSearchReady=!config.articleSearchUrl, articleSearchLoading=false;
+    async function loadArticleSearch(){
+      if(articleSearchLoading)return;
+      articleSearchLoading=true;
+      try{
+        const data=await loadReaderScript(config.articleSearchUrl,script=>script.articleData);
+        for(const page of pages)page.search=data[page.id]||'';
+        articleSearchReady=true;
+        catalog();
+      }catch{
+        if($('search').value.trim())showLoadError($('catalog'),'文章全文索引加载失败。',catalog);
+      }finally{articleSearchLoading=false}
+    }
     $('language-select').innerHTML=config.languages.map(item=>'<option value="'+escape(item.slug)+'"'+(item.slug===config.slug?' selected':'')+'>'+escape(item.title)+'</option>').join('');
     $('language-select').addEventListener('change',()=>location.href='../'+encodeURIComponent($('language-select').value)+'/');
     function chapterLinks(page){
@@ -136,6 +175,11 @@
     }
     function catalog(){
       const terms=$('search').value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+      if(terms.length&&!articleSearchReady){
+        $('catalog').innerHTML='<p class="empty" role="status">正在加载文章全文索引…</p>';
+        loadArticleSearch();
+        return;
+      }
       const allNotes=config.sidebarMode==='all';
       const found=pages.filter(p=>(filter==='all'||(filter==='material'?['pdf','resource'].includes(p.kind):p.kind===filter))&&terms.every(term=>(p.title+' '+p.group+' '+p.search).toLocaleLowerCase().includes(term))&&(!currentSection||allNotes||terms.length||p.section===currentSection.key)&&(!currentTopic||allNotes||terms.length||p.topic===currentTopic.key));
       const home='<a class="nav-home" href="#overview"'+(active==='overview'?' aria-current="page"':'')+'>⌂　'+escape(config.title)+' 总览</a>';
@@ -169,7 +213,8 @@
     }
     function articleGrid(entries,heading){
       const cards=entries.map(page=>{
-        const cover=page.cover?'<img src="'+escape(page.cover)+'" alt="" loading="lazy" decoding="async">':'';
+        const coverUrl=page.homeCover||page.cover;
+        const cover=coverUrl?'<img src="'+escape(coverUrl)+'" alt="" loading="lazy" decoding="async">':'';
         const status=page.pending?'待补充':page.status;
         return '<li><a class="article-card" href="#'+page.id+'">'+cover+'<'+heading+' class="article-card-title">'+
           escape(page.title)+'</'+heading+'><div class="article-card-meta">'+(status?'<small>'+escape(status)+'</small>':'')+
@@ -252,7 +297,7 @@
       if(version===renderVersion)progress();
     }
     let renderReady=Promise.resolve();
-    function render(event){
+    async function render(event){
       let hash;try{hash=decodeURIComponent(location.hash.slice(1))}catch{hash='overview'}
       hash=config.redirects?.[hash]||hash;
       const selectedTopic=topics.find(topic=>topic.id===hash);
@@ -261,6 +306,17 @@
         catalog();menu(false);renderReady.then(()=>{if(page===currentPage&&location.hash.slice(1)===hash){anchor(hash);progress()}});return;
       }
       const version=++renderVersion;
+      if(page?.bodyUrl&&page.full===undefined){
+        $('overview').hidden=false;$('document').hidden=true;
+        $('overview').innerHTML='<p class="empty" role="status">正在加载文章…</p>';
+        window.scrollTo(0,0);
+        try{page.full=await loadReaderScript(page.bodyUrl,script=>script.articleData)}
+        catch{
+          if(version===renderVersion)showLoadError($('overview'),'文章加载失败。',()=>render());
+          return;
+        }
+        if(version!==renderVersion)return;
+      }
       if(window.MathJax?.typesetClear)MathJax.typesetClear([$('note-body')]);
       currentSection=page?sections.find(section=>section.key===page.section)||null:selectedTopic?sections.find(section=>section.key===selectedTopic.section)||null:sections.find(section=>section.id===hash)||null;
       currentTopic=page?topics.find(topic=>topic.section===page.section&&topic.key===page.topic)||null:selectedTopic||null;
@@ -311,7 +367,9 @@
       $('pager').innerHTML='<a href="#'+(previous?.id||back)+'">← '+escape(previous?.title||backTitle)+'</a><a href="#'+(next?.id||back)+'">'+escape(next?.title||backTitle)+' →</a>';
       document.querySelectorAll('[data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
       highlight();tocNodes=[...$('note-body').querySelectorAll('h1,h2,h3')];catalog();menu(false);window.scrollTo(0,0);progress();
-      const mathReady=page.math&&window.MathJax?.startup?.promise?MathJax.startup.promise.then(()=>{if(version===renderVersion)return MathJax.typesetPromise([...$('note-body').querySelectorAll('.math-inline,.math-display')])}).then(()=>{if(version===renderVersion)progress()}).catch(()=>{}):Promise.resolve();
+      const mathStartup=page.math&&config.mathScript
+        ?loadReaderScript(config.mathScript,()=>window.MathJax?.startup?.promise):window.MathJax?.startup?.promise;
+      const mathReady=page.math&&mathStartup?mathStartup.then(()=>{if(version===renderVersion)return MathJax.typesetPromise([...$('note-body').querySelectorAll('.math-inline,.math-display')])}).then(()=>{if(version===renderVersion)progress()}).catch(()=>{}):Promise.resolve();
       const diagramsReady=page.diagrams&&mode==='full'?renderDiagrams(version):Promise.resolve();
       renderReady=Promise.all([mathReady,diagramsReady]);
       if(headingTarget)renderReady.then(()=>{if(version===renderVersion)requestAnimationFrame(()=>anchor(hash))});
@@ -346,7 +404,7 @@
     window.addEventListener('afterprint',()=>{printState.forEach(([d,open])=>d.open=open);if(printGuide){$('guide').hidden=false;$('note-body').hidden=true}printState=[]});$('print').addEventListener('click',()=>window.print());
     let scheduled=false;window.addEventListener('scroll',()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;progress()})},{passive:true});
     window.addEventListener('resize',()=>{menu(matchMedia('(max-width:840px)').matches&&document.body.classList.contains('nav-open'));progress()});$('note-body').addEventListener('toggle',progress,true);window.addEventListener('hashchange',render);
-    window.addEventListener('load',()=>{if(currentPage?.math||currentPage?.diagrams)render()},{once:true});
+    window.addEventListener('load',()=>{if((!config.mathScript&&currentPage?.math)||currentPage?.diagrams)render()},{once:true});
     themeButton();menu(false);render();
   })();
   </script>

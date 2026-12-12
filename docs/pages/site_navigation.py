@@ -33,6 +33,23 @@ def relative(path, directory):
     return Path(os.path.relpath(path, directory)).as_posix()
 
 
+ARTICLE_DATA_ASSIGNMENT = "document.currentScript.articleData="
+
+
+def write_article_data(directory, name, data):
+    # Classic scripts also work when a locally generated page is opened via file://.
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    revision = sha256(payload.encode()).hexdigest()[:12]
+    asset = Path("article-data") / f"{name}-{revision}.js"
+    (directory / asset.parent).mkdir(exist_ok=True)
+    (directory / asset).write_text(ARTICLE_DATA_ASSIGNMENT + payload + ";\n", encoding="utf-8", newline="\n")
+    return asset.as_posix()
+
+
+def read_article_data(path):
+    return json.loads(path.read_text(encoding="utf-8").removeprefix(ARTICLE_DATA_ASSIGNMENT).removesuffix(";\n"))
+
+
 HOME_LABS = {
     7: ("COMPUTER ORGANIZATION", "对照单周期、多周期与流水线数据通路，逐拍观察冒险、前递和停顿。", ("CPU", "五级流水线", "数据冒险")),
     "mysql_mvcc_concurrency": ("DATABASE ENGINEERING", "对比 RC 与 RR 的读取结果，跟踪 Read View、Undo 版本链、行锁移交和死锁回滚。", ("MVCC", "Undo Log", "行锁与死锁")),
@@ -255,7 +272,8 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
         base = "" if directory == "." else directory + "/"
         title = readable(re.search(r"<title>(.*?)</title>", text, re.S)[1]).split(" · ")[0]
         if directory == "product-business":
-            product_sections = json.loads(config_pattern.search(text)[2])["sections"]
+            product_config = json.loads(config_pattern.search(text)[2])
+            product_sections = product_config["sections"]
         match = data_pattern.search(text)
         if match:
             entries = json.loads(match[2])
@@ -276,8 +294,18 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
                 examples = " ".join(str(v) for example in entry.get("examples", []) for v in example.values())
                 index.append(dict(title=entry["title"], subject=title, url=url,
                                   text=" ".join(filter(None, (entry.get("group"), body, examples)))))
+            if directory == "product-business":
+                article_search = {}
+                for entry in entries:
+                    article_search[entry["id"]] = entry.pop("search", "")
+                    if not entry.get("pending"):
+                        entry["bodyUrl"] = write_article_data(page.parent, entry["id"], entry.pop("full"))
+                product_config["articleSearchUrl"] = write_article_data(page.parent, "search", article_search)
             payload = json.dumps(entries, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
             text = text[:match.start(2)] + payload + text[match.end(2):]
+            if directory == "product-business":
+                payload = json.dumps(product_config, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
+                text = config_pattern.sub(lambda match: match[1] + payload + match[3], text, count=1)
         else:
             index.append(dict(title=title, subject="站点导航", url=base or "./", text=title))
         prefix = relative(shared, page.parent)

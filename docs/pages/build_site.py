@@ -27,7 +27,7 @@ from markdown_it.token import Token
 from PIL import Image
 
 from interactive_labs import discover_labs
-from site_navigation import build_navigation, quick_index_image, quick_index_panel
+from site_navigation import build_navigation, quick_index_image, quick_index_panel, read_article_data
 
 
 PAGE_ROOT = Path(__file__).resolve().parent
@@ -2037,8 +2037,11 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
         if frontend or ai or language.get("math", False):
             math_assets = ('<script>window.MathJax={startup:{typeset:false},loader:{paths:{mathjax:"./mathjax"}},'
                            'tex:{inlineMath:[["\\\\(","\\\\)"]],displayMath:[["\\\\[","\\\\]"]]},'
-                           'svg:{fontCache:"local"},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script>'
-                           '<script defer src="mathjax/tex-svg.js"></script>')
+                           'svg:{fontCache:"local"},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script>')
+            if article_collection:
+                config["mathScript"] = "mathjax/tex-svg.js"
+            else:
+                math_assets += '<script defer src="mathjax/tex-svg.js"></script>'
         if ai:
             math_assets += ('<script defer src="阅读资源/mermaid.min.js"></script><style>'
                             '#catalog{min-height:0;overscroll-behavior:contain}'
@@ -2421,11 +2424,18 @@ def validate(output):
                 cover = item.get(field)
                 if cover:
                     parser.feed('<img src="' + escape(cover, quote=True) + '">')
+            for field in ("articleSearchUrl", "mathScript"):
+                if script := config.get(field):
+                    parser.feed('<script src="' + escape(script, quote=True) + '"></script>')
         match = DATA.search(text)
         if match:
             for entry in json.loads(match[2]):
                 parser.feed(entry.get("summary", ""))
-                parser.feed(entry.get("full", ""))
+                if body := entry.get("bodyUrl"):
+                    parser.feed('<script src="' + escape(body, quote=True) + '"></script>')
+                    parser.feed(read_article_data(page.parent / body))
+                else:
+                    parser.feed(entry.get("full", ""))
                 for resource in ("pdf", "embed", "download", "cover", "homeCover"):
                     if entry.get(resource):
                         parser.feed('<a href="' + escape(entry[resource], quote=True) + '"></a>')
