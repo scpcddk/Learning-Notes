@@ -22,6 +22,8 @@ const mediaTypes = {
 };
 const failures = [];
 
+class BrowserStartupTimeout extends Error {}
+
 function htmlFiles(directory) {
   return fs.readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
     const filename = path.join(directory, entry.name);
@@ -51,7 +53,8 @@ async function audit() {
       const id = ++nextId;
       const timeout = setTimeout(() => {
         pending.delete(id);
-        reject(new Error(method + ' timed out during ' + stage));
+        const message = method + ' timed out during ' + stage;
+        reject(stage === 'browser startup' ? new BrowserStartupTimeout(message) : new Error(message));
       }, 12000);
       pending.set(id, {resolve, reject, timeout});
       browser.stdio[3].write(JSON.stringify({id, method, params, sessionId: session || undefined}) + '\0');
@@ -168,15 +171,23 @@ async function audit() {
       stage = decodeURI(url.href);
       const rendered = await evaluate(`(async () => {
         const hash = ${JSON.stringify(url.hash)};
+        const normalize = value => value.replace(/\\s+/g, '').replace(/[：:]/g, ':');
+        const expectedTitle = normalize(${JSON.stringify(entry.title)});
         if (location.hash !== hash) {
           const updated = new Promise(resolve => addEventListener('hashchange', resolve, {once: true}));
           location.hash = hash;
           await updated;
         }
-        return {title: document.title, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+        // A reader can still be loading its article after hashchange fires.
+        const deadline = performance.now() + 3000;
+        let opened = normalize(document.title).includes(expectedTitle);
+        while (!opened && performance.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 25));
+          opened = normalize(document.title).includes(expectedTitle);
+        }
+        return {opened, title: document.title, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth};
       })()`);
-      const normalize = value => value.replace(/\s+/g, '').replace(/[：:]/g, ':');
-      if (!normalize(rendered.title).includes(normalize(entry.title))) failures.push(stage + ': reader opened ' + rendered.title);
+      if (!rendered.opened) failures.push(stage + ': expected ' + entry.title + ', reader opened ' + rendered.title);
       if (rendered.overflow > 3) failures.push(stage + ': reader horizontal overflow (' + rendered.overflow + 'px)');
     }
 
@@ -209,7 +220,17 @@ async function audit() {
   }
 }
 
-audit().catch(error => failures.push(error.message)).finally(() => {
+async function checkRendering() {
+  try {
+    await audit();
+  } catch (error) {
+    if (!(error instanceof BrowserStartupTimeout) || failures.length) throw error;
+    console.warn(error.message + '. Retrying with a fresh Chrome process.');
+    await audit();
+  }
+}
+
+checkRendering().catch(error => failures.push(error.message)).finally(() => {
   const unique = [...new Set(failures)];
   if (!unique.length) return;
   for (const failure of unique) console.error(failure);
