@@ -2,7 +2,6 @@
   {
     "path": "编程语言/JAVA/实战日志/心跳与事件接口测试复盘.md",
     "title": "Spring Boot 心跳与事件接口回归",
-    "short_title": "Spring Boot 接口回归",
     "subject": "编程语言",
     "tags": ["Spring Boot", "H2", "接口回归"],
     "card_summary": "从接口响应追到 H2 表，定位规则冲突与重复告警。",
@@ -11,7 +10,6 @@
   {
     "path": "云原生/运维与服务部署/学生选课系统/学生选课系统面试复盘.md",
     "title": "学生选课系统面试复盘",
-    "short_title": "学生选课系统面试复盘",
     "subject": "数据库",
     "tags": ["MySQL", "授权审计", "事务并发"],
     "card_summary": "复盘授权审计与建班冻结设计、并发停招实库验证，以及 Spring Boot 启动回归。",
@@ -20,7 +18,6 @@
   {
     "path": "云原生/运维与服务部署/换热站项目/云平台部署与运维踩坑手册.md",
     "title": "换热站 Nginx 502 与上游连通性排查",
-    "short_title": "Nginx 502 排障",
     "subject": "云原生",
     "tags": ["Nginx", "Docker", "systemd"],
     "card_summary": "从 Nginx 502 追到容器，核对上游地址、端口与生效配置。",
@@ -29,7 +26,6 @@
   {
     "path": "AI/基础知识/补充理解/错误处理.md",
     "title": "流式 LLM 客户端的失败回滚与限流重试",
-    "short_title": "LLM 客户端异常恢复",
     "subject": "AI",
     "tags": ["SSE", "限流重试", "Python"],
     "card_summary": "用 13 项离线测试复现 SSE 中断、消息回滚与限流重试。",

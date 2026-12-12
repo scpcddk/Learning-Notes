@@ -1545,6 +1545,22 @@ def build_subject_readers(output, github, branch):
              description="从日常观察出发，探索产品设计、商业逻辑与企业发展。",
              hero_lines=[PRODUCT_BUSINESS_BOARD], section_order=["产品分析", "商业模式分析", "现象分析"],
              section_descriptions={"产品分析": "用户与产品", "商业模式分析": "价值与收益", "现象分析": "企业与市场"},
+             article_covers={
+                 "产品的适用边界与用户使用成本": "学习成本与累计收益.svg",
+                 "用户体验与企业商业目标之间的冲突": "用户与企业目标冲突.svg",
+                 "软件功能的冰山模型与简洁性设计": "功能冰山模型.svg",
+                 "高频业务引流与企业多业务协同": "高频业务与多业务协同总览.svg",
+                 "为什么微信能够脱颖而出并形成竞争壁垒": "微信成功机制总览.svg",
+                 "为什么成功的企业反而难以适应技术变革": "最后的晚餐与未来的盛宴.svg",
+                 "为什么校内二手交易平台难以成功": "显示器供需错位.svg",
+                 "企业权力结构与发展阶段的适应性分析": "权力结构动态博弈.svg",
+                 "企业管理层级与组织扁平化的适用边界": "管理层级与权力分配.svg",
+                 "竞争压力与企业竞争力之间的关系": "竞争压力的两种结果.svg",
+             },
+             homepage_covers={
+                 "为什么校内二手交易平台难以成功": "校内二手交易平台可行性总览.svg",
+                 "企业权力结构与发展阶段的适应性分析": "企业发展阶段与权力结构总览.svg",
+             },
              article_collection=True, math=True),
     ]
     published = set()
@@ -1836,11 +1852,22 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                         "基础知识 / 系统操作手册": "系统操作手册", "操作踩坑手册": "排错与易错点",
                     }.get(subgroup, subgroup)
 
+    def copy_asset(path, target_folder):
+        name = hashlib.sha256(path.relative_to(REPO).as_posix().encode()).hexdigest()[:12] + path.suffix.lower()
+        asset = target_folder / "assets" / name
+        asset.parent.mkdir(exist_ok=True)
+        shutil.copyfile(path, asset)
+        return "assets/" + name
+
     attributes = re.compile(r'(?P<prefix>\b(?P<attribute>href|src)\s*=\s*)(?P<q>["\'])(?P<url>[^"\']*)(?P=q)')
     for language in languages:
         target_folder = destination / language["slug"]
+        article_collection = language.get("article_collection")
+        article_covers = language.get("article_covers", {})
+        homepage_covers = language.get("homepage_covers", {})
         for page in language["entries"]:
             path = page.pop("path")
+            preferred_cover = article_covers.get(path.stem)
 
             def rewrite(match):
                 url = html.unescape(match["url"])
@@ -1863,16 +1890,19 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                     anchor = headings.get(aliases.get(target, target), {}).get(fragment, route[1])
                     url = ("" if route[0] == language["slug"] else "../" + route[0] + "/") + "#" + anchor
                 elif target.is_file() and match["attribute"] == "src":
-                    name = hashlib.sha256(target.relative_to(REPO).as_posix().encode()).hexdigest()[:12] + target.suffix.lower()
-                    asset = target_folder / "assets" / name
-                    asset.parent.mkdir(exist_ok=True)
-                    shutil.copyfile(target, asset)
-                    url = "assets/" + name
+                    url = copy_asset(target, target_folder)
+                    if article_collection:
+                        if target.name == preferred_cover:
+                            page["cover"] = url
+                        elif target.suffix.lower() == ".svg":
+                            page.setdefault("cover", url)
                 elif parts.path:
                     url = original(target) + ("#" + parts.fragment if parts.fragment else "")
                 return match["prefix"] + match["q"] + escape(url, quote=True) + match["q"]
 
             page["full"] = attributes.sub(rewrite, page["full"])
+            if homepage_cover := homepage_covers.get(path.stem):
+                page["homeCover"] = copy_asset((path.parent / "图表" / homepage_cover).resolve(), target_folder)
         config = {key: language[key] for key in ("slug", "title", "label", "description", "cover", "notes", "resources")}
         config["sections"] = []
         if standalone or language["slug"] in ("java", "python"):
@@ -2163,7 +2193,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
     candidates.sort(key=lambda p: (list(boards).index(p.name) if p.name in boards else len(boards), p.name))
     for index, path in enumerate(candidates, 1):
         slug, description, symbol = boards.get(path.name, ("section-"+hashlib.sha256(path.name.encode()).hexdigest()[:8], "按目录查阅这个板块的学习笔记。", "·"))
-        index_links.append((index, path.name, slug + "/index.html"))
+        index_links.append((path.name, slug + "/index.html"))
         if path.name=="数学":
             root_cards.append(card(path.name, description, "math/", "选择数学科目", ("高等数学", "线性代数", "离散数学"), "math/阅读资源/"+catalog_covers["math"], number=f"{index:02d} / MATHEMATICS"))
             continue
@@ -2355,7 +2385,7 @@ def build(output, repository, branch):
     optimize_site_covers(output)
     shutil.copyfile(PAGE_ROOT / "favicon.png", output / "favicon.png")
     (output / ".nojekyll").write_text("", encoding="utf-8")
-    build_navigation(output, REPO, PAGE_ROOT, github, branch, DATA, labs)
+    build_navigation(output, REPO, PAGE_ROOT, github, branch, DATA, READER_CONFIG, labs)
     validate(output)
     print("Validated static resources and page links.")
 
@@ -2396,7 +2426,7 @@ def validate(output):
             for entry in json.loads(match[2]):
                 parser.feed(entry.get("summary", ""))
                 parser.feed(entry.get("full", ""))
-                for resource in ("pdf", "embed", "download"):
+                for resource in ("pdf", "embed", "download", "cover", "homeCover"):
                     if entry.get(resource):
                         parser.feed('<a href="' + escape(entry[resource], quote=True) + '"></a>')
 

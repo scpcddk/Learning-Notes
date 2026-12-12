@@ -10,8 +10,8 @@ import re
 from urllib.parse import quote, unquote
 
 from card_art import case_art, hero_topology, lab_art
-from interactive_labs import embed_lab, install_labs
-from practice_archive import collect_practices, practice_page
+from interactive_labs import GALLERY_GROUPS, embed_lab, install_labs
+from practice_archive import GROUPS as PRACTICE_GROUPS, collect_practices, practice_page
 
 
 class TextContent(HTMLParser):
@@ -34,10 +34,10 @@ def relative(path, directory):
 
 
 HOME_LABS = {
-    7: ("CPU 设计", "COMPUTER ORGANIZATION", "对照单周期、多周期与流水线数据通路，逐拍观察冒险、前递和停顿。", ("CPU", "五级流水线", "数据冒险")),
-    "mysql_mvcc_concurrency": ("MySQL 事务并发", "DATABASE ENGINEERING", "对比 RC 与 RR 的读取结果，跟踪 Read View、Undo 版本链、行锁移交和死锁回滚。", ("MVCC", "Undo Log", "行锁与死锁")),
-    "nginx_502_troubleshooting": ("Nginx 502 动态排障", "CLOUD NATIVE", "跟踪 502 请求折返，逐层核对 8080 监听、容器网络和 Worker 配置。", ("Nginx 502", "Docker Bridge", "配置重载")),
-    "review_planner_simulation": ("ReviewPlanner", "AI ENGINEERING", "回放原判、回看和人工改判三条路径，核对排期、中断恢复与备份回滚。", ("AI 改判", "复习排期", "备份回滚")),
+    7: ("COMPUTER ORGANIZATION", "对照单周期、多周期与流水线数据通路，逐拍观察冒险、前递和停顿。", ("CPU", "五级流水线", "数据冒险")),
+    "mysql_mvcc_concurrency": ("DATABASE ENGINEERING", "对比 RC 与 RR 的读取结果，跟踪 Read View、Undo 版本链、行锁移交和死锁回滚。", ("MVCC", "Undo Log", "行锁与死锁")),
+    "nginx_502_troubleshooting": ("CLOUD NATIVE", "跟踪 502 请求折返，逐层核对 8080 监听、容器网络和 Worker 配置。", ("Nginx 502", "Docker Bridge", "配置重载")),
+    "review_planner_simulation": ("AI ENGINEERING", "回放原判、回看和人工改判三条路径，核对排期、中断恢复与备份回滚。", ("AI 改判", "复习排期", "备份回滚")),
 }
 CASE_SUBJECTS = {"云原生": "CLOUD NATIVE", "编程语言": "BACKEND", "数据库": "DATABASE", "AI": "AI ENGINEERING"}
 HERO_CASES = (
@@ -47,13 +47,13 @@ HERO_CASES = (
      "学生选课系统面试复盘", "后端项目"),
 )
 HOME_PRODUCT_ARTICLES = (
-    ("产品分析/软件功能的冰山模型与简洁性设计.md", "功能冰山模型", "功能冰山模型", "PRODUCT DESIGN",
+    ("产品分析/软件功能的冰山模型与简洁性设计.md", "PRODUCT DESIGN",
      "从微信的功能组织出发，研究如何分离系统复杂性与用户使用成本。"),
-    ("商业模式分析/高频业务引流与企业多业务协同.md", "高频业务引流", "高频业务引流", "BUSINESS MODEL",
+    ("商业模式分析/高频业务引流与企业多业务协同.md", "BUSINESS MODEL",
      "用访问频率和触达概率分析业务引流，再追问集团实际获得了多少增量。"),
-    ("现象分析/为什么校内二手交易平台难以成功.md", "校内二手交易平台", "显示器供需错位", "MARKET FEASIBILITY",
+    ("现象分析/为什么校内二手交易平台难以成功.md", "MARKET FEASIBILITY",
      "从校园供需观察出发，沿着冷启动、显示器和交付问题修正产品方案。"),
-    ("现象分析/企业权力结构与发展阶段的适应性分析.md", "企业权力结构", "权力结构动态博弈", "CORPORATE GOVERNANCE",
+    ("现象分析/企业权力结构与发展阶段的适应性分析.md", "CORPORATE GOVERNANCE",
      "从集权与分权出发，探讨权力分配、利益冲突、企业文化与组织改革的适用边界。"),
 )
 
@@ -101,7 +101,7 @@ def quick_index_image(image, size):
 def quick_index_panel(title, label, entries, artwork=""):
     links = "".join(
         f'<li><a href="{escape(url, quote=True)}"><span aria-hidden="true">{number:02d}</span>{escape(text)}</a></li>'
-        for number, text, url in entries
+        for number, (text, url) in enumerate(entries, 1)
     )
     return (
         f'<nav class="quick-index" aria-label="{escape(title, quote=True)}">'
@@ -165,16 +165,18 @@ def home_nav(practice_count, lab_count, board_count, article_count):
     return f'<nav class="home-nav" aria-label="首页栏目">{links}</nav>'
 
 
-def home_collections(features, routes, featured_labs, labs, practices, labs_by_source, product_articles):
-    lab_entries = [(index, short, lab.url)
-                   for index, (_, lab, short, _, _, _) in enumerate(featured_labs, 1)]
+def home_collections(features, routes, featured_labs, labs, practices, labs_by_source, product_articles, product_sections):
+    lab_subjects = {lab.subject for lab in labs}
+    lab_entries = [(title, f"labs/#{anchor}") for subject, (anchor, title) in GALLERY_GROUPS.items()
+                   if subject in lab_subjects]
     lab_cards = [quick_index_panel("实验导览", "LAB INDEX", lab_entries,
                                    quick_index_image("shared/lab-index-art.webp", (1774, 887)))]
-    for index, (key, lab, _, name, summary, tags) in enumerate(featured_labs, 1):
+    for index, (key, lab, name, summary, tags) in enumerate(featured_labs, 1):
         lab_cards.append(collection_card(
             "home-lab", lab.url, f"LAB {index:02d} / {name}", lab.title, summary, tags, "启动交互实验", lab_art(key)
         ))
-    case_entries = [(index, item["short_title"], routes[item["path"]]) for index, item in enumerate(features, 1)]
+    case_entries = [(short, f"practice/#{group}") for group, (_, short) in PRACTICE_GROUPS.items()
+                    if practices[group]]
     case_cards = [quick_index_panel("实战导览", "CASE INDEX", case_entries)]
     for index, item in enumerate(features, 1):
         subject = CASE_SUBJECTS.get(item["subject"])
@@ -186,14 +188,14 @@ def home_collections(features, routes, featured_labs, labs, practices, labs_by_s
                                           illustration, lab_url=related[0].url if related else None))
     product_section = ""
     if product_articles:
-        picks = [(product_articles[path], short, alt, label, summary)
-                 for path, short, alt, label, summary in HOME_PRODUCT_ARTICLES if path in product_articles]
-        product_links = [(index, short, url) for index, ((_, url), short, _, _, _) in enumerate(picks, 1)]
+        product_links = [(section["title"], f"product-business/#{section['id']}") for section in product_sections]
         cards = [quick_index_panel("产品导览", "PRODUCT & BUSINESS", product_links,
                                    quick_index_image("shared/product-index-art.webp", (2021, 778)))]
-        for (entry, url), _, alt, label, summary in picks:
-            image = next((src for src, image_alt in re.findall(r'<img src="(assets/[^\"]+)" alt="([^\"]*)"', entry["full"])
-                          if image_alt == alt), None)
+        for path, label, summary in HOME_PRODUCT_ARTICLES:
+            if path not in product_articles:
+                continue
+            entry, url = product_articles[path]
+            image = entry.get("homeCover") or entry.get("cover")
             illustration = (f'<img src="product-business/{escape(image, quote=True)}" alt="" '
                             'loading="lazy" decoding="async">') if image else ""
             cards.append(collection_card("home-thought", url, label, entry["title"], summary, (), "阅读文章", illustration))
@@ -205,7 +207,7 @@ def home_collections(features, routes, featured_labs, labs, practices, labs_by_s
             + product_section + "</div>")
 
 
-def build_navigation(output, repo, templates, github, branch, data_pattern, labs):
+def build_navigation(output, repo, templates, github, branch, data_pattern, config_pattern, labs):
     install_labs(repo, output, labs, github)
     shared = output / "shared"
     for name in ("lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp", "product-index-art.webp",
@@ -243,6 +245,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
         by_source[lab.source.relative_to(repo).as_posix()].append(lab)
     source_prefix = f"{github}/blob/{quote(branch, safe='')}/"
     index, routes, product_articles = [], {}, {}
+    product_sections = []
     for page in sorted(output.rglob("index.html")):
         text = page.read_text(encoding="utf-8")
         gallery = page == output / "labs/index.html"
@@ -251,6 +254,8 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
         directory = page.parent.relative_to(output).as_posix()
         base = "" if directory == "." else directory + "/"
         title = readable(re.search(r"<title>(.*?)</title>", text, re.S)[1]).split(" · ")[0]
+        if directory == "product-business":
+            product_sections = json.loads(config_pattern.search(text)[2])["sections"]
         match = data_pattern.search(text)
         if match:
             entries = json.loads(match[2])
@@ -310,7 +315,8 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, labs
     markup = markup.replace("<!--HOME_NAV-->", home_nav(practice_count, len(labs), board_count, len(product_articles)))
     markup = markup.replace("<!--HOME_HERO_INDEX-->", home_hero_index(board_count, practice_count, labs, routes, len(product_articles)))
     markup = markup.replace("<!--HOME_COLLECTIONS-->",
-                            home_collections(features, routes, featured_labs, labs, practices, by_source, product_articles))
+                            home_collections(features, routes, featured_labs, labs, practices, by_source,
+                                             product_articles, product_sections))
     home.write_text(markup, encoding="utf-8", newline="\n")
     search_data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
     (shared / "search-index.json").write_text(search_data, encoding="utf-8")
