@@ -4,6 +4,7 @@
   const key = 'learning-notes-theme';
   const system = matchMedia('(prefers-color-scheme: dark)');
   let preference;
+  let updatePageLight;
   try { preference = localStorage.getItem(key); } catch {}
   const valid = value => value === 'dark' || value === 'light';
   root.dataset.theme = valid(preference) ? preference : system.matches ? 'dark' : 'light';
@@ -17,11 +18,58 @@
       if (button.id !== 'theme-btn') button.textContent = dark ? '浅色' : '深色';
     }
   }
+
+  function setupPageLight() {
+    const body = document.body;
+    const motion = matchMedia('screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)');
+    const light = document.createElement('div');
+    light.className = 'ln-page-light';
+    light.setAttribute('aria-hidden', 'true');
+    let frame = 0;
+    let x, y;
+
+    function fade() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      light.removeAttribute('data-active');
+    }
+
+    function update() {
+      if (motion.matches) {
+        if (!light.isConnected) body.prepend(light);
+        const surface = getComputedStyle(body);
+        if (surface.backgroundImage === 'none' && surface.backgroundColor === getComputedStyle(light).color) return;
+      }
+      fade();
+      light.remove();
+    }
+
+    root.addEventListener('pointermove', event => {
+      if (!light.isConnected || event.pointerType === 'touch') return;
+      x = event.clientX;
+      y = event.clientY;
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        light.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        light.setAttribute('data-active', '');
+      });
+    }, {passive: true});
+    root.addEventListener('pointerleave', fade);
+    root.addEventListener('pointercancel', fade);
+    window.addEventListener('blur', fade);
+    window.addEventListener('pagehide', fade);
+    motion.addEventListener('change', update);
+    update();
+    return update;
+  }
+
   new MutationObserver(() => {
     updateControls();
+    updatePageLight?.();
   }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   document.addEventListener('DOMContentLoaded', () => {
     updateControls();
+    updatePageLight = setupPageLight();
     document.querySelector('.catalog-theme')?.addEventListener('click', () => {
       const value = root.dataset.theme === 'dark' ? 'light' : 'dark';
       root.dataset.theme = value;

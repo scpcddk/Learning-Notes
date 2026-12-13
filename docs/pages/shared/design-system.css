@@ -3,7 +3,10 @@
   :root,
   html[data-theme="light"] {
     color-scheme: light;
-    --bg: #f7f8f4;
+    --page-light-background: #f7f8f4;
+    --page-light-tint: #8ecfb8;
+    --page-light-opacity: .38;
+    --bg: var(--page-light-background);
     --paper: #ffffff;
     --sidebar: #f0f3ed;
     --ink: #243a30;
@@ -27,7 +30,10 @@
 
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #17211c;
+    --page-light-background: #17211c;
+    --page-light-tint: #8bfbe9;
+    --page-light-opacity: .28;
+    --bg: var(--page-light-background);
     --paper: #1e2b23;
     --sidebar: #1a261f;
     --ink: #e1eade;
@@ -44,6 +50,23 @@
   }
 
   body { font: 15px/1.85 var(--sans); background: var(--bg); color: var(--ink); }
+  body:has(> .ln-page-light) { isolation: isolate; }
+  .ln-page-light {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: -1;
+    width: min(672px, 86vw);
+    height: min(528px, 72vh);
+    color: var(--page-light-background);
+    background: radial-gradient(ellipse closest-side,
+      var(--page-light-tint), color-mix(in srgb, var(--page-light-tint) 50%, transparent) 36%,
+      color-mix(in srgb, var(--page-light-tint) 16%, transparent) 62%, transparent 85%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+    will-change: transform, opacity;
+  }
+  .ln-page-light[data-active] { opacity: var(--page-light-opacity); }
   button, input, select { font-family: var(--sans); }
   button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
   :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }

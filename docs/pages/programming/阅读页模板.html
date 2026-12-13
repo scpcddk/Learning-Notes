@@ -275,7 +275,8 @@
     function anchor(id){
       const target=document.getElementById(id);if(!target)return;
       let details=target.closest('details');while(details){details.open=true;details=details.parentElement.closest('details')}
-      target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+      const instant=target.classList.contains('practice-section-start')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+      target.scrollIntoView({block:'start',behavior:instant?'instant':'smooth'});
     }
     async function renderDiagrams(version){
       if(!window.mermaid)return;

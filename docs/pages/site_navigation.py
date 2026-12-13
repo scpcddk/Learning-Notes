@@ -224,6 +224,32 @@ def home_collections(features, routes, featured_labs, labs, practices, labs_by_s
             + product_section + "</div>")
 
 
+def link_practice_labs(entry, section, labs, output, page):
+    headings = [heading for heading in entry["headings"] if heading["level"] == 2 and heading["title"] == section]
+    if len(headings) != 1:
+        raise ValueError(f'实战复盘《{entry["title"]}》需要一个匹配的二级标题：{section}')
+
+    anchor = headings[0]["id"]
+    body = entry["full"]
+    heading = re.search(rf'(<h2 id="{re.escape(anchor)}")>[^\n]*</h2>', body)
+    if heading is None:
+        raise ValueError(f'实战复盘《{entry["title"]}》缺少正文锚点：{anchor}')
+    end = heading.end()
+    intro = re.match(r'(?:\s*<h[3-6]\b[^>]*>[^\n]*</h[3-6]>)*\s*<p\b[^>]*>.*?</p>', body[end:], re.S)
+    if intro:
+        end += intro.end()
+
+    links = []
+    for lab in labs:
+        href = escape(relative(output / unquote(lab.url), page.parent), quote=True)
+        label = escape(f"打开交互演示：{lab.title}", quote=True)
+        links.append(f'<p><a href="{href}" target="_blank" rel="noopener" aria-label="{label}">打开交互演示 ↗</a></p>')
+    marker = heading.end(1)
+    entry["full"] = (body[:marker] + ' class="practice-section-start"' + body[marker:end]
+                     + "\n" + "\n".join(links) + body[end:])
+    return anchor
+
+
 def build_navigation(output, repo, templates, github, branch, data_pattern, config_pattern, labs):
     install_labs(repo, output, labs, github)
     shared = output / "shared"
@@ -260,6 +286,10 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     for lab in labs:
         by_source[lab.note.relative_to(repo).as_posix()].append(lab)
         by_source[lab.source.relative_to(repo).as_posix()].append(lab)
+    config = json.loads((templates / "shared/practice-archive.json").read_text(encoding="utf-8"))
+    practice_sections = {note["path"]: note["lab_section"] for group in config.values()
+                         for note in group if "lab_section" in note}
+    practice_routes = {}
     source_prefix = f"{github}/blob/{quote(branch, safe='')}/"
     index, routes, product_articles = [], {}, {}
     product_sections = []
@@ -283,9 +313,14 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
                 path = unquote(src[len(source_prefix):]) if src.startswith(source_prefix) else ""
                 if path:
                     routes[path] = url
-                if path in by_source:
-                    entry["labPanel"] = "".join(embed_lab(lab, relative(output / unquote(lab.url), page.parent))
-                                                for lab in by_source[path])
+                related_labs = by_source.get(path, ())
+                if related_labs:
+                    if path in practice_sections:
+                        anchor = link_practice_labs(entry, practice_sections[path], related_labs, output, page)
+                        practice_routes[path] = base + "#" + quote(anchor)
+                    else:
+                        entry["labPanel"] = "".join(embed_lab(lab, relative(output / unquote(lab.url), page.parent))
+                                                    for lab in related_labs)
                 if directory == "product-business":
                     product_articles[entry["relative"]] = (entry, url)
                 if entry.get("pending"):
@@ -324,9 +359,11 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     for path in (lab.note.relative_to(repo).as_posix() for lab in labs):
         if path not in routes:
             raise ValueError(f"实验室关联的笔记缺少站内路由：{path}")
+    if missing := practice_sections.keys() - practice_routes.keys():
+        raise ValueError(f"实战复盘缺少可定位的实验笔记：{', '.join(sorted(missing))}")
+    practice_routes = routes | practice_routes
     features = json.loads((templates / "shared/featured.json").read_text(encoding="utf-8"))
-    config = json.loads((templates / "shared/practice-archive.json").read_text(encoding="utf-8"))
-    practices = collect_practices(repo, config, features, routes, source_prefix, by_source)
+    practices = collect_practices(repo, config, features, practice_routes, source_prefix, by_source)
     archive = output / "practice"
     archive.mkdir(exist_ok=True)
     (archive / "index.html").write_text(
@@ -343,7 +380,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     markup = markup.replace("<!--HOME_NAV-->", home_nav(practice_count, len(labs), board_count, len(product_articles)))
     markup = markup.replace("<!--HOME_HERO_INDEX-->", home_hero_index(board_count, practice_count, labs, routes, len(product_articles)))
     markup = markup.replace("<!--HOME_COLLECTIONS-->",
-                            home_collections(features, routes, featured_labs, labs, practices, by_source,
+                            home_collections(features, practice_routes, featured_labs, labs, practices, by_source,
                                              product_articles, product_sections))
     home.write_text(markup, encoding="utf-8", newline="\n")
     search_data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))

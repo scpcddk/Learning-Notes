@@ -177,6 +177,7 @@
 .home-masthead[data-scrolled] > header { border-bottom-color: transparent; }
 .catalog-page:has(.home-masthead) .skip { z-index: 13; }
 .catalog-page:has(.home-masthead) :is(#cases, #all-labs, #product-business, #subjects) { scroll-margin-top: calc(var(--home-header-height) + 14px); }
+html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 .catalog-page:has(.home-masthead) #subjects:focus { outline: none; }
 .catalog-page:has(.home-masthead) #subjects:focus-visible .shelf-heading > span {
   outline: 2px solid var(--green);
@@ -281,6 +282,7 @@
   border-radius: 6px; background: var(--soft);
 }
 .case-actions .case-live:is(:hover, :focus-visible) { border-color: var(--green); }
+.reader-page .prose h2.practice-section-start { scroll-margin-top: 0; }
 .catalog-page .collection-grid .collection-art { height: auto; aspect-ratio: 16/10; background: #efece4; }
 .catalog-page .collection-grid .case-card .collection-art { aspect-ratio: 640/248; }
 .catalog-page #product-business .home-thought-card .collection-art { aspect-ratio: 5/3; max-height: 280px; padding: 10px; background: var(--paper); }
