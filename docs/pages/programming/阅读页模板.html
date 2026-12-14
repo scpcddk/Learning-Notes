@@ -24,6 +24,7 @@
     .nav-topic-link{display:flex;gap:9px;align-items:center;padding:10px 8px;margin:2px 0;color:var(--ink);font-size:11px;border-radius:5px}.nav-topic-link:hover{background:var(--paper)}.nav-topic-link[aria-expanded=true]{background:var(--soft);color:var(--green)}.nav-topic-link small{margin-left:auto;color:var(--muted);font-size:10px}.topic-notes{margin-left:8px;padding-left:7px;border-left:1px solid var(--line)}
     .prose li.task-item{list-style:none;position:relative}.prose .task-item>input,.prose .task-item>p>input{accent-color:var(--green);width:14px;height:14px;vertical-align:middle;margin:0 7px 2px -21px;opacity:1}
     .section-card.has-cover{padding:0;overflow:hidden}.section-cover{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;background:#fafbf8}.section-copy{display:flex;flex-direction:column;flex:1;padding:24px}.has-cover .section-copy h3{margin-top:14px}.has-cover .section-copy p{flex:1}html[data-theme=dark] .section-cover{filter:brightness(.86)}
+    .topic-intro{max-width:850px;margin:0 0 32px}.topic-intro img{display:block}
     @media(max-width:560px){.section-copy{padding:21px}.has-cover .section-bottom{gap:10px}.has-cover .section-bottom b{white-space:nowrap}}
     .hero>.section-page-head{margin:0;padding:0;border:0}
     #overview .article-cover {
@@ -104,6 +105,7 @@
       <noscript>章节切换和搜索需要启用 JavaScript。</noscript>
     </main>
   </div>
+  <!--TOPIC_INTROS-->
   <script type="application/json" id="chapter-data"><!--CHAPTER_DATA--></script>
   <script type="application/json" id="language-data"><!--LANGUAGE_DATA--></script>
   <script>
@@ -240,12 +242,14 @@
           return;
         }
         const cover=topic?topic.cover:section.key===config.sectionHero?section.cover:'';
-        const head='<div class="section-page-head"><a href="#'+(topic?section.id:'overview')+'">← 返回 '+escape(topic?section.title:config.title+' 总览')+'</a><div class="eyebrow">'+escape(config.label)+' / '+escape(section.title)+'</div><h1>'+escape(view.title)+'</h1><p>'+escape(view.description)+'</p><div class="document-meta"><span>'+view.notes+' '+escape(config.itemNoun||'篇笔记')+'</span><span>'+view.resources+' 份图解与资料</span>'+(view.pending?'<span>'+view.pending+' 篇待补充</span>':'')+'</div></div>';
+        const intro=topic&&$(topic.id+'-intro');
+        const description=intro?'':'<p>'+escape(view.description)+'</p>';
+        const head='<div class="section-page-head"><a href="#'+(topic?section.id:'overview')+'">← 返回 '+escape(topic?section.title:config.title+' 总览')+'</a><div class="eyebrow">'+escape(config.label)+' / '+escape(section.title)+'</div><h1>'+escape(view.title)+'</h1>'+description+'<div class="document-meta"><span>'+view.notes+' '+escape(config.itemNoun||'篇笔记')+'</span><span>'+view.resources+' 份图解与资料</span>'+(view.pending?'<span>'+view.pending+' 篇待补充</span>':'')+'</div></div>';
         const cards=!topic&&section.topics?.length?'<div class="folders topic-cards">'+section.topics.map(topicCard).join('')+'</div>':folderGrid(entries,true);
         const direct=!topic&&section.directNotes?folderGrid(entries.filter(p=>!p.topic),true):'';
         const empty=topic&&topic.key==='待学'&&!entries.length?'<div class="resource-panel"><p>当前没有待学笔记。</p></div>':'';
         const banner=cover?'<section class="hero">'+head+'<img src="'+escape(cover)+'"'+coverSources(cover)+' alt="" width="1536" height="1024" loading="eager" decoding="async" fetchpriority="high"></section>':head;
-        $('overview').innerHTML=banner+direct+cards+empty;return;
+        $('overview').innerHTML=banner+(intro?'<div class="topic-intro prose">'+intro.innerHTML+'</div>':'')+direct+cards+empty;return;
       }
       const savedLast=config.redirects?.[get('last')]||get('last');
       const last=pages.find(p=>p.id===savedLast)||pages.find(p=>!p.pending&&['note','practice'].includes(p.kind));

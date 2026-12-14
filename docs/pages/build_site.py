@@ -42,6 +42,11 @@ READER_PATH_MOVES = {
     },
     "cloud-native": {
         "运维与服务部署/学生选课系统/面试复盘.md": "运维与服务部署/学生选课系统/学生选课系统面试复盘.md",
+        **{f"运维与服务部署/换热站项目/{old_folder}{name}.md": f"运维与服务部署/换热站项目/部署与运维手册/{name}.md"
+           for old_folder in ("", "记录手册/") for name in (
+            "Docker打包", "EMQX 物联网中间件部署与验证实录", "EMQX+MinIO部署手册", "Nginx 部署运维手册",
+            "SRS流媒体部署", "Spring Boot 后端 API 部署", "云平台部署与运维踩坑手册", "打包备份操作手册",
+            "校园网到阿里云迁移手册", "站点乱码问题排查与修复全记录", "项目流程")},
     },
     "learning-plans": {
         "AI辅助学习指南_软件工程大一.html": "已结束或舍弃/AI辅助学习指南_软件工程大一.html",
@@ -1458,7 +1463,8 @@ def build_cloud_native(output, github, branch):
                         "微服务": "section-microservices.webp", "云计算基础": "section-cloud-computing.webp"},
                     topic_covers={"数据库与中间件": {
                         "MySQL": "topic-mysql.webp", "Nginx": "topic-nginx.webp",
-                        "EMQX": "topic-emqx.webp", "MinIO": "topic-minio.webp", "SRS": "topic-srs.webp"}})]
+                        "EMQX": "topic-emqx.webp", "MinIO": "topic-minio.webp", "SRS": "topic-srs.webp"}},
+                    topic_intros={("运维与服务部署", "换热站项目"): "运维与服务部署/换热站项目/README.md"})]
     return build_readers(output, github, branch, readers, PAGE_ROOT / "cloud-native", output,
                          profile="cloud-native")[0]
 
@@ -1514,7 +1520,10 @@ def build_subject_readers(output, github, branch):
              folder=engineering / "软件需求与分析", cover="software-requirements-hero.webp",
              description="从需求确定与可视化建模，到软件分析、设计和质量管理。",
              hero_lines=["从确定需求，", "到分析与设计。"], parent=engineering_parent,
-             section_order=["课件", "软需"], section_titles={"软需": "课程笔记与习题"}),
+             section_order=["复习", "课件", "软需"],
+             section_titles={"复习": "阅读与复习", "课件": "新版课件", "软需": "旧版资料"},
+             section_descriptions={"复习": "按主题复习，查阅课件、章节笔记和测验勘误。",
+                                   "软需": "查阅旧版章节笔记、讲义原图和测验。"}),
         dict(slug="general-studies", title="通识与拓展", label="GENERAL STUDIES",
              folder=REPO / "通识与拓展", cover="general-studies-hero-v2.webp",
              description="阅读金融、法律、思维与英语学习笔记。",
@@ -1624,7 +1633,9 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
     for language in languages:
         folder = language["folder"]
         entries = language["entries"] = []
+        intro_paths = {folder / name for name in language.get("topic_intros", {}).values()}
         files = [p for p in folder.rglob("*") if p.is_file() and (p.suffix.lower() in supported or plans and not p.suffix)
+                 and p not in intro_paths
                  and not p.name.startswith("~$")
                  and not any(part.startswith('.') for part in p.relative_to(folder).parts)
                  and not (ai and p.suffix.lower() == ".py" and (p.stem.startswith("test_") or p.name == "conftest.py"))]
@@ -1865,10 +1876,8 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
         article_collection = language.get("article_collection")
         article_covers = language.get("article_covers", {})
         homepage_covers = language.get("homepage_covers", {})
-        for page in language["entries"]:
-            path = page.pop("path")
-            preferred_cover = article_covers.get(path.stem)
 
+        def rewrite_links(markup, path, page=None):
             def rewrite(match):
                 url = html.unescape(match["url"])
                 parts = urlsplit(url)
@@ -1891,8 +1900,8 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                     url = ("" if route[0] == language["slug"] else "../" + route[0] + "/") + "#" + anchor
                 elif target.is_file() and match["attribute"] == "src":
                     url = copy_asset(target, target_folder)
-                    if article_collection:
-                        if target.name == preferred_cover:
+                    if article_collection and page is not None:
+                        if target.name == article_covers.get(path.stem):
                             page["cover"] = url
                         elif target.suffix.lower() == ".svg":
                             page.setdefault("cover", url)
@@ -1900,11 +1909,17 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                     url = original(target) + ("#" + parts.fragment if parts.fragment else "")
                 return match["prefix"] + match["q"] + escape(url, quote=True) + match["q"]
 
-            page["full"] = attributes.sub(rewrite, page["full"])
+            return attributes.sub(rewrite, markup)
+
+        for page in language["entries"]:
+            path = page.pop("path")
+            page["full"] = rewrite_links(page["full"], path, page)
             if homepage_cover := homepage_covers.get(path.stem):
                 page["homeCover"] = copy_asset((path.parent / "图表" / homepage_cover).resolve(), target_folder)
         config = {key: language[key] for key in ("slug", "title", "label", "description", "cover", "notes", "resources")}
         config["sections"] = []
+        topic_intros = language.get("topic_intros", {})
+        topic_templates = []
         if standalone or language["slug"] in ("java", "python"):
             descriptions = {
                 "Java基础语法": "从类与对象开始，掌握语法、集合与常用方法。",
@@ -1946,6 +1961,7 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                 "EMQX": "从 MQTT 发布订阅入手，连接物联网设备与消息服务。",
                 "MinIO": "理解存储桶与对象，通过 S3 兼容接口和 Java SDK 存取文件。",
                 "SRS": "串起推流、流媒体服务和播放，搭建直播链路。",
+                "换热站项目": "查看值守平台界面、数据流和部署排障记录。",
                 "待学": "收纳本板块尚未填写正文的笔记，补充内容后自动回到正常目录。",
             }
             if cloud:
@@ -1977,8 +1993,15 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                         cover = topic_covers.get(topic)
                         if cover and not (target_folder / "阅读资源" / cover).is_file():
                             raise FileNotFoundError(f"Missing topic cover: {cover}")
+                        topic_id = "topic-" + hashlib.sha256((key+"/"+topic).casefold().encode()).hexdigest()[:12]
+                        if intro_file := topic_intros.get((key, topic)):
+                            intro_path = language["folder"] / intro_file
+                            if intro_path.is_file():
+                                markup = MarkdownIt("commonmark").render(intro_path.read_text(encoding="utf-8-sig"))
+                                intro = rewrite_links(markup, intro_path)
+                                topic_templates.append(f'<template id="{topic_id}-intro">{intro}</template>')
                         topics.append(dict(key=topic, section=key, title=topic,
-                                           id="topic-" + hashlib.sha256((key+"/"+topic).casefold().encode()).hexdigest()[:12],
+                                           id=topic_id,
                                            description=topic_descriptions.get(topic, "查看这个主题的笔记、操作手册与学习资料。"),
                                            cover="阅读资源/" + cover if cover else "",
                                            count=len(members), notes=sum(page["kind"] in ("note", "practice") and not page["pending"] for page in members),
@@ -2060,6 +2083,7 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
             parent_crumb = f'<a href="{escape(parent[1], quote=True)}">{escape(parent[0])}</a><span>/</span>'
         for key, value in {"TITLE": escape(language["title"]), "DESCRIPTION": escape(language["description"], quote=True),
                            "CHAPTER_DATA": payload, "LANGUAGE_DATA": json.dumps(config, ensure_ascii=False).replace("</", r"<\/"),
+                           "TOPIC_INTROS": "\n".join(topic_templates),
                            "HOME_URL": "../" if standalone else "../../", "PARENT_CRUMB": parent_crumb,
                            "BACK_TEXT": "返回学习导航 ↗" if standalone else "返回编程语言总览 ↗",
                            "BACK_SHORT": "← 学习导航" if standalone else "全部语言 ↗",
