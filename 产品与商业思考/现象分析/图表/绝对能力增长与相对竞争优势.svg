@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">绝对能力增长与相对竞争优势</title>
+  <desc id="desc">两条线都随时间上升，蓝色的竞争对手能力线增长更快。在两个观察时点，虚线表示双方的能力差距，后一个时点的差距更大。</desc>
+  <style>
+    text { font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif; text-anchor:middle; fill:#2d4350 }
+    .title { font-size:32px; font-weight:700 }
+    .head { font-size:26px; font-weight:600 }
+    .label { font-size:23px }
+    .note { font-size:19px; fill:#50666e }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">绝对能力增长与相对竞争优势</text>
+  <text class="note" x="480" y="90">假设双方的能力都在提高，但竞争对手进步得更快。</text>
+  <path d="M98 143V536H894" stroke="#83969c" stroke-width="2.5" fill="none"/>
+  <path d="M91 152L98 141 105 152 M885 529L896 536 885 543" stroke="#83969c" stroke-width="2.5" fill="none"/>
+  <text class="label" x="53" y="158">能力</text>
+  <text class="label" x="869" y="572">时间</text>
+  <path d="M260 337V439 M774 177V342" fill="none" stroke="#af8f59" stroke-width="3" stroke-dasharray="7 6"/>
+  <path d="M120 381L260 337 774 177 876 145" stroke="#517895" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M120 457Q190 451 260 439C430 410 603 378 774 342L876 319" stroke="#487967" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <g stroke="#fdfefc" stroke-width="3">
+    <circle cx="260" cy="337" r="8" fill="#517895"/><circle cx="774" cy="177" r="8" fill="#517895"/>
+    <circle cx="260" cy="439" r="8" fill="#487967"/><circle cx="774" cy="342" r="8" fill="#487967"/>
+  </g>
+  <text class="head" x="636" y="157" style="fill:#416987">竞争对手能力</text>
+  <text class="head" x="727" y="408" style="fill:#396d5a">自身能力</text>
+  <g font-size="23" font-weight="600">
+    <text x="338" y="393" style="fill:#886330">初始差距</text>
+    <text x="691" y="273" style="fill:#886330">差距扩大</text>
+  </g>
+  <path d="M260 530V542 M774 530V542" stroke="#83969c" stroke-width="2.5"/>
+  <text class="note" x="260" y="569">初期</text>
+  <text class="note" x="774" y="569">后期</text>
+  <rect x="54" y="593" width="852" height="54" rx="10" fill="#eef2f3"/>
+  <text class="label" x="480" y="629">自身能力提高了，与竞争对手的差距仍可能扩大。</text>
+</svg>

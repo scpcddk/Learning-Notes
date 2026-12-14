@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-label="现金流与战略选择权">
+<title>现金流与战略选择权</title><desc>先获得能够持续参与竞争的能力</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="600" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">现金流与战略选择权</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">先获得能够持续参与竞争的能力</text>
+<rect x="215" y="104" width="530" height="69" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="131.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">具有真实需求的经营业务</text>
+<text x="480.0" y="159.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">收入不等于可支配现金</text>
+<rect x="215" y="195" width="530" height="69" rx="13" fill="#E5EDF5" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="222.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">稳定经营性现金流</text>
+<text x="480.0" y="250.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">满足必要经营、债务与风险储备</text>
+<path d="M480 173 L480 191" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="215" y="286" width="530" height="69" rx="13" fill="#ECE8F3" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="313.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">可释放的资金、人才与能力</text>
+<text x="480.0" y="341.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">减少对单次机会的依赖</text>
+<path d="M480 264 L480 282" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="215" y="377" width="530" height="69" rx="13" fill="#F5EDE1" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="404.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">选择与自身能力匹配的机会</text>
+<text x="480.0" y="432.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">可探索、可等待、也可放弃</text>
+<path d="M480 355 L480 373" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="215" y="468" width="530" height="69" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="495.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">有条件地投入新业务</text>
+<text x="480.0" y="523.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">先验证，再规模化扩张</text>
+<path d="M480 446 L480 464" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="480.0" y="578" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">现金流提供选择权，不保证每项新业务成功。</text>
+</svg>

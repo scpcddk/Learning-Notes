@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="创业窗口与竞争升级">
+<title>创业窗口与竞争升级</title><desc>大企业的进入动力可能随市场与战略价值变化</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="560" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">创业窗口与竞争升级</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">大企业的进入动力可能随市场与战略价值变化</text>
+<path d="M80 454 L80 125" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M80 454 L895 454" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="89" y="115" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="600" fill="#344B52" text-anchor="middle">市场吸引力</text>
+<text x="880" y="479" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#344B52" text-anchor="middle">时间</text>
+<rect x="85" y="279" width="465" height="173" fill="#E4EFE8" opacity=".7"/>
+<path d="M90 437 C260 425 410 365 550 278 S770 185 890 137" fill="none" stroke="#6C9580" stroke-width="4"/>
+<path d="M82 278 L887 278" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="410" y="264" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="600" fill="#344B52" text-anchor="middle">竞争者可能提高投入意愿</text>
+<path d="M550 278 L550 454" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="295" y="360" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#344B52" text-anchor="middle">可能的创业窗口</text>
+<text x="720" y="360" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#344B52" text-anchor="middle">竞争可能升级</text>
+<text x="294" y="390" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#344B52" text-anchor="middle">积累能力、现金流与客户信任</text>
+<text x="720" y="390" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#344B52" text-anchor="middle">检验已有优势能否守住</text>
+<text x="480.0" y="538" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">示意曲线与虚线不是实际市场数据或固定进入阈值。</text>
+</svg>

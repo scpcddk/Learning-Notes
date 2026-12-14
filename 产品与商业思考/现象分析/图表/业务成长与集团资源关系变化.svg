@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">业务成长与集团资源关系变化</title>
+  <desc id="desc">三种可能的资源关系。起步时集团为新业务提供资金、人才与渠道。业务逐渐自立后，集团可以按需补充资源。业务积累可复用的专业能力后，集团和业务团队可以双向合作。各阶段的经营自主权和协作责任需要重新评估。</desc>
+  <defs>
+    <style>
+      text { font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif; text-anchor:middle; fill:#283f49 }
+      .title { font-size:32px; font-weight:700 }
+      .head { font-size:23px; font-weight:600 }
+      .note { font-size:18px; fill:#50666e }
+      .resource { font-size:20px; font-weight:600; fill:#325f80 }
+      .return { fill:#17695e }
+      .question { font-size:20px }
+    </style>
+    <marker id="blue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#46789b"/></marker>
+    <marker id="teal" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#287f73"/></marker>
+  </defs>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="51">业务成长与集团资源关系变化</text>
+  <text class="note" x="480" y="86">当新业务开始向其他部门提供技术和经验，集团需要重新约定双方的权责。</text>
+  <path stroke="#d7e0e2" d="M36 110H924 M36 305H924 M36 442H924 M684 133V572"/>
+  <text class="head" x="112" y="158">业务状态</text>
+  <rect x="185" y="126" width="146" height="47" rx="11" fill="#e5eef6" stroke="#a9c3d5"/>
+  <text class="head" x="258" y="158" style="fill:#325f80">集团</text>
+  <rect x="474" y="126" width="184" height="47" rx="11" fill="#e4f2ec" stroke="#90bfb3"/>
+  <text class="head return" x="566" y="158">新业务团队</text>
+  <text class="head" x="807" y="158">治理问题</text>
+  <path d="M258 173V565" stroke="#b6cbd9" stroke-width="2"/>
+  <path d="M566 173V565" stroke="#a6cbbf" stroke-width="2"/>
+  <g transform="translate(0 240)">
+    <text class="head" x="112" y="-6">起步探索</text>
+    <text class="note" x="112" y="26">依赖集团支持</text>
+    <text class="resource" x="412" y="-12">启动资金、人才、渠道</text>
+    <circle cx="258" cy="7" r="6" fill="#46789b"/>
+    <path d="M258 7H562" stroke="#46789b" stroke-width="3" marker-end="url(#blue)"/>
+    <text class="note" x="412" y="38">团队验证市场需求</text>
+    <text class="question" x="807" y="-7">集团能保障哪些资源？</text>
+    <text class="question" x="807" y="26">团队能自主决定什么？</text>
+  </g>
+  <g transform="translate(0 373)">
+    <text class="head" x="112" y="-6">逐渐自立</text>
+    <text class="note" x="112" y="26">形成经营能力</text>
+    <text class="resource" x="412" y="-12">按需补充资源</text>
+    <circle cx="258" cy="7" r="6" fill="#46789b"/>
+    <path d="M258 7H562" stroke="#46789b" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#blue)"/>
+    <text class="note" x="412" y="38">团队已有客户、收入和技术</text>
+    <text class="question" x="807" y="-7">哪些支持仍要保留？</text>
+    <text class="question" x="807" y="26">哪些决策可以下放？</text>
+  </g>
+  <g transform="translate(0 514)">
+    <text class="head" x="112" y="-6">双向协作</text>
+    <text class="note" x="112" y="26">专业能力可复用</text>
+    <text class="resource" x="412" y="-37">协作预算、配套人员</text>
+    <circle cx="258" cy="-20" r="6" fill="#46789b"/>
+    <path d="M258 -20H562" stroke="#46789b" stroke-width="3" marker-end="url(#blue)"/>
+    <circle cx="566" cy="17" r="6" fill="#287f73"/>
+    <path d="M566 17H262" stroke="#287f73" stroke-width="3" marker-end="url(#teal)"/>
+    <text class="resource return" x="412" y="50">技术服务、组件与经验</text>
+    <text class="question" x="807" y="-7">协作成本由谁承担？</text>
+    <text class="question" x="807" y="26">如何保障团队自身发展？</text>
+  </g>
+  <rect x="36" y="590" width="888" height="55" rx="10" fill="#eef2f3"/>
+  <text x="480" y="625" font-size="20">业务可以长期依赖集团的部分资源。是否开展双向协作，取决于实际需求和团队能力。</text>
+</svg>

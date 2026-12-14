@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 555" width="960" height="555" role="img" aria-label="硬件渠道与竞争窗口">
+<title>硬件渠道与竞争窗口</title><desc>已有能力与未来能力的成熟时间可能不同</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="555" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">硬件渠道与竞争窗口</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">已有能力与未来能力的成熟时间可能不同</text>
+<path d="M90 416 L895 416" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M140 407 L140 425" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="140" y="452" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#344B52" text-anchor="middle">2010年</text>
+<path d="M430 407 L430 425" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="430" y="452" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#344B52" text-anchor="middle">2011年</text>
+<path d="M760 407 L760 425" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="760" y="452" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#344B52" text-anchor="middle">2012年</text>
+<rect x="70" y="120" width="820" height="75" rx="13" fill="#E5EDF5" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="150.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">腾讯：既有通信经验与互联网入口</text>
+<text x="480.0" y="178.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">微信诞生前已存在的能力基础</text>
+<rect x="70" y="221" width="335" height="95" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="237.5" y="261.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">小米：MIUI 与米聊</text>
+<text x="237.5" y="289.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">手机渠道尚在形成</text>
+<path d="M405 268 L450 268" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="455" y="221" width="435" height="95" rx="13" fill="#F5EDE1" stroke="#82979D" stroke-width="1.5"/>
+<text x="672.5" y="261.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">小米手机渠道逐渐增长</text>
+<text x="672.5" y="289.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">可能形成未来的跨业务协同</text>
+<path d="M130 350 L615 350" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="372" y="340" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="600" fill="#344B52" text-anchor="middle">早期移动通信竞争窗口（示意）</text>
+<text x="720" y="350" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">窗口结束时间未确定</text>
+<text x="480.0" y="533" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">位置与长度仅表示相对先后，不表示用户数或具体窗口结束日期。</text>
+</svg>

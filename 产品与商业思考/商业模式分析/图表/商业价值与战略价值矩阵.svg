@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" width="960" height="610" role="img" aria-label="商业价值与战略价值矩阵">
+<title>商业价值与战略价值矩阵</title><desc>以相对企业规模和阶段的价值判断市场</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="610" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">商业价值与战略价值矩阵</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">以相对企业规模和阶段的价值判断市场</text>
+<rect x="120" y="110" width="360" height="180" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="300.0" y="179.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">战略跳板</text>
+<text x="300.0" y="207.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">当前收益较低</text>
+<text x="300.0" y="235.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">潜在战略价值较高</text>
+<rect x="500" y="110" width="360" height="180" rx="13" fill="#E5EDF5" stroke="#82979D" stroke-width="1.5"/>
+<text x="680.0" y="179.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">战略核心</text>
+<text x="680.0" y="207.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">商业与战略价值均高</text>
+<text x="680.0" y="235.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">可能吸引激烈竞争</text>
+<rect x="120" y="310" width="360" height="180" rx="13" fill="#F1F3F2" stroke="#82979D" stroke-width="1.5"/>
+<text x="300.0" y="379.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">低价值市场</text>
+<text x="300.0" y="407.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">收益与延伸空间有限</text>
+<text x="300.0" y="435.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">仍须核实真实需求</text>
+<rect x="500" y="310" width="360" height="180" rx="13" fill="#F5EDE1" stroke="#82979D" stroke-width="1.5"/>
+<text x="680.0" y="379.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">现金流业务</text>
+<text x="680.0" y="407.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">当前收益相对较高</text>
+<text x="680.0" y="435.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">直接战略延伸有限</text>
+<path d="M100 510 L100 104" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M100 510 L880 510" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="100" y="93" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="#344B52" text-anchor="middle">战略价值高</text>
+<text x="100" y="535" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#344B52" text-anchor="middle">低</text>
+<text x="845" y="535" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#344B52" text-anchor="middle">高</text>
+<text x="480" y="559" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="600" fill="#344B52" text-anchor="middle">当前商业价值</text>
+<text x="480.0" y="588" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">商业价值与战略价值可能变化；现金流也可产生间接战略价值。</text>
+</svg>

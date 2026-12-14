@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 555" width="960" height="555" role="img" aria-label="潜在产业咽喉的形成">
+<title>潜在产业咽喉的形成</title><desc>在可承受的投入内积累能力，等待外部条件变化</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="555" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">潜在产业咽喉的形成</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">在可承受的投入内积累能力，等待外部条件变化</text>
+<rect x="230" y="105" width="500" height="80" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="138.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">当前较小的细分市场</text>
+<text x="480.0" y="166.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">真实需求 · 初始现金流</text>
+<path d="M480 185 L480 215" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="230" y="220" width="500" height="80" rx="13" fill="#E5EDF5" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="253.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">积累技术、客户与行业经验</text>
+<text x="480.0" y="281.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">并观察技术及产业结构变化</text>
+<path d="M480 300 L480 330 L245 330 L245 357" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M480 330 L715 330 L715 357" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="35" y="362" width="420" height="110" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="245.0" y="396.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">关键性逐渐上升</text>
+<text x="245.0" y="424.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">可能形成产业战略位置</text>
+<text x="245.0" y="452.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">仍需建立可守的竞争优势</text>
+<rect x="505" y="362" width="420" height="110" rx="13" fill="#F5EDE1" stroke="#82979D" stroke-width="1.5"/>
+<text x="715.0" y="396.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">关键性未兑现</text>
+<text x="715.0" y="424.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">替代技术或需求不足</text>
+<text x="715.0" y="452.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">维持独立经营或退出</text>
+<text x="480.0" y="533" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">不把未来预测视为确定收益；应保留生存与退出能力。</text>
+</svg>

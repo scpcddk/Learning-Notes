@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="先发优势的层次与转化">
+<title>先发优势的层次与转化</title><desc>时间领先只是可能的竞争资源，不等于持续壁垒</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="560" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">先发优势的层次与转化</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">时间领先只是可能的竞争资源，不等于持续壁垒</text>
+<rect x="30" y="120" width="280" height="112" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="170.0" y="155.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">产品时间领先</text>
+<text x="170.0" y="183.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">更早上线</text>
+<text x="170.0" y="211.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">获得学习窗口</text>
+<path d="M170 232 L170 265 L480 265 L480 292" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="340" y="120" width="280" height="112" rx="13" fill="#E5EDF5" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="155.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">行业能力领先</text>
+<text x="480.0" y="183.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">技术与团队经验</text>
+<text x="480.0" y="211.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">减少试错成本</text>
+<path d="M480 232 L480 265 L480 265 L480 292" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="650" y="120" width="280" height="112" rx="13" fill="#F5EDE1" stroke="#82979D" stroke-width="1.5"/>
+<text x="790.0" y="155.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">渠道资源领先</text>
+<text x="790.0" y="183.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">用户入口与触达</text>
+<text x="790.0" y="211.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">加快市场扩散</text>
+<path d="M790 232 L790 265 L480 265 L480 292" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="230" y="296" width="500" height="86" rx="13" fill="#ECE8F3" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="332.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">优势转化</text>
+<text x="480.0" y="360.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">学习 · 留存 · 技术与经营能力</text>
+<path d="M480 382 L480 413" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="230" y="418" width="500" height="91" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="456.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">可持续竞争壁垒</text>
+<text x="480.0" y="484.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">仍须面对对手追赶与环境变化</text>
+<text x="480.0" y="538" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">概念模型：不同层次的优势可并存，也可能无法相互转化。</text>
+</svg>

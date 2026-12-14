@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">企业资源总量与有效竞争投入</title>
+  <desc id="desc">假设大型集团资源总量较多，但仅将小部分投入某个细分市场。小企业集中资源后，实际投入可能更多。深色部分表示投向该市场的资源，浅色部分表示其他资源。</desc>
+  <style>
+    text { font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif; text-anchor:middle; fill:#2d4350 }
+    .title { font-size:32px; font-weight:700 }
+    .head { font-size:26px; font-weight:600 }
+    .label { font-size:23px }
+    .note { font-size:19px; fill:#50666e }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">企业资源总量与有效竞争投入</text>
+  <text class="note" x="480" y="90">在同一个细分市场里，小企业可能比大型集团投入更多资源。</text>
+  <text class="head" x="56" y="148" style="text-anchor:start">大型企业集团</text>
+  <rect x="56" y="167" width="848" height="81" rx="13" fill="#e4ebf2" stroke="#9bb0c1" stroke-width="2"/>
+  <path d="M69 166H208V249H69Q55 249 55 235V180Q55 166 69 166Z" fill="#517895"/>
+  <text class="label" x="132" y="216" style="fill:white">实际投入</text>
+  <text class="head" x="556" y="216">企业资源总量较大</text>
+  <path d="M132 250V281H801V446 M194 417V446" fill="none" stroke="#859ba0" stroke-width="3" stroke-dasharray="8 7"/>
+  <path d="M793 439L801 450 809 439 M186 439L194 450 202 439" fill="none" stroke="#71898f" stroke-width="3" stroke-linejoin="round"/>
+  <text class="head" x="56" y="316" style="text-anchor:start">小型企业</text>
+  <rect x="56" y="334" width="356" height="81" rx="13" fill="#e4eee7" stroke="#98b5a6" stroke-width="2"/>
+  <path d="M69 333H332V416H69Q55 416 55 402V347Q55 333 69 333Z" fill="#487967"/>
+  <text class="label" x="194" y="383" style="fill:white">实际投入</text>
+  <text class="head" x="552" y="383">资源总量较小</text>
+  <rect x="56" y="455" width="848" height="96" rx="14" fill="#f4eee2" stroke="#bba98e" stroke-width="2"/>
+  <text class="head" x="480" y="494" style="fill:#594a36">特定细分市场</text>
+  <text class="label" x="480" y="530" style="fill:#594a36">比较双方实际投入的资源，再看投入能否转化为竞争能力</text>
+  <g transform="translate(164 578)">
+    <rect width="21" height="21" fill="#517895"/><rect x="25" width="21" height="21" fill="#487967"/>
+    <text class="label" x="62" y="19" style="text-anchor:start">投入该市场的资源</text>
+    <rect x="414" width="21" height="21" fill="#e4ebf2" stroke="#9bb0c1"/><rect x="439" width="21" height="21" fill="#e4eee7" stroke="#98b5a6"/>
+    <text class="label" x="476" y="19" style="text-anchor:start">其他资源</text>
+  </g>
+  <text class="note" x="480" y="641">概念示意。条形长度与投入比例均为假设，不代表实际企业数据。</text>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">竞争失利后的战略选择</title>
+  <desc id="desc">反事实决策示意。大众通信竞争受阻后，若仍有持续突破的可能，可分阶段继续竞争。否则先评估已有能力，再根据市场和资源条件选择差异化转型、收缩为生态服务或退出。</desc>
+  <style>
+    text { font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif; text-anchor:middle; fill:#2d4350 }
+    .title { font-size:32px; font-weight:700 }
+    .head { font-size:26px; font-weight:600 }
+    .label { font-size:23px }
+    .note { font-size:19px; fill:#50666e }
+    .box { stroke-width:2; rx:13px }
+    .blue { fill:#e5edf3; stroke:#97adbc }
+    .green { fill:#e4eee7; stroke:#92ad9d }
+    .sand { fill:#f2ecdf; stroke:#baa98c }
+    .flow { fill:none; stroke:#728990; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">竞争失利后的战略选择</text>
+  <rect class="box sand" x="271" y="80" width="418" height="66" rx="13"/>
+  <text class="head" x="480" y="122">大众通信竞争受阻</text>
+  <path class="flow" d="M480 147V180"/>
+  <path d="M480 180 710 269 480 358 250 269Z" fill="#e5edf3" stroke="#97adbc" stroke-width="2.5"/>
+  <text class="head" x="480" y="261">是否仍有持续</text>
+  <text class="head" x="480" y="295">突破的可能？</text>
+  <path class="flow" d="M249 269H160V391m-9 -9 9 9 9 -9 M711 269H765V391m-9 -9 9 9 9 -9"/>
+  <text class="head" x="183" y="251">是</text>
+  <text class="head" x="746" y="251">否</text>
+  <rect class="box green" x="38" y="397" width="244" height="80" rx="13"/>
+  <text class="label" x="160" y="429">分阶段</text>
+  <text class="label" x="160" y="459">继续竞争</text>
+  <rect class="box blue" x="536" y="397" width="382" height="80" rx="13"/>
+  <text class="head" x="727" y="446">评估已有能力</text>
+  <path class="flow" d="M727 478V502 M351 536V502H767V536 M342 527l9 9 9 -9 M758 527l9 9 9 -9"/>
+  <rect class="box green" x="191" y="542" width="320" height="64" rx="13"/>
+  <text class="head" x="351" y="583">差异化转型</text>
+  <rect class="box sand" x="607" y="542" width="320" height="64" rx="13"/>
+  <text class="label" x="767" y="582">收缩为生态服务或退出</text>
+  <text class="note" x="480" y="646">反事实推演。各条路线都需要验证市场需求和资源条件，图中不代表小米的实际决策。</text>
+</svg>

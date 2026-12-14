@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">硬件渠道向有效通信关系的转化</title>
+  <desc id="desc">设备覆盖提供接触机会。用户预装、注册后，仍需联系真实的亲友并持续双向通信，才有可能形成有价值的关系网络。各层宽度不代表转化率。</desc>
+  <style>
+    text { font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif; text-anchor:middle; fill:#2d4350 }
+    .title { font-size:32px; font-weight:700 }
+    .head { font-size:26px; font-weight:600 }
+    .label { font-size:23px }
+    .note { font-size:19px; fill:#50666e }
+    .box { stroke-width:2; rx:13px }
+    .blue { fill:#e5edf3; stroke:#97adbc }
+    .green { fill:#e4eee7; stroke:#92ad9d }
+    .sand { fill:#f2ecdf; stroke:#baa98c }
+    .flow { fill:none; stroke:#728990; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">硬件渠道向有效通信关系的转化</text>
+  <rect class="box blue" x="84" y="84" width="792" height="80" rx="13"/>
+  <text class="head" x="480" y="117">手机设备覆盖</text>
+  <text class="label" x="480" y="148" style="fill:#465f66">潜在用户触达</text>
+  <path class="flow" d="M480 166v22m-8 -8 8 8 8 -8"/>
+  <rect class="box blue" x="136" y="193" width="688" height="80" rx="13"/>
+  <text class="head" x="480" y="226">预装与账号注册</text>
+  <text class="label" x="480" y="257" style="fill:#465f66">建立初始使用条件</text>
+  <path class="flow" d="M480 275v22m-8 -8 8 8 8 -8"/>
+  <rect class="box green" x="188" y="302" width="584" height="80" rx="13"/>
+  <text class="head" x="480" y="335">真实联系人连接</text>
+  <text class="label" x="480" y="366" style="fill:#465f66">建立实际通信需求</text>
+  <path class="flow" d="M480 384v22m-8 -8 8 8 8 -8"/>
+  <rect class="box green" x="240" y="411" width="480" height="80" rx="13"/>
+  <text class="head" x="480" y="444">持续双向通信</text>
+  <text class="label" x="480" y="475" style="fill:#465f66">形成稳定使用习惯</text>
+  <path class="flow" d="M480 493v22m-8 -8 8 8 8 -8"/>
+  <rect class="box green" x="292" y="520" width="376" height="80" rx="13" style="fill:#d1e4d9"/>
+  <text class="head" x="480" y="553">有效关系网络</text>
+  <text class="label" x="480" y="584" style="fill:#465f66">潜在竞争壁垒</text>
+  <text class="note" x="480" y="642">漏斗宽度仅用于说明转化阶段，不代表米聊的实际转化率。</text>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">技术能力与不同市场需求的组合</title>
+  <desc id="desc">消息、连接、客户端和账号是可以复用的基础。熟人通信、陌生人社交、企业办公和手机用户社区各有不同需求，还需要相应的专用能力。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 8 5 1 9" fill="none" stroke="#778e95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif; text-anchor: middle; fill: #2d4350 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 26px; font-weight: 600 }
+    .label { font-size: 24px; font-weight: 600 }
+    .labelsmall { font-size: 22px; fill: #455e67 }
+    .note { font-size: 19px; fill: #50666e }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">技术能力与不同市场需求的组合</text>
+  <path d="M480 161V388 M247 211V188H713V211 M247 412V388H713V412" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="243" y="81" width="474" height="80" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="head" x="480" y="115">通用通信能力</text>
+  <text class="labelsmall" x="480" y="145">消息、连接、客户端、账号</text>
+  <rect x="42" y="211" width="410" height="145" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="head" x="247" y="262.5">熟人通信</text>
+  <text class="labelsmall" x="247" y="292.5">已有关系网络</text>
+  <text class="labelsmall" x="247" y="322.5">通信可靠性</text>
+  <rect x="508" y="211" width="410" height="145" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="head" x="713" y="262.5">陌生人社交</text>
+  <text class="labelsmall" x="713" y="292.5">用户发现与匹配</text>
+  <text class="labelsmall" x="713" y="322.5">信任及社区治理</text>
+  <rect x="42" y="412" width="410" height="145" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="head" x="247" y="463.5">企业办公</text>
+  <text class="labelsmall" x="247" y="493.5">组织身份及权限</text>
+  <text class="labelsmall" x="247" y="523.5">工作流程与协作</text>
+  <rect x="508" y="412" width="410" height="145" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="head" x="713" y="463.5">手机用户社区</text>
+  <text class="labelsmall" x="713" y="493.5">反馈与知识交流</text>
+  <text class="labelsmall" x="713" y="523.5">设备及售后支持</text>
+  <rect x="42" y="604" width="876" height="45" rx="9" fill="#eef2f3"/>
+  <text class="note" x="480" y="633">四类产品可以共享部分通信能力，各自还需要满足目标用户的具体需求。</text>
+</svg>

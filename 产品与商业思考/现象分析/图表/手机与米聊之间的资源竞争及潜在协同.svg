@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">手机与米聊之间的资源竞争及潜在协同</title>
+  <desc id="desc">手机和米聊争用集团有限的资金、人才与管理精力。若两项业务顺利发展，手机渠道可能为米聊带来用户，米聊的通信服务也可能改善手机体验。</desc>
+  <style>
+    text { font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif; text-anchor:middle; fill:#2d4350 }
+    .title { font-size:32px; font-weight:700 }
+    .head { font-size:26px; font-weight:600 }
+    .label { font-size:23px }
+    .note { font-size:19px; fill:#50666e }
+    .box { stroke-width:2; rx:13px }
+    .blue { fill:#e5edf3; stroke:#97adbc }
+    .green { fill:#e4eee7; stroke:#92ad9d }
+    .sand { fill:#f2ecdf; stroke:#baa98c }
+    .flow { fill:none; stroke:#728990; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">手机与米聊之间的资源竞争及潜在协同</text>
+  <rect class="box sand" x="275" y="86" width="410" height="80" rx="14"/>
+  <text class="head" x="480" y="120">集团有限资源</text>
+  <text class="note" x="480" y="148">资金、专业人才与管理精力</text>
+  <path class="flow" d="M480 167V200 M210 250V200H750V250 M202 242l8 8 8 -8 M742 242l8 8 8 -8"/>
+  <text class="label" x="480" y="234">当前资源竞争</text>
+  <rect class="box blue" x="42" y="256" width="336" height="128" rx="15"/>
+  <rect class="box green" x="582" y="256" width="336" height="128" rx="15"/>
+  <text x="210" y="310" font-size="30" font-weight="600">手机业务</text>
+  <text class="label" x="210" y="350">研发、渠道、设备</text>
+  <text x="750" y="310" font-size="30" font-weight="600">米聊业务</text>
+  <text class="label" x="750" y="350">技术、用户、运营</text>
+  <path d="M401 320H559 M415 309l-14 11 14 11 M545 309l14 11 -14 11" fill="none" stroke="#aa804e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M254 385V472H706V400 M695 412l11 -12 11 12" fill="none" stroke="#548670" stroke-width="3.5" stroke-linejoin="round"/>
+  <text class="label" x="480" y="451" style="fill:#326850">未来硬件渠道支持</text>
+  <path d="M794 385V566H166V400" fill="none" stroke="#557e9d" stroke-width="3.5" stroke-dasharray="10 7"/>
+  <path d="M155 412l11 -12 11 12" fill="none" stroke="#557e9d" stroke-width="3.5" stroke-linejoin="round"/>
+  <text class="label" x="480" y="546" style="fill:#385f7c">潜在通信服务反哺</text>
+  <text class="note" x="480" y="627">两项业务当下争用资源，未来能否互相支持，取决于渠道和技术何时成熟。</text>
+</svg>

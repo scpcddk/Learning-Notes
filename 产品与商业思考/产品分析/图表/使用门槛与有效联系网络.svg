@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">使用门槛与有效联系网络</title>
+  <desc id="desc">同一个人与同学、家人、同事、朋友和邻居的通信示意图。左侧使用门槛较高时，三条潜在联系受到阻碍。右侧使用门槛降低后，更多联系人能够参与，五条联系均可建立。节点是示意对象。</desc>
+  <style>
+    text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif; text-anchor: middle; fill:#2d4350 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 26px; font-weight: 600 }
+    .label { font-size: 22px; font-weight: 600 }
+    .note { font-size: 19px; fill:#50666e }
+    .active { fill: #e3f0e8; stroke: #7da38f; stroke-width: 2 }
+    .blocked { fill: #f0f2f2; stroke: #aab7bb; stroke-width: 2 }
+    .link { stroke: #568971; stroke-width: 3.5; stroke-linecap: round }
+    .interrupted { stroke: #8e9da2; stroke-width: 3; stroke-dasharray: 8 7 }
+    .self { fill: #4f7793; stroke: #365b75; stroke-width: 1.5 }
+    .self-text { fill: white; font-size: 30px; font-weight: 600 }
+  </style>
+  <rect width="960" height="600" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="50">使用门槛与有效联系网络</text>
+  <text class="note" x="480" y="83">当更多联系人能够使用同一款通信产品，已经加入的用户也会受益。</text>
+  <path d="M480 116V506" stroke="#d8e2e3" stroke-width="1.5"/>
+  <g transform="translate(-15 0)">
+    <text class="head" x="256" y="133">使用门槛较高</text>
+    <path class="link" d="M256 274 128 190"/>
+    <path class="interrupted" d="M256 274 384 190"/>
+    <path class="link" d="M256 274 116 353"/>
+    <path class="interrupted" d="M256 274 396 353"/>
+    <path class="interrupted" d="M256 274 256 423"/>
+    <circle class="active" cx="128" cy="190" r="36"/>
+    <text class="label" x="128" y="198">同学</text>
+    <circle class="blocked" cx="384" cy="190" r="36"/>
+    <text class="label" x="384" y="191">家人</text>
+    <path d="M379 201l10 10m0 -10l-10 10" fill="none" stroke="#63787e" stroke-width="2.5" stroke-linecap="round"/>
+    <circle class="active" cx="116" cy="353" r="36"/>
+    <text class="label" x="116" y="361">同事</text>
+    <circle class="blocked" cx="396" cy="353" r="36"/>
+    <text class="label" x="396" y="354">朋友</text>
+    <path d="M391 364l10 10m0 -10l-10 10" fill="none" stroke="#63787e" stroke-width="2.5" stroke-linecap="round"/>
+    <circle class="blocked" cx="256" cy="423" r="36"/>
+    <text class="label" x="256" y="424">邻居</text>
+    <path d="M251 434l10 10m0 -10l-10 10" fill="none" stroke="#63787e" stroke-width="2.5" stroke-linecap="round"/>
+    <circle class="self" cx="256" cy="274" r="42"/>
+    <text class="self-text" x="256" y="285">我</text>
+    <text class="note" x="256" y="490">部分联系人难以加入，可联系的人较少</text>
+  </g>
+  <g transform="translate(463 0)">
+    <text class="head" x="256" y="133">使用门槛较低</text>
+    <path class="link" d="M256 274 128 190"/>
+    <path class="link" d="M256 274 384 190"/>
+    <path class="link" d="M256 274 116 353"/>
+    <path class="link" d="M256 274 396 353"/>
+    <path class="link" d="M256 274 256 423"/>
+    <circle class="active" cx="128" cy="190" r="36"/>
+    <text class="label" x="128" y="198">同学</text>
+    <circle class="active" cx="384" cy="190" r="36"/>
+    <text class="label" x="384" y="198">家人</text>
+    <circle class="active" cx="116" cy="353" r="36"/>
+    <text class="label" x="116" y="361">同事</text>
+    <circle class="active" cx="396" cy="353" r="36"/>
+    <text class="label" x="396" y="361">朋友</text>
+    <circle class="active" cx="256" cy="423" r="36"/>
+    <text class="label" x="256" y="431">邻居</text>
+    <circle class="self" cx="256" cy="274" r="42"/>
+    <text class="self-text" x="256" y="285">我</text>
+    <text class="note" x="256" y="490">更多联系人可以加入，日常通信范围扩大</text>
+  </g>
+  <path class="link" d="M233 527H274"/>
+  <text class="note" x="347" y="534">已建立联系</text>
+  <path class="interrupted" d="M497 527H538"/>
+  <text class="note" x="644" y="534">受使用门槛阻碍的联系</text>
+  <rect x="42" y="553" width="876" height="34" rx="8" fill="#eef2f3"/>
+  <text class="note" x="480" y="577">概念示意。两侧使用同一组假设联系人。</text>
+</svg>

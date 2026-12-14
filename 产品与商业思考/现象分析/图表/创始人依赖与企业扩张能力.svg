@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" width="960" height="620" role="img" aria-labelledby="title desc">
+  <title id="title">创始人依赖与企业扩张能力</title>
+  <desc id="desc">对比两种决策方式。日常经营与新业务探索都由创始人决定时，两个团队可能同时等待。原业务负责人能在授权范围内独立决策时，创始人仍参与重大事项，也能腾出时间验证新机会。</desc>
+  <defs>
+    <style>
+      text { font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif; text-anchor:middle; fill:#283f49 }
+      .title { font-size:32px; font-weight:700 }
+      .head { font-size:24px; font-weight:600 }
+      .label { font-size:22px; font-weight:600 }
+      .note { font-size:18px; fill:#50666e }
+      .warm { fill:#994828 }
+      .cool { fill:#17695e }
+      .flow { fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+    </style>
+    <marker id="rust" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#b86942"/></marker>
+    <marker id="teal" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#287f73"/></marker>
+  </defs>
+  <rect width="960" height="620" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="51">创始人依赖与企业扩张能力</text>
+  <text class="note" x="480" y="86">创始人把时间投入新市场后，原有业务的日常决策由谁负责？</text>
+  <path stroke="#d7e0e2" d="M36 110H924 M480 135V524"/>
+  <g transform="translate(248 0)">
+    <text class="head warm" y="155">两项业务都等创始人决策</text>
+    <g fill="#edf3f7" stroke="#b2c7d3" stroke-width="1.5">
+      <rect x="-207" y="183" width="194" height="86" rx="12"/>
+      <rect x="13" y="183" width="194" height="86" rx="12"/>
+    </g>
+    <text class="label" x="-110" y="218">原有业务</text>
+    <text class="note" x="-110" y="248">客户维护、招聘</text>
+    <text class="label" x="110" y="218">新业务</text>
+    <text class="note" x="110" y="248">调研、产品验证</text>
+    <path class="flow" stroke="#b86942" marker-end="url(#rust)" d="M-110 270V284Q-110 304 -90 304H90Q110 304 110 284V270 M0 304V339"/>
+    <rect x="-138" y="345" width="276" height="84" rx="12" fill="#fbece1" stroke="#ce916e" stroke-width="1.5"/>
+    <text class="label warm" y="380">创始人</text>
+    <text class="note" y="409">逐项协调、审批</text>
+    <text class="label warm" y="479">两边争用同一个人的时间</text>
+    <text class="note" y="511">日常事务一多，新业务验证就可能推迟</text>
+  </g>
+  <g transform="translate(712 0)">
+    <text class="head cool" y="155">团队分工，重大事项再上报</text>
+    <g fill="#edf3f7" stroke="#b2c7d3" stroke-width="1.5">
+      <rect x="-207" y="183" width="194" height="86" rx="12"/>
+      <rect x="13" y="183" width="194" height="86" rx="12"/>
+    </g>
+    <text class="label" x="-110" y="218">原有业务</text>
+    <text class="note" x="-110" y="248">客户维护、招聘</text>
+    <text class="label" x="110" y="218">新业务</text>
+    <text class="note" x="110" y="248">调研、产品验证</text>
+    <g class="flow" stroke="#287f73" marker-end="url(#teal)">
+      <path d="M-110 270V339"/>
+      <path d="M110 270V339"/>
+    </g>
+    <g fill="#e4f2ec" stroke="#7bb3a4" stroke-width="1.5">
+      <rect x="-207" y="345" width="194" height="84" rx="12"/>
+      <rect x="13" y="345" width="194" height="84" rx="12"/>
+    </g>
+    <text class="label cool" x="-110" y="380">业务负责人</text>
+    <text class="note" x="-110" y="409">按授权独立决策</text>
+    <text class="label cool" x="110" y="380">创始人</text>
+    <text class="note" x="110" y="409">判断新机会</text>
+    <text class="label cool" y="479">两项业务可以同时推进</text>
+    <text class="note" y="511">创始人仍参与原业务的重大决策和监督</text>
+  </g>
+  <rect x="36" y="545" width="888" height="54" rx="10" fill="#eef2f3"/>
+  <text x="480" y="579" font-size="20">逐步授权的前提是团队有能力承担责任，创始人也能及时发现和纠正偏差。</text>
+</svg>

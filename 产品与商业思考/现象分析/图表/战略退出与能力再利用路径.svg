@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 565" width="960" height="565" role="img" aria-label="战略退出与能力再利用路径">
+<title>战略退出与能力再利用路径</title><desc>区分历史实际调整与可选的战略路径</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="565" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">战略退出与能力再利用路径</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">区分历史实际调整与可选的战略路径</text>
+<rect x="230" y="105" width="500" height="70" rx="13" fill="#F1F3F2" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="133.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">原竞争目标受挫</text>
+<text x="480.0" y="161.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">先评价继续投入的未来价值</text>
+<path d="M480 175 L480 205 L245 205 L245 232" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M480 205 L715 205 L715 232" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="237" width="410" height="100" rx="13" fill="#E5EDF5" stroke="#82979D" stroke-width="1.5"/>
+<text x="245.0" y="266.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">原业务收缩与生态服务</text>
+<text x="245.0" y="294.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">米聊曾多次调整定位</text>
+<text x="245.0" y="322.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">社区、游戏等相关需求</text>
+<rect x="510" y="237" width="410" height="100" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="715.0" y="266.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">重新识别需求与市场</text>
+<text x="715.0" y="294.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">来往部分团队探索企业通信</text>
+<text x="715.0" y="322.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">或反事实地探索陌生人社交</text>
+<path d="M245 337 L245 375" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M715 337 L715 375" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="380" width="410" height="99" rx="13" fill="#F5EDE1" stroke="#82979D" stroke-width="1.5"/>
+<text x="245.0" y="422.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">保存适用能力</text>
+<text x="245.0" y="450.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">是否创造足够增量价值？</text>
+<rect x="510" y="380" width="410" height="99" rx="13" fill="#ECE8F3" stroke="#82979D" stroke-width="1.5"/>
+<text x="715.0" y="422.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">重建产品与经营能力</text>
+<text x="715.0" y="450.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">是否形成可持续独立业务？</text>
+<text x="480.0" y="543" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">两条路径并无必然优劣；依据需求、成本、能力和风险评估。</text>
+</svg>

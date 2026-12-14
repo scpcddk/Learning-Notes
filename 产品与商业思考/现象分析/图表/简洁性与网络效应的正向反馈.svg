@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">简洁性与网络效应的正向反馈</title>
+  <desc id="desc">核心通信入口清晰可以降低学习和使用成本。当更多不同类型的用户愿意加入并联系真实联系人时，通信价值可能提高，进而吸引更多用户。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 8 5 1 9" fill="none" stroke="#778e95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif; text-anchor: middle; fill: #2d4350 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 26px; font-weight: 600 }
+    .label { font-size: 24px; font-weight: 600 }
+    .labelsmall { font-size: 22px; fill: #455e67 }
+    .note { font-size: 19px; fill: #50666e }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">简洁性与网络效应的正向反馈</text>
+  <rect x="132" y="86" width="570" height="70" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="label" x="417" y="130">核心功能清晰</text>
+  <path d="M417 156V181" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="132" y="187" width="570" height="70" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="label" x="417" y="231">降低学习与使用门槛</text>
+  <path d="M417 257V282" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="132" y="288" width="570" height="70" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="label" x="417" y="332">更多不同类型的用户愿意使用</text>
+  <path d="M417 358V383" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="132" y="389" width="570" height="70" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="label" x="417" y="433">有效联系人网络扩大</text>
+  <path d="M417 459V484" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="132" y="490" width="570" height="70" rx="13" fill="#d7e7dd" stroke="#8aaa96" stroke-width="2"/>
+  <text class="label" x="417" y="534">通信价值提高</text>
+  <path d="M702 525H853V323H708" fill="none" stroke="#51826e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <text class="labelsmall" x="777" y="405">进一步</text>
+  <text class="labelsmall" x="777" y="439">吸引用户</text>
+  <rect x="42" y="604" width="876" height="45" rx="9" fill="#eef2f3"/>
+  <text class="note" x="480" y="633">只有新增用户能形成真实、持续的联系，降低使用门槛才可能增强网络效应。</text>
+</svg>

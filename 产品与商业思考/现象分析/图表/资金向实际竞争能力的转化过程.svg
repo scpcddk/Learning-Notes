@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">资金向实际竞争能力的转化过程</title>
+  <desc id="desc">从资金到竞争优势的一条可能路径。企业需要找到合适的人才，组织研发和运营，改善产品质量，并让产品满足用户的真实需求。</desc>
+  <style>
+    text { font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif; text-anchor:middle; fill:#2d4350 }
+    .title { font-size:32px; font-weight:700 }
+    .head { font-size:26px; font-weight:600 }
+    .label { font-size:23px }
+    .note { font-size:19px; fill:#50666e }
+    .box { stroke-width:2; rx:13px }
+    .blue { fill:#e5edf3; stroke:#97adbc }
+    .green { fill:#e4eee7; stroke:#92ad9d }
+    .sand { fill:#f2ecdf; stroke:#baa98c }
+    .flow { fill:none; stroke:#728990; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">资金向实际竞争能力的转化过程</text>
+  <rect class="box sand" x="172" y="82" width="616" height="64" rx="13"/>
+  <text x="480" y="123" font-size="26" font-weight="600">资金及资源投入</text>
+  <path class="flow" d="M480 148v22m-8 -8 8 8 8 -8"/>
+  <rect class="box blue" x="172" y="175" width="616" height="64" rx="13"/>
+  <text x="480" y="216" font-size="26" font-weight="400">获得适合业务的专业人才</text>
+  <path class="flow" d="M480 241v22m-8 -8 8 8 8 -8"/>
+  <rect class="box blue" x="172" y="268" width="616" height="64" rx="13"/>
+  <text x="480" y="309" font-size="26" font-weight="400">建立有效的研发与运营组织</text>
+  <path class="flow" d="M480 334v22m-8 -8 8 8 8 -8"/>
+  <rect class="box blue" x="172" y="361" width="616" height="64" rx="13"/>
+  <text x="480" y="402" font-size="26" font-weight="400">改善技术及产品质量</text>
+  <path class="flow" d="M480 427v22m-8 -8 8 8 8 -8"/>
+  <rect class="box blue" x="172" y="454" width="616" height="64" rx="13"/>
+  <text x="480" y="495" font-size="26" font-weight="400">满足真实用户需求</text>
+  <path class="flow" d="M480 520v22m-8 -8 8 8 8 -8"/>
+  <rect class="box green" x="172" y="547" width="616" height="64" rx="13"/>
+  <text x="480" y="588" font-size="26" font-weight="600">形成实际竞争优势</text>
+  <text class="note" x="480" y="648">每个环节都需要时间。人才、组织协作和产品方向都会影响投入的实际效果。</text>
+</svg>

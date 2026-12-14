@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">企业获取专业能力的不同路径</title>
+  <desc id="desc">集团可以通过内部研发、招聘采购合作，或通过独立业务参与外部市场来获取专业能力。比较各路径形成的能力、所需资金、时间、机会成本和风险，再选择方案。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 8 5 1 9" fill="none" stroke="#778e95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif; text-anchor: middle; fill: #2d4350 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 26px; font-weight: 600 }
+    .label { font-size: 24px; font-weight: 600 }
+    .labelsmall { font-size: 22px; fill: #455e67 }
+    .note { font-size: 19px; fill: #50666e }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">企业获取专业能力的不同路径</text>
+  <rect x="242" y="81" width="476" height="69" rx="13" fill="#f2ecdf" stroke="#bba98f" stroke-width="2"/>
+  <text class="label" x="480" y="124.5">集团需要新的专业能力</text>
+  <path d="M480 150V207 M172 207V180H788V207" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="207" width="260" height="112" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="head" x="172" y="257">内部研发</text>
+  <text class="labelsmall" x="172" y="287">围绕内部需求</text>
+  <rect x="350" y="207" width="260" height="112" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="head" x="480" y="257">外部获取</text>
+  <text class="labelsmall" x="480" y="287">招聘、采购与合作</text>
+  <rect x="658" y="207" width="260" height="112" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="head" x="788" y="257">独立经营</text>
+  <text class="labelsmall" x="788" y="287">参与外部市场</text>
+  <path d="M172 319V373H788V319 M480 319V397" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="187" y="404" width="586" height="87" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="head" x="480" y="441.5">比较可获得的能力与总成本</text>
+  <text class="labelsmall" x="480" y="471.5">资金、时间、机会成本、风险</text>
+  <path d="M480 491V517" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="240" y="523" width="480" height="59" rx="13" fill="#d7e7dd" stroke="#8aaa96" stroke-width="2"/>
+  <text class="label" x="480" y="561.5">选择适合实际需求的路径</text>
+  <rect x="42" y="604" width="876" height="45" rx="9" fill="#eef2f3"/>
+  <text class="note" x="480" y="633">独立经营还需验证市场需求，并承担探索与经营成本。</text>
+</svg>

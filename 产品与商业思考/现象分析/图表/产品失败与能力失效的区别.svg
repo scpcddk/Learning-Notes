@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">产品失败与能力失效的区别</title>
+  <desc id="desc">产品、市场竞争、战略和商业模式可能分别受挫。企业需要重新评估已有能力的未来价值，再决定保留复用、更新或停止投入。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 8 5 1 9" fill="none" stroke="#778e95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif; text-anchor: middle; fill: #2d4350 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 26px; font-weight: 600 }
+    .label { font-size: 24px; font-weight: 600 }
+    .labelsmall { font-size: 22px; fill: #455e67 }
+    .note { font-size: 19px; fill: #50666e }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">产品失败与能力失效的区别</text>
+  <path d="M247 172V194H713V172 M480 194V390 M247 307V334H713V307" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="82" width="410" height="90" rx="13" fill="#f2ecdf" stroke="#bba98f" stroke-width="2"/>
+  <text class="head" x="247" y="121">产品失败</text>
+  <text class="labelsmall" x="247" y="151">具体产品未达目标</text>
+  <rect x="508" y="82" width="410" height="90" rx="13" fill="#f2ecdf" stroke="#bba98f" stroke-width="2"/>
+  <text class="head" x="713" y="121">市场竞争失利</text>
+  <text class="labelsmall" x="713" y="151">未建立足够竞争优势</text>
+  <rect x="42" y="217" width="410" height="90" rx="13" fill="#f2ecdf" stroke="#bba98f" stroke-width="2"/>
+  <text class="head" x="247" y="256">战略失败</text>
+  <text class="labelsmall" x="247" y="286">目标及资源配置受阻</text>
+  <rect x="508" y="217" width="410" height="90" rx="13" fill="#f2ecdf" stroke="#bba98f" stroke-width="2"/>
+  <text class="head" x="713" y="256">商业模式失败</text>
+  <text class="labelsmall" x="713" y="286">未形成持续经营机制</text>
+  <rect x="253" y="389" width="454" height="72" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="label" x="480" y="434">重新评价既有能力</text>
+  <path d="M480 461V486 M247 512V486H713V512" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="512" width="410" height="66" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="label" x="247" y="554">保留与重新利用</text>
+  <rect x="508" y="512" width="410" height="66" rx="13" fill="#f2ecdf" stroke="#bba98f" stroke-width="2"/>
+  <text class="label" x="713" y="554">淘汰与停止投入</text>
+  <rect x="42" y="604" width="876" height="45" rx="9" fill="#eef2f3"/>
+  <text class="note" x="480" y="633">根据能力的未来用途和迁移成本，决定保留、重建或停止投入。</text>
+</svg>

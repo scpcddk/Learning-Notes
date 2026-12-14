@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 550" width="960" height="550" role="img" aria-label="交友需求满足与平台留存">
+<title>交友需求满足与平台留存</title><desc>部分用户完成目标后，可能减少原平台使用</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="550" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">交友需求满足与平台留存</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">部分用户完成目标后，可能减少原平台使用</text>
+<rect x="230" y="105" width="500" height="74" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="135.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">产生交友需求</text>
+<text x="480.0" y="163.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">寻找新的社会关系</text>
+<path d="M480 179 L480 205" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="230" y="210" width="500" height="74" rx="13" fill="#E5EDF5" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="240.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">使用陌生人社交平台</text>
+<text x="480.0" y="268.0" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">有机会建立稳定联系</text>
+<path d="M480 284 L480 314 L245 314 L245 344" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M480 314 L715 314 L715 344" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="349" width="410" height="115" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="245.0" y="385.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">继续使用原平台</text>
+<text x="245.0" y="413.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">持续探索、兴趣社区</text>
+<text x="245.0" y="441.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">关系维持与其他价值</text>
+<rect x="510" y="349" width="410" height="115" rx="13" fill="#F5EDE1" stroke="#82979D" stroke-width="1.5"/>
+<text x="715.0" y="385.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">转移沟通或减少使用</text>
+<text x="715.0" y="413.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">原交友目标已经满足</text>
+<text x="715.0" y="441.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">不再需要同等频率的服务</text>
+<text x="480.0" y="528" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">潜在留存机制，不是所有社交平台的必然结果。</text>
+</svg>

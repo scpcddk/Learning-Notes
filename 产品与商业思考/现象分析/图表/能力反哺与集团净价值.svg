@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">能力反哺与集团净价值</title>
+  <desc id="desc">成熟独立业务向集团其他业务提供技术或经验。评估接受方的新增收益、避免的重复建设成本、提供方的服务和机会成本，以及双方的适配协调成本和新增风险，再比较是否值得共享。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 8 5 1 9" fill="none" stroke="#778e95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif; text-anchor: middle; fill: #2d4350 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 26px; font-weight: 600 }
+    .label { font-size: 24px; font-weight: 600 }
+    .labelsmall { font-size: 22px; fill: #455e67 }
+    .note { font-size: 19px; fill: #50666e }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">能力反哺与集团净价值</text>
+  <rect x="42" y="82" width="368" height="90" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="head" x="226" y="121">成熟独立业务</text>
+  <text class="labelsmall" x="226" y="151">提供专业能力</text>
+  <rect x="550" y="82" width="368" height="90" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="head" x="734" y="121">集团其他业务</text>
+  <text class="labelsmall" x="734" y="151">接收技术与经验</text>
+  <path d="M422 127H538" fill="none" stroke="#51826e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M226 172V220 M734 172V220" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="220" width="368" height="145" rx="13" fill="#f2ecdf" stroke="#bba98f" stroke-width="2"/>
+  <text class="head" x="226" y="271.5">资源提供方成本</text>
+  <text class="labelsmall" x="226" y="301.5">人员与维护支出</text>
+  <text class="labelsmall" x="226" y="331.5">原业务机会成本</text>
+  <rect x="550" y="220" width="368" height="145" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="head" x="734" y="271.5">集团新增收益</text>
+  <text class="labelsmall" x="734" y="301.5">取得技术与经营能力</text>
+  <text class="labelsmall" x="734" y="331.5">减少重复建设</text>
+  <path d="M226 365V390H734V365 M480 390V413" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="192" y="420" width="576" height="76" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="head" x="480" y="452">评价集团新增净价值</text>
+  <text class="labelsmall" x="480" y="482">计入适配、协调及新增风险成本</text>
+  <path d="M480 496V513 M247 528V513H713V528" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="528" width="410" height="54" rx="13" fill="#d7e7dd" stroke="#8aaa96" stroke-width="2"/>
+  <text class="label" x="247" y="564">净价值为正时考虑共享</text>
+  <rect x="508" y="528" width="410" height="54" rx="13" fill="#f2ecdf" stroke="#bba98f" stroke-width="2"/>
+  <text class="label" x="713" y="564">收益不足时调整资源方案</text>
+  <rect x="42" y="604" width="876" height="45" rx="9" fill="#eef2f3"/>
+  <text class="note" x="480" y="633">在同一比较期内核算收益和成本，并确认提供方能继续经营和发展。</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 666" width="960" height="666" role="img" aria-labelledby="title desc">
+  <title id="title">差异化战略调整的四个层次</title>
+  <desc id="desc">四个层次从产品功能、产品定位、目标市场，逐步扩大到团队、资源和经营机制。范围的扩大不能预测成效。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 8 5 1 9" fill="none" stroke="#778e95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif; text-anchor: middle; fill: #2d4350 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 26px; font-weight: 600 }
+    .label { font-size: 24px; font-weight: 600 }
+    .labelsmall { font-size: 22px; fill: #455e67 }
+    .note { font-size: 19px; fill: #50666e }
+  </style>
+  <rect width="960" height="666" rx="16" fill="#fdfefc"/>
+  <text class="title" x="480" y="53">差异化战略调整的四个层次</text>
+  <rect x="43" y="86" width="556" height="102" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="head" x="321" y="131">功能调整</text>
+  <text class="labelsmall" x="321" y="161">改变产品功能</text>
+  <rect x="114" y="209" width="556" height="102" rx="13" fill="#e5edf3" stroke="#9aafbf" stroke-width="2"/>
+  <text class="head" x="392" y="254">产品定位调整</text>
+  <text class="labelsmall" x="392" y="284">改变主要使用任务</text>
+  <rect x="185" y="332" width="556" height="102" rx="13" fill="#e4eee7" stroke="#94ad9b" stroke-width="2"/>
+  <text class="head" x="463" y="377">目标市场调整</text>
+  <text class="labelsmall" x="463" y="407">改变用户及竞争对象</text>
+  <rect x="256" y="455" width="556" height="102" rx="13" fill="#d7e7dd" stroke="#8aaa96" stroke-width="2"/>
+  <text class="head" x="534" y="500">经营战略重构</text>
+  <text class="labelsmall" x="534" y="530">重新安排资源及经营机制</text>
+  <path d="M851 131V533" fill="none" stroke="#778e95" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <text class="labelsmall" transform="translate(885 336) rotate(90)">战略调整范围扩大</text>
+  <rect x="42" y="604" width="876" height="45" rx="9" fill="#eef2f3"/>
+  <text class="note" x="480" y="633">评估调整效果时，先看它能否解决原有问题，以及企业能否承担实施成本。</text>
+</svg>

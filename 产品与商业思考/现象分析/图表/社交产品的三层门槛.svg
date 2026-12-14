@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 418" width="960" height="418" role="img" aria-label="社交产品的三层门槛">
+<title>社交产品的三层门槛</title><desc>开发一款软件与持续经营一个市场并不等价</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82979D" stroke-width="1.2"/></marker></defs>
+<rect width="960" height="418" fill="#FDFEFC" rx="14"/>
+<text x="480.0" y="47" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#344B52" text-anchor="middle">社交产品的三层门槛</text>
+<text x="480.0" y="79" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="400" fill="#61777C" text-anchor="middle">开发一款软件与持续经营一个市场并不等价</text>
+<rect x="215" y="104" width="530" height="69" rx="13" fill="#E4EFE8" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="131.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">产品开发</text>
+<text x="480.0" y="159.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">账号 · 消息 · 资料 · 基础匹配</text>
+<rect x="215" y="195" width="530" height="69" rx="13" fill="#E5EDF5" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="222.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">市场进入</text>
+<text x="480.0" y="250.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">获客 · 活跃用户密度 · 匹配质量</text>
+<path d="M480 173 L480 191" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="215" y="286" width="530" height="69" rx="13" fill="#F5EDE1" stroke="#82979D" stroke-width="1.5"/>
+<text x="480.0" y="313.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#344B52" text-anchor="middle">长期经营</text>
+<text x="480.0" y="341.5" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="17" font-weight="400" fill="#61777C" text-anchor="middle">安全治理 · 隐私 · 留存 · 商业化</text>
+<path d="M480 264 L480 282" fill="none" stroke="#82979D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="480.0" y="396" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="400" fill="#61777C" text-anchor="middle">层次不代表成本比例；具体成本取决于业务规模与产品形态。</text>
+</svg>
