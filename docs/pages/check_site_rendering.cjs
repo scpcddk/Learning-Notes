@@ -40,22 +40,29 @@ async function audit() {
   const browser = spawn(chrome, [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-sandbox', '--disable-breakpad',
     '--disable-background-networking', '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank',
-  ], {windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+  ], {windowsHide: true, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe']});
   const exited = once(browser, 'close').catch(() => {});
   const pending = new Map();
   let nextId = 0;
   let sessionId;
   let buffer = '';
   let stage = 'browser startup';
+  let browserStderr = '';
+  browser.stderr.setEncoding('utf8');
+  browser.stderr.on('data', chunk => {
+    browserStderr = (browserStderr + chunk).slice(-4000);
+  });
 
   function send(method, params = {}, session = sessionId) {
     return new Promise((resolve, reject) => {
       const id = ++nextId;
+      const starting = stage === 'browser startup';
       const timeout = setTimeout(() => {
         pending.delete(id);
         const message = method + ' timed out during ' + stage;
-        reject(stage === 'browser startup' ? new BrowserStartupTimeout(message) : new Error(message));
-      }, 12000);
+        const details = browserStderr.trim();
+        reject(starting ? new BrowserStartupTimeout(details ? message + '\n' + details : message) : new Error(message));
+      }, starting ? 30000 : 12000);
       pending.set(id, {resolve, reject, timeout});
       browser.stdio[3].write(JSON.stringify({id, method, params, sessionId: session || undefined}) + '\0');
     });
@@ -138,11 +145,15 @@ async function audit() {
   }
 
   try {
-    const {targetId} = await send('Target.createTarget', {url: 'about:blank'}, null);
+    // Chrome already opens about:blank on launch. A second tab can stall startup on CI.
+    const {targetInfos} = await send('Target.getTargets', {}, null);
+    const initialPage = targetInfos.find(target => target.type === 'page' && target.url === 'about:blank');
+    const {targetId} = initialPage ?? await send('Target.createTarget', {url: 'about:blank'}, null);
     ({sessionId} = await send('Target.attachToTarget', {targetId, flatten: true}, null));
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Fetch.enable', {patterns: [{urlPattern: 'http*://*'}]});
+    stage = 'page checks';
 
     const pages = htmlFiles(site).sort();
     for (const file of pages) {

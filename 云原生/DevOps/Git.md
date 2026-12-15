@@ -37,7 +37,43 @@
 | `git init` | 取 `init.defaultBranch` 设置的值。未设置时，使用当前 Git 版本的内置默认名。 |
 | `git init -b main` | 明确指定为 `main`。`-b` 是 `--initial-branch` 的简写，长写法为 `git init --initial-branch=main`。 |
 
-`main` 和 `master` 都是普通的分支名，按项目约定选用。`-b` 也可以指定 `dev` 等其他名称。[Git init 文档](https://git-scm.com/docs/git-init)
+#### 1.1.1.1 设置或查询默认初始分支
+
+显式 `-b` 指定优先于 `init.defaultBranch`。`main` 和 `master` 都是普通的分支名，按项目约定选用。
+
+| 命令 | 作用 |
+|---|---|
+| `git config --global init.defaultBranch main` | 设置当前用户级默认初始分支为 `main`，影响此后所有 `git init`。 |
+| `git config --global init.defaultBranch` | 查询用户级配置值。无输出表示未设置，Git 回退到自身内置默认名。 |
+| `git config --show-origin --get init.defaultBranch` | 跨 system/global/local 三层查询并显示实际生效值及其来源文件。 |
+
+> [!warning] 全局配置的边界
+>
+> `init.defaultBranch` **只影响新建仓库**，不会重命名任何已有仓库的初始分支。
+>
+> Windows Git 与 WSL Ubuntu Git 各自读取自己的全局配置路径，同一项配置在两端独立存储，不会互相同步。[配置来源](#1141-windows-git-与-wsl-ubuntu-的配置来源)
+
+> [!example] 边界验证：已有仓库 vs 新建仓库
+>
+> 假设 `LearningNotes` 仓库当前分支是 `master`，此时执行：
+>
+> ```bash
+> git config --global init.defaultBranch develop
+> ```
+>
+> 1. `LearningNotes` 的 `master` **保持不变**。配置写的是全局设置，不会反向改写任何已有仓库的分支名。
+> 2. 以后直接 `git init` 的新仓库，初始分支是 `develop`。
+> 3. 以后执行 `git init -b main` 的新仓库，初始分支是 **`main`**（显式 `-b` 优先，见本节开头）。
+>
+> 如果 `git config --global init.defaultBranch` 没输出，说明用户级未设置；此时先用跨层查询确认：
+>
+> ```bash
+> git config --show-origin --get init.defaultBranch
+> ```
+>
+> 仍然没输出时，Git 回退到自身内置默认名。
+
+`-b` 也可以指定 `dev`、`develop` 等其他名称。[Git init 文档](https://git-scm.com/docs/git-init)
 
 ```bash
 # 在需要建立独立仓库的目录中执行。
@@ -93,6 +129,88 @@ No commits yet
 | `user.email` | `system@example.com` | `dev@example.com` | 未设置 | `dev@example.com`（`global`） |
 
 启用了独立工作树配置时，`worktree` 层优先于 `local`。`git -c` 提供的命令级配置还可覆盖这些文件中的值。[Git config](https://git-scm.com/docs/git-config)
+
+##### 1.1.3.1.1 用 `--list` 查看配置
+
+`git config --list` **逐层展开读取到的所有配置键值对，不去重**。配合范围参数可过滤单层。
+
+| 命令 | 输出 |
+|---|---|
+| `git config --list` | 展开 system → global → local（→ worktree）各层全部配置。单值键在多层都出现时，会重复列出。 |
+| `git config --system --list` | 只展开系统层。 |
+| `git config --global --list` | 只展开用户层。 |
+| `git config --local --list` | 只展开仓库层，需位于 Git 仓库中。 |
+
+> [!warning] `--list` 不去重，重复出现是正常现象
+>
+> 假设三层都配置了 `user.name`，`git config --list` 会三行全列出来。这不是配置异常。
+>
+> 要查某键**实际生效的值**，直接 `git config user.name`（省略范围时 Git 按优先级选最高层），不要用 `--list` 去数哪行排最下。
+
+##### 1.1.3.1.2 用 `--show-origin` 看来源
+
+`--show-origin` 可与 `--list` 组合，**每行前缀 `file:<路径>`，直接看出配置来自哪个文件**。范围参数仍然适用。
+
+| 命令 | 输出 |
+|---|---|
+| `git config --show-origin --list` | 每行都带 `file:` 路径前缀，覆盖 system → global → local 全部配置。 |
+| `git config --global --show-origin --list` | 只展开用户层及其来源文件。 |
+
+典型的 Windows 输出如下：
+
+```text
+file:C:/Program Files/Git/etc/gitconfig  core.autocrlf=true
+file:C:/Users/Lenovo/.gitconfig          user.name=Developer
+file:C:/Users/Lenovo/.gitconfig          user.email=dev@example.com
+file:.git/config                          user.name=Student
+```
+
+> [!tip] 路径 → 级别速查（Windows）
+>
+> | 路径模式 | 配置级别 |
+> |---|---|
+> | `file:C:/Program Files/Git/etc/gitconfig` | system |
+> | `file:C:/Users/用户名/.gitconfig` | global |
+> | `file:.git/config` | local（相对于当前仓库） |
+>
+> 上述样例中 `user.name` 在 global 和 local 各一份，实际生效的是 local 的 `Student`。
+
+> [!example] 排查场景：全局正确但仓库作者不对
+>
+> 假设全局 `user.name` 已正确设置，但某个项目提交的作者却是另一人。
+>
+> ```bash
+> git config --show-origin --list
+> ```
+>
+> 第一眼看 `file:.git/config` 那行有没有覆盖 `user.name` 或 `user.email`。如果仓库级确实配置了，删掉或改对就能让全局设置生效。
+
+分页界面按 `q` 退出；输出中若有令牌、密码等敏感信息，分享前遮盖。
+
+##### 1.1.3.1.3 用 `--show-origin --get <键>` 查单键来源
+
+`--list` 是全量展开，`--get` 则**只取指定键实际生效的那一条**。`--show-origin` 可以和 `--get` 组合，输出该键的值及来源文件。
+
+| 命令 | 输出 |
+|---|---|
+| `git config --get user.email` | 只输出生效值，不带来源。 |
+| `git config --show-origin --get user.email` | 输出一行：`file:<来源路径> 生效值`。 |
+| `git config --global --show-origin --get user.email` | 范围参数叠加：只在 global 层查该键，忽略 local/system。 |
+
+> [!tip] `--list` vs `--get` 何时用哪个
+>
+> - **全面排查配置**：`--show-origin --list`，一眼看清所有层的所有键及其来源。
+> - **只关心一个键**（比如 user.name / user.email）：`--show-origin --get <键>`，Git 直接帮你按优先级选好最终生效的那个，避免全量里眼花缭乱。
+
+> [!example] 双环境作者不一致
+>
+> Windows PowerShell 和 WSL Ubuntu 各自读取自己的 `~/.gitconfig`。如果发现同一份代码在两个环境提交的邮箱不同，分别执行：
+>
+> ```bash
+> git config --show-origin --get user.email
+> ```
+>
+> 看两个终端的 `file:` 路径指向是不是同一个文件，还是各自的全局配置。
 
 ##### 1.1.3.2 设置和核对提交身份
 
@@ -200,7 +318,12 @@ Git 是**分布式版本控制系统**，可以在本地离线提交、比较差
 
 #### 1.2.2 查看远程配置
 
-`git remote -v` **列出当前仓库配置的远程名称和 URL**。命令成功且无输出时，表示当前仓库还没有配置远程。[Git remote](https://git-scm.com/docs/git-remote)
+| 命令 | 输出 |
+|---|---|
+| `git remote` | 仅列出远程名称（如 `origin`、`upstream`）。 |
+| `git remote -v` | 列出远程名称及对应的 fetch、push URL。 |
+
+命令成功且无输出时，表示当前仓库还没有配置远程。[Git remote](https://git-scm.com/docs/git-remote)
 
 ```text
 origin  https://gitee.com/example/demo.git (fetch)

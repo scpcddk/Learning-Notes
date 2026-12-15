@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" role="img"><title>平台原生化与第三方的独立价值</title><defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#8797A3"/></marker></defs><rect width="100%" height="100%" rx="14" fill="#FFFFFF"/>
+<text x="500.0" y="43" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="27" font-weight="600" text-anchor="middle" fill="#344453">平台原生化与第三方的独立价值</text>
+<rect x="300" y="80" width="400" height="88" rx="10" fill="#E6EEF5" stroke="#8EA8BE" stroke-width="1.5"/>
+<text x="500.0" y="110" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">底层平台提供通用能力</text>
+<text x="500.0" y="135" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">接口 · 分发 · 基础设施</text>
+<path d="M500 168 V205 H255 V230" fill="none" stroke="#8797A3" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M500 205 H745 V230" fill="none" stroke="#8797A3" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="231" width="430" height="105" rx="10" fill="#F5EBDE" stroke="#C3A47D" stroke-width="1.5"/>
+<text x="255.0" y="261" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">简单功能封装</text>
+<text x="255.0" y="286" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">价值主要依赖平台</text>
+<text x="255.0" y="309" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">原生集成可能大幅压缩空间</text>
+<rect x="530" y="231" width="430" height="105" rx="10" fill="#E4EFE7" stroke="#91B09A" stroke-width="1.5"/>
+<text x="745.0" y="261" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">建立独立业务体系</text>
+<text x="745.0" y="286" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">行业工作流 · 客户关系 · 运营</text>
+<text x="745.0" y="309" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">跨平台能力与专业服务</text>
+<path d="M255 336 V370" fill="none" stroke="#8797A3" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M745 336 V370" fill="none" stroke="#8797A3" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="371" width="430" height="99" rx="10" fill="#F1F3F5" stroke="#A9B4BF" stroke-width="1.5"/>
+<text x="255.0" y="401" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">短期机会也可能有价值</text>
+<text x="255.0" y="426" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">需控制回收周期与退出成本</text>
+<rect x="530" y="371" width="430" height="99" rx="10" fill="#F1F3F5" stroke="#A9B4BF" stroke-width="1.5"/>
+<text x="745.0" y="401" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">可能形成持续经营能力</text>
+<text x="745.0" y="426" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">仍需应对平台规则与竞争变化</text>
+<text x="500.0" y="520" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#657583">独立价值是相对概念，不能保证企业不被替代。</text>
+</svg>

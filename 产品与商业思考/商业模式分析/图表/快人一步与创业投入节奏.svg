@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="550" viewBox="0 0 1000 550" role="img"><title>快人一步与创业投入节奏</title><defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#8797A3"/></marker></defs><rect width="100%" height="100%" rx="14" fill="#FFFFFF"/>
+<text x="500.0" y="43" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="27" font-weight="600" text-anchor="middle" fill="#344453">快人一步与创业投入节奏</text>
+<rect x="35" y="94" width="290" height="112" rx="10" fill="#F5EBDE" stroke="#C3A47D" stroke-width="1.5"/>
+<text x="180.0" y="124" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">过早重投入</text>
+<text x="180.0" y="149" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">技术尚不可用</text>
+<text x="180.0" y="172" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">需求与等待时间不明确</text>
+<path d="M325 150 H353" fill="none" stroke="#8797A3" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="355" y="94" width="290" height="112" rx="10" fill="#E4EFE7" stroke="#91B09A" stroke-width="1.5"/>
+<text x="500.0" y="124" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">提前准备</text>
+<text x="500.0" y="149" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">验证需求与关键假设</text>
+<text x="500.0" y="172" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">积累可迁移能力</text>
+<path d="M645 150 H673" fill="none" stroke="#8797A3" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="675" y="94" width="290" height="112" rx="10" fill="#E6EEF5" stroke="#8EA8BE" stroke-width="1.5"/>
+<text x="820.0" y="124" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">条件成熟后扩张</text>
+<text x="820.0" y="149" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">交付与付费已获验证</text>
+<text x="820.0" y="172" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">根据证据扩大投入</text>
+<rect x="95" y="255" width="810" height="90" rx="10" fill="#F1F3F5" stroke="#A9B4BF" stroke-width="1.5"/>
+<text x="500.0" y="285" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">持续观察三个时钟</text>
+<text x="500.0" y="310" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">技术可用时间 · 产品准备周期 · 资金可承受期限</text>
+<path d="M500 345 V381" fill="none" stroke="#8797A3" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="95" y="382" width="810" height="95" rx="10" fill="#E4EFE7" stroke="#91B09A" stroke-width="1.5"/>
+<text x="500.0" y="412" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="21" font-weight="600" text-anchor="middle" fill="#344453">预测不及预期时，缩减、调整或退出</text>
+<text x="500.0" y="437" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#344453">不要因为已经投入就继续承担无上限的等待成本</text>
+<text x="500.0" y="530" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#657583">“快人一步”是时机比喻，不存在通用的最佳提前量。</text>
+</svg>

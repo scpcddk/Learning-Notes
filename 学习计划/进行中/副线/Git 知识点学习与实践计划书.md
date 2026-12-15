@@ -36,10 +36,10 @@
 - [x] 使用 `git config --global user.name` 配置用户名。
 - [x] 使用 `git config --global user.email` 配置邮箱。
 - [x] 区分 `--system`、`--global`、`--local` 的配置范围和优先级。
-- [ ] 使用 `git config --list` 查看配置。
-- [ ] 使用 `git config --show-origin --list` 查看配置及来源。
-- [ ] 使用 `git config --show-origin --get user.email` 查询指定配置的来源。
-- [ ] 设置或识别默认分支名称，例如 `main`。
+- [x] 使用 `git config --list` 查看配置。
+- [x] 使用 `git config --show-origin --list` 查看配置及来源。
+- [x] 使用 `git config --show-origin --get user.email` 查询指定配置的来源。
+- [x] 设置或识别默认分支名称，例如 `main`。
 - [ ] 理解 Git 默认编辑器的作用，能退出并完成提交信息编辑。
 - [ ] 理解 CRLF 和 LF 换行符差异，以及 `core.autocrlf` 的用途。
 - [ ] 了解 Windows 与 Linux 文件路径、大小写敏感性、空格文件名的区别。
