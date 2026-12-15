@@ -301,9 +301,13 @@ Codex 会根据任务读取文件、选择工具、返回分析结果。**是否
 
 **并排审查（0.174.0）**：侧栏可用时，`/diff` 在对话旁打开 Git 差异，否则进入全屏差异视图。打开代码引用会高亮完整引用行段，`/status` 可查看当前会话实际生效的权限。[Codex CLI 0.174.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.174.0)
 
+**全工作树差异（0.175.0–0.177.3）**：`/diff` 覆盖已暂存、未暂存和未跟踪文件；从项目子目录（如 `src`）启动也能看到仓库根目录的配置改动和新增测试。主会话与侧栏切换时会保留正在输出的内容和编辑状态。可在 `tests/` 等子目录打开 `/diff`，核对能否看到根目录改动来验证该行为。[0.175.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.175.0) · [0.177.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.177.0) · [0.177.3 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.177.3)
+
 小技巧：在交互界面输入 `/` 查看当前可用命令；使用 `@` 查找并引用工作区文件；部分版本允许使用 `!` 前缀执行本地命令，命令仍受当前审批与沙箱限制。详细快捷键以 `?` 或官方界面帮助为准。
 
 **TUI Workspace（0.171.0）** 从该版本起默认启用。可搜索和预览文档、预览图片，并在侧栏打开子 Agent 的对话记录。非 Vim 输入模式支持自定义撤销和重做快捷键。该版也修复了切换工作目录时丢失权限配置、迟到的完成事件取消新一轮审批的问题，并加强了 Linux 下对 x32 系统调用的 seccomp 限制。[Codex CLI 0.171.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
+
+**默认模型（0.177.3）**：内置模型目录的默认模型改为 GPT-6.3 Astra。复跑自己的工具对比评测时，记录实际使用的模型与推理档位，避免版本升级悄悄改变对比基准。[Codex CLI 0.177.3 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.177.3)
 
 ### 4.5 三种常见任务怎么操作
 
@@ -622,6 +626,7 @@ pi --continue
 
 - **子任务用量（1.8.0）**：扩展可主动调用 `pi.appendUsage()` 上报子 Agent 的模型用量，计入状态栏费用和 `/session` 统计。现有扩展是否计入取决于实现。[Pi 1.8.0 发布说明](https://github.com/earendil-works/pi/releases/tag/v1.8.0)
 - **Windows MCP 配置（1.8.0）**：如果旧配置把启动命令和参数写在同一个 `command` 字符串里，把可执行文件留在 `command`，参数拆到 `args` 数组。[Pi 1.8.0 发布说明](https://github.com/earendil-works/pi/releases/tag/v1.8.0)
+- **Codemode 按需查工具（1.9.0–1.10.0）**：Codemode 脚本可用 `api()` 查询工具签名；MCP 仍在连接时脚本可以先运行，调用或查找该服务的工具时才等待。慢启动的 MCP 不会拖住只读本地代码的任务；收益主要出现在启用 Codemode 且有慢启动服务的场景。[Pi 更新日志](https://pi.dev/changelog)
 
 **官方来源（2026-11-04）**：[Quickstart](https://pi.dev/docs/latest/quickstart) · [终端操作](https://pi.dev/docs/latest/usage) · [命令行参考](https://pi.dev/docs/latest/cli) · [斜杠命令](https://pi.dev/docs/latest/slash-commands) · [安全](https://pi.dev/docs/latest/security) · [扩展](https://pi.dev/docs/latest/extensions)。
 
@@ -939,6 +944,7 @@ dsh --version
 - `0.2.3-alpha.1` 新增实验性 Timeline，展示任务树、阻塞和进展。会话状态区显示工作目录、子 Agent 和插件等状态。代码审查页可查看与自己相关的 GitHub PR 及 diff，支持页内协作审查，也支持 GitLab MR 的审查和合并。[Alpha 1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.1)
 - 同版的 worktree 支持自定义分支名、选择远程基分支，并在发送首条消息后创建。核对会话实际工作目录，再结合 Timeline 跟进任务，最后以 diff 和测试结果验收。MCP 支持 OAuth 与凭据自动刷新，可选用按需加载工具以减少上下文占用。[Alpha 1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.1)
 - `0.2.3-alpha.3` 的重试记录可通过检查入口直接打开「轨迹」中的对应模型请求。排查项目内 `httpx` 请求时，查看项目客户端日志。[Alpha 3 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
+- `0.3.0-alpha.1` 让评审评论可定位到对应代码行，审查改动时可直接回到评论位置，减少手动搜索；该功能先出现在 Alpha 1，随后汇入 `0.3.0-rc.1`。[0.3.0 Alpha 1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-alpha.1)
 
 ### 6.3 DSH CLI / 运行配置（Profile）基础
 

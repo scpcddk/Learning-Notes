@@ -570,6 +570,20 @@ ORDER BY ${orderBy}
 | 示例 | `#{id}` | `${orderBy}` |
 | 推荐 | 默认使用 | 必须白名单校验 |
 
+> [!important] 混用时的最终 SQL 与绑定参数
+> 同一条语句中 `#{}` 与 `${}` 可以同时出现，两者处理结果不同：
+>
+> ```xml
+> WHERE course_name = #{name} AND capacity >= ${cap}
+> ```
+>
+> ```text
+> Preparing:  SELECT * FROM course WHERE course_name = ? AND capacity >= 50
+> Parameters: Java(String)
+> ```
+>
+> `#{name}` 变成 `?` 并进入 `Parameters`；`${cap}` 已直接拼进 SQL 文本，不出现在 `Parameters` 中，数值拼接后也不带引号。**最终有几个 `?`，就绑定几个参数。**
+
 > [!example] 安全示例：排序字段白名单校验
 
 ```java

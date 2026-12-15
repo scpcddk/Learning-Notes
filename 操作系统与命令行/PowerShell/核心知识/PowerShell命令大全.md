@@ -104,6 +104,8 @@ Get-Process -Id 1024     # Id 参数集
 
 不同参数集的参数不能随意混用，`Get-Process -Name java -Id 1024` 会因参数集冲突而报错。可以类比 Java 的方法重载：同一个名称有多种调用形式，但 PowerShell 的参数集由参数组合决定，实现机制不同。
 
+参数前缀统一为单横线 `-`（如 `-Recurse`、`-Path`）。`--help`、`--version` 这类长选项是 Linux 命令和外部程序（如 `curl.exe`、`git`）的写法，套到 cmdlet 上不会得到参数帮助；查看 cmdlet 帮助用 `Get-Help`。
+
 > [!TIP] **先读语法，再记参数**
 > ==**学会阅读语法，比记住所有命令参数更重要。**== 语法会说明哪些参数必填、值是什么类型、参数名能否省略；具体用法再用 `Get-Help -Examples` 和 `-Parameter` 查询。
 

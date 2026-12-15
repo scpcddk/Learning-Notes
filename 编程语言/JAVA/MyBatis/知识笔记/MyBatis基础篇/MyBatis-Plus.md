@@ -645,6 +645,34 @@ public List<Course> findCourses(String courseName, Long teacherId, Integer minCa
 > [!warning] 关键细节：不添加条件，不等于返回空结果
 > `condition = false` 表示**不添加该条件**，并不等于“查询不到任何记录”，也不是生成 `字段 = NULL`。其余条件仍正常生效；如果所有筛选条件都被跳过，可能退化为全表查询。用于更新、删除时，同样要检查最终的 WHERE 范围。
 
+#### 11.3 唯一条件被跳过时的全表更新
+
+更新语句的**唯一筛选条件**使用 `condition` 动态开关时，条件被跳过会生成没有 `WHERE` 的 UPDATE：
+
+```java
+wrapper.set(Course::getCapacity, 80)
+       .eq(teacherId != null, Course::getTeacherId, teacherId);
+
+int rows = courseMapper.update(null, wrapper);
+```
+
+`teacherId = null` 时的实际 SQL：
+
+```text
+Preparing: UPDATE course SET capacity = ?
+Parameters: 80(Integer)
+```
+
+- SET 内容不受 `condition` 影响，被跳过的只是 WHERE 条件。
+- 无 WHERE 的 UPDATE 会更新全表：所有行的 `capacity` 都被改成 80，`rows` 等于整张表行数；大范围更新伴随长事务、锁范围扩大与 binlog 激增，没有备份时难以精确还原。
+
+**Service 层防御顺序**：
+
+1. **业务校验前置**：更新、删除把“至少有一个有效筛选条件”当作前提，关键条件为空时直接抛业务异常，而不是让条件静默跳过。
+2. **关键条件不写成可选**：`condition` 动态开关适合查询的多个可选筛选项；更新/删除的关键限定条件应保证始终存在，或执行前用 `isEmptyOfWhere()` 断言 where 片段非空。
+3. **插件兜底**：插件容器加入 `BlockAttackInnerInterceptor`（防全表更新删除插件），业务校验遗漏时在 SQL 层拦截无 WHERE 的全表更新；它是兜底手段，不能替代业务校验。
+4. 单条修改优先 `updateById(entity)`，按主键定位，没有条件缺失风险。
+
 ---
 
 ## 12. AND / OR / 括号分组
@@ -917,7 +945,7 @@ SQL 类似 `UPDATE student SET score = score + ? WHERE id = ?`。
 **普通赋值优先使用 `set()`，数据库表达式再考虑 `setSql()`。** SQL 片段由后端编写，值用 `{0}` 等占位符绑定，不要直接拼接用户输入。
 
 > [!warning] 更新、删除前检查 WHERE 范围
-> 否则可能影响全表；可按需配置防全表更新删除插件。
+> 否则可能影响全表；可按需配置防全表更新删除插件 `BlockAttackInnerInterceptor`，完整防御顺序见第 11.3 节。
 
 ---
 

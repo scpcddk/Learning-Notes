@@ -721,6 +721,7 @@ raise ProtocolError("bad or interrupted event stream") from exc
 - Codex、Pi、DSH 有 Token 数据，统计口径有差异。只有 Pi 有单任务费用估算。TRAE 的计时与其他任务重叠，单任务耗时待独立测量。
 - 若比较执行效率，应让各工具在无其他任务竞争、统一模型配置下单独运行，并记录单任务 Token、耗时与费用；不要用本轮数据强行排名。
 - 后续若继续比较代码能力，优先使用多文件 Java / Spring Boot 项目与集成测试，不必无限增加模拟题。
+- 评测口径可参考 Hugging Face 的实测（2026-12-07）：为 Pi 训练的 Inkling 2 Mini 适配器在 Terminal-Bench 2.1 的 89 项任务上，固定 Pi 与高推理档、每任务限时 1 小时，三次至少成功一次的比例从 56.2% 升至 70.8%。可借鉴：固定每任务时间预算，并单独记录一次通过率，与三次取成功的口径分开；复跑时记下实际模型与推理档位。[Harness adapters 实测说明](https://huggingface.co/blog/harness-adapters-for-all)
 
 **本次测试结果**：Codex、DSH、TRAE 均通过 23 项，Pi 通过 22 项，唯一失败项涉及流式读取时的异常类型。
 
