@@ -4,7 +4,7 @@
     "title": "ReviewPlanner：AI 判分、人工改判与复习排期",
     "subject": "AI",
     "tags": ["AI 判分", "人工改判", "复习排期"],
-    "card_summary": "保留 AI 原判与人工改判，用确定性规则结算复习日期，并以 58 项离线回归验证。",
+    "card_summary": "保留 AI 原判与人工改判，用确定性规则结算复习日期，离线回归脚本覆盖 60 项检查。",
     "diagram": {"nodes": ["AI 判分", "人工改判", "复习排期"], "break": null, "caption": "保留判分记录，按最终判定结算"}
   },
   {

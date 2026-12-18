@@ -98,7 +98,7 @@
       <section id="document" class="document-layout" hidden aria-label="当前笔记">
         <div class="article-main"><a id="document-back" class="document-back" hidden></a><div class="document-head"><div id="doc-group" class="eyebrow"></div><h1 id="doc-title"></h1><div id="doc-meta" class="document-meta"></div><div class="reading-tools"><div id="mode-switch" class="mode-switch" role="group" aria-label="阅读模式"><button data-mode="guide" aria-pressed="false">目录速览</button><button data-mode="full" aria-pressed="true">完整笔记</button></div><a id="source" class="source-link" target="_blank" rel="noopener">查看原笔记 ↗</a></div></div>
           <details id="mobile-toc" class="mobile-toc"><summary>本篇目录</summary><nav id="mobile-toc-links" class="toc" aria-label="本篇目录"></nav></details>
-          <div id="chapter-lab"></div><div id="guide" class="guide" hidden></div><div id="resource" hidden></div><article id="note-body" class="prose"></article><nav id="pager" class="document-pager" aria-label="相邻笔记"></nav>
+          <div id="note-projects"></div><div id="chapter-lab"></div><div id="guide" class="guide" hidden></div><div id="resource" hidden></div><article id="note-body" class="prose"></article><nav id="pager" class="document-pager" aria-label="相邻笔记"></nav>
         </div><aside id="rail" class="reading-rail" aria-label="本篇目录"><p class="rail-label">ON THIS PAGE / 本篇目录</p><nav id="toc" class="toc"></nav></aside>
       </section>
       <footer class="page-footer ln-colophon"><div class="ln-colophon-meta"><span class="ln-colophon-kicker">COLOPHON</span><span><!--TITLE--> · 个人学习笔记</span></div><div class="ln-colophon-links"><button class="ln-colophon-btn" type="button" data-contact-trigger aria-haspopup="dialog">打开联系卡片</button><a href="https://github.com/scpcddk" target="_blank" rel="noopener">GitHub 主页 ↗</a><a href="../"><!--BACK_TEXT--></a></div></footer>
@@ -334,6 +334,7 @@
       if(currentTopic){$('topic-crumb').textContent=currentTopic.title;$('topic-crumb').href='#'+currentTopic.id}
       document.title=(page?page.title+' · ':currentTopic?currentTopic.title+' · ':currentSection?currentSection.title+' · ':'')+config.title+' · 学习笔记';
       $('chapter-lab').innerHTML=page?.labPanel||'';
+      $('note-projects').innerHTML=page?.projectPanel||'';
       if(!page){$('note-body').replaceChildren();$('resource').replaceChildren();tocNodes=[];overview(currentSection,currentTopic);catalog();menu(false);window.scrollTo(0,0);progress();return}
       const isNote=['note','practice'].includes(page.kind), headingTarget=page.headings.some(h=>h.id===hash);
       if(headingTarget)mode='full';
@@ -345,7 +346,15 @@
       $('mode-switch').hidden=!isNote||page.pending;$('guide').hidden=!isNote||page.pending||mode!=='guide';
       $('note-body').hidden=!isNote||(!page.pending&&mode==='guide');$('resource').hidden=isNote;
       $('note-body').innerHTML=page.pending?'<div class="resource-panel"><p>这篇笔记还在整理中。先阅读其他内容，之后再回来补上这一部分。</p><a href="#overview">返回目录 ↗</a></div>':page.full;
-      const outline=page.headings.filter(h=>h.level<=3), links=outline.map(h=>'<a class="'+(h.level===3?'sub':'')+'" href="#'+h.id+'">'+escape(h.title)+'</a>').join('');
+      const titleContainer=$('doc-title').parentElement;
+      titleContainer.removeAttribute('id');
+      const firstHeading=$('note-body').firstElementChild;
+      const normalizeTitle=text=>text.replace(/\s+/g,' ').replace(/[：:]/g,':').trim();
+      if(firstHeading?.matches('h1[id]')&&normalizeTitle(firstHeading.textContent)===normalizeTitle(page.title)){
+        titleContainer.id=firstHeading.id;
+        firstHeading.remove();
+      }
+      const outline=page.headings.filter(h=>h.level<=3&&h.id!==titleContainer.id), links=outline.map(h=>'<a class="'+(h.level===3?'sub':'')+'" href="#'+h.id+'">'+escape(h.title)+'</a>').join('');
       $('guide').innerHTML='<h2>本篇内容</h2><p>选择一个小节，进入完整笔记继续阅读。这里沿用原笔记的章节结构。</p>'+(links||'<a href="#'+page.id+'" data-full>阅读完整笔记 ↗</a>');
       $('toc').innerHTML=links;$('mobile-toc-links').innerHTML=links;
       $('rail').hidden=!isNote||mode!=='full'||!outline.length||page.pending;$('mobile-toc').hidden=$('rail').hidden;

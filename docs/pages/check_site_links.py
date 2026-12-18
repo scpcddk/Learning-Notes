@@ -49,7 +49,7 @@ def check(site, repo, repository, branch):
             if name == "chapter-data":
                 doc.ids.add("overview")
                 for entry in data:
-                    for field in ("full", "summary", "labPanel"):
+                    for field in ("full", "summary", "labPanel", "projectPanel"):
                         doc.feed(entry.get(field, ""))
                     doc.links.update(entry[k] for k in ("pdf", "embed", "download", "source") if entry.get(k))
     home = site / "index.html"

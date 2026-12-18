@@ -128,7 +128,7 @@
     const head = el('div', 'ln-contact-head');
     const titleWrap = el('div');
     const eyebrow = el('span', 'ln-contact-eyebrow', 'ABOUT & CONTACT');
-    const title = el('h2', 'ln-contact-title', '关于与联系');
+    const title = el('h2', 'ln-contact-title', '联系 Decent');
     title.id = 'ln-contact-title';
     titleWrap.append(eyebrow, title);
 

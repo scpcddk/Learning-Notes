@@ -7,11 +7,15 @@ import json
 import os
 from pathlib import Path
 import re
+from shutil import copytree
 from urllib.parse import quote, unquote
 
-from card_art import case_art, hero_topology, lab_art
-from interactive_labs import GALLERY_GROUPS, embed_lab, install_labs
+from card_art import case_art, lab_art
+from interactive_labs import GALLERY_GROUPS, embed_lab, install_labs, link_lab_note
 from practice_archive import GROUPS as PRACTICE_GROUPS, collect_practices, practice_page
+from project_portfolio import (
+    build_project_pages, home_projects, note_project_panel, project_connections, project_url,
+)
 
 
 class TextContent(HTMLParser):
@@ -57,12 +61,6 @@ HOME_LABS = {
     "review_planner_simulation": ("AI ENGINEERING", "回放原判、回看和人工改判三条路径，核对排期、中断恢复与备份回滚。", ("AI 改判", "复习排期", "备份回滚")),
 }
 CASE_SUBJECTS = {"云原生": "CLOUD NATIVE", "编程语言": "BACKEND", "数据库": "DATABASE", "AI": "AI ENGINEERING"}
-HERO_CASES = (
-    ("云原生/运维与服务部署/换热站项目/部署与运维手册/云平台部署与运维踩坑手册.md",
-     "换热站物联网全栈与 Nginx 排障闭环", "全栈实战"),
-    ("云原生/运维与服务部署/学生选课系统/学生选课系统面试复盘.md",
-     "学生选课系统面试复盘", "后端项目"),
-)
 HOME_PRODUCT_ARTICLES = (
     ("产品分析/软件功能的冰山模型与简洁性设计.md", "PRODUCT DESIGN",
      "从微信的功能组织出发，研究如何分离系统复杂性与用户使用成本。"),
@@ -75,38 +73,27 @@ HOME_PRODUCT_ARTICLES = (
 )
 
 
-def home_hero_index(board_count, practice_count, labs, routes, article_count):
-    counts = [
-        ("#subjects", board_count, "知识板块", "DOMAINS"),
-        ("#all-labs", len(labs), "交互实验室", "SIMULATORS"),
-        ("#cases", practice_count, "工程实战", "CASE STUDIES"),
-    ]
-    if article_count:
-        counts.append(("#product-business", article_count, "思考文章", "ARTICLES"))
-    statistics = "".join(
-        f'<a href="{href}"><strong>{count:02d}</strong><span>{title}</span><small lang="en">{label}</small></a>'
-        for href, count, title, label in counts
-    )
-    cpu_lab = next((lab for lab in labs if lab.subject == "计算机组成原理" and lab.chapter == 7), None)
-    picks = [(cpu_lab.url + "?tab=pipeline", "CPU 五级流水线与冒险动态仿真", "第 7 章 SVG")] if cpu_lab else []
-    picks.extend((routes[source], title, badge) for source, title, badge in HERO_CASES if source in routes)
-    shortcuts = "".join(
-        f'<li><a href="{escape(href, quote=True)}"><span>{escape(title)}</span>'
-        f'<small>{escape(badge)}</small><span class="hero-index-arrow" aria-hidden="true">→</span></a></li>'
-        for href, title, badge in picks
-    )
-    tags = "".join(f"<li>{label}</li>" for label in (
-        "Computer Organization", "Spring Boot", "MySQL", "Docker / Nginx", "LLM / SSE",
-    ))
-    return (
-        '<aside class="hero-index" aria-label="知识图谱索引"><div class="hero-index-content">'
-        f'<div class="hero-index-diagram">{hero_topology()}</div>'
-        f'<nav class="hero-index-counts" aria-label="首页栏目统计">{statistics}</nav>'
-        f'<nav class="hero-index-shortcuts" aria-label="精选代表作"><ul>{shortcuts}</ul></nav>'
-        f'<ul class="hero-index-tags" lang="en" aria-label="核心技术">{tags}</ul>'
-        '<div class="hero-index-colophon" lang="en"><span>CONTINUOUSLY UPDATED · 2026</span>'
-        '<span>GITHUB PAGES ARCHIVE</span></div></div></aside>'
-    )
+HOME_HERO_ART = """
+<figure class="hero-illustration">
+  <img src="shared/home-book-chip.webp" width="1586" height="992" style="--hero-paper-filter:url(#hero-paper-ink)"
+       alt="金色电路从翻开的笔记本延伸，托起一枚芯片" fetchpriority="high">
+  <svg class="hero-paper-filter" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="hero-paper-ink" color-interpolation-filters="sRGB">
+        <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.2 2.2 1.2 0 -.73" result="ink"/>
+        <feComposite in="SourceGraphic" in2="ink" operator="in"/>
+      </filter>
+    </defs>
+  </svg>
+  <span class="hero-circuit-glow" aria-hidden="true">
+    <span style="--node-x:7.12%;--node-y:42.24%;--node-delay:0s"></span>
+    <span style="--node-x:16.58%;--node-y:27.62%;--node-delay:-1.4s"></span>
+    <span style="--node-x:83.35%;--node-y:24.19%;--node-delay:-2.7s"></span>
+    <span style="--node-x:87.70%;--node-y:36.79%;--node-delay:-1s"></span>
+    <span style="--node-x:90.29%;--node-y:52.62%;--node-delay:-3.2s"></span>
+  </span>
+</figure>
+"""
 
 
 def quick_index_image(image, size):
@@ -120,10 +107,11 @@ def quick_index_panel(title, label, entries, artwork=""):
         f'<li><a href="{escape(url, quote=True)}"><span aria-hidden="true">{number:02d}</span>{escape(text)}</a></li>'
         for number, (text, url) in enumerate(entries, 1)
     )
+    heading_label = f'<span lang="en">{escape(label)}</span>' if label else ""
     return (
         f'<nav class="quick-index" aria-label="{escape(title, quote=True)}">'
         f'{artwork}'
-        f'<div class="index-heading"><strong>{escape(title)}</strong><span lang="en">{escape(label)}</span></div>'
+        f'<div class="index-heading"><strong>{escape(title)}</strong>{heading_label}</div>'
         f'<ol>{links}</ol></nav>'
     )
 
@@ -158,19 +146,21 @@ def home_lab_picks(labs):
     return [(key, labs_by_key[key], *details) for key, details in HOME_LABS.items() if key in labs_by_key]
 
 
-def home_nav(practice_count, lab_count, board_count, article_count):
+def home_nav(project_count, practice_count, lab_count, board_count, article_count):
     items = [
+        ("projects", "代表项目", project_count, "个",
+         '<rect x="1.5" y="4.5" width="11" height="8" rx="1.1"/><path d="M5 4.5v-2h4v2m-7.5 3h11"/>'),
+        ("all-labs", "交互实验", lab_count, "项",
+         '<rect x="2.5" y="2.5" width="9" height="9" rx="1.5"/>'
+         '<path d="M5 1v1.5M9 1v1.5M5 11.5V13m4-1.5V13M1 5h1.5m9 4H13M4 7h1.4l1-1.6 1.2 3L8.7 7H10"/>'),
         ("cases", "实战复盘", practice_count, "篇",
          '<path d="M6 5.5 3.4 10.3m4.6-4.8 2.6 4.8"/>'
          '<circle cx="7" cy="4" r="1.5"/><circle cx="2.6" cy="11.4" r="1.4"/><circle cx="11.4" cy="11.4" r="1.4"/>'),
-        ("all-labs", "交互实验室", lab_count, "项",
-         '<rect x="2.5" y="2.5" width="9" height="9" rx="1.5"/>'
-         '<path d="M5 1v1.5M9 1v1.5M5 11.5V13m4-1.5V13M1 5h1.5m9 4H13M4 7h1.4l1-1.6 1.2 3L8.7 7H10"/>'),
         ("subjects", "知识板块", board_count, "个",
          '<rect x="1.4" y="1.4" width="11.2" height="11.2" rx="1.6"/><path d="M7 1.4v11.2M1.4 7h11.2"/>'),
     ]
     if article_count:
-        items.insert(2, ("product-business", "产品与商业", article_count, "篇",
+        items.append(("product-business", "产品思考", article_count, "篇",
                          '<path d="M7 1.5 12.5 7 7 12.5 1.5 7Z M4 7h6m-3-3v6"/>'))
     links = "".join(
         f'<a href="#{section}" aria-label="{title}，{count} {unit}">'
@@ -218,10 +208,11 @@ def home_collections(features, routes, featured_labs, labs, practices, labs_by_s
             cards.append(collection_card("home-thought", url, label, entry["title"], summary, (), "阅读文章", illustration))
         product_section = collection_section("product-business", "产品与商业思考", "product-business", "全部文章",
                                              f"{len(product_articles)} 篇", cards)
-    return ('<div class="home-collections">'
-            + collection_section("cases", "精选工程实战与排障复盘", "practice", "全部实战", f"{sum(map(len, practices.values()))} 篇", case_cards)
+    primary = ('<div class="home-collections">'
             + collection_section("all-labs", "交互式实验室", "labs", "实验目录", f"{len(labs)} 项", lab_cards)
-            + product_section + "</div>")
+            + collection_section("cases", "精选工程实战与排障复盘", "practice", "全部实战", f"{sum(map(len, practices.values()))} 篇", case_cards)
+            + "</div>")
+    return primary, product_section
 
 
 def link_practice_labs(entry, section, labs, output, page):
@@ -253,11 +244,12 @@ def link_practice_labs(entry, section, labs, output, page):
 def build_navigation(output, repo, templates, github, branch, data_pattern, config_pattern, labs):
     install_labs(repo, output, labs, github)
     shared = output / "shared"
-    for name in ("lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp", "product-index-art.webp",
+    copytree(templates / "shared/project-covers", shared / "project-covers", dirs_exist_ok=True)
+    for name in ("home-book-chip.webp", "about-bird.webp", "lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp", "product-index-art.webp",
                  "catalog-corner.webp", "catalog-medieval-vine.webp"):
         (shared / name).write_bytes((templates / "shared" / name).read_bytes())
     asset_paths = {}
-    for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "practice-filter.js", "ornaments.css",
+    for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "portfolio.css", "about.css", "practice-filter.js", "ornaments.css",
                  "contact.js", "contact.css"):
         data = (templates / "shared" / name).read_bytes()
         (shared / name).write_bytes(data)
@@ -265,6 +257,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
 
     def assets(prefix):
         return (f'<link rel="stylesheet" href="{prefix}/{asset_paths["navigation.css"]}">'
+                f'<link rel="stylesheet" href="{prefix}/{asset_paths["portfolio.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["contact.css"]}">'
                 f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>'
@@ -287,9 +280,12 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
         by_source[lab.note.relative_to(repo).as_posix()].append(lab)
         by_source[lab.source.relative_to(repo).as_posix()].append(lab)
     config = json.loads((templates / "shared/practice-archive.json").read_text(encoding="utf-8"))
+    projects = json.loads((templates / "shared/project-portfolio.json").read_text(encoding="utf-8"))
+    labs_by_id = {lab.source.stem: lab for lab in labs}
+    note_projects, lab_projects, note_labs = project_connections(projects, config, labs_by_id, repo)
     practice_sections = {note["path"]: note["lab_section"] for group in config.values()
                          for note in group if "lab_section" in note}
-    practice_routes = {}
+    practice_routes, article_start_routes, section_routes = {}, {}, {}
     source_prefix = f"{github}/blob/{quote(branch, safe='')}/"
     index, routes, product_articles = [], {}, {}
     product_sections = []
@@ -313,6 +309,13 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
                 path = unquote(src[len(source_prefix):]) if src.startswith(source_prefix) else ""
                 if path:
                     routes[path] = url
+                    headings = entry.get("headings", ())
+                    if headings and headings[0]["level"] == 1:
+                        article_start_routes[path] = base + "#" + quote(headings[0]["id"])
+                    section_routes[path] = {heading["title"]: base + "#" + quote(heading["id"]) for heading in headings}
+                if path in note_projects:
+                    entry["projectPanel"] = note_project_panel(relative(output, page.parent) + "/",
+                                                              note_projects[path], note_labs.get(path, ()))
                 related_labs = by_source.get(path, ())
                 if related_labs:
                     if path in practice_sections:
@@ -327,7 +330,8 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
                     continue
                 body = readable(entry.get("full") or entry.get("summary") or "") or entry.get("search", "")
                 examples = " ".join(str(v) for example in entry.get("examples", []) for v in example.values())
-                index.append(dict(title=entry["title"], subject=title, url=url,
+                headings = [heading["title"] for heading in entry.get("headings", ()) if heading["level"] <= 3]
+                index.append(dict(title=entry["title"], subject=title, url=url, headings=headings,
                                   text=" ".join(filter(None, (entry.get("group"), body, examples)))))
             if directory == "product-business":
                 article_search = {}
@@ -346,19 +350,25 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
         prefix = relative(shared, page.parent)
         text = text.replace("</head>", assets(prefix) + "</head>", 1)
         if page != output / "index.html":
-            text = text.replace("<!--HOME_COLLECTIONS-->", "")
+            for marker in ("PROJECTS", "COLLECTIONS", "PRODUCT", "ABOUT"):
+                text = text.replace(f"<!--HOME_{marker}-->", "")
         page.write_text(with_ornament(text, prefix), encoding="utf-8", newline="\n")
 
     for lab in labs:
         page = output / unquote(lab.url)
         prefix = relative(shared, page.parent)
-        text = with_ornament(page.read_text(encoding="utf-8"), prefix, lab=True)
+        path = lab.note.relative_to(repo).as_posix()
+        if path not in routes:
+            raise ValueError(f"实验室关联的笔记缺少站内路由：{path}")
+        route, fragment = practice_routes.get(path, routes[path]).split("#", 1)
+        reader = relative(output / unquote(route) / "index.html", page.parent)
+        project_links = [("../" + project_url(project) + "index.html", "查看项目 · " + project["title"])
+                         for project in lab_projects.get(lab.source.stem, ())]
+        text = link_lab_note(page.read_text(encoding="utf-8"), f"{reader}#{fragment}", project_links)
+        text = with_ornament(text, prefix, lab=True)
         page.write_text(text, encoding="utf-8", newline="\n")
         index.append(dict(title=lab.title, subject=lab.subject + " · 交互式实验室",
                           text=" ".join((*lab.tags, lab.summary)), url=lab.url))
-    for path in (lab.note.relative_to(repo).as_posix() for lab in labs):
-        if path not in routes:
-            raise ValueError(f"实验室关联的笔记缺少站内路由：{path}")
     if missing := practice_sections.keys() - practice_routes.keys():
         raise ValueError(f"实战复盘缺少可定位的实验笔记：{', '.join(sorted(missing))}")
     practice_routes = routes | practice_routes
@@ -377,11 +387,20 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     markup = home.read_text(encoding="utf-8")
     board_count = len(re.findall(r'<a class="subject\b', markup))
     featured_labs = home_lab_picks(labs)
-    markup = markup.replace("<!--HOME_NAV-->", home_nav(practice_count, len(labs), board_count, len(product_articles)))
-    markup = markup.replace("<!--HOME_HERO_INDEX-->", home_hero_index(board_count, practice_count, labs, routes, len(product_articles)))
-    markup = markup.replace("<!--HOME_COLLECTIONS-->",
-                            home_collections(features, practice_routes, featured_labs, labs, practices, by_source,
-                                             product_articles, product_sections))
+    index.extend(build_project_pages(output, repo, projects, routes | article_start_routes, section_routes, practices,
+                                     labs_by_id, assets("../../shared"),
+                                     lambda page: with_ornament(page, "../../shared")))
+    collections, product = home_collections(features, routes | article_start_routes, featured_labs, labs,
+                                            practices, by_source, product_articles, product_sections)
+    markup = markup.replace("<!--HOME_NAV-->", home_nav(len(projects), practice_count, len(labs), board_count, len(product_articles)))
+    markup = markup.replace("<!--HOME_HERO_ART-->", HOME_HERO_ART)
+    markup = markup.replace("<!--HOME_PROJECTS-->", home_projects(projects))
+    markup = markup.replace("<!--HOME_COLLECTIONS-->", collections).replace("<!--HOME_PRODUCT-->", product)
+    audit_note = "云原生/运维与服务部署/学生选课系统/学生选课系统面试复盘.md"
+    audit_url = section_routes[audit_note]["2.2 学籍变更与审计回滚"]
+    about = (templates / "home-about.html").read_text(encoding="utf-8")
+    markup = markup.replace("<!--HOME_ABOUT-->", about.replace("<!--ABOUT_AUDIT_URL-->", escape(audit_url, quote=True)))
+    markup = markup.replace("</head>", f'<link rel="stylesheet" href="shared/{asset_paths["about.css"]}"></head>', 1)
     home.write_text(markup, encoding="utf-8", newline="\n")
     search_data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
     (shared / "search-index.json").write_text(search_data, encoding="utf-8")

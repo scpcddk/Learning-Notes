@@ -1,3 +1,16 @@
+.lab-note-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 1rem 0;
+  font: 500 .9375rem/1.5 system-ui, sans-serif;
+}
+.lab-note-link a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ink: #e1eade; --muted: #aec0b2; --paper: #17211c; --surface: #1e2b23;

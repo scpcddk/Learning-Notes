@@ -1,0 +1,47 @@
+<section class="ln-about" id="about" aria-labelledby="ln-about-heading">
+<div class="ln-about-inner">
+  <figure class="ln-about-art"><img src="shared/about-bird.webp" width="1254" height="1254" alt="" decoding="async" loading="lazy"></figure>
+  <div class="ln-about-bio">
+    <div class="ln-about-meta">
+      <span class="ln-about-label">关于我</span><span class="ln-about-meta-rule" aria-hidden="true"></span><span class="ln-about-role">软件工程学生</span>
+
+    </div>
+    <h2 class="ln-about-name" id="ln-about-heading">你好，我是 <em>Decent</em>。</h2>
+    <p class="ln-about-intro">我写 Java 后端，也负责过换热站平台的部署与排障。我把项目里遇到的难题做成交互实验，邀你亲手验证。</p>
+    <div class="ln-job"><span class="ln-job-dot" aria-hidden="true"></span><span>寻找实习机会 · Java 后端、云原生、AI 应用工程</span></div>
+    <div class="ln-about-actions">
+
+      <button type="button" class="ln-about-btn ln-about-btn-primary" data-contact-trigger aria-haspopup="dialog"><svg  width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.4"/><path d="M3.3 6 12 13 20.7 6"/></svg> 联系我</button>
+      <a class="ln-about-btn" href="https://github.com/scpcddk" target="_blank" rel="noopener"><svg  width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M9 21c-4.5 1.4-4.5-2-6-2.5m12 4v-3.4c0-.9-.2-1.5-.7-2 3.5-.4 7.2-1.7 7.2-7.8a6 6 0 0 0-1.6-4.2c.2-.9.2-2.3-.3-3.6 0 0-1.3-.3-4.5 1.6a15.5 15.5 0 0 0-6.2 0C5.7 1.2 4.4 1.5 4.4 1.5a6.4 6.4 0 0 0-.3 3.6 6 6 0 0 0-1.6 4.2c0 6.1 3.7 7.4 7.2 7.8-.5.5-.7 1.2-.7 2v3.4"/></svg> GitHub 主页 <svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M5 19 19 5M6.5 5H19v12.5"/></svg></a>
+    </div>
+  </div>
+  <div class="ln-proof-list" aria-label="三个实际工程案例">
+  <a class="ln-proof" href="<!--ABOUT_AUDIT_URL-->">
+    <span class="ln-proof-icon"><svg  width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.38" aria-hidden="true"><ellipse cx="12" cy="5.3" rx="8.5" ry="3.4"/><path d="M3.5 5.3v13.4c0 1.8 3.8 3.4 8.5 3.4s8.5-1.6 8.5-3.4V5.3M3.5 12c0 1.8 3.8 3.4 8.5 3.4s8.5-1.6 8.5-3.4"/><path d="M16.8 11.3h.12m-.12 6.5h.12" stroke-width="2.2"/></svg></span>
+    <div class="ln-proof-content">
+      <div class="ln-proof-head">
+        <h3>审计写入失败，学籍变更会回滚吗？</h3><span class="ln-proof-link">查看验证 <svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M5 19 19 5M6.5 5H19v12.5"/></svg></span>
+      </div>
+      <p>我在 MySQL 测试库触发外键错误，再查两张表。学籍状态保持原值，新增审计流水 0 条。</p>
+    </div>
+  </a>
+  <a class="ln-proof" href="labs/nginx_502_troubleshooting.html">
+    <span class="ln-proof-icon"><svg  width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.38" aria-hidden="true"><path d="M6 17.5a4.7 4.7 0 0 1-.6-9.35 7 7 0 0 1 13.45-.08 4.8 4.8 0 0 1-.9 9.43M4 12.7h4.6l2-4.1 2.6 8.8 1.9-4.7H20"/></svg></span>
+    <div class="ln-proof-content">
+      <div class="ln-proof-head">
+        <h3>后端明明在线，Nginx 为什么报 502？</h3><span class="ln-proof-link">动手排障 <svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M5 19 19 5M6.5 5H19v12.5"/></svg></span>
+      </div>
+      <p>在容器里访问 localhost，请求会绕回容器自身。切换上游地址并重载，观察请求从 502 恢复到 200。</p>
+    </div>
+  </a>
+  <a class="ln-proof" href="labs/review_planner_simulation.html">
+    <span class="ln-proof-icon"><svg  width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.38" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.7"/><path d="M7.5 2v6m9-6v6M3 10h18m-12.8 5.1 2.8 2.6 5-5"/></svg></span>
+    <div class="ln-proof-content">
+      <div class="ln-proof-head">
+        <h3>AI 判错了，复习排期听谁的？</h3><span class="ln-proof-link">体验改判 <svg  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M5 19 19 5M6.5 5H19v12.5"/></svg></span>
+      </div>
+      <p>我在 ReviewPlanner 里保留原判和人工改判记录，按最终判定计算下次复习日期。</p>
+    </div>
+  </a></div>
+</div>
+</section>

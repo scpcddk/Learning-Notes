@@ -58,6 +58,7 @@ body:has(> .page-ornament) { position: relative; }
 .page-ornament .side-vine-right { right: var(--vine-offset); transform: scaleX(-1); }
 :root[data-theme="dark"] .page-ornament img { filter: brightness(1.6); opacity: .44; }
 :root[data-theme="dark"] .page-ornament .side-vine { filter: brightness(1.24); opacity: .55; }
+.catalog-page:has(.home-intro) > .page-ornament .side-vine { opacity: .34; }
 
 @media (min-width: 1320px) {
   .catalog-page:has(.home-intro) > .page-ornament {

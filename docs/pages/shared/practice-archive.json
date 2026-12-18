@@ -35,7 +35,7 @@
     {"path": "AI/Agent/Agent实践案例/Agent实践记录.md", "label": "Agent 实操复盘", "from": "四组使用同一套初始代码", "tags": ["Codex", "Pi", "DSH"]},
     {"path": "AI/Agent/Agent方法指南/会话分支工作流.md", "label": "工作流手册", "tags": ["Agent", "会话分支", "证据决策"]},
     {"path": "AI/Agent/Agent工具使用手册.md", "label": "工具操作手册", "tags": ["Codex CLI", "Pi", "WSL2"]},
-    {"path": "AI/AI实践记录/ReviewPlanner 复习结算与人工改判.md", "title": "ReviewPlanner 复习排期与人工改判", "label": "个人学习工具", "tags": ["AI 判分", "复习排期", "SQLite"], "lab_section": "3. 四类核心故障复盘：从暴露现场到工程根治"}
+    {"path": "AI/AI实践记录/ReviewPlanner 复习结算与人工改判.md", "title": "ReviewPlanner 复习排期与人工改判", "label": "个人学习工具", "tags": ["AI 判分", "复习排期", "SQLite"], "lab_section": "3. 四类故障的复现、根因与修复验证"}
   ],
   "infrastructure": [
     {"path": "云原生/数据库与中间件/MySQL/基础知识/系统操作手册/Linux系统操作手册.md", "label": "MySQL 环境", "tags": ["Linux", "MySQL", "APT / RPM"]},

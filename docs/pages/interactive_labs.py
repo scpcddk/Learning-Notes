@@ -125,6 +125,15 @@ def embed_lab(lab, href):
             'border:1px solid var(--line);border-radius:12px;background:var(--paper)"></iframe></section>')
 
 
+def link_lab_note(text, href, projects=()):
+    links = [(href, "阅读关联笔记"), *projects]
+    nav = '<nav class="lab-note-link" aria-label="关联笔记与项目">' + "".join(
+        f'<a href="{escape(url, quote=True)}" target="_top">{escape(label)} ↗</a>'
+        for url, label in links
+    ) + '</nav>\n'
+    return text.replace("</main>", nav + "</main>", 1)
+
+
 def gallery(repo, labs, *, offline):
     def card(lab):
         href = quote(lab.source.relative_to(repo).as_posix()) if offline else quote(lab.source.name)

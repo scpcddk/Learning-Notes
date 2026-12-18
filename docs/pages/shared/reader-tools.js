@@ -166,9 +166,12 @@
         let score = 0, first = Infinity;
         for (const term of terms) {
           const titlePos = record.titleKey.indexOf(term), bodyPos = record.bodyKey.indexOf(term);
-          if (titlePos < 0 && bodyPos < 0 && !record.subjectKey.includes(term)) { score = -1; break; }
+          const headingMatch = record.headingKey.includes(term);
+          const subjectMatch = record.subjectKey.includes(term);
+          if (titlePos < 0 && bodyPos < 0 && !headingMatch && !subjectMatch) { score = -1; break; }
           if (titlePos >= 0) score += titlePos === 0 ? 14 : 10;
-          if (record.subjectKey.includes(term)) score += 3;
+          if (headingMatch) score += 6;
+          if (subjectMatch) score += 3;
           if (bodyPos >= 0) { score += 1; first = Math.min(first, bodyPos); }
         }
         if (score >= 0) matches.push({record, score, first});
@@ -205,6 +208,7 @@
       try {
         const records = await searchRecords();
         index = records.map(record => ({...record, titleKey: record.title.toLowerCase(),
+          headingKey: (record.headings || []).join(' ').toLowerCase(),
           subjectKey: record.subject.toLowerCase(), bodyKey: record.text.toLowerCase()}));
         update();
       } catch {

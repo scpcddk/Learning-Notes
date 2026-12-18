@@ -2144,7 +2144,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         if hero:
             hero_art = f'<img class="catalog-cover" src="{escape(hero, quote=True)}" alt="" width="1536" height="1024" loading="eager" decoding="async" fetchpriority="high">'
         else:
-            hero_art = "<!--HOME_HERO_INDEX-->" if not slug else ""
+            hero_art = "<!--HOME_HERO_ART-->" if not slug else ""
         values = {"TITLE": escape(title), "SEO_DESCRIPTION": escape(description, quote=True),
                   "HOME_URL": prefix or "./", "ASSET_BASE": prefix, "REPO_URL": escape(github, quote=True),
                   "BREADCRUMB": ('<nav class="catalog-trail" aria-label="位置"><a href="../">学习笔记</a><span>/</span>'
@@ -2153,14 +2153,19 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                   "EYEBROW": escape(eyebrow), "HEADING": heading, "DESCRIPTION": escape(description),
                   "META": ''.join('<span>'+escape(item)+'</span>' for item in meta), "GRID_CLASS": grid,
                   "SECTION_LABEL": escape(title+"目录" if slug else "知识板块"), "CARD_COUNT": f"{card_count:02d}", "CARDS": ''.join(cards),
-                  "MORE_TITLE": "从目录，走向理解", "MORE_TEXT": escape(more or "沿着目录选择内容，再结合原笔记、代码与练习逐步阅读。"),
-                  "SOURCE_URL": escape(repository_url(source), quote=True),
+                  "CATALOG_MORE": ('<section class="more"><div><h2>从目录，走向理解</h2><p>'
+                                   + escape(more or "沿着目录选择内容，再结合原笔记、代码与练习逐步阅读。")
+                                   + '</p></div><a href="' + escape(repository_url(source), quote=True)
+                                   + '">查看仓库目录 ↗</a></section>') if slug else "",
                   "INTRO_CLASS": "home-intro" if not slug else "with-cover" if hero else "",
+                  "HOME_OPENING_OPEN": '<div class="home-opening">' if not slug else "",
+                  "HOME_OPENING_CLOSE": '</div>' if not slug else "",
                   "HOME_HEADER_OPEN": '<div class="home-masthead">' if not slug else "",
                   "HOME_HEADER_CLOSE": '</div>' if not slug else "",
                   "HOME_NAV": "<!--HOME_NAV-->" if not slug else "",
-                  "HOME_CONTACT_PILL": ('<button type="button" class="intro-contact-pill" data-contact-trigger '
-                                        'aria-haspopup="dialog">开放交流与内推 · 联系作者 ↗</button>') if not slug else "",
+                  "HOME_ACTIONS": ('''<nav class="portfolio-actions" aria-label="首页快捷入口">
+                    <a class="portfolio-primary" href="#projects">查看代表项目</a>
+                    <a href="#all-labs">体验交互实验</a><a href="#about">关于我</a></nav>''') if not slug else "",
                   "HOME_SEARCH": ('<button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" '
                                   'aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">'
                                   '<span class="ln-search-glyph" aria-hidden="true"></span>'
@@ -2334,8 +2339,11 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         page(slug, path.name, escape(path.name)+'，<br>沿着目录<em>继续探索。</em>', description, child_cards, path, "LEARNING NOTES / "+slug.upper(), (str(len(children))+" 个目录与文件", "原始学习记录"), "directory-catalog", hero="阅读资源/"+catalog_covers[slug] if cover else None)
     index_art = "quick-index-art.webp"
     shutil.copyfile(PAGE_ROOT / "shared" / index_art, output / index_art)
-    quick_index = quick_index_panel("学科分类", "QUICK INDEX", index_links, quick_index_image(index_art, (1728, 910)))
-    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>', "查阅计算机学习笔记、工程实战与交互实验，也记录产品设计和商业决策中的问题。", root_cards, REPO, "LEARNING NOTES / PERSONAL COLLECTION", ("个人知识库", "持续编修中"), "root-catalog", "按学科选择板块，再查阅笔记、例题和项目记录。", index_panel=quick_index)
+    quick_index = quick_index_panel("学科分类", "", index_links, quick_index_image(index_art, (1728, 910)))
+    page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>',
+         "专注 Java 后端、云原生基础设施与 AI 应用工程。通过项目、故障复盘与交互实验，记录如何验证工程判断。",
+         root_cards, REPO, "Decent · 软件工程学生", ("寻找实习机会",), "root-catalog",
+         index_panel=quick_index)
     print(f"Packaged learning catalog: {len(root_cards)} repository boards and a mathematics subject directory.")
 
 
@@ -2455,6 +2463,7 @@ def validate(output):
         if match:
             for entry in json.loads(match[2]):
                 parser.feed(entry.get("summary", ""))
+                parser.feed(entry.get("projectPanel", ""))
                 if body := entry.get("bodyUrl"):
                     parser.feed('<script src="' + escape(body, quote=True) + '"></script>')
                     parser.feed(read_article_data(page.parent / body))

@@ -119,15 +119,31 @@ async function audit() {
     return result.result.value;
   }
 
-  async function navigate(url) {
+  async function waitForPage(url) {
     stage = decodeURI(url.href);
-    const loaded = await send('Page.navigate', {url: url.href});
-    assert(!loaded.errorText, loaded.errorText);
     for (let i = 0; i < 200; i++) {
       if (await evaluate(`location.href === ${JSON.stringify(url.href)} && document.readyState === 'complete'`)) return;
       await new Promise(resolve => setTimeout(resolve, 35));
     }
     throw new Error('Page did not finish loading: ' + url.href);
+  }
+
+  async function navigate(url) {
+    stage = decodeURI(url.href);
+    const loaded = await send('Page.navigate', {url: url.href});
+    assert(!loaded.errorText, loaded.errorText);
+    await waitForPage(url);
+  }
+
+  async function follow(selector) {
+    const href = await evaluate(`(() => {
+      const link = document.querySelector(${JSON.stringify(selector)});
+      if (!link) return null;
+      setTimeout(() => link.click(), 20);
+      return link.href;
+    })()`);
+    assert(href, 'Missing project link ' + selector);
+    await waitForPage(new URL(href));
   }
 
   const viewport = (width, height) => send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
@@ -203,6 +219,109 @@ async function audit() {
     }
 
     await viewport(1440, 1000);
+    await navigate(siteUrl);
+    const homeReview = await evaluate(`document.querySelector('a.case-read[aria-label*="ReviewPlanner"]').href`);
+    await navigate(new URL(homeReview));
+    assert.equal(await evaluate(`(() => {
+      const body = document.querySelector('#note-body');
+      return !body.hidden && body.querySelector('h1')?.id === location.hash.slice(1) &&
+        !body.querySelector('blockquote').textContent.includes('**');
+    })()`), true, 'Homepage review link should open the full article at its title with valid emphasis');
+
+    for (const query of ['学生选课系统面试复盘', '为什么校内二手交易平台难以成功']) {
+      const article = entries.find(entry => entry.title === query);
+      await navigate(new URL(article.url + '-h1', siteUrl));
+      assert.equal(await evaluate(`(async () => {
+        const id = location.hash.slice(1);
+        const body = document.querySelector('#note-body');
+        for (let i = 0; i < 80 && !body.firstElementChild; i++) await new Promise(r => setTimeout(r, 25));
+        return !body.querySelector(':scope > h1') && document.getElementById(id)?.contains(document.querySelector('#doc-title'));
+      })()`), true, query + ' should display one title and preserve its original anchor');
+    }
+
+    for (const lab of ['nginx_502_troubleshooting', 'mysql_mvcc_concurrency']) {
+      await viewport(390, 844);
+      await navigate(new URL('labs/' + lab + '.html', siteUrl));
+      const back = await evaluate(`(() => {
+        const link = document.querySelector('.lab-note-link a');
+        link.scrollIntoView();
+        return link.href;
+      })()`);
+      await navigate(new URL(back));
+      assert.equal(await evaluate(`document.getElementById(location.hash.slice(1))?.classList.contains('practice-section-start')`),
+        true, lab + ' should return to the corresponding section of its source note');
+    }
+
+    await viewport(1440, 1000);
+    await navigate(siteUrl);
+    const ranked = await evaluate(`(async () => {
+      document.querySelector('[data-site-search]').click();
+      const input = document.querySelector('.ln-query');
+      input.value = '502';
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+      for (let i = 0; i < 80 && !document.querySelector('.ln-search-results a'); i++) await new Promise(r => setTimeout(r, 50));
+      return [...document.querySelectorAll('.ln-search-results strong')].map(result => result.textContent);
+    })()`);
+    const nginxRank = ranked.findIndex(title => title.includes('Nginx') && !title.includes('实验'));
+    const aiRank = ranked.findIndex(title => title.includes('会话分支'));
+    assert(nginxRank >= 0 && (aiRank < 0 || nginxRank < aiRank), '502 search should rank an Nginx note above AI workflow mentions');
+
+    await navigate(siteUrl);
+    const homeOrder = await evaluate(`[...document.querySelectorAll('main section[id]')].map(section => section.id)`);
+    assert.deepEqual(homeOrder, ['projects', 'all-labs', 'cases', 'subjects', 'product-business', 'about']);
+    for (const width of [320, 1121, 1180, 1241, 1280, 1363]) {
+      await viewport(width, 936);
+      const layout = await evaluate(`(() => {
+        const header = document.querySelector('.home-masthead > header');
+        const nav = header.querySelector('.home-nav').getBoundingClientRect();
+        const controls = header.querySelector('.catalog-actions').getBoundingClientRect();
+        const root = document.documentElement;
+        return controls.right <= header.getBoundingClientRect().right + 1 &&
+          (controls.bottom <= nav.top || nav.right <= controls.left + 1) && root.scrollWidth === root.clientWidth;
+      })()`);
+      assert(layout, 'Homepage navigation should fit at ' + width + 'px');
+    }
+    await viewport(1440, 900);
+    const nextHeadingsVisible = await evaluate(`(() => {
+      const bottom = selector => document.querySelector(selector).getBoundingClientRect().bottom;
+      window.scrollTo({top: 0, behavior: 'instant'});
+      const afterProjects = bottom('#all-labs .collection-heading') <= innerHeight;
+      document.getElementById('cases').scrollIntoView({behavior: 'instant', block: 'start'});
+      const afterCases = bottom('#subjects .shelf-heading') <= innerHeight;
+      return afterProjects && afterCases;
+    })()`);
+    assert(nextHeadingsVisible, 'Each desktop section should leave space to read the next section heading');
+    await viewport(1440, 1000);
+    const projects = {
+      'student-course': ['mysql_mvcc_concurrency'],
+      'heat-station': ['nginx_502_troubleshooting'],
+      'review-planner': ['review_planner_simulation', 'llm_stream_recovery'],
+    };
+    for (const [project, labs] of Object.entries(projects)) {
+      await navigate(siteUrl);
+      await follow(`#projects a[href$="/${project}/"]`);
+      assert(await evaluate(`document.querySelector('h1#project-title').textContent.trim().length > 0`));
+      if (project === 'heat-station') {
+        assert.equal(await evaluate(`document.querySelectorAll('#materials li').length`), 14);
+        assert(await evaluate(`document.querySelector('.project-capture img').naturalWidth > 0`));
+      }
+      await follow('#evidence article a');
+      assert(await evaluate(`document.getElementById(location.hash.slice(1))?.textContent.trim().length > 0`),
+        project + ' evidence should open the matching note section');
+      if (project === 'student-course') {
+        assert(await evaluate(`!!document.querySelector('#note-projects a[href$="mysql_mvcc_concurrency.html"]')`),
+          'Student project note should link directly to the MySQL lab');
+      }
+      await follow(`#note-projects a[href$="/${project}/"]`);
+      for (const lab of labs) {
+        await follow(`#experiments a[href$="/${lab}.html"]`);
+        assert(await evaluate(`!!document.querySelector('.lab-note-link a[href*="#note-"]')`),
+          lab + ' should retain its knowledge note entry');
+        await follow(`.lab-note-link a[href$="/${project}/index.html"]`);
+        assert(await evaluate(`!!document.querySelector('#experiments')`), lab + ' should return to its project');
+      }
+    }
+
     await navigate(pathToFileURL(path.join(site, 'index.html')));
     const offlineSearch = await evaluate(`(async () => {
       const board = document.querySelector('.root-catalog .subject[href$="/index.html"]');
