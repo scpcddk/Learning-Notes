@@ -753,7 +753,7 @@ public void doCriticalBusiness() {
 
 ### 5.1 Controller / Service / DAO / 工具类分层封装
 
-#### 核心知识点清单
+#### 5.1.1 核心知识点清单
 
 | 层级 | 职责 | 禁止行为 |
 |------|------|----------|
@@ -763,7 +763,7 @@ public void doCriticalBusiness() {
 | DTO | 层间数据传输 | 禁止包含持久化相关注解 |
 | VO | 返回给前端的视图对象 | 禁止包含敏感字段 |
 
-#### 请求 DTO 与持久化实体分离
+#### 5.1.2 请求 DTO 与持久化实体分离
 
 普通 CRUD 可用同一个 `Student` 实体完成新增、查询和更新。请求 DTO 按各场景允许提交的字段与校验规则设计。
 
@@ -779,7 +779,33 @@ public void doCriticalBusiness() {
 
 > **未知 JSON 字段。** Spring Boot 3 默认忽略。启用 `spring.jackson.deserialization.fail-on-unknown-properties` 可拒绝额外字段。[Jackson 配置](https://docs.spring.io/spring-boot/3.4/how-to/spring-mvc.html#howto.spring-mvc.customize-jackson-objectmapper)
 
-#### 面试高频问答
+#### 5.1.3 响应对象与敏感字段
+
+持久化实体直接作为响应返回时，所有被 getter 暴露的字段都会经 Jackson 序列化进入 JSON；`@Data` 生成的 `toString()` 也会把全部字段写入日志。含密码哈希、令牌等凭证的实体（如账号）需要同时处理这两条泄露路径。
+
+`@Data` 是 `@Getter`、`@Setter`、`@ToString`、`@EqualsAndHashCode`、`@RequiredArgsConstructor` 五个注解的组合 [@Data 文档](https://projectlombok.org/features/Data)，其中 `@ToString` 是日志泄露的来源：
+
+```java
+@Data
+public class AppUser {
+    private Long id;
+    private String username;
+    private String passwordHash;
+}
+// System.out.println(appUser) 输出：
+// AppUser(id=10, username=T2026001, passwordHash=$2a$10$...)
+```
+
+| 泄露路径 | 触发方式 | 有效处理 |
+| --- | --- | --- |
+| 日志 | `@Data` 生成的 `toString()` | 敏感字段加 `@ToString.Exclude`，或实体改为按需生成 `@Getter`、`@Setter` |
+| JSON 响应 | Jackson 按 getter 序列化 | 返回专用响应对象，或敏感字段加 `@JsonIgnore` |
+
+- **`@ToString.Exclude` 只影响 `toString()`**，不阻止 Jackson 序列化，不能单独作为防护。
+- **账号这类凭证实体优先用 `@Getter` + `@Setter`**，不生成 `toString()`，避免调试输出带出凭证。
+- **登录等接口返回专用响应对象**，只声明需要返回的字段，从结构上排除密码哈希。
+
+#### 5.1.4 面试高频问答
 
 **Q：为什么要分层？如果项目很小，可以不分层吗？**
 > 答：分层的核心目的是**职责隔离和可测试性**。Controller 只关心 HTTP 协议转换，Service 只关心业务规则，Mapper 只关心数据持久化。即使项目很小，也建议至少保留 Controller + Service + Mapper 三层，否则业务逻辑散落在 Controller 中会导致：① 单元测试困难（需要启动 Web 容器）；② 代码复用率低；③ 后期扩展时重构成本极高。
@@ -1380,6 +1406,50 @@ class UserServiceTest {
 
 ---
 
+### 8.3 持久层测试与测试库校验
+
+#### 8.3.1 核心定位
+
+使用真实 Spring 上下文和真实数据库验证 Mapper 的 SQL 行为。测试前先确认连接的是测试库，避免误连开发库写坏数据；`JdbcTemplate` 只用来校验环境，被测代码仍然通过 Mapper 调用。
+
+#### 8.3.2 典型代码模板
+
+```java
+@SpringBootTest
+class AppUserMapperTest {
+
+    @Autowired
+    private JdbcTemplate jdbc;          // 使用本次测试配置的数据源
+
+    @Autowired
+    private AppUserMapper appUserMapper;
+
+    @BeforeEach
+    void verifyTestDatabase() {
+        String actualDatabase = jdbc.queryForObject("SELECT DATABASE()", String.class);
+        assertEquals("course_selection_test", actualDatabase);
+    }
+
+    @Test
+    void returnsNullForMissingAccount() {
+        AppUser actualUser =
+                appUserMapper.selectByUsername("__missing_app_user_mapper_test__");
+        assertNull(actualUser);
+    }
+}
+```
+
+#### 8.3.3 逐段读法
+
+- **`@Autowired` 注入。** `JdbcTemplate` 由 Spring 按当前测试上下文的数据源构造后赋给字段，字段名 `jdbc` 只是变量名；之后通过 `jdbc.queryForObject(...)` 执行 SQL。
+- **`@BeforeEach`。** JUnit 在本类每个 `@Test` 方法执行前调用一次 `verifyTestDatabase()`，无返回值写作 `void`。
+- **`queryForObject(sql, String.class)`。** 执行查询并读取单行单列结果；`SELECT DATABASE()` 返回当前连接使用的库名，`String.class` 指定按字符串接收。
+- **`assertEquals(期望值, 实际值)`。** 期望值在前、实际值在后。若实际连到 `course_selection_dev`，断言失败，后续测试方法不会执行。
+- **`assertNull(实际值)`。** MyBatis 单条查询查不到记录时返回 `null`，用于验证"查不到即返回空"这一契约；测试用户名使用刻意构造的哨兵值，避免与示例数据冲突。
+- **断言对象选择。** 校验数据库环境用 `JdbcTemplate`；验证账号查询逻辑调用 `appUserMapper`，因为 Mapper 才是被测代码。
+
+---
+
 ## 九、构建与部署
 
 ### 9.1 Maven 打包与 Docker 容器化
@@ -1950,10 +2020,11 @@ Spring Boot 3.x 基于 Jakarta EE 9，所有 `javax.*` 改为 `jakarta.*`：
 
 ### 12.2 Spring Security 6 新写法（★ v4.0 新增）
 
-#### 本章核心定位
+#### 12.2.1 本章核心定位
+
 Spring Security 6 已弃用 `and()` 链式写法，采用 Lambda DSL 配置，是 2.x → 3.x 迁移的常见坑点。
 
-#### 典型代码模板
+#### 12.2.2 典型代码模板
 
 ```java
 @Configuration
@@ -1977,6 +2048,275 @@ public class SecurityConfig {
 ```
 
 > **旧写法（已废弃）**：`http.csrf().disable().authorizeHttpRequests().anyRequest().authenticated().and()...`
+
+#### 12.2.3 密码编码器 PasswordEncoder
+
+`PasswordEncoder` 是 Spring Security 的密码哈希接口，只定义 `encode()` 与 `matches()` 两个方法。`Pbkdf2PasswordEncoder` 是它的一个实现，作为 `@Bean` 注册到容器后，登录服务通过构造器注入使用。
+
+```java
+@Configuration(proxyBeanMethods = false)
+public class PasswordConfig {
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new Pbkdf2PasswordEncoder(
+                "",                                            // 应用级额外密钥，留空
+                16,                                            // 16 字节随机盐
+                600_000,                                       // 60 万次迭代
+                Pbkdf2PasswordEncoder.SecretKeyFactoryAlgorithm.PBKDF2WithHmacSHA256);
+    }
+}
+```
+
+| 构造参数 | 含义 |
+| --- | --- |
+| `""` | 应用级额外密钥，留空；用户密码在调用 `encode()`、`matches()` 时传入 |
+| `16` | 每次生成哈希时随机生成 16 字节盐，同一密码两次哈希结果也不同 |
+| `600_000` | 迭代 60 万次，提高逐个猜测密码的成本；下划线只是数字分隔符，等于 `600000` |
+| `PBKDF2WithHmacSHA256` | 算法选项，表示 PBKDF2 搭配 HMAC-SHA256 |
+
+盐、应用密钥与算法的具体作用：
+
+- **盐（`16`）。** 盐是每次生成哈希时加入的随机数据，长度按字节计。两个用户恰好用了同一个密码，系统也会为各自生成随机盐，得到不同哈希：
+
+  ```text
+  同一密码 + 随机盐 A → 哈希 A
+  同一密码 + 随机盐 B → 哈希 B
+  ```
+
+  盐随哈希一起存入数据库；登录时 `matches()` 取出当初的盐，用本次输入重新计算再比较，比较结果就是它返回的 `true` 或 `false`。因此不需要为盐单独建字段。
+
+- **应用密钥（`""`）。** 编码器允许额外传入一份由应用统一保管的秘密值。启用后，生成与校验哈希都必须使用同一份值，值不一致会导致所有已有哈希校验失败。传空串表示只依赖随机盐和用户密码，此时每次保存仍照常生成 16 字节盐。
+
+- **`PBKDF2WithHmacSHA256`。** 名字分两层：PBKDF2 是反复计算的处理方案，配合 60 万次迭代拉高单次猜测的时间成本；HMAC-SHA256 是每一轮计算使用的底层函数。
+
+两个调用时机：
+
+```java
+String hash = passwordEncoder.encode(rawPassword);                     // 创建账号：生成哈希入库
+boolean matched = passwordEncoder.matches(inputPassword, storedHash);  // 登录：比对输入与库中哈希
+```
+
+- **生成与校验必须使用同一实现和同一参数。** 算法、盐长度、迭代次数任一不同，已有哈希都会校验失败；数据库中的哈希必须由同一个编码器生成，不能与手工拼接或不同配置生成的字符串混用。
+- **`proxyBeanMethods = false`。** 配置类不生成 CGLIB 代理，`@Bean` 方法之间不能直接调用复用，只能由容器注入，适合无内部调用关系的配置类。
+- **版本差异。** 不同 Spring Security 版本的 `Pbkdf2PasswordEncoder` 构造器签名存在变化，升级后以对应版本文档为准。[Pbkdf2PasswordEncoder 文档](https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/crypto/password/Pbkdf2PasswordEncoder.html)
+
+#### 12.2.4 登录服务实现
+
+登录校验的标准流程是三步：查账号 → 验状态 → 验密码。每一步失败都返回相同的错误信息，避免泄露账号是否存在。
+
+```java
+@Service
+public class LoginService {
+
+    private final AppUserMapper appUserMapper;
+    private final PasswordEncoder passwordEncoder;
+
+    public LoginService(AppUserMapper appUserMapper, PasswordEncoder passwordEncoder) {
+        this.appUserMapper = appUserMapper;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    public Long verifyCredentials(String username, String rawPassword) {
+        AppUser user = appUserMapper.selectByUsername(username);
+
+        if (user == null || !Integer.valueOf(1).equals(user.getAccountStatus())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "登录失败");
+        }
+
+        if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "登录失败");
+        }
+
+        return user.getId();
+    }
+}
+```
+
+- **参数位置。** 每次请求传入的参数（`username`、`rawPassword`）写在方法括号里；依赖注入的对象（`appUserMapper`、`passwordEncoder`）是类的 `private final` 字段，通过构造器注入。
+- **短路求值防空调用。** 第一个 `if` 中，`user == null` 为真时，`||` 会跳过右边的 `user.getAccountStatus()`，避免对 `null` 调用方法。右边用 `Integer.valueOf(1).equals(...)` 而非 `==`，因为 `accountStatus` 是包装类型。
+- **统一的失败信息。** 账号不存在、账号停用、密码错误三种情况都抛出相同的 `ResponseStatusException(HttpStatus.UNAUTHORIZED, "登录失败")`，外部无法通过错误信息判断账号是否存在。
+- **返回用户 ID。** 校验通过后返回 `user.getId()`，供后续建立会话或生成令牌使用。`getId()` 必须带括号，因为它是方法调用而非字段访问。
+
+#### 12.2.5 服务端 Session 与 Cookie 配置
+
+登录成功后，服务端把账号 ID 和当前角色存入 `HttpSession`，只向浏览器返回一个装着会话编号的 Cookie；后续请求带上编号，服务端就能找回对应身份。三者职责可概括为：`authenticate()` 确认是谁，Session 记住是谁，Cookie 让下一次请求带上会话编号。
+
+相关属性集中在 `application.yaml`：
+
+```yaml
+server:
+  port: 8080
+  servlet:
+    session:
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+```
+
+| 配置项 | 作用 |
+| --- | --- |
+| `tracking-modes: cookie` | 会话 ID 只通过 Cookie 传递，不回退到 URL 重写（`;jsessionid=`），避免标识出现在地址栏、访问日志和 Referer 中 |
+| `cookie.http-only: true` | 给 Cookie 加 `HttpOnly`，浏览器脚本读不到该值，降低 XSS 窃取会话的风险 |
+| `cookie.same-site: lax` | 站内正常操作会携带；其他网站发起的跨站 POST 通常省略；从外站链接打开本站的普通页面跳转仍会携带 |
+
+响应头大致如下：
+
+```http
+Set-Cookie: JSESSIONID=会话编号; HttpOnly; SameSite=Lax
+```
+
+- **登录成功后写入会话。** 账号校验通过后，把身份对象（如 `LoginIdentity`）放进 `HttpSession`，后续请求由容器按 Cookie 中的会话 ID 找回。
+- **登录后更换会话 ID。** 认证成功时重建或替换会话 ID，防止会话固定攻击（攻击者预先给受害者一个已知 ID 再复用）。Spring Security 默认会在认证成功后更换。
+- **与无状态方案的区别。** JWT 方案常用 `SessionCreationPolicy.STATELESS` 并关闭 CSRF；服务端 Session 方案不能设为 `STATELESS`，CSRF 防护也要保留——`same-site: lax` 只覆盖跨站场景，站内请求与子域仍需 token 校验。[Spring Security 会话管理](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html)
+
+#### 12.2.6 CSRF 防护
+
+浏览器会按 Cookie 规则自动携带会话 Cookie，其他网站因此可能借用已登录用户的身份，向本系统提交写操作。CSRF token 是服务端发给页面的随机值，用来确认请求来自本系统页面而非第三方站点。
+
+| 请求携带的数据 | 作用 |
+| --- | --- |
+| 会话 Cookie | 浏览器自动发送，服务端据此找到会话 |
+| CSRF token | 页面先取得，再主动放进请求头，第三方站点通常读不到 |
+
+典型流程：
+
+1. 页面先请求后端的 CSRF 端点，取得 token 和请求头名称。
+2. 提交写操作（POST、PUT、DELETE）时把 token 放入指定请求头；缺失或不匹配返回 `403`。
+3. 登录成功后旧 token 失效，页面重新获取后再提交后续请求。
+
+职责划分：认证核对账号密码，授权核对角色权限，CSRF 校验阻止其他网站借用当前会话提交请求，三者互不替代。纯令牌认证、不依赖 Cookie 的无状态 API 可以关闭 CSRF；使用服务端 Session 的方案必须保留。[Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)
+
+#### 12.2.7 登录身份保存与授权判断
+
+完整链路可以概括为：登录时确认身份并保存到 Session → 访问接口时从 Session 取出身份 → 按数据库最新状态和角色决定是否放行。
+
+登录成功后，把身份放进 `SecurityContext` 并写入 Session：
+
+```java
+LoginIdentity identity = loginService.authenticate(input.getUsername(), input.getPassword());
+
+var authentication = UsernamePasswordAuthenticationToken.authenticated(identity, null, List.of());
+var context = SecurityContextHolder.createEmptyContext();
+context.setAuthentication(authentication);
+SecurityContextHolder.setContext(context);                 // 当前请求内可读取
+contextRepository.saveContext(context, request, response); // 写入 Session，供后续请求恢复
+```
+
+`authenticated(...)` 的三个参数：
+
+| 参数 | 含义 |
+| --- | --- |
+| `identity` | 校验得到的 `LoginIdentity`，之后 `getPrincipal()` 取到的就是它 |
+| `null` | 密码已核对完毕，凭证字段留空 |
+| `List.of()` | 空权限列表；管理员权限由 `canAccessAdmin()` 每次查询数据库判断 |
+
+权限列表为空不代表无法访问管理接口：放行与否只取决于 `canAccessAdmin()` 的返回值，Spring Security 自带的 `authorities` 机制在这里没有使用。
+
+四步顺序：创建空上下文 → 放入认证对象 → 设为当前请求的上下文 → 保存到 Session。
+
+登录成功后处理会话与旧 token：
+
+```java
+if (request.getSession(false) != null) {
+    request.changeSessionId();                                  // 更换会话编号，防会话固定
+}
+csrfTokenRepository.saveToken(null, request, response);         // 清除旧 CSRF token
+```
+
+- **`getSession(false)`。** `false` 表示"没有就别创建"：有会话返回现有会话，没有返回 `null`。无参的 `getSession()` 与 `getSession(true)` 会在没有时自动创建新会话。此处判断"是否已存在会话"，获取 CSRF token 时通常已创建。
+- **`changeSessionId()`。** 只能在已有会话上调用，所以先做 `null` 判断。登录前会话编号是 A，登录成功换成 B，旧编号 A 无法再访问登录后的会话，这就是防会话固定的具体实现。
+- **`saveToken(null, ...)`。** 此处 `null` 的含义是清除旧 token；客户端需重新请求 CSRF 端点获取新 token 才能提交后续写操作。
+
+管理接口的授权判断在过滤链中完成：
+
+```java
+if (user.getPrincipal() instanceof LoginIdentity identity
+        && adminAccess.canAccessAdmin(identity)) {
+    // 放行
+}
+```
+
+- **`setContext` 与 `saveContext` 分工。** `setContext` 只对当前请求有效，供本次请求内的代码读取；`saveContext` 通过 `SecurityContextRepository` 写入 `HttpSession`，下一个请求凭会话 Cookie 才恢复该身份，业务代码无需手动读取会话。
+- **`getPrincipal()` 返回 `Object`。** 取出后需用 `instanceof` 模式匹配确认类型并转型，匹配成功才可调用具体方法。语法见 [JDK 新特性 9.1](../../Java基础语法/补充理解/JDK新特性.md)。
+- **权限每次请求重新判断。** 授权依据数据库中的最新状态与角色，而非登录时保存的快照，因此账号停用或撤权后，已有会话的下一次管理请求就会被拒绝。
+- **认证与授权分离。** 登录只负责确认"是谁"，"能做什么"交给每次请求的权限判断，两者不可互相替代。
+
+#### 12.2.8 Security 配置中的 Lambda 与链式调用
+
+配置方法统一是"传入一个配置对象，在 Lambda 里修改它"的形式：
+
+```java
+csrf(csrf -> csrf.csrfTokenRepository(csrfRepository))
+```
+
+- `->` 左边是参数，右边是要执行的代码。Spring 调用 `csrf(...)` 时把 CSRF 配置对象传进来，参数名可任意取（`csrf`、`settings` 都行）。
+- 换名并展开方法体后含义不变：
+
+```java
+csrf(settings -> {
+    settings.csrfTokenRepository(csrfRepository);
+})
+```
+
+授权规则按"匹配哪些请求、应用什么规则"两部分读：
+
+```java
+.requestMatchers(HttpMethod.GET, "/health", "/api/v1/auth/csrf").permitAll()
+.requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+.requestMatchers("/api/v1/admin/**").access((authentication, context) -> { ... })
+```
+
+| 片段 | 作用 |
+| --- | --- |
+| `requestMatchers(...)` | 指定规则匹配的请求，可按路径和 HTTP 方法限定 |
+| `.permitAll()` | 允许匿名访问，只跳过认证，不跳过 CSRF 校验 |
+| `.access(...)` | 由传入的代码决定是否放行；Lambda 的两个参数分别是当前认证信息与请求上下文 |
+
+- 规则按声明顺序匹配，先命中的规则生效，特殊路径放在通配规则之前。
+- `permitAll` 只表示不需要登录身份，POST 等写操作仍要经过 CSRF 校验。
+- `.access` 的 Lambda 负责给出放行决策，内部可取出 `principal` 并调用业务权限判断。
+
+#### 12.2.9 access 权限判断的实现
+
+```java
+.access((authentication, context) -> {
+    var user = authentication.get();
+    boolean allowed = user != null
+            && user.isAuthenticated()
+            && user.getPrincipal() instanceof LoginIdentity identity
+            && adminAccess != null
+            && adminAccess.canAccessAdmin(identity);
+    return new AuthorizationDecision(allowed);
+})
+```
+
+这里有两层对象，不要混为一谈：
+
+| 对象 | 取得方式 | 内容 |
+| --- | --- | --- |
+| 认证对象 `Authentication` | `authentication.get()` | Spring Security 的认证结果，记录是否已认证、权限集合 |
+| `principal` | `user.getPrincipal()` | 项目自己的身份对象（如 `LoginIdentity`），含账号 ID 与当前角色 |
+
+- `authentication` 参数是认证信息的提供者，调用 `get()` 才取得当前请求的认证对象。
+- `&&` 自上而下短路：`user` 为 `null` 时不会调用 `isAuthenticated()`；只有 `getPrincipal()` 成功匹配为 `LoginIdentity`，最后才会用它调用业务权限判断。
+- `new AuthorizationDecision(true)` 表示放行，请求继续进入 Controller；`false` 则在过滤链中被拦截。
+
+#### 12.2.10 按状态码定位请求停留位置
+
+请求先经过过滤链（CSRF 校验 → 认证 → 授权），放行后才进入 Controller（字段校验 → 业务逻辑）。联调时可根据状态码判断请求停在哪一步：
+
+| 请求情形 | 状态码 | 停留位置 |
+| --- | --- | --- |
+| 提交登录漏传 CSRF token | 403 | 过滤链 CSRF 校验，登录方法未执行 |
+| token 正确但请求 JSON 缺少必填字段 | 400 | Controller 的 `@Valid` 校验，Service 未执行 |
+| 字段齐全但密码错误 | 401 | Service 凭证校验失败 |
+| 未登录访问受保护接口 | 401 | 过滤链找不到已认证身份 |
+| 已登录但角色不符访问受限接口 | 403 | 授权判断返回 false |
+
+- **同一请求多处失败时，最先拦住的那步决定状态码。** 例如既漏传 CSRF token 又缺少密码，得到的是 403 而非 400——请求在过滤链就被拦下，还没走到字段校验。
+- **排查顺序与请求路径一致**：先看是否 403（CSRF 或授权），再看 400（参数校验），最后看 401（凭证）。
 
 ---
 

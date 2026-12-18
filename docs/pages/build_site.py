@@ -113,7 +113,7 @@ def reader_cover_fields(config):
             yield topic, 'cover'
 
 
-def optimize_site_covers(output):
+def optimize_site_covers(output, *, pages=None):
     """Serve responsive WebP covers while keeping source PNGs and offline pages intact."""
     output = output.resolve()
     variants = {}
@@ -126,24 +126,37 @@ def optimize_site_covers(output):
         source = (page.parent / unquote(parts.path)).resolve()
         if not source.is_relative_to(output) or not source.is_file():
             return None
-        if not re.fullmatch(r'(?:.+-hero(?:-v\d+)?|(?:section|topic)-[\w-]+)\.(?:png|webp)', source.name):
+        image_sizes = None
+        if source.name == "home-book-chip.webp":
+            widths = (480, 800, 1200)
+            image_sizes = "(max-width:900px) calc(100vw - 40px), min(46vw, 67vh, 690px)"
+        elif source.name == "about-bird.webp":
+            widths = (320, 640)
+            image_sizes = "(max-width:520px) 184px, 290px"
+        elif source.parent.name == "project-covers":
+            widths = (480, 800, 1200)
+            image_sizes = "(max-width:760px) calc(100vw - 40px), min(30vw, 450px)"
+        elif re.fullmatch(r'(?:.+-hero(?:-v\d+)?|(?:section|topic)-[\w-]+)\.(?:png|webp)', source.name):
+            widths = (480, 960, 1440)
+        else:
             return None
         if source not in variants:
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
             paths = []
             with Image.open(source) as original:
                 image = original.convert('RGB')
-                for width in (480, 960, 1440):
+                for width in widths:
                     target = source.with_name(f'{source.stem}-{digest}-{width}.webp')
                     if not target.exists():
                         height = round(image.height * width / image.width)
                         image.resize((width, height), Image.Resampling.LANCZOS).save(
                             target, format='WEBP', quality=84, method=6)
-                    paths.append(target)
+                    paths.append((width, target))
             variants[source] = paths
-        return [Path(os.path.relpath(path, page.parent)).as_posix() for path in variants[source]]
+        return [(width, Path(os.path.relpath(path, page.parent)).as_posix())
+                for width, path in variants[source]], image_sizes
 
-    for page in output.rglob('*.html'):
+    for page in output.rglob('*.html') if pages is None else pages:
         text = page.read_text(encoding='utf-8')
         # Limit rewriting to the website's templates, preserving embedded original HTML.
         if '<style data-design-system>' not in text:
@@ -154,9 +167,10 @@ def optimize_site_covers(output):
         def image_tag(match):
             tag = match[0]
             src = re.search(r'\bsrc=("|\')([^"\']+)\1', tag)
-            urls = cover(src[2], page) if src else None
-            if not urls:
+            image = cover(src[2], page) if src else None
+            if not image:
                 return tag
+            urls, image_sizes = image
 
             def attribute(name, value):
                 nonlocal tag
@@ -167,9 +181,9 @@ def optimize_site_covers(output):
                 else:
                     tag = tag[:-1] + ' ' + attr + '>'
 
-            attribute('src', urls[1])
-            attribute('srcset', ', '.join(f'{url} {width}w' for url, width in zip(urls, (480, 960, 1440))))
-            attribute('sizes', sizes if 'class="catalog-cover"' in tag else card_sizes)
+            attribute('src', urls[1][1])
+            attribute('srcset', ', '.join(f'{url} {width}w' for width, url in urls))
+            attribute('sizes', image_sizes or (sizes if 'class="catalog-cover"' in tag else card_sizes))
             attribute('decoding', 'async')
             if 'loading=' not in tag:
                 attribute('loading', 'eager')
@@ -182,9 +196,9 @@ def optimize_site_covers(output):
         if match:
             config = json.loads(match[2])
             for item, field in reader_cover_fields(config):
-                urls = cover(item.get(field, ''), page)
-                if urls:
-                    item[field] = urls[1]
+                image = cover(item.get(field, ''), page)
+                if image:
+                    item[field] = image[0][1][1]
             payload = json.dumps(config, ensure_ascii=False).replace('</', r'<\/')
             text = text[:match.start(2)] + payload + text[match.end(2):]
         page.write_text(text, encoding='utf-8', newline='\n')
@@ -2175,7 +2189,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         text = template
         for key, value in values.items():
             text = text.replace("<!--"+key+"-->", value)
-        if not hero:
+        if slug and not hero:
             text = text.replace('loading="lazy" decoding="async" fetchpriority="low"',
                                 'loading="eager" decoding="async" fetchpriority="high"', 1)
         (destination / "index.html").write_text(text, encoding="utf-8", newline="\n")
@@ -2421,6 +2435,7 @@ def build(output, repository, branch):
     shutil.copyfile(PAGE_ROOT / "favicon.png", output / "favicon.png")
     (output / ".nojekyll").write_text("", encoding="utf-8")
     build_navigation(output, REPO, PAGE_ROOT, github, branch, DATA, READER_CONFIG, labs)
+    optimize_site_covers(output, pages=(output / "index.html",))
     validate(output)
     print("Validated static resources and page links.")
 

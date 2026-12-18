@@ -103,6 +103,21 @@ while (it.hasNext()) {
 }
 ```
 
+**链式取首元素**：
+
+```java
+// 链式写法：直接取第一个元素
+String first = roles.iterator().next();
+
+// 等价于拆开写
+Iterator<String> iterator = roles.iterator();
+String role = iterator.next();
+```
+
+- `roles.iterator()` 只负责取得迭代器，不读取元素；真正取元素的是 `iterator.next()`，新建迭代器后第一次调用就得到第一个元素。
+- 不先判断 `hasNext()` 就直接调用 `next()`，集合为空时会抛 `NoSuchElementException`。
+- 对 `Set` 使用时，取到的是迭代顺序上的第一个元素，不保证与插入顺序一致。
+
 #### 2.3.2 ListIterator接口
 
 - `Iterator` 的子接口，专门用于 `List`

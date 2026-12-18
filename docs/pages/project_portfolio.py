@@ -24,7 +24,7 @@ def home_projects(projects):
         cards.append(f"""
 <a class="portfolio-card" href="{project_url(project)}">
   <div class="portfolio-cover">
-    <img src="shared/project-covers/{quote(project["slug"])}.webp" width="1536" height="1024" alt="" decoding="async">
+    <img src="shared/project-covers/{quote(project["slug"])}.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async" fetchpriority="low">
   </div>
   <div class="portfolio-card-copy">
     <span class="portfolio-field">{escape(project["field"])}</span>

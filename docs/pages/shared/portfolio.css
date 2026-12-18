@@ -148,15 +148,22 @@
     --subject-row-gap: clamp(14px, 1.3vw, 20px);
     --subject-row-size: max(300px, calc((100svh - var(--home-header-height) - 76px - var(--subject-row-gap)) / 2));
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: minmax(min-content, var(--subject-row-size));
+    grid-auto-rows: max(115px, calc(var(--subject-row-size) - 183px)) max-content;
     row-gap: var(--subject-row-gap);
+  }
+  .catalog-page #subjects .root-catalog > :is(.quick-index, .subject) { grid-row: span 2; }
+  .catalog-page #subjects .subject {
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: 0;
   }
   .catalog-page:has(.home-intro) #subjects .subject .art {
     contain: size;
-    flex: none;
-    block-size: max(100px, calc(var(--subject-row-size) - 225px));
     aspect-ratio: auto;
+    min-block-size: 0;
   }
+  .catalog-page:has(.home-intro) #subjects .subject .subject-copy { padding-block: 10px 9px; }
+  .catalog-page:has(.home-intro) #subjects .subject .chips { padding-block-start: 2px; }
   .catalog-page:has(.home-intro) #subjects .quick-index {
     --index-text-width: 65%;
     grid-column: span 2;

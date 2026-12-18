@@ -10,6 +10,8 @@ import re
 from shutil import copytree
 from urllib.parse import quote, unquote
 
+from PIL import Image
+
 from card_art import case_art, lab_art
 from interactive_labs import GALLERY_GROUPS, embed_lab, install_labs, link_lab_note
 from practice_archive import GROUPS as PRACTICE_GROUPS, collect_practices, practice_page
@@ -246,8 +248,11 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     shared = output / "shared"
     copytree(templates / "shared/project-covers", shared / "project-covers", dirs_exist_ok=True)
     for name in ("home-book-chip.webp", "about-bird.webp", "lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp", "product-index-art.webp",
-                 "catalog-corner.webp", "catalog-medieval-vine.webp"):
+                 "catalog-medieval-vine.webp"):
         (shared / name).write_bytes((templates / "shared" / name).read_bytes())
+    with Image.open(templates / "shared/catalog-corner.webp") as corner:
+        corner.thumbnail((336, 336), Image.Resampling.LANCZOS)
+        corner.save(shared / "catalog-corner-336.webp", quality=86, method=6)
     asset_paths = {}
     for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "portfolio.css", "about.css", "practice-filter.js", "ornaments.css",
                  "contact.js", "contact.css"):
@@ -267,7 +272,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     def with_ornament(text, prefix, *, lab=False):
         kind = " lab-ornament" if lab else ""
         frame = f'<div class="page-ornament{kind}" aria-hidden="true">' + "".join(
-            f'<img class="corner-{corner}" src="{prefix}/catalog-corner.webp" alt="" '
+            f'<img class="corner-{corner}" src="{prefix}/catalog-corner-336.webp" alt="" '
             'width="160" height="160" loading="lazy" decoding="async" fetchpriority="low">'
             for corner in ("top-left", "top-right", "bottom-left", "bottom-right")
         ) + '<span class="side-vine side-vine-left"></span><span class="side-vine side-vine-right"></span></div>'
