@@ -29,15 +29,87 @@
 .home-intro .intro-meta span + span::before { margin-right: 6px; }
 .hero-illustration {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  width: 100%;
   margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--card-shadow);
+}
+.hero-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 22px 14px 8px;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 48%, rgba(142, 207, 184, .18), transparent 72%),
+    repeating-radial-gradient(circle at 50% 44%, transparent 0 58px, rgba(37, 99, 75, .07) 58px 59px),
+    linear-gradient(to right, rgba(37, 99, 75, .075) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(to bottom, rgba(37, 99, 75, .075) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(160deg, #fbfcf8, #f2f5ee);
+}
+:root[data-theme="dark"] .hero-stage {
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 48%, rgba(101, 214, 179, .16), transparent 72%),
+    repeating-radial-gradient(circle at 50% 44%, transparent 0 58px, rgba(150, 205, 172, .09) 58px 59px),
+    linear-gradient(to right, rgba(150, 205, 172, .085) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(to bottom, rgba(150, 205, 172, .085) 1px, transparent 1px) 0 0 / 28px 28px,
+    #17241d;
+}
+.hero-stage::before {
+  content: "FIG. 01  ·  NOTES → ARCHITECTURE";
+  position: absolute;
+  inset: 10px;
+  z-index: 2;
+  pointer-events: none;
+  padding: 6px 10px;
+  font: 700 10px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: .16em;
+  color: rgba(37, 99, 75, .74);
+  --m: linear-gradient(rgba(184, 155, 94, .75), rgba(184, 155, 94, .75));
+  background:
+    var(--m) top left / 14px 1px no-repeat, var(--m) top left / 1px 14px no-repeat,
+    var(--m) top right / 14px 1px no-repeat, var(--m) top right / 1px 14px no-repeat,
+    var(--m) bottom left / 14px 1px no-repeat, var(--m) bottom left / 1px 14px no-repeat,
+    var(--m) bottom right / 14px 1px no-repeat, var(--m) bottom right / 1px 14px no-repeat;
+}
+:root[data-theme="dark"] .hero-stage::before {
+  color: rgba(222, 190, 122, .80);
+  --m: linear-gradient(rgba(222, 190, 122, .65), rgba(222, 190, 122, .65));
+}
+.hero-stage::after {
+  content: "SCALE 1:1";
+  position: absolute;
+  right: 20px;
+  bottom: 14px;
+  z-index: 2;
+  pointer-events: none;
+  font: 600 9.5px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: .14em;
+  color: var(--muted);
+  opacity: .72;
+}
+.hero-art-canvas {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin: -10px auto -16px;
 }
 @media (min-width: 901px) {
-  .hero-illustration {
+  .hero-art-canvas {
     width: min(100%, clamp(460px, 67svh, 690px));
-    justify-self: center;
-    margin-block: clamp(-30px, -2.8svh, -16px);
+    margin: clamp(-24px, -2.4svh, -12px) auto clamp(-28px, -2.8svh, -14px);
   }
+}
+@media (min-width: 901px) and (max-height: 940px) {
+  .hero-stage { padding: 10px 12px 0; }
+  .hero-art-canvas { margin: clamp(-30px, -3.2svh, -18px) auto clamp(-34px, -3.6svh, -22px); }
+  .hero-metrics a { display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 7px 6px; }
+  .hero-metrics strong { font-size: clamp(16px, 1.25vw, 18px); }
 }
 .hero-illustration img {
   display: block;
@@ -50,8 +122,43 @@
 }
 :root[data-theme="dark"] .hero-illustration img {
   filter: none;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent),
-              linear-gradient(0deg, transparent, #000 7%, #000 88%, transparent);
+  mix-blend-mode: lighten;
+  mask-image: none;
+}
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 84%, var(--sand));
+}
+:root[data-theme="dark"] .hero-metrics {
+  background: color-mix(in srgb, var(--paper) 88%, #131e18);
+}
+.hero-metrics a {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 9px 6px 10px;
+  color: inherit;
+  text-decoration: none;
+  border-left: 1px solid var(--line);
+  transition: background-color .16s ease, color .16s ease;
+}
+.hero-metrics a:first-child { border-left: 0; }
+.hero-metrics a:is(:hover, :focus-visible) { background: var(--soft); }
+.hero-metrics a:focus-visible { outline-offset: -3px; }
+.hero-metrics strong {
+  font: 600 clamp(17px, 1.35vw, 20px)/1.15 Georgia, var(--serif);
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.hero-metrics span { font-size: 11.5px; line-height: 1.35; color: var(--muted); white-space: nowrap; }
+@media (max-width: 420px) {
+  .hero-stage { padding: 26px 14px 12px; }
+  .hero-stage::after { display: none; }
+  .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-metrics a:nth-child(odd) { border-left: 0; }
+  .hero-metrics a:nth-child(n + 3) { border-top: 1px solid var(--line); }
 }
 .hero-paper-filter { position: absolute; }
 @media (prefers-reduced-motion: no-preference) {
@@ -226,16 +333,67 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 }
 .case-actions .case-live:is(:hover, :focus-visible) { border-color: var(--green); }
 .reader-page .prose h2.practice-section-start { scroll-margin-top: 0; }
-.catalog-page .collection-grid .collection-art { height: auto; aspect-ratio: 16/10; background: linear-gradient(135deg, #efece4, #e6e1d6); }
-.catalog-page .collection-grid .collection-art .card-illustration > path:first-of-type { fill: transparent; }
+.catalog-page .collection-grid .collection-art { position: relative; height: auto; aspect-ratio: 16/10; }
 .catalog-page .collection-grid .case-card .collection-art { aspect-ratio: 640/248; }
+.catalog-page #all-labs .home-lab-card .collection-art,
+.lab-card-visual {
+  position: relative;
+  background:
+    radial-gradient(ellipse 72% 72% at 36% 16%, rgba(101, 214, 179, .18), transparent 76%),
+    linear-gradient(to right, rgba(105, 153, 137, .16) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(105, 153, 137, .16) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #1e4d3b, #102a27);
+}
+:root[data-theme="dark"] .catalog-page #all-labs .home-lab-card .collection-art,
+:root[data-theme="dark"] .lab-card-visual {
+  background:
+    radial-gradient(ellipse 72% 72% at 36% 16%, rgba(101, 214, 179, .16), transparent 76%),
+    linear-gradient(to right, rgba(105, 153, 137, .16) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(105, 153, 137, .16) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #173b32, #0d2422);
+}
+.catalog-page #cases .case-card .collection-art {
+  background:
+    radial-gradient(ellipse 72% 72% at 36% 16%, rgba(76, 163, 127, .09), transparent 76%),
+    linear-gradient(to right, rgba(120, 150, 135, .14) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(120, 150, 135, .14) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #fcfcfa, #f2f5ee);
+}
+:root[data-theme="dark"] .catalog-page #cases .case-card .collection-art {
+  background:
+    radial-gradient(ellipse 72% 72% at 36% 16%, rgba(88, 184, 149, .12), transparent 76%),
+    linear-gradient(to right, rgba(101, 145, 129, .14) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(101, 145, 129, .14) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #1a2821, #121d17);
+}
+.catalog-page :is(#all-labs .home-lab-card, #cases .case-card) .collection-art::after,
+.lab-card-visual::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 7px;
+  pointer-events: none;
+  border: 1px solid rgba(184, 155, 94, .32);
+  mask-image:
+    linear-gradient(to right, #000 32px, transparent 32px, transparent calc(100% - 32px), #000 calc(100% - 32px)),
+    linear-gradient(to bottom, #000 22px, transparent 22px, transparent calc(100% - 22px), #000 calc(100% - 22px));
+  mask-composite: intersect;
+}
+.catalog-page :is(#all-labs .home-lab-card, #cases .case-card) .card-illustration > :is(path, circle),
+.lab-card-visual .card-illustration > :is(path, circle) {
+  display: none;
+}
+.catalog-page #all-labs .home-lab-card .art-schematic,
+.lab-card-visual .art-schematic { --art-scale: 1.09; transform: scale(var(--art-scale)); }
+.catalog-page #all-labs .home-lab-card:is(:hover, :focus-visible) .art-schematic,
+.lab-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.115); }
+.catalog-page #cases .case-card .art-schematic { --art-scale: 1.16; transform: scale(var(--art-scale)); }
+.catalog-page #cases .case-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.185); }
 .catalog-page :is(#all-labs .home-lab-card, #cases .case-card):hover { transform: none; }
 .catalog-page #product-business .home-thought-card .collection-art { aspect-ratio: 5/3; max-height: 280px; padding: 10px; background: var(--paper); }
 .catalog-page #product-business .home-thought-card .collection-art img { width: 100%; height: 100%; object-fit: contain; }
 .catalog-page #product-business .home-thought-card .subject-copy { height: auto; flex: 1; }
 .catalog-page #product-business .home-thought-card strong { margin-top: auto; }
-:root[data-theme="dark"] .catalog-page .collection-grid .collection-art { background: linear-gradient(135deg, #2c3831, #1d2922); }
-:root[data-theme="dark"] .catalog-page .collection-grid .case-card .collection-art { background: linear-gradient(135deg, #25312a, #1a241e); }
 .catalog-page .collection-grid .subject h3 { font-family: var(--serif); font-weight: 650; letter-spacing: .01em; }
 .collection-grid .number { color: var(--green); }
 .collection-grid .subject strong span { transition: transform .2s ease; }
@@ -664,7 +822,7 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) {
   .home-masthead,.home-nav a,.home-nav-count { transition: none; }
   .art-schematic,.art-signal,.collection-grid .subject strong span { transition: none; }
-  :is(.subject,.lab-card):is(:hover,:focus-visible) .art-schematic,
+  :is(.subject,.lab-card):is(:hover,:focus-visible) .art-schematic { transform: scale(var(--art-scale, 1)); }
   .collection-grid .subject:is(:hover,:focus-visible) strong span { transform: none; }
   :is(.subject,.lab-card):is(:hover,:focus-visible) .art-pulse { opacity: 0; animation: none; }
 }

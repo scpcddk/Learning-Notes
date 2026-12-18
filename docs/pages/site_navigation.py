@@ -75,25 +75,41 @@ HOME_PRODUCT_ARTICLES = (
 )
 
 
-HOME_HERO_ART = """
+def home_hero_art(project_count, lab_count, practice_count, board_count):
+    metrics = (
+        ("projects", project_count, "代表项目"),
+        ("all-labs", lab_count, "交互实验"),
+        ("cases", practice_count, "实战复盘"),
+        ("subjects", board_count, "知识板块"),
+    )
+    links = "".join(
+        f'<a href="#{target}"><strong>{count:02d}</strong><span>{label}</span></a>'
+        for target, count, label in metrics
+    )
+    return f"""
 <figure class="hero-illustration">
-  <img src="shared/home-book-chip.webp" width="1586" height="992" style="--hero-paper-filter:url(#hero-paper-ink)"
-       alt="金色电路从翻开的笔记本延伸，托起一枚芯片" fetchpriority="high">
-  <svg class="hero-paper-filter" width="0" height="0" aria-hidden="true">
-    <defs>
-      <filter id="hero-paper-ink" color-interpolation-filters="sRGB">
-        <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.2 2.2 1.2 0 -.73" result="ink"/>
-        <feComposite in="SourceGraphic" in2="ink" operator="in"/>
-      </filter>
-    </defs>
-  </svg>
-  <span class="hero-circuit-glow" aria-hidden="true">
-    <span style="--node-x:7.12%;--node-y:42.24%;--node-delay:0s"></span>
-    <span style="--node-x:16.58%;--node-y:27.62%;--node-delay:-1.4s"></span>
-    <span style="--node-x:83.35%;--node-y:24.19%;--node-delay:-2.7s"></span>
-    <span style="--node-x:87.70%;--node-y:36.79%;--node-delay:-1s"></span>
-    <span style="--node-x:90.29%;--node-y:52.62%;--node-delay:-3.2s"></span>
-  </span>
+  <div class="hero-stage">
+    <div class="hero-art-canvas">
+      <img src="shared/home-book-chip.webp" width="1586" height="992" style="--hero-paper-filter:url(#hero-paper-ink)"
+           alt="金色电路从翻开的笔记本延伸，托起一枚芯片" fetchpriority="high">
+      <svg class="hero-paper-filter" width="0" height="0" aria-hidden="true">
+        <defs>
+          <filter id="hero-paper-ink" color-interpolation-filters="sRGB">
+            <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.2 2.2 1.2 0 -.73" result="ink"/>
+            <feComposite in="SourceGraphic" in2="ink" operator="in"/>
+          </filter>
+        </defs>
+      </svg>
+      <span class="hero-circuit-glow" aria-hidden="true">
+        <span style="--node-x:7.12%;--node-y:42.24%;--node-delay:0s"></span>
+        <span style="--node-x:16.58%;--node-y:27.62%;--node-delay:-1.4s"></span>
+        <span style="--node-x:83.35%;--node-y:24.19%;--node-delay:-2.7s"></span>
+        <span style="--node-x:87.70%;--node-y:36.79%;--node-delay:-1s"></span>
+        <span style="--node-x:90.29%;--node-y:52.62%;--node-delay:-3.2s"></span>
+      </span>
+    </div>
+  </div>
+  <nav class="hero-metrics" aria-label="站点内容概览">{links}</nav>
 </figure>
 """
 
@@ -398,7 +414,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     collections, product = home_collections(features, routes | article_start_routes, featured_labs, labs,
                                             practices, by_source, product_articles, product_sections)
     markup = markup.replace("<!--HOME_NAV-->", home_nav(len(projects), practice_count, len(labs), board_count, len(product_articles)))
-    markup = markup.replace("<!--HOME_HERO_ART-->", HOME_HERO_ART)
+    markup = markup.replace("<!--HOME_HERO_ART-->", home_hero_art(len(projects), len(labs), practice_count, board_count))
     markup = markup.replace("<!--HOME_PROJECTS-->", home_projects(projects))
     markup = markup.replace("<!--HOME_COLLECTIONS-->", collections).replace("<!--HOME_PRODUCT-->", product)
     audit_note = "云原生/运维与服务部署/学生选课系统/学生选课系统面试复盘.md"
