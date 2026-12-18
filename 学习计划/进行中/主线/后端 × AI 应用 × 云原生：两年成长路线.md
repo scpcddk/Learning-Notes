@@ -133,7 +133,7 @@
 
 ### 4. 阶段验收
 
-- [ ] 能独立实现并调试至少一条完整业务链路：HTTP → Controller → Service → Mapper → MySQL。
+- [x] 能独立实现并调试至少一条完整业务链路：HTTP → Controller → Service → Mapper → MySQL。
 - [ ] 有可运行的项目 A、README、数据库脚本和接口说明。
 - [ ] 能演示分页、事务、异常处理及至少一种关联查询。
 - [ ] 能用 Git 管理开发过程，并完成一次可复现部署。
