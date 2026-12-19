@@ -1107,6 +1107,9 @@ flowchart TB
 
 两个容器各有自己的挂载视图，通过绑定挂载访问**同一份底层文件**。在读写挂载且权限允许时，A 将内容从 `hello` 改成 `world`，B 重新读取时通常也会看到 `world`。应用缓存了旧内容时，需刷新缓存。 [Docker Bind Mount](https://docs.docker.com/engine/storage/bind-mounts/)
 
+> [!WARNING]
+> **Mount Namespace 隔离的是挂载视图，不是存储本身。** 两个容器把同一个卷挂到各自的 `/shared`，仍是两套独立的挂载视图，只是视图里的 `/shared` 指向同一份数据；持久化由 Volume 或 Bind Mount 接入，不由 Mount Namespace 提供。未被挂载的路径（如 `/tmp`）仍各自落在可写层，A 在 `/tmp/a.txt` 写的文件 B 看不到。
+
 Nginx 的目录挂载示例见 [§7.1.3](#713-宿主机目录挂载开发调试最常用)。容器运行环境由多种 Namespace、[cgroups](#34-linux-cgroups-与资源限制)和文件系统机制共同组成，各自负责不同部分。
 
 ---
@@ -1944,6 +1947,7 @@ docker run --rm --env-file docker-lab.env alpine:latest printenv
 docker container inspect --format '{{.Created}}' alpine-ops
 docker container inspect --format '{{.State.StartedAt}}' alpine-ops
 docker container inspect --format '{{.State.Pid}}' alpine-ops
+docker container inspect --format '{{.State.Status}} {{.NetworkSettings.IPAddress}}' alpine-ops
 ```
 
 | 字段 | 怎么读 |
@@ -1953,10 +1957,35 @@ docker container inspect --format '{{.State.Pid}}' alpine-ops
 | `State.StartedAt` | 最近一次启动的时间。容器正在运行时，`Up` 时长从这里开始计算。 |
 | `State.Running` | 表示容器运行状态的布尔值。需要区分暂停、重启中或退出时，可查看 `State.Status`。 |
 | `State.Pid` | 容器运行时，主进程在 Engine 所在 Linux 环境中的 PID。 |
+| `NetworkSettings.IPAddress` | 容器在当前 Docker 网络中的 IPv4 地址；同一自定义网络内也可直接用容器名访问，见 [§6.2.1.1](#6211-创建容器并加入自定义网络)。 |
 
 时间戳末尾的 `Z` 表示 UTC（`+00:00`）。延后启动或重启都可能让 `StartedAt` 晚于 `Created`。要核对一次重启，可以比较同一个容器 ID 在操作前后的 `StartedAt`。 [RFC 3339 时间戳](https://www.rfc-editor.org/rfc/rfc3339.html#section-2) · [Engine 容器状态字段](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/api/types/container/container.go)
 
 Docker Desktop 使用 WSL 2 后端时，`State.Pid` 是 WSL 2 中 Linux 环境所见的进程编号。容器使用独立的 PID Namespace 时，同一个主进程在容器内通常显示为 PID `1`。 [§2.5.4 Windows 与 WSL 2 中的运行位置](#173-windows-与-wsl-2-中的运行位置) · [§3.3.2 同一进程的不同 PID 视图](#同一进程的不同-pid-视图)
+
+#### 4.4.2 `docker exec`：在运行中的容器里启动新进程
+
+`docker exec` **不接管容器原有进程**，而是在运行中的容器里**额外启动一个新进程**。新进程加入目标容器已有的 Namespace（Mount、Network、PID 等），因此看到的目录、端口和进程表与容器内原有应用一致。 [§3.3 Linux Namespace](#33-linux-namespace-与资源视图隔离)
+
+```bash
+# 单次执行命令，进程结束即退出
+docker exec my-nginx ls /etc/nginx
+
+# 启动交互式 Shell，-i 与 -t 的含义见 §4.2.5、§4.2.6
+docker exec -it my-nginx sh
+```
+
+| 结论 | 原因 |
+| :--- | :--- |
+| 容器必须是 `Running` 状态 | 已停止的容器没有运行中的进程环境，`exec` 会直接报错。 |
+| 退出 Shell 不会停止容器 | `exec` 启动的是额外进程，容器是否运行由主进程决定，与这个新进程无关。 |
+| `exec` 与 `attach` 不同 | `attach` 连接主进程的标准输入/输出流，不启动新进程；`exec` 另起进程，退出不影响主进程。 |
+
+> [!NOTE]
+> 容器内 `ps` 能看到 `exec` 启动的进程，是因为它与应用进程同处一个 PID Namespace，看到的是**容器自己的 PID Namespace 视角**；在宿主机视角下，这个进程另有一个全局 PID，见 [§3.3.2](#332-同一进程的不同-pid-视图)。**`docker top` 输出的正是宿主机视角下的这些 PID**。
+
+> [!TIP]
+> **容器名之后的内容按原样执行。** `docker exec` 在容器名后面接的是容器内要运行的程序和参数：误写成 `docker exec -it exec-lab -sh` 时，Docker 会到 `$PATH` 中查找名为 `-sh` 的程序，报 `executable file not found in $PATH`。交互 Shell 一般先试 `bash`；Alpine 等精简镜像默认只有 BusyBox 提供的 `sh`，报同样错误就换成 `sh`，两者的差异见 [§1.4.2.2](#1422-ubuntu-与-alpine-的用户空间差异)。
 
 ---
 
@@ -2165,8 +2194,18 @@ docker image inspect '替换为删除前记录的完整镜像ID'
 
 | 命令 | 功能 | 示例 |
 | :--- | :--- | :--- |
-| **`docker cp`** | ==在**主机与容器**之间**拷贝**文件/目录== | `docker cp ./local.txt container:/app/` |
+| **`docker cp`** | ==在**主机与容器**之间**拷贝**文件/目录== | `docker cp 源 目标`，两个方向见下表 |
 | `docker diff` | 查看容器**文件系统**相对于镜像的改动（新增/修改/删除） | `docker diff container_name` |
+
+`docker cp` 的两个方向（前源后目，容器一侧加 `容器名:` 前缀）：
+
+| 方向 | 示例 | 说明 |
+| :--- | :--- | :--- |
+| **宿主机 → 容器** | `docker cp ./local.txt container:/app/` | 把宿主机文件送进容器。 |
+| **容器 → 宿主机** | `docker cp container:/app/log.txt ./` | 把容器内文件取到宿主机，目标可指定新文件名。 |
+
+> [!IMPORTANT]
+> **`docker cp` 的两条边界。** 容器处于 `Exited` 状态时照样能复制，不像 `docker exec` 要求运行中；它是**一次性拷贝而不是挂载**——复制进容器的文件落在可写层，宿主机源文件之后的修改不会同步，删除容器时这份文件也会消失。需要持续同步或持久化时用 Volume、Bind Mount，见 [§7.1](#71-数据挂载三种方式)。
 
 ---
 
@@ -2950,6 +2989,23 @@ docker run -d -p 8081:80 --name web2 nginx
 > [!NOTE]
 > 容器内应用监听哪个端口由应用配置决定；`EXPOSE` 只声明端口，`-p` 才发布端口。见 [§5.1](#51-常用指令详解)。
 
+#### 6.5.4 容器之间互访使用容器内端口
+
+同一自定义网络中的容器互访，使用**容器名 + 容器内监听端口**。`-p` 发布的宿主机端口只在宿主机侧生效，容器网络里并不存在这个端口。
+
+假设 `sender`（`-p 8001:8080`）和 `receiver`（`-p 8002:8080`）同属 `app-net`，两个服务都在容器内监听 `8080`。从 `sender` 容器内部访问：
+
+| 地址 | 能否到达 receiver | 原因 |
+| :--- | :--- | :--- |
+| `http://localhost:8080` | 否 | `localhost` 只指当前所在的 Network Namespace，这里就是 `sender` 自己。`sender` 若也监听 `8080`，请求由它自己应答，返回成功也不代表到达 receiver；未监听则直接连接被拒绝。见 [§6.3 回环地址](#63-回环地址loopback与容器网络)。 |
+| `http://receiver:8080` | 能 | 自定义网络 DNS 把容器名解析为容器 IP，端口是 receiver 在容器内的监听端口。 |
+| `http://receiver:8002` | 否 | `8002` 是宿主机侧的发布端口，receiver 的网络环境里没有进程监听它。 |
+
+> [!IMPORTANT]
+> `-p 8002:8080` 只建立「宿主机 `8002` → receiver 容器 `8080`」的转发。容器之间经 bridge 直达对方，不经过宿主机的发布端口，所以互访要写容器内的 `8080`。
+>
+> 反过来，启动 `receiver` 时去掉 `-p 8002:8080`、只保留 `--network app-net`，`http://receiver:8080` 仍然可通；失去的只是宿主机通过 `8002` 访问 receiver 的路径，见 [§6.2.1.4](#6214---network-与--p-的区别)。
+
 ---
 
 <a id="25--网络与卷volume精细管理"></a>
@@ -3523,6 +3579,7 @@ docker logs --tail 3 -f alpine-ops
    docker exec -it 容器名 sh
    # 进去后执行 ps aux 看进程，或者 curl localhost:端口 看通不通
    ```
+   若连 `sh` 都没有（如 Distroless、`scratch` 基础镜像），改用宿主机侧的 `docker logs`、`docker inspect`、`docker top` 和 `docker cp` 完成排查，不必强行进入容器。
 
 ---
 

@@ -227,23 +227,23 @@ docker logs
 
 ### 4. 容器内部操作
 
-* [ ] 🔴 `docker exec`
+* [x] 🔴 `docker exec`
 * [ ] ⚪ `docker attach`（*第一轮仅了解与 `exec` 的核心区别及误退坑点*）
-* [ ] 🟡 `docker cp`
-* [ ] 🟡 `docker top`
+* [x] 🟡 `docker cp`
+* [x] 🟡 `docker top`
 * [x] 🟡 `docker stats`
-* [ ] 🔴 容器内 Shell 的使用
-* [ ] 🟡 `bash` 和 `sh` 的区别
-* [ ] 🟡 容器与宿主机文件的复制
+* [x] 🔴 容器内 Shell 的使用
+* [x] 🟡 `bash` 和 `sh` 的区别
+* [x] 🟡 容器与宿主机文件的复制
 
 ## 实操任务
 
 * [x] 🔴 拉取 Ubuntu 或 Alpine 镜像
 * [x] 🔴 创建一个有名称的容器
-* [ ] 🔴 进入容器执行命令
-* [ ] 🟡 从宿主机复制文件到容器
-* [ ] 🟡 从容器复制文件到宿主机
-* [ ] 🔴 查看容器信息和日志
+* [x] 🔴 进入容器执行命令
+* [x] 🟡 从宿主机复制文件到容器
+* [x] 🟡 从容器复制文件到宿主机
+* [x] 🔴 查看容器信息和日志
 * [x] 🔴 删除容器并验证镜像是否还存在
 * [x] 🔴 用现有容器和镜像练习 `docker ps -a`、`docker inspect`。确认用途后，对可移除的资源练习 `docker stop`、`docker rm` 或 `docker rmi`。
 
@@ -254,7 +254,7 @@ docker logs
 * [x] 🔴 正确区分 `rm` 与 `rmi`
 * [x] 🔴 能解释 `docker run` 常用参数的实际作用
 * [x] 🔴 能根据需求独立写出完整 `docker run` 命令
-* [ ] 🔴 面试专项口头验收（3～5 道基础/场景/追问模拟题）
+* [x] 🔴 面试专项口头验收（3～5 道基础/场景/追问模拟题）
 
 ---
 
