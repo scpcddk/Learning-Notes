@@ -735,9 +735,9 @@ Prompt 通过提示词提出格式要求。JSON Mode 主要约束 JSON 语法。
 > 重点学习 SDK 的使用方式，注意区分 SDK 提供的功能与具体模型实际支持的能力。
 
 * [x] 理解 SDK 与手动 HTTP 调用的关系
-* [ ] OpenAI Python SDK 基础使用
-* [ ] DeepSeek 兼容 OpenAI SDK 接口
-* [ ] SDK 中的 messages / model / temperature
+* [x] OpenAI Python SDK 基础使用
+* [x] DeepSeek 兼容 OpenAI SDK 接口
+* [x] SDK 中的 messages / model / temperature
 * [ ] SDK 中的 Streaming
 * [ ] SDK 中的 Structured Output（response_format + Pydantic）
 * [ ] SDK 异常处理（APIError / RateLimitError / AuthenticationError）

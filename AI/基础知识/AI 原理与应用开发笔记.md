@@ -801,7 +801,7 @@ RAG 和工具能改善证据与能力边界，**不能保证完全消除错误**
 ## 15. Python 项目最小环境
 
 > [!tip] 应用开发
-> 目标是自己理解 HTTP 调用，再逐步用 SDK 简化。Python SDK 是对接口的封装，不是另一个模型。
+> 目标是自己理解 HTTP 调用，再逐步用 SDK 简化。Python SDK 是对接口的封装，不是另一个模型；两者的逐项对照见[第 22.2 节](#222-sdk-与手写-httpx-的对应关系)。
 
 > [!example] 示例：创建虚拟环境
 >
@@ -886,7 +886,7 @@ POST：规则中定义的方法
 httpx.Client.post：Python 发出该类请求的工具
 ```
 
-**URL 与 Base URL**：不要把 `/chat/completions` 重复拼两次，也不要漏掉服务商要求的 `/v1`。本文配置直接保存完整 Endpoint，减少拼接歧义。
+**URL 与 Base URL**：不要把 `/chat/completions` 重复拼两次，也不要漏掉服务商要求的 `/v1`。本文配置直接保存完整 Endpoint，减少拼接歧义。换成 SDK 时口径相反：`base_url` 只写基础地址，路径由 SDK 拼接，见[第 22.3 节](#223-客户端初始化与-openai-兼容接口)。
 
 > [!warning] 两个常见拼接口径错误
 > 方法只是语义约定：GET 与 POST 都不提供传输保护，安全靠 HTTPS。Endpoint 的 `/v1` 与资源路径各出现一次，别漏也别重复，本文直接保存完整地址就是为了避开这类问题。
@@ -2248,6 +2248,114 @@ response
 ```
 
 原笔记中用于逐行解释的 `//` 注释已在可执行 Python 示例中改为 `#`。变量职责保留，完整代码统一使用前面的 `ChatClient`，**避免同一套请求逻辑散落多份**。
+
+### 22.2 SDK 与手写 httpx 的对应关系
+
+SDK（Software Development Kit）在这里就是把“拼地址、加请求头、发 POST、查状态码、拆 JSON”这套样板代码封装成库。`openai` 官方 Python SDK 内部同样用 `httpx` 发请求，**底层的 HTTP 与 JSON 通信没有变化**，变的只是本地写法。
+
+| 环节 | 手写 httpx | 使用 openai SDK |
+|---|---|---|
+| 认证与地址 | 手写 `Authorization`、`Content-Type` 与完整 URL | 初始化时 `OpenAI(api_key=..., base_url=...)` 配一次 |
+| 发送请求 | `httpx.post(...)` + `raise_for_status()` | `client.chat.completions.create(...)`，内部拼路径、发 POST、检查状态码 |
+| 读取回复 | `result["choices"][0]["message"]["content"]` | `resp.choices[0].message.content` |
+
+```python
+from openai import OpenAI
+
+client = OpenAI(api_key=api_key, base_url="https://api.deepseek.com")
+resp = client.chat.completions.create(
+    model="deepseek-chat",
+    messages=[{"role": "user", "content": "你好"}],
+)
+print(resp.choices[0].message.content)
+```
+
+**为什么能改成点号**：服务端返回的 JSON 结构没变，SDK 用 Pydantic 模型把响应解析成对象，所以能像第 33 节的 `task.topic` 那样读属性；需要退回字典仍可调 `model_dump()`。
+
+> [!warning] SDK 不改变服务端能力
+> 模型名、参数和功能是否生效由远端服务决定。本地 SDK 里有某个新参数，只说明代码能写出来；请求会被接受、忽略还是报错，以目标服务的接口文档为准。SDK 只是跑腿工具，不是模型。
+
+### 22.3 客户端初始化与 OpenAI 兼容接口
+
+DeepSeek 等厂商在服务端实现了与 OpenAI 对话接口相同的规范：`Authorization: Bearer` 认证、`/chat/completions` 路径、`model` + `messages` 请求体、`choices[0].message.content` 响应结构。因此 `openai` SDK 不必换代码，只换地址与凭证就能调用，这类服务通常称为“OpenAI 兼容接口”。
+
+```python
+import os
+
+from openai import OpenAI
+
+api_key = os.environ.get("DEEPSEEK_API_KEY")
+if not api_key:
+    raise RuntimeError("未设置 DEEPSEEK_API_KEY")
+
+client = OpenAI(api_key=api_key, base_url="https://api.deepseek.com")
+```
+
+三个与手写 httpx 不同的细节：
+
+| 细节 | 说明 |
+|---|---|
+| `client` 持有配置 | 初始化时记住 `api_key`、`base_url` 与连接，之后都由它发起请求，不必每次写 `headers` |
+| 默认读 `OPENAI_API_KEY` | 省略 `api_key=` 时 SDK 找的是 `OPENAI_API_KEY`，不会找 `DEEPSEEK_API_KEY`，调 DeepSeek 必须显式传入 |
+| `base_url` 只写基础地址 | SDK 调 `client.chat.completions.create(...)` 时自己拼 `/chat/completions`；与第 16 节 httpx 保存完整 Endpoint 的口径相反，两套配置不能混用 |
+
+DeepSeek 的 `base_url` 写成 `https://api.deepseek.com` 与 `https://api.deepseek.com/v1` 都兼容。
+
+**`client` 与一份全局 `headers` 的差别**：全局 `headers` 只是把认证格式写了一次，每次 `httpx.post()` 仍要传 `url`、`headers`、`timeout`；`client` 把地址、凭证、超时和连接池一起持有，之后只传业务参数。`httpx.post()` 是每次新建立连接，`client` 内部的连接池可复用；调用 Embedding 等其他路径时，同一个 `client` 也会自动拼上对应路径并带认证。
+
+> [!bug] 两种常见配置错误
+> - 只写 `OpenAI(base_url=...)`：SDK 找不到 `OPENAI_API_KEY` 时会自己抛 `OpenAIError`。本地 `if not api_key:` 抛出的 `RuntimeError` 是**自己写的检查**，SDK 并不知道 `DEEPSEEK_API_KEY` 这个变量名。
+> - 把完整 Endpoint 当 `base_url`：SDK 会再拼一次路径，实际请求变成 `https://api.deepseek.com/chat/completions/chat/completions`，通常得到 404。
+
+### 22.4 用 SDK 发起非流式调用
+
+请求参数从 `json=data` 字典改成**关键字参数**，名称、含义和取值口径不变；`messages` 仍是字典列表。`api_key`、`base_url` 只在初始化时配一次，但 `model`、`messages`、`temperature`、`max_tokens` 这些业务参数每次调用都要传，省掉的只是重叠的通信样板。不传 `stream=True` 时默认就是非流式。响应是按原始 JSON 层级组织好的对象，读取时把 `["..."]` 换成点号：
+
+```python
+resp = client.chat.completions.create(
+    model="deepseek-chat",
+    messages=[
+        {"role": "system", "content": "你是一个简洁的助手，回答不超过 20 字。"},
+        {"role": "user", "content": "Python 是什么？"},
+    ],
+    temperature=0.3,
+    max_tokens=100,
+)
+
+print(resp.choices[0].message.content)      # 回复文本
+print(resp.choices[0].finish_reason)        # stop 正常结束，length 被截断
+print(resp.usage.total_tokens)              # 另有 prompt_tokens / completion_tokens
+```
+
+> [!important] 差异在拦截时机，不在发送内容
+> 底层 JSON 完全一样，换写法后变化的是错误在哪一层暴露：字典的键只是普通字符串，拼错要等服务端；关键字参数由函数签名在本地拦住。
+
+具体对照如下：
+
+| 情形 | 塞进 `data` 字典 | 作为关键字参数传 `create(...)` |
+|---|---|---|
+| 键名拼错（`temprature`） | 字典本身合法，请求照发；服务端可能返回 400，也可能忽略该键 | 本地立即 `TypeError`，请求不会发出 |
+| 必填字段漏写（`model` / `messages`） | 同样是合法字典，要等服务端校验 | 立即报缺少必填参数 |
+| 多写不存在的参数 | 服务端忽略或报错，行为不固定 | 函数签名里没有该名字，本地 `TypeError` |
+| 值的类型不合要求 | 发到服务端才可能暴露 | 编辑器可提示，部分参数由 SDK 在本地校验 |
+| 发现自己写错 | 翻文档、看响应 | 编辑器补全与类型提示 |
+
+本地报错的典型形式是 `TypeError: create() got an unexpected keyword argument 'temprature'`，信息直接指出写错的参数名。
+
+**静默忽略比报错更难查**：接口对未知键的处理并不统一，参数看着传了却不生效，输出与没传时一模一样。排查时先打印或抓取实际发送的请求体，核对键名拼写，再怀疑模型行为（请求构造见第 17 节，分层定位见第 28 节）。
+
+**边界要记住**：函数签名只检查最外层的参数名。`messages` 内部仍是普通字典，`"role"` 拼错不会被拦住——编辑器对普通 dict 只能标黄线，运行时要么服务端返回 400，要么得到异常输出。外层靠签名，内层结构仍需自己核对。
+
+字典写法也不是一无是处：参数需要运行时动态拼装（例如从配置或用户选项决定带哪些键）时，字典更直接；参数固定的调用则用关键字参数，能获得签名检查与补全。
+
+**两个容易混掉的角色**：
+
+- `data` 字典与关键字参数都是**请求体**，校验它的是远端接口程序，不是大模型。只有 `messages` 里的文本才是给模型看的提示词；外层 `model`、`temperature` 拼错，模型根本看不到，接口程序收到请求时就先校验参数，不对直接返回 400。
+- `create(...)` 这张“表”由**本地 OpenAI SDK** 定义，不是某个模型或服务端规定的。本地填表通过，只说明符合 SDK 的格式，不代表目标服务端支持其中每个参数；Structured Output 这类能力的厂商差异见第 31.1、32.8 节。
+
+所以对应关系是：以前自己手写请求体，发到服务端才查错；现在先在 SDK 的签名上本地拦一遍拼写与漏填，再由 SDK 转成请求发给服务端。
+
+字段含义（`finish_reason`、`usage`）与手写请求完全一致，见第 18.4、21.3 节；能改点号读取的原因见第 22.2 节。流式调用的读取方式不同，见第 25～27 节。
 
 ---
 
@@ -8202,6 +8310,9 @@ Nginx 可负责 **TLS、反向代理与路由**。若实现了 SSE 路由，需�
 | API Key 读取 None | 当前进程与运行配置 | 19 |
 | 不清楚哪些变量应移入配置 | 区分配置、程序逻辑与会话 / 请求状态 | [30.3.1～30.3.5](#3031-配置程序逻辑与运行状态) |
 | 配置拆分后编译通过但运行出错 | 检查模块位置、导入形式、名称与字段引用，区分语法检查和运行验证 | [30.3.2～30.3.4](#3032-最小改造先只迁移-model) |
+| SDK 写法和手写请求结果不一致、新参数不生效 | SDK 只封装请求，能力由服务端决定 | 15、[22.2](#222-sdk-与手写-httpx-的对应关系) |
+| SDK 报认证失败或 404 | `api_key` 的默认环境变量名、`base_url` 是否重复拼路径 | 19、[22.3](#223-客户端初始化与-openai-兼容接口) |
+| 参数拼错导致不生效或本地 `TypeError` | 字典键不受签名约束，关键字参数由函数签名拦截；`messages` 内部仍是字典 | 28、[22.4](#224-用-sdk-发起非流式调用) |
 | `JSONDecodeError` | 普通 JSON/SSE 混用、内容截断 | 18、26～28、36 |
 | `AttributeError: get` | None 或其他错误类型 | 28 |
 | 空列表访问 `[0]` | choices 长度与类型 | 22、28 |
