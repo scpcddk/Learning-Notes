@@ -846,3 +846,27 @@ Field 特例：`Field(ge=0, le=100)` 有等号但无默认值，仍必填；`Fie
 > 类型注解决定允许什么值，默认值决定字段能否省略。
 
 ---
+
+## 错题30：Pydantic 方法的调用对象、命名与参数
+
+**性质：** 实战中重复出现——规则写对了，栽在调用形式。
+
+**错误理解：** 把 `model_validate_json()`、`model_dump()` 当普通函数直接调用；以为该传给 `model_validate_json()` 的是整个 API 响应。
+
+| 写法 | 问题 | 正确写法 |
+|---|---|---|
+| `model_validate_json(content)` | 丢了类名，文件顶部也没有单独导入这个名字，直接 `NameError` | `task = Task.model_validate_json(content)` |
+| `Task.model_validate_json(content)` 不赋值 | 校验虽然执行了，实例没有变量可引用，后续取字段接不上 | 用变量接住返回值 |
+| `print(task.dump)` | 名字缺 `model_` 前缀，且没有括号，打印的是 `<bound method ...>` | `print(task.model_dump())` |
+| `Task.model_validate_json(result)` | `result` 是外层 API 响应字典，传参对象错 | 传内层文本 `content` |
+
+分工：还没造出实例、或要导出规则，找**类**（`Task.model_validate_json()`、`Task.model_json_schema()`）；已经有实例、要取数据或转换格式，找**实例**（`task.topic`、`task.model_dump()`）。
+
+方法统一带 `model_` 前缀，是为了避免与用户自定义字段名撞车；属性读取不带括号，方法调用必须带。
+
+**核心记忆**
+
+> 造实例、导规则找类，取数据、转格式找实例；名字带 `model_`，调用带 `()`，校验只吃 `content`。
+
+
+---

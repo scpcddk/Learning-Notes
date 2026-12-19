@@ -133,6 +133,9 @@ def optimize_site_covers(output, *, pages=None):
         elif source.name == "about-bird.webp":
             widths = (320, 640)
             image_sizes = "(max-width:520px) 184px, 290px"
+        elif source.name in ("lab-index-art.webp", "quick-index-art.webp", "product-index-art.webp"):
+            widths = (640, 960, 1280)
+            image_sizes = "(max-width:900px) calc(100vw - 40px), min(60vw, 888px)"
         elif source.parent.name == "project-covers":
             widths = (480, 800, 1200)
             image_sizes = "(max-width:760px) calc(100vw - 40px), min(30vw, 450px)"
@@ -161,8 +164,10 @@ def optimize_site_covers(output, *, pages=None):
         # Limit rewriting to the website's templates, preserving embedded original HTML.
         if '<style data-design-system>' not in text:
             continue
-        card_sizes = ('(max-width:600px) calc(100vw - 40px), (max-width:900px) 45vw, 360px'
-                      if re.search(r'class="subjects (?:root-catalog|math-catalog|programming-catalog)"', text) else sizes)
+        card_sizes = ('(max-width:600px) calc(100vw - 40px), (max-width:900px) 45vw, (max-width:1159px) 32vw, 320px'
+                      if 'class="subjects root-catalog"' in text else
+                      '(max-width:600px) calc(100vw - 40px), (max-width:900px) 45vw, 360px'
+                      if re.search(r'class="subjects (?:math-catalog|programming-catalog)"', text) else sizes)
 
         def image_tag(match):
             tag = match[0]

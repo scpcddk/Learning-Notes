@@ -176,51 +176,52 @@
     grid-template-rows: subgrid;
   }
   .home-opening .portfolio-cover { aspect-ratio: auto; }
-  .catalog-page:has(.home-intro) #subjects .shelf-heading { margin-bottom: 12px; }
+  .catalog-page:has(.home-intro) #subjects .shelf-heading { margin-bottom: 10px; }
   .catalog-page:has(.home-intro) #subjects .root-catalog {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(11px, 1.1vw, 15px) clamp(14px, 1.3vw, 18px);
+    gap: clamp(10px, 1vw, 14px) clamp(14px, 1.3vw, 18px);
   }
   .catalog-page:has(.home-intro) #subjects .subject .art {
     flex: none;
-    height: clamp(118px, 17svh, 166px);
-    aspect-ratio: auto;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: clamp(142px, 20.5svh, 188px);
   }
   .catalog-page:has(.home-intro) #subjects .subject .art img {
-    width: auto;
-    max-width: 100%;
+    width: 100%;
     height: 100%;
-    mask-image: linear-gradient(90deg, transparent, #000 11%, #000 89%, transparent);
+    object-fit: cover;
+    object-position: center 36%;
   }
   .catalog-page:has(.home-intro) #subjects .subject .subject-copy {
-    padding: 8px clamp(11px, 1vw, 14px) 7px;
+    padding: 7px clamp(10px, .95vw, 13px) 6px;
   }
   .catalog-page:has(.home-intro) #subjects .subject .number {
-    line-height: 1.35;
+    line-height: 1.3;
   }
   .catalog-page:has(.home-intro) #subjects .subject h2 {
-    font-size: clamp(16.5px, 1.24vw, 19px);
-    line-height: 1.25;
-    margin: 2px 0 3px;
+    font-size: clamp(16px, 1.2vw, 18.5px);
+    line-height: 1.22;
+    margin: 1px 0 2px;
   }
   .catalog-page:has(.home-intro) #subjects .subject p {
-    font-size: .79rem;
-    line-height: 1.4;
+    font-size: .78rem;
+    line-height: 1.38;
   }
   .catalog-page:has(.home-intro) #subjects .subject .chips {
     gap: 3px 4px;
-    padding-block: 5px 0;
+    padding-block: 4px 0;
   }
   .catalog-page:has(.home-intro) #subjects .subject .chips span {
-    font-size: .7rem;
-    line-height: 1.34;
-    padding: 1px 6px;
+    font-size: .6875rem;
+    line-height: 1.3;
+    padding: 1px 5px;
   }
   .catalog-page:has(.home-intro) #subjects .subject strong {
-    margin-top: 5px;
+    margin-top: 4px;
     padding-top: 4px;
-    font-size: .79rem;
-    line-height: 1.32;
+    font-size: .78rem;
+    line-height: 1.28;
   }
   .catalog-page:has(.home-intro) #subjects .subject strong span { font-size: 16px; }
   .catalog-page:has(.home-intro) #subjects .quick-index {

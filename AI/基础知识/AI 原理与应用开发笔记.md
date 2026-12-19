@@ -817,6 +817,41 @@ RAG 和工具能改善证据与能力边界，**不能保证完全消除错误**
 
 若没有 3.11，用已安装且满足项目要求的 Python；IDE 解释器、终端解释器和测试解释器应**核对一致**。
 
+> [!bug] `ModuleNotFoundError: No module named 'pydantic'` 的排查顺序
+> 报错说明**执行这个脚本的解释器**里没有该包，不能只看“之前 pip install 过”。按三步确认：
+> 1. `python -c "import sys; print(sys.executable)"`：路径指向 `.venv\Scripts\python.exe`，才说明虚拟环境生效。
+> 2. `python -m pip show pydantic`：提示 `Package(s) not found` 就是没装进当前解释器。
+> 3. `python -m pip install pydantic`：用 `python -m pip` 而不是裸 `pip`，保证装到当前解释器。
+>
+> Windows 上 `py` 是全局启动器，激活 `.venv` 后仍可能调用系统 Python；激活环境后统一用 `python`，或直接写全路径 `.\.venv\Scripts\python.exe`。包本身能导入但仍报错时，才去看模块搜索路径问题（第 30.3 节）。
+
+> [!bug] 脚本没有任何输出就退出：先取退出码
+> 静默退出没有栈回溯，靠 `$LASTEXITCODE` 区分两类情况：
+>
+> ```powershell
+> python structured_output.py
+> echo "EXIT_CODE: $LASTEXITCODE"
+> ```
+>
+> - 退出码 `0`：程序正常跑完，只是没执行到任何 `print`（例如函数定义了却没在 `__main__` 里调用）。
+> - 退出码非 `0` 又没有报错：崩溃发生在解释器或扩展加载阶段，或者错误被 `try/except` 吞掉。用最小导入把范围缩小：`python -c "import pydantic; print('pydantic ok')"`，这句正常才回来看脚本。
+>
+> 其中 `-1073741819` 即十六进制 `0xC0000005`，表示访问冲突，通常出在带原生扩展的包（`pydantic` 底层的 `pydantic_core` 是 Rust 扩展）。定位到具体包的办法是逐条最小导入，并加 `-X faulthandler` 让崩溃时打印调用栈：
+>
+> ```powershell
+> python --version
+> python -X faulthandler -c "import httpx; print('httpx ok')"
+> python -X faulthandler -c "import pydantic; print('pydantic ok')"
+> ```
+>
+> 先确认崩在哪条导入，再核对 Python 版本与已装包的版本是否配套，最后才考虑重装或换解释器版本。
+>
+> 排查前提是文件已经保存——IDE 里改完没保存，运行的仍是旧内容。
+
+> [!warning] 先对齐“哪个解释器”，再怀疑“哪个包”
+> `py -0p`（等价 `py --list-paths`）列出本机所有已安装的 Python 版本及路径。早期 Alpha / Beta 版本（如 `3.14.0a5`）可能让带原生扩展的包在加载阶段直接崩溃，学习与练习统一用正式版。
+> 包安装在**解释器**维度：A 解释器的 `site-packages` 有 `httpx`，不代表 B 解释器也有。这会造成“之前明明跑通过、现在却说没装”的错觉，遇到时用 `sys.executable` 和 `py -0p` 把终端、IDE、脚本三处的解释器对齐。
+
 > [!example] 示例：最小项目目录
 >
 > ```text
@@ -3939,6 +3974,8 @@ except ValidationError:
 
 前三个通过**模型类**调用，`model_dump()` 和 `model_dump_json()` 通过**实例**调用。`Student.model_dump(record)` 这种写法能运行，但等价于把实例作为第一个参数传给实例方法，可读性差，统一写成 `record.model_dump()`。
 
+方法名统一带 `model_` 前缀，是 Pydantic V2 为避免与用户字段名撞车：模型里允许出现名为 `dump` 的字段，实例属性与同名方法就无法共存。因此不是 `validate_json()`、`dump()` 这类短名。
+
 > [!tip] 记方向，不记名字
 > 带 `validate` 的负责**进入**模型，带 `dump` 的负责**离开**模型；带 `json` 的处理字符串，不带 `json` 的处理 Python 对象。`model_json_schema()` 面向模型类而非实例，产出的是规则。
 
@@ -4268,6 +4305,11 @@ flowchart TB
 
 `model_validate_json()` 把原来分开的 `json.loads(content)` + `validate(parsed, schema)` 两步合并成一次调用，解析失败时同样抛 `ValidationError`。
 
+> [!bug] 常见漏写：丢了调用对象、丢了返回值、漏了括号
+> `model_validate_json(content)` 不写类名会直接抛 `NameError`——它只是模型类的类方法，文件顶部并没有单独导入这个名字；正确写法是 `Task.model_validate_json(content)`。
+> 同类漏写还有不赋值：`Task.model_validate_json(content)` 校验确实执行了，但返回的实例没有变量可引用，随后 `record.topic`、`record.model_dump()` 都无从下手。固定写成 `record = Task.model_validate_json(content)`，已有实例后才轮到用实例调用 `model_dump()`。
+> 三是名字不完整或漏括号：`print(task.dump)` 既缺 `model_` 前缀，又只是引用方法对象而非执行它，打印出来的是 `<bound method ...>`。属性读取不带括号（`task.topic`），方法调用必须带（`task.model_dump()`）。
+
 > [!note] 反方向：从实例取出数据
 > 校验成功后拿到的是**模型实例**，不是字典。`record.tasks[0].name` 用属性访问；要按下标和键读取，先用 `model_dump()` 转成 `dict`，即 `data["tasks"][0]["name"]`。
 > 原始 `content` 是字符串，直接下标取值同样不成立；顺序永远是「先校验，再按实例属性读」。两个转出方法的输入输出见[第 33 节开头的五方法对照表](#33-用-pydantic-校验不用猜字段)。
@@ -4335,7 +4377,7 @@ record = StudyRecord.model_validate_json(content)     # 内层解析 + 校验 + 
 
 `model_json_schema()` 从模型类生成 JSON Schema，返回 **Python 字典（dict）**，不是 JSON 字符串；要输出格式化 JSON 文本，用 `json.dumps(schema, ensure_ascii=False, indent=4)` 序列化。
 
-它作用在**模型类**上，不需要创建实例，也不执行任何数据校验——只描述规则，不处理数据。生成内容会体现前面学过的所有约定：
+它作用在**模型类**上，不需要创建实例，也不执行任何数据校验——只描述规则，不处理数据。因此导出结果与某次请求是否成功无关，放在请求之前或函数外都可以，不会因为校验失败而拿不到 Schema。生成内容会体现前面学过的所有约定：
 
 - 字段类型注解 → `"type"`；
 - `Field(ge=..., le=...)` → `"minimum"` / `"maximum"`，`min_length` / `max_length` → `"minLength"` / `"maxLength"`；
@@ -4468,6 +4510,17 @@ except ValidationError as e:             # 接住的其实是 jsonschema 的类
 
 一次校验会**同时收集多个错误**——例如缺少 `topic` 且 `score` 超范围时，`errors()` 返回两条记录。遍历 `e.errors()`，把 `loc` 与 `msg` 整理后可以反馈给模型要求重新生成，或写入日志定位问题。
 
+`loc` 为空元组时表示错误不属于某个字段：`model_validate_json()` 遇到残缺的 JSON 文本（如 `{"score": 85`），`type` 记为 `json_invalid`，`loc` 为 `()`。拼路径时直接 `".".join(...)` 会得到空字符串，需要回退一个标记。这行代码的两个细节：`map(str, ...)` 负责把路径中的整数索引（如 `("items", 0, "name")` 的 `0`）转成字符串，否则 `join` 拼不上；`or "<root>"` 利用空字符串为假值，只在路径为空时生效。
+
+```python
+except ValidationError as e:
+    for err in e.errors():
+        field = ".".join(map(str, err["loc"])) or "<root>"
+        print(f"- 字段：{field} | 原因：{err['msg']} | 类型：{err['type']}")
+```
+
+因为解析与校验合并成一步，旧的 `json.JSONDecodeError` 分支和 `jsonschema` 的 `SchemaError` 分支都不再需要，`except` 只保留 Pydantic 的 `ValidationError`；它与 `jsonschema` 同名但不同类，见[第 33.12.1 节](#33121-同名异常来源与-import-覆盖)。
+
 > [!important] 三个方法各司其职
 > `model_json_schema()` 生成规则；`model_validate()` 校验 Python 对象；`model_validate_json()` 解析并校验 JSON 文本。生成规则不接触数据，也就不会执行校验。
 
@@ -4517,6 +4570,8 @@ except ValidationError as e:             # 接住的其实是 jsonschema 的类
 | `str_to_lower=True` / `str_to_upper=True` | 字符串统一转小写 / 大写 | 低 |
 | `from_attributes=True` | 支持从其他对象的属性读取数据 | 以后学习 |
 | `alias_generator` | 自动生成字段别名 | 以后学习 |
+
+`str_strip_whitespace=True` 与 `min_length` 是两层不同的检查：`min_length=1` 只拦住 `""`，纯空格 `"   "` 长度为 3 仍会通过；要去掉首尾空白再判长度，两项一起用。它只处理首尾空白，中间的空白不受影响。
 
 #### 33.14.1 validate_assignment：赋值时重新校验
 

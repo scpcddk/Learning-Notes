@@ -31,31 +31,52 @@
     light.setAttribute('aria-hidden', 'true');
     let frame = 0;
     let x, y;
+    let active = false;
+    let supported = null;
 
     function fade() {
       cancelAnimationFrame(frame);
       frame = 0;
-      light.removeAttribute('data-active');
+      if (active) {
+        active = false;
+        light.removeAttribute('data-active');
+      }
+    }
+
+    function ensureReady() {
+      if (!motion.matches) {
+        supported = false;
+        fade();
+        light.remove();
+        return false;
+      }
+      if (supported !== null) return supported;
+      if (!light.isConnected) body.prepend(light);
+      const surface = getComputedStyle(body);
+      supported = surface.backgroundImage === 'none' && surface.backgroundColor === getComputedStyle(light).color;
+      if (!supported) {
+        fade();
+        light.remove();
+      }
+      return supported;
     }
 
     function update() {
-      if (motion.matches) {
-        if (!light.isConnected) body.prepend(light);
-        const surface = getComputedStyle(body);
-        if (surface.backgroundImage === 'none' && surface.backgroundColor === getComputedStyle(light).color) return;
-      }
-      fade();
-      light.remove();
+      supported = null;
+      if (light.isConnected) ensureReady();
     }
 
     root.addEventListener('pointermove', event => {
-      if (!light.isConnected || event.pointerType === 'touch') return;
+      if (event.pointerType === 'touch' || !ensureReady()) return;
       x = event.clientX;
       y = event.clientY;
       if (!frame) frame = requestAnimationFrame(() => {
         frame = 0;
         light.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-        light.setAttribute('data-active', '');
+        if (!active) {
+          active = true;
+          light.setAttribute('data-active', '');
+        }
       });
     }, {passive: true});
     root.addEventListener('pointerleave', fade);
@@ -63,7 +84,6 @@
     window.addEventListener('blur', fade);
     window.addEventListener('pagehide', fade);
     motion.addEventListener('change', update);
-    update();
     return update;
   }
 

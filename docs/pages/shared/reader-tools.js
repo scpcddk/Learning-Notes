@@ -293,6 +293,7 @@
   }
 
   function setupReading() {
+    if (document.body.classList.contains('catalog-page')) return;
     const main = document.querySelector('main');
     if (!main) return;
     const nativeRail = document.querySelector('.reading-rail');
@@ -381,9 +382,14 @@
     const destinations = [...masthead.querySelectorAll('.home-nav a[href^="#"]')]
       .map(link => ({link, section: document.getElementById(link.hash.slice(1))}))
       .filter(({section}) => section);
+    const catalog = masthead.closest('.catalog-page');
     let observer;
     let line = 0;
     let pending = false;
+    let lastHeight;
+    let lastLine = -1;
+    let lastInnerHeight = -1;
+    let scrolled = false;
 
     function updateLocation() {
       pending = false;
@@ -392,8 +398,11 @@
         if (section.getBoundingClientRect().top <= line + 1) current = link;
       }
       for (const {link} of destinations) {
-        if (link === current) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
+        if (link === current) {
+          if (link.getAttribute('aria-current') !== 'location') link.setAttribute('aria-current', 'location');
+        } else if (link.hasAttribute('aria-current')) {
+          link.removeAttribute('aria-current');
+        }
       }
     }
 
@@ -404,10 +413,21 @@
       }
     }
 
-    function watchSections() {
-      const height = masthead.offsetHeight;
-      masthead.closest('.catalog-page').style.setProperty('--home-header-height', `${height}px`);
-      line = Math.max(0, Math.min(innerHeight - 2, height + 60));
+    function watchSections(entries) {
+      const box = Array.isArray(entries) ? entries[0]?.borderBoxSize?.[0] : null;
+      const height = Math.round(box ? box.blockSize : masthead.offsetHeight);
+      if (height && height !== lastHeight) {
+        const defaultHeight = innerWidth <= 1240 ? 110 : 80;
+        if (lastHeight !== undefined || height !== defaultHeight) {
+          catalog.style.setProperty('--home-header-height', `${height}px`);
+        }
+        lastHeight = height;
+      }
+      const nextLine = Math.max(0, Math.min(innerHeight - 2, (lastHeight || 80) + 60));
+      if (nextLine === lastLine && innerHeight === lastInnerHeight && observer) return;
+      line = nextLine;
+      lastLine = nextLine;
+      lastInnerHeight = innerHeight;
       observer?.disconnect();
       if ('IntersectionObserver' in window) {
         // A narrow band below the sticky header tracks long sections without ratio thresholds.
@@ -419,7 +439,11 @@
     }
 
     function onScroll() {
-      masthead.toggleAttribute('data-scrolled', scrollY > 1);
+      const next = scrollY > 1;
+      if (next !== scrolled) {
+        scrolled = next;
+        masthead.toggleAttribute('data-scrolled', next);
+      }
       if (!observer) scheduleUpdate();
     }
 
@@ -427,10 +451,10 @@
     addEventListener('scrollend', scheduleUpdate, {passive: true});
     addEventListener('hashchange', scheduleUpdate);
     addEventListener('pageshow', onScroll);
-    addEventListener('resize', watchSections);
+    addEventListener('resize', () => watchSections());
     if ('ResizeObserver' in window) new ResizeObserver(watchSections).observe(masthead);
-    watchSections();
-    onScroll();
+    else requestAnimationFrame(() => watchSections());
+    requestAnimationFrame(onScroll);
   }
 
   setupSearch();

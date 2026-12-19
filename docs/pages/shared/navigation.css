@@ -195,10 +195,8 @@
   z-index: 12;
   top: 0;
   border-bottom: 1px solid transparent;
-  background: var(--masthead-glass);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  transition: border-color .18s ease;
+  background: transparent;
+  transition: border-color .18s ease, background-color .18s ease;
 }
 :root[data-theme="dark"] .home-masthead {
   --masthead-glass: rgba(24, 36, 29, .84);
@@ -221,7 +219,12 @@
 }
 .home-masthead .brand { justify-self: start; }
 .home-masthead .catalog-actions { justify-self: end; gap: clamp(8px, 1vw, 14px); }
-.home-masthead[data-scrolled] { border-bottom-color: var(--masthead-line); }
+.home-masthead[data-scrolled] {
+  background: var(--masthead-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom-color: var(--masthead-line);
+}
 .home-masthead[data-scrolled] > header { border-bottom-color: transparent; }
 .catalog-page:has(.home-masthead) .skip { z-index: 13; }
 .catalog-page:has(.home-masthead) :is(#cases, #all-labs, #product-business, #subjects) { scroll-margin-top: calc(var(--home-header-height) + 14px); }
@@ -457,7 +460,6 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 :is(.subject,.lab-card):is(:hover,:focus-visible) .art-schematic { transform: translateY(-3px) scale(1.025); }
 .art-frame {
   fill: var(--art-board); stroke: var(--art-edge); stroke-width: 1.5;
-  filter: drop-shadow(0 5px 6px var(--art-frame-shadow));
 }
 .art-edge,.art-etch,.art-inlay { fill: none; stroke-width: 1.5; }
 .art-edge { stroke: var(--art-metal); opacity: .76; }
@@ -467,7 +469,6 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 .art-via { stroke: var(--art-metal); stroke-width: 1.4; opacity: .8; }
 .art-plate,.art-plate-alert,.art-rail {
   fill: var(--art-glass); stroke: var(--art-highlight); stroke-width: 1.7;
-  filter: drop-shadow(0 4px 3px var(--art-plate-shadow));
 }
 .art-plate-alert { stroke: var(--art-fault); }
 .art-rail { fill: var(--art-region); stroke: var(--art-data); stroke-width: 1.4; }
@@ -477,11 +478,11 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 .art-region { fill: var(--art-region); }
 .art-match { fill: var(--art-region); stroke: var(--art-gold); stroke-width: 2.4; }
 .art-legend { fill: var(--art-shadow); stroke: var(--art-legend-stroke); }
-.art-legend-ok { fill: var(--art-legend-ok); filter: drop-shadow(0 0 4px var(--art-legend-ok)); }
-.art-legend-fault { fill: var(--art-legend-fault); filter: drop-shadow(0 0 4px var(--art-legend-fault)); }
+.art-legend-ok { fill: var(--art-legend-ok); }
+.art-legend-fault { fill: var(--art-legend-fault); }
 .art-pin { fill: var(--art-ink); stroke: var(--art-shadow); stroke-width: 1; }
-.art-active-pin { fill: var(--art-data); filter: drop-shadow(0 0 4px var(--art-data)); }
-.art-gold { fill: var(--art-gold); filter: drop-shadow(0 0 4px var(--art-gold)); }
+.art-active-pin { fill: var(--art-data); }
+.art-gold { fill: var(--art-gold); }
 .art-sample-band { fill: var(--art-gold); opacity: .14; }
 .art-trace,.art-transistor,.art-engrave,.art-bus,.art-trunk,.art-signal,.art-data,.art-fault,.art-pulse {
   fill: none; stroke: var(--art-trace); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
@@ -490,17 +491,16 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 .art-engrave,.art-bus { stroke: var(--art-subtle); stroke-width: 1.2; }
 .art-bus { stroke-dasharray: 4 5; }
 .art-trunk { stroke: var(--art-subtle); stroke-width: 5; opacity: .4; }
-.art-signal { stroke: var(--art-gold); stroke-width: 2.7; transition: stroke-width .2s, filter .2s; }
+.art-signal { stroke: var(--art-gold); stroke-width: 2.7; transition: stroke-width .2s; }
 .art-data { stroke: var(--art-data); stroke-width: 2.6; }
-:is(.subject,.lab-card):is(:hover,:focus-visible) .art-signal { stroke-width: 4; filter: drop-shadow(0 0 3px var(--art-gold)); }
+:is(.subject,.lab-card):is(:hover,:focus-visible) .art-signal { stroke-width: 4; }
 .art-fault { stroke: var(--art-fault); stroke-width: 2.5; }
-.art-fault-pin { fill: var(--art-fault-fill); stroke: var(--art-fault); stroke-width: 1.6; filter: drop-shadow(0 0 4px #ef8157a8); }
+.art-fault-pin { fill: var(--art-fault-fill); stroke: var(--art-fault); stroke-width: 1.6; }
 .art-pulse {
   opacity: 0; stroke: var(--art-data); stroke-width: 4; stroke-dasharray: 5 95;
-  filter: drop-shadow(0 0 4px var(--art-data));
 }
-.art-pulse-signal { stroke: var(--art-ink); filter: drop-shadow(0 0 5px var(--art-gold)); }
-.art-pulse-fault { stroke: var(--art-fault); filter: drop-shadow(0 0 4px var(--art-fault)); }
+.art-pulse-signal { stroke: var(--art-ink); }
+.art-pulse-fault { stroke: var(--art-fault); }
 :is(.subject,.lab-card):is(:hover,:focus-visible) .art-pulse {
   opacity: 1; animation: art-travel 1.45s linear infinite;
 }
@@ -522,7 +522,7 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 .card-illustration .art-review-heading { font: 650 20px var(--sans); letter-spacing: .02em; fill: #c5dacf; }
 .card-illustration .art-review-label { font: 700 25px var(--sans); }
 .card-illustration .art-review-days {
-  font-size: 43px; font-weight: 750; fill: var(--review-color); filter: drop-shadow(0 0 5px var(--review-color));
+  font-size: 43px; font-weight: 750; fill: var(--review-color);
 }
 .card-illustration .art-review-unit { font: 700 21px var(--sans); fill: var(--review-color); }
 .art-review-diagram .art-review-signal .art-pulse { animation-delay: .18s; }
@@ -680,7 +680,12 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 
   /* Keep the glass within the reading column so it clears both corner flourishes. */
   .home-masthead { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .home-masthead[data-scrolled] { border-bottom-color: transparent; }
+  .home-masthead[data-scrolled] {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: transparent;
+  }
   .home-masthead[data-scrolled] > header {
     background: var(--masthead-glass);
     -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);

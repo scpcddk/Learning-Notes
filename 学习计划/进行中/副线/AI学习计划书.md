@@ -734,7 +734,7 @@ Prompt 通过提示词提出格式要求。JSON Mode 主要约束 JSON 语法。
 > 阶段 1 已通过 HTTPX 理解 HTTP 请求原理，不再重复 HTTP / SSE 等基础知识。
 > 重点学习 SDK 的使用方式，注意区分 SDK 提供的功能与具体模型实际支持的能力。
 
-* [ ] 理解 SDK 与手动 HTTP 调用的关系
+* [x] 理解 SDK 与手动 HTTP 调用的关系
 * [ ] OpenAI Python SDK 基础使用
 * [ ] DeepSeek 兼容 OpenAI SDK 接口
 * [ ] SDK 中的 messages / model / temperature
