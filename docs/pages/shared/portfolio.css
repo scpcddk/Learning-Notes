@@ -184,17 +184,16 @@
   .catalog-page:has(.home-intro) #subjects .subject .art {
     flex: none;
     height: auto;
-    aspect-ratio: 16 / 9;
-    max-height: clamp(142px, 20.5svh, 188px);
+    aspect-ratio: 3 / 2;
   }
   .catalog-page:has(.home-intro) #subjects .subject .art img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 36%;
+    object-position: center;
   }
   .catalog-page:has(.home-intro) #subjects .subject .subject-copy {
-    padding: 7px clamp(10px, .95vw, 13px) 6px;
+    padding: 8px clamp(11px, 1vw, 14px) 7px;
   }
   .catalog-page:has(.home-intro) #subjects .subject .number {
     line-height: 1.3;
