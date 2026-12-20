@@ -1120,6 +1120,8 @@ flowchart LR
 
 ## 四、版本发布与生产回滚
 
+发布流程在流水线里如何串起来见 [CI/CD 十二、Docker Compose 部署与回滚](CI-CD.md#十二docker-compose-部署与回滚)。
+
 ### 4.1 确定版本与可追溯的产物
 
 | 阶段 | 需要固定什么 |

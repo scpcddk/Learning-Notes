@@ -495,7 +495,7 @@ jobs:
 - GITHUB_TOKEN 仍受组织与 Package 访问策略约束；Package 已存在时，可能还需明确关联仓库和授权。
 - 工作流显示发布成功后，仍需独立执行部署。稳定版本可进一步把 Actions 与基础镜像固定为已核对的 SHA/digest。
 
-版本标签、digest、私有镜像读取权限见 [镜像仓库与版本管理](../Docker/镜像仓库与版本管理.md)。Docker Hub 的替代发布示例见 [Docker 笔记第 5 节](../Docker/Docker.md#5-cicd-流水线示例github-actions)。
+版本标签、digest、私有镜像读取权限见 [镜像仓库与版本管理](../Docker/镜像仓库与版本管理.md)。Docker Hub 的替代发布示例见 [Docker 笔记第 11 节](../Docker/Docker.md#11-cicd-流水线示例github-actions)。
 
 发布语法与 Action 参数参考：[GitHub 镜像发布](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images)、[upload-artifact](https://github.com/actions/upload-artifact)、[download-artifact](https://github.com/actions/download-artifact)、[build-push-action](https://github.com/docker/build-push-action)。
 
@@ -526,6 +526,8 @@ CI 已登录 GHCR，不代表部署服务器能拉取私有镜像。服务器需
 ---
 
 ## 十二、Docker Compose 部署与回滚
+
+Compose 的健康检查与依赖顺序本身怎么配见 [Docker 8. Docker Compose](../Docker/Docker.md#8-docker-compose)。
 
 ### 12.1 服务配置示例
 

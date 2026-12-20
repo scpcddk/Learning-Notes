@@ -40,6 +40,8 @@ markmap:
 
 ### 3. **IOC 管理 Bean 的两种实现方式**
 
+注解驱动最终如何演化为自动配置见 [Spring Boot 1.1 自动配置原理](../Spring%20Boot/Spring%20Boot.md#11-自动配置原理auto-configuration)。
+
 - **核心对比**:
 
 | 实现方式 | 技术核心 | 适用场景 |
@@ -139,6 +141,8 @@ public class AppConfig {
 ---
 
 ### 4. ==**常用注解汇总**==（方式一专用）
+
+这些注解在 Web 层的落点见 [Spring MVC 4. 控制器与请求映射](../Spring%20MVC/Markdown/Spring%20MVC.md#4-控制器与请求映射)。
 
 | 优先级 | 注解 | 作用 | 示例 |
 | :------: | ------ | ------ | ------ |
@@ -252,6 +256,8 @@ Spring 通过**三级缓存**解决单例 Bean 的循环依赖（仅限字段注
 
 ### 2. Bean 作用域详解
 
+请求作用域在 Web 层注入时的坑与代理写法见 [Spring MVC 11. 作用域（Scope）快速参考](../Spring%20MVC/Markdown/Spring%20MVC.md#11-作用域scope快速参考)。
+
 | 作用域 | 说明 | 适用场景 |
 | -------- | ------ | ---------- |
 | `singleton` | **整个容器共享一个实例**（默认） | 无状态 Service、DAO |
@@ -287,6 +293,8 @@ public class TokenService {
 ## 三、**依赖注入**
 
 ### 1. **依赖注入三种方式**
+
+Spring Boot 项目里的实际注入写法与推荐顺序见 [Spring Boot 3.2 Bean 注入与生命周期](../Spring%20Boot/Spring%20Boot.md#32-bean-注入与生命周期)。
 
 #### 🔥🔥🔥(1) 字段注入（最简洁，开发常用）
 
@@ -405,6 +413,8 @@ public class AppProperties {
 ---
 
 ### 2. 条件装配常用注解
+
+条件注解如何驱动自动配置、`--debug` 怎么看匹配结果见 [Spring Boot 1.1 自动配置原理](../Spring%20Boot/Spring%20Boot.md#11-自动配置原理auto-configuration)。
 
 Spring Boot 自动配置的基础，自己写 Starter 时必用：
 
@@ -592,6 +602,8 @@ public class LogAspect {
 ---
 
 ### 6. AOP 自调用失效与解决
+
+事务场景下的同一现象、以及 `REQUIRES_NEW` 不受影响的原因见 [MyBatis 进阶篇 7.3 自调用失效与解决方案](../../MyBatis/知识笔记/MyBatis进阶篇.md#73-自调用失效与解决方案)。
 
 **问题**：同类内方法调用不会走代理，切面不生效
 
@@ -942,9 +954,21 @@ public void createOrder() {
 
 版本和方法可见性限制参见 [Spring 官方文档：Using @Transactional](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html)。
 
+**自调用的边界：不新建事务 ≠ 没有事务。** 自调用被代理忽略，只说明「这一层注解不生效」，不等于整条链路没有事务。判断只需要看一个条件：调用栈上是否已经有事务。
+
+| 调用方式 | 内层注解 | 实际结果 |
+| --- | --- | --- |
+| 类外调用带注解的方法 | 代理拦截 | 由该入口开启事务 |
+| 同类内部 `this.method()`，外层已有事务 | 被忽略 | 内层读写属于**同一笔**事务，只是不新建、不提交、不回滚 |
+| 同类内部 `this.method()`，外层无事务 | 被忽略 | 真正无事务执行，这才是「事务失效」 |
+
+状态变更类方法常写成一对同名重载：`String` 版本面向 HTTP 入口，做空值校验和状态名到状态码的转换；`int` 版本面向内部调用与集成测试，只做规则判断和两次写入。两个方法都标 `@Transactional` 也不会开出两笔事务——Controller 从类外调 `String` 版，由它开启事务，内部转调 `int` 版属于自调用，注解被忽略，两次写入沿用同一笔事务；集成测试从类外直接调 `int` 版时，才由 `int` 版开启事务。**决定事务边界的是「从代理外部进入的第一个方法」**，而不是注解的数量。
+
 ---
 
 ### 3. 高级场景
+
+事务事件、异步副作用与主事务的关系见 [MyBatis 事务补充理解 九、第八阶段：数据库事务与外部副作用](../../MyBatis/知识笔记/MyBatis基础篇/补充理解/事务补充理解.md#九第八阶段数据库事务与外部副作用)。
 
 #### (1) 事务事件监听（解耦）
 
@@ -998,6 +1022,8 @@ public class OrderEventListener {
 ---
 
 ### 4. 编程式事务
+
+手工提交、回滚之后资源如何归还见 [MyBatis 事务补充理解 七、第六阶段：事务结束后的资源清理](../../MyBatis/知识笔记/MyBatis基础篇/补充理解/事务补充理解.md#七第六阶段事务结束后的资源清理)。
 
 - 当声明式事务无法满足复杂场景时，使用 `TransactionTemplate` 进行灵活控制
 

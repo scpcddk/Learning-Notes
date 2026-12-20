@@ -29,6 +29,8 @@ Spring Boot 的"灵魂机制"，位于框架启动层。上游依赖 Spring Fram
   4. 通过评估的配置类注册为 `BeanDefinition`，由 `BeanFactory` 实例化
   5. 自动配置 `Bean` 通常带 `@ConditionalOnMissingBean`，用户自定义 `Bean` 优先级更高
 
+条件装配的判定顺序与 `@Import` 链路的逐层推导见 [Spring Core 四.3 自动配置原理](../Spring%20Core/Spring%20Core(IOC+AOP).md#3--spring-boot-自动配置原理)。
+
 #### 1.1.3 核心知识点清单
 
 | 考点 | 内容 |
@@ -157,6 +159,8 @@ public class DictLoaderRunner implements ApplicationRunner {
 ## 二、外部化配置体系
 
 ### 2.1 YAML/Properties 配置与加载优先级
+
+配置文件绑定到对象的规则与优先级判定见 [Spring Core 四、配置文件与条件装配](../Spring%20Core/Spring%20Core(IOC+AOP).md#四配置文件与条件装配)。
 
 #### 2.1.1 核心原理
 
@@ -451,6 +455,8 @@ public class AiConfig { }
 
 ### 2.4 配置文件加密（Jasypt）（★ v4.0 新增）
 
+密钥不进仓库、只通过环境注入的做法见 [CI/CD 五、变量、Secrets 与输出传递](../../../../云原生/DevOps/CI-CD.md#五变量secrets-与输出传递)。
+
 #### 2.4.1 本章核心定位
 
 生产环境敏感信息（数据库密码、API Key）不应明文存储，Jasypt 提供透明加密方案
@@ -503,8 +509,11 @@ public String encrypt(String plain) {
 | `@PathVariable` | 路径 `/` 参数 | `@PathVariable Long id` |
 | `@RequestBody` | 请求体 JSON | `@RequestBody @Valid UserDTO dto` |
 | `@RequestHeader` | 请求头 | `@RequestHeader("Authorization") String token` |
+| `@AuthenticationPrincipal` | 认证上下文中的当前登录身份 | `@AuthenticationPrincipal LoginIdentity identity` |
 
 ### 3.2 **Bean 注入与生命周期**
+
+三种注入方式的取舍、循环依赖的化解见 [Spring Core 三.1 依赖注入三种方式](../Spring%20Core/Spring%20Core(IOC+AOP).md#1-依赖注入三种方式)。
 
 | 注解 | 说明 | 推荐使用场景 |
 | ------ | ------ | ------------- |
@@ -529,6 +538,8 @@ public String encrypt(String plain) {
 | `@Component` | 通用组件 | 无特殊语义 |
 
 ### 3.4 **核心功能注解**
+
+`@Transactional` 的代理机制、失效清单与编程式写法见 [Spring Core 六、声明式事务](../Spring%20Core/Spring%20Core(IOC+AOP).md#六声明式事务)。
 
 | 注解 | 作用 |
 | ------ | ------ |
@@ -600,6 +611,8 @@ LocalDateTime changedAt = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UT
 
 #### 核心原理
 `BaseMapper` 通过 Java 动态代理生成代理对象，根据泛型 `Entity` 解析表名、主键、字段映射，方法名映射到 `AbstractMethod` 子类生成 SQL。
+
+通用方法的条件构造、分页与逻辑删除的逐项用法见 [MyBatis-Plus 7. 常用 CRUD 方法](../../MyBatis/知识笔记/MyBatis基础篇/MyBatis-Plus.md#7-常用-crud-方法)。
 
 #### 典型代码模板
 
@@ -724,6 +737,8 @@ Optional<User> findByIdWithDepartment(@Param("id") Long id);
 | `MANDATORY` | 必须已有事务，否则抛异常 | 强制事务上下文 |
 | `NEVER` | 必须非事务执行，否则抛异常 | 禁止事务的场景 |
 
+`REQUIRES_NEW` 挂起外层事务、`NESTED` 依赖保存点，这两者在真实连接上的提交与回滚表现见 [MyBatis 事务补充理解 五、事务结束——提交还是回滚](../../MyBatis/知识笔记/MyBatis基础篇/补充理解/事务补充理解.md#五第四阶段事务结束提交还是回滚)。
+
 **隔离级别速查：**
 
 | 隔离级别 | 脏读 | 不可重复读 | 幻读 |
@@ -746,6 +761,8 @@ public void doCriticalBusiness() {
 ```
 
 > ⚠️ **坑**：同类中 A 方法调用 B 方法（B 带 `@Transactional`），事务不生效。必须通过代理调用（注入自身或拆分到不同 Service）。
+>
+> 这里的「不生效」仅指 B 的注解被忽略、不新建事务。若 A 本身已在事务中，B 的读写仍属于同一笔事务，不算失败；只有外层本来没有事务时才是真正的无事务执行。判定规则见 [Spring Core 六.2 事务失效清单](../Spring%20Core/Spring%20Core(IOC+AOP).md#2-事务失效清单面试必问)。
 
 ---
 
@@ -810,6 +827,12 @@ public class AppUser {
 **Q：为什么要分层？如果项目很小，可以不分层吗？**
 > 答：分层的核心目的是**职责隔离和可测试性**。Controller 只关心 HTTP 协议转换，Service 只关心业务规则，Mapper 只关心数据持久化。即使项目很小，也建议至少保留 Controller + Service + Mapper 三层，否则业务逻辑散落在 Controller 中会导致：① 单元测试困难（需要启动 Web 容器）；② 代码复用率低；③ 后期扩展时重构成本极高。
 
+**Q：状态变更为什么写成一对同名重载方法？**
+> 答：两个重载面向的调用方不同。`String` 版本对外：请求体里的状态是 `"SUSPENDED"`，在这里做空值校验并转成状态码；`int` 版本对内：只做规则判断和写入，集成测试可以直接传状态码，不必经过字符串转换。好处是转换逻辑与业务规则各在一处，不在每个入口重复一遍。两个重载都标 `@Transactional` 不会开出两笔事务——Controller 从类外调 `String` 版时由它开启事务，内部转调 `int` 版是自调用，注解被忽略，写入沿用同一笔事务（判定规则见 [Spring Core 六.2 事务失效清单](../Spring%20Core/Spring%20Core(IOC+AOP).md#2-事务失效清单面试必问)）。参数用基本类型时 Controller 仍然只调字符串版本，整数版本留给内部与测试。
+
+**Q：Controller 的方法名和路由怎么定？**
+> 答：方法名与 Service 保持一致（都叫 `changeEnrollmentStatus`），调用链一眼可读。路由用子资源表达状态变更事件：`@PostMapping("/{studentId}/status-changes")`，把状态流水当成可新增的资源，而不是 `/changeStatus` 这类动词路径。操作人从认证上下文取（`@AuthenticationPrincipal LoginIdentity identity` → `identity.userId()`），不从请求体读操作人字段，否则审计记录可被伪造。失败按原因分状态码：目标状态为空 `400`、学生不存在 `404`、状态机不允许的转换 `409`。
+
 ---
 
 ### 5.2 MapStruct 类型安全映射
@@ -848,6 +871,8 @@ public interface UserMapper {
 #### 5.3.1 核心原理
 
 `@RestControllerAdvice` + `@ExceptionHandler` 全局拦截异常，配合 `spring-boot-starter-validation` 实现请求参数自动校验。
+
+异常向上抛到哪一层被接住、多个处理器的匹配顺序与优先级见 [Spring MVC 8. 全局异常处理](../Spring%20MVC/Markdown/Spring%20MVC.md#8-全局异常处理)。
 
 - **重复键与 HTTP `409`。** 并发写入的唯一性由数据库唯一约束保证，两次请求可能同时通过写入前的查重。MyBatis-Spring 可将重复键错误翻译为 `DuplicateKeyException`，它涵盖主键和唯一键冲突。请求与已有数据冲突时可返回 `409 Conflict`。确认冲突对应的约束后，再返回具体字段的重复提示。[MyBatis-Spring 异常翻译](https://mybatis.org/spring/apidocs/org/mybatis/spring/MyBatisExceptionTranslator.html) · [Spring DuplicateKeyException](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/dao/DuplicateKeyException.html) · [RFC 9110 §15.5.10](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.10)
 - **更新零行与 HTTP `404`。** 普通 `UPDATE` 在 MySQL Connector/J 中默认返回匹配行数。设置 `useAffectedRows=true` 后返回实际变更行数，重复写入相同值也可能返回 `0`。更新接口需要返回资源时，可在同一事务内按主键回读。查不到资源时返回 `404`，查到时可用 `200` 返回当前资源。[Connector/J 连接属性](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-connection.html) · [MySQL `ROW_COUNT()`](https://dev.mysql.com/doc/refman/8.4/en/information-functions.html#function_row-count)
@@ -1108,6 +1133,8 @@ public class UserDTO {
 
 ### 5.4 Spring AOP 切面编程
 
+代理方式的选择、切点表达式与自调用失效的完整推导见 [Spring Core 五、AOP（面向切面编程）](../Spring%20Core/Spring%20Core(IOC+AOP).md#五aop面向切面编程)。
+
 #### 5.4.1 核心概念速查
 
 | 术语 | 说明 |
@@ -1178,6 +1205,8 @@ public class LogAspect {
 #### 6.1.1 本章核心定位
 
 请求进入 Controller 前的"安检门"，用于鉴权、日志、限流等横切逻辑。
+
+拦截器在请求链路中的位置、与 `HandlerExecutionChain` 的配合方式见 [Spring MVC 7. 拦截器](../Spring%20MVC/Markdown/Spring%20MVC.md#7-拦截器)。
 
 #### 6.1.2 典型代码模板
 
@@ -1339,6 +1368,8 @@ public class AiService {
 
 ### 8.1 集成测试：MockMvc（不启动整个应用）
 
+切片装配范围、请求构造与断言写法见 [软件测试体系 3.2 用 MockMvc 验证 GET 与 POST](../../../../软件工程与计算机基础/软件测试/知识笔记/软件测试体系.md#32-用-mockmvc-验证-get-与-post)。
+
 #### 本章核心定位
 测试 Web 层的"轻量级方案"，只启动 Spring 上下文，通过 Mock 对象模拟 HTTP 请求，验证接口行为。
 
@@ -1380,6 +1411,8 @@ class UserControllerTest {
 ---
 
 ### 8.2 单元测试：Mockito（只测 Service 层）
+
+测试替身的选型、`when`/`verify` 的边界与常见误用见 [软件测试体系 2.6 Mockito 的行为与边界](../../../../软件工程与计算机基础/软件测试/知识笔记/软件测试体系.md#26-mockito-的行为与边界)。
 
 #### 核心原理
 使用 Mockito 模拟依赖对象（Mapper/Repository），隔离被测单元，验证业务逻辑。
@@ -1448,6 +1481,63 @@ class AppUserMapperTest {
 - **`assertNull(实际值)`。** MyBatis 单条查询查不到记录时返回 `null`，用于验证"查不到即返回空"这一契约；测试用户名使用刻意构造的哨兵值，避免与示例数据冲突。
 - **断言对象选择。** 校验数据库环境用 `JdbcTemplate`；验证账号查询逻辑调用 `appUserMapper`，因为 Mapper 才是被测代码。
 
+#### 8.3.4 `queryForObject` 的参数与返回值
+
+| 位置 | 写什么 | 本项目示例 |
+| --- | --- | --- |
+| 第一个参数 | SQL 语句，`?` 是占位符 | `SELECT COUNT(*) FROM student_status_event WHERE student_id = ?` |
+| 第二个参数 | 结果类型 `Xxx.class` | `Integer.class` |
+| 之后的参数 | 按 `?` 出现顺序绑定实参 | `studentId` |
+
+- **占位符按顺序绑定。** 几个 `?` 就依次传几个值，由驱动负责转义，不把变量拼进字符串。两个占位符对应 `queryForObject(sql, Integer.class, studentId, 3)`。
+- **类型按列选。** 姓名为 `String.class`，主键为 `Long.class`，状态码和计数为 `Integer.class`。`.class` 取的是类型的 `Class` 对象，框架据此把结果集的值转成目标类型。
+- **返回值可自动拆箱。** `queryForObject` 返回 `Integer`，方法声明为 `int` 时 Java 直接拆箱，因此能 `return` 一句写完；若该列可能为 `NULL`，先用 `Integer` 接住再判空，否则拆箱抛 `NullPointerException`。
+- **要求恰好一行。** 0 行抛 `EmptyResultDataAccessException`，多行抛 `IncorrectResultSizeDataAccessException`。`COUNT(*)` 和按主键查单列天生只有一行，属于安全用法；可能查不到时改用 `query` 系列或先确认记录存在。
+
+#### 8.3.5 `JdbcTemplate` 常用方法与测试中的定位
+
+`JdbcTemplate` 是 Spring 对原生 JDBC 的封装，代管连接获取、SQL 执行、结果映射与资源释放。测试里用它准备数据、独立核对结果。
+
+| 方法 | 作用 | 返回 | 优先级 |
+| --- | --- | --- | --- |
+| `queryForObject()` | 查单个值或单行单列 | 指定类型的对象 | 先掌握 |
+| `update()` | 增、改、删 | 受影响行数 `int` | 先掌握 |
+| `queryForList()` | 查多行 | `List<T>`，或 `List<Map<String,Object>>` | 常用 |
+| `query()` | 自定义 `RowMapper` 映射 | 通常为 `List<T>` | 常用 |
+| `queryForMap()` | 查一条记录的所有列 | `Map<String,Object>` | 按需 |
+| `batchUpdate()` | 批量增改删 | 通常为 `int[]` | 按需 |
+| `execute()` | 执行 DDL 等语句 | 视重载方法而定 | 了解 |
+
+**`queryForList` 的两种取法。**
+
+```java
+// 单列多行：每行一个 String
+List<String> names = jdbc.queryForList(
+        "SELECT name FROM student", String.class);
+
+// 多列多行：每行一个 Map，键为列名
+List<Map<String, Object>> rows = jdbc.queryForList(
+        "SELECT id, name FROM student");
+```
+
+- **`queryForList` 有两种形态。** 传 `String.class` 得到单列列表；不传类型时每行一个 `Map`，键为列名。
+- **`queryForMap` 同样要求恰好一行。** 多列合成一个 `Map`，取值靠列名，元素类型是 `Object`，参与比较前先转换。
+- **`update` 一名三用。** `INSERT`、`UPDATE`、`DELETE` 都走它，统一返回受影响行数，测试中可直接 `assertEquals(1, rows)`。
+- **`query` 交给 `RowMapper` 映射。** `(rs, rowNum) -> {...}` 中，`rs` 是当前行结果集，`rowNum` 是行号，返回一个实体。
+
+**多列写法为什么不用传类型。** 因为这里调的是另一个重载：`<T> List<T> queryForList(String sql, Class<T> elementType)` 靠你传入的 `String.class` 决定 `T`；而 `List<Map<String, Object>> queryForList(String sql)` 没有类型参数，返回类型由 Spring 固定成 `Map` 列表。所以左边的 `List<Map<String, Object>>` 只是变量声明，负责接收，不参与结果转换——写成 `List<Student>` 会编译失败，因为无法把 `List<Map>` 赋给 `List<Student>`。
+
+每行对应一个 `Map`：键是列名（`"id"`、`"name"`），值是列值，统一装进 `Object`，所以取出来常是 `Long`、`String`，取第一名学生的姓名写作 `students.get(0).get("name")`。返回类型已经确定，也可以用 `var students = jdbc.queryForList(...)` 让编译器推断。**记住分工：右边的方法决定返回什么，左边的变量只负责接住。**
+
+**测试为什么用独立 SQL 查库。** 若 MyBatis 的 SQL 本身写错，再用同一个 Mapper 复验，错误会被同一份映射重复确认两遍；用 `JdbcTemplate` 直接查，验证依据与被测代码分离，才能发现映射或条件写错这类问题。
+
+| 对比 | `JdbcTemplate` | MyBatis |
+| --- | --- | --- |
+| SQL 位置 | Java 字符串 | XML、注解或 Provider |
+| 占位符 | `?` | `#{studentId}` |
+| 结果映射 | 手写 `RowMapper` 或映射工具 | 自动映射、`resultMap` |
+| 本项目用途 | 测试数据准备、结果核对 | 正式业务的数据访问 |
+
 ---
 
 ## 九、构建与部署
@@ -1455,6 +1545,8 @@ class AppUserMapperTest {
 ### 9.1 Maven 打包与 Docker 容器化
 
 #### 9.1.1 典型代码模板
+
+多阶段构建的层级顺序、依赖缓存复用与镜像瘦身的完整对照见 [Docker 5. Dockerfile 与镜像构建](../../../../云原生/Docker/Docker.md#5-dockerfile-与镜像构建)。
 
 ```dockerfile
 # Dockerfile（多阶段构建 + 分层Jar）
@@ -1492,6 +1584,8 @@ ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", \
 ---
 
 ### 9.2 Docker Compose 健康检查
+
+服务依赖顺序、`depends_on` 条件与自定义网络的真实行为见 [Docker 8. Docker Compose](../../../../云原生/Docker/Docker.md#8-docker-compose)。
 
 ```yaml
 # docker-compose.yml（Docker Compose V2 格式，无需 version 声明）
@@ -1631,6 +1725,8 @@ stringData:
 
 ### 10.1 核心端点与配置
 
+指标从哪里取、`/actuator/prometheus` 怎么被采集见 [Prometheus 3. 让 Spring Boot 暴露指标](../../../../云原生/数据库与中间件/Prometheus+Grafana.md#3-让-spring-boot-暴露指标)。
+
 #### 10.1.1 本章核心定位
 
 Spring Boot 自带的"运维监控仪表盘"，提供健康检查、指标、环境、日志级别调整等生产级端点。
@@ -1690,6 +1786,8 @@ public class DatabaseHealthIndicator implements HealthIndicator {
 ## 十一、扩展模块
 
 ### 11.1 Spring Cache + Redis
+
+缓存与数据库的一致性策略、热点键与失效顺序见 [MySQL 19. MySQL + Redis](../../../../云原生/数据库与中间件/MySQL/基础知识/MySQL.md#19-mysql--redis)。
 
 #### 11.1.1 核心原理
 
@@ -1915,6 +2013,8 @@ public class TraceIdFilter extends OncePerRequestFilter {
 
 ### 11.4 @Async 自定义线程池（★ v4.0 新增）
 
+异步任务逃出事务边界后数据是否还能一起回滚见 [MyBatis 事务补充理解 九、第八阶段：数据库事务与外部副作用](../../MyBatis/知识笔记/MyBatis基础篇/补充理解/事务补充理解.md#九第八阶段数据库事务与外部副作用)。
+
 #### 11.4.1 本章核心定位
 
 Spring 默认线程池 `SimpleAsyncTaskExecutor` 每次创建新线程，高并发下会导致 OOM，生产环境**必须显式配置**。
@@ -1968,6 +2068,8 @@ public CompletableFuture<String> asyncProcess(Long id) {
 ---
 
 ### 11.5 @Scheduled 分布式陷阱（★ v4.0 新增）
+
+多实例抢占同一任务时的互斥手段见 [Redis 9. 并发控制练习](../../../../云原生/数据库与中间件/Redis.md#9-并发控制练习)。
 
 #### 11.5.1 本章核心定位
 
@@ -2366,6 +2468,8 @@ public ProblemDetail handleBusiness(BusinessException e) {
 
 ### 13.1 **日志配置与调优**
 
+容器里日志往哪写、`docker logs` 怎么取见 [Docker 9. 监控、日志与排障](../../../../云原生/Docker/Docker.md#9-监控日志与排障)。
+
 #### 13.1.1 **YAML 配置**
 
 ```yaml
@@ -2569,6 +2673,8 @@ public class TraceFilter implements Filter {
 
 ### 13.2 性能优化速查表（★ v4.0 重构）
 
+索引设计、回表与索引失效的判定依据见 [MySQL 4. 索引基础](../../../../云原生/数据库与中间件/MySQL/基础知识/MySQL.md#4-索引基础)。
+
 #### 13.2.1 启动优化
 
 | 优化项 | 配置 | 说明 |
@@ -2669,6 +2775,8 @@ spring:
     template:
       query-timeout: 5         # 全局 SQL 超时兜底
 ```
+
+慢查询的定位路径、`EXPLAIN` 读法与索引失效的实际排查步骤见 [MySQL 17. 慢 SQL 优化流程](../../../../云原生/数据库与中间件/MySQL/基础知识/MySQL.md#17-慢-sql-优化流程)。
 
 ---
 

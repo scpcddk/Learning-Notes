@@ -70,6 +70,8 @@ ZREVRANGE lab:sales:ranking 0 1 WITHSCORES
 
 ## 4. Cache-Aside 旁路缓存
 
+Spring 的缓存注解如何接上这套模型见 [Spring Boot 11.1 Spring Cache + Redis](../../编程语言/JAVA/Spring/Spring%20Boot/Spring%20Boot.md#111-spring-cache--redis)。
+
 ```text
 读请求 → GET 商品缓存 → 命中则解析并返回
                ↓ 未命中
@@ -121,6 +123,8 @@ spring:
 ---
 
 ## 5. 常见缓存故障
+
+缓存与数据库不一致时数据库侧的处理见 [MySQL 19. MySQL + Redis](MySQL/基础知识/MySQL.md#19-mysql--redis)。
 
 | 现象 | 触发方式 | 应对 |
 |---|---|---|

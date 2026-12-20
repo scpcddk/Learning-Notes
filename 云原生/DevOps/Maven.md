@@ -119,6 +119,8 @@ $bytes = (Get-ChildItem -LiteralPath $repoPath -Recurse -File |
 
 ## 4. **`pom.xml` 核心结构**（Spring Boot 示例）
 
+Starter 替我们省掉了哪些依赖声明见 [Spring Boot 1.2 Starter 机制](../../编程语言/JAVA/Spring/Spring%20Boot/Spring%20Boot.md#12-starter-机制)。
+
 ```xml
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -201,6 +203,8 @@ $bytes = (Get-ChildItem -LiteralPath $repoPath -Recurse -File |
 
 ## 5. JAR vs WAR（大白话版）
 
+Spring Boot 可执行 Jar 的分层结构与容器化打包见 [Spring Boot 9.1 Maven 打包与 Docker 容器化](../../编程语言/JAVA/Spring/Spring%20Boot/Spring%20Boot.md#91-maven-打包与-docker-容器化)。
+
 > 只需要懂到"叫得出名字、知道怎么用"的程度，完全不需要懂内部结构
 
 ### 5.1 本质上就是个"压缩包"
@@ -272,6 +276,8 @@ $bytes = (Get-ChildItem -LiteralPath $repoPath -Recurse -File |
 ---
 
 ## 7. 生命周期与插件关系
+
+测试在哪几个阶段被执行、报告在哪见 [软件测试体系 6.1 Maven 生命周期与测试分组](../../软件工程与计算机基础/软件测试/知识笔记/软件测试体系.md#61-maven-生命周期与测试分组)。
 
 | 阶段 | 执行插件目标 | 说明 |
 | ------ | ------------- | ------ |

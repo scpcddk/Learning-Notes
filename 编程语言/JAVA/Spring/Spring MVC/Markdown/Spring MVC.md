@@ -5,6 +5,10 @@ markmap:
 
 # SpringMVC 底层学习笔记（现代 Java 技术栈）
 
+> **Java 后端主链路 6/18**
+>
+> 上一站：[Spring Core(IOC+AOP)](../../Spring%20Core/Spring%20Core%28IOC+AOP%29.md)　·　下一站：[Spring Boot](../../Spring%20Boot/Spring%20Boot.md)
+
 > **定位**：面向后端接口开发，贯穿原生 SpringMVC 底层原理，无缝衔接 SpringBoot
 > **环境**：示例以 Spring 5.3.x、`javax.servlet` API 为主。Spring 6 需 Java 17+、Jakarta Servlet 5.0+（如 Tomcat 10+），并将相关导入改为 `jakarta.servlet`；两套 Servlet 命名空间不可混用。使用纯 Java Config，外置 Tomcat（或 Jetty）
 > **摒弃**：web.xml、JSP、XML 配置方式，视图解析器仅概念提及，不实操
@@ -14,6 +18,8 @@ markmap:
 ---
 
 ## 1. 核心概念与 Servlet 关系
+
+容器如何创建与管理这些 Bean 见 [Spring Core 一.1 核心思想](../../Spring%20Core/Spring%20Core(IOC+AOP).md#1-核心思想)。
 
 ### 1.1 SpringMVC 是什么
 
@@ -297,6 +303,8 @@ public class WebConfig implements WebMvcConfigurer {
 
 ## 4. 控制器与请求映射
 
+注解装配的完整清单见 [Spring Core 一.4 常用注解汇总](../../Spring%20Core/Spring%20Core(IOC+AOP).md#4-常用注解汇总方式一专用)。
+
 ### 4.1 编写 REST 控制器
 
 ```java
@@ -371,6 +379,8 @@ public class UserController {
 ---
 
 ## 5. **全套参数绑定**
+
+Spring Boot 里常用的参数注解速查见 [Spring Boot 3.1 请求映射与参数获取](../../Spring%20Boot/Spring%20Boot.md#31-请求映射与参数获取)。
 
 ### 5.1 **`@RequestParam`（查询参数 / 表单参数）**
 
@@ -656,6 +666,8 @@ public class LegacyController {
 
 ## 7. ==**拦截器**==
 
+注册方式与执行顺序的工程写法见 [Spring Boot 6.1 拦截器（HandlerInterceptor）](../../Spring%20Boot/Spring%20Boot.md#61-拦截器handlerinterceptor)。
+
 ![alt text](<../Image/屏幕截图 2026-06-10 155619-1.png>)
 
 ---
@@ -774,6 +786,8 @@ preHandle-1 → preHandle-2 → 目标方法 → postHandle-2 → postHandle-1 �
 
 ## 8. 全局异常处理
 
+统一响应结构、校验异常与业务异常的映射写法见 [Spring Boot 5.3 全局异常处理与参数校验](../../Spring%20Boot/Spring%20Boot.md#53-全局异常处理与参数校验)。
+
 ### 8.1 `@ControllerAdvice` + `@ExceptionHandler`
 
 ```java
@@ -858,6 +872,8 @@ public class GlobalExceptionHandler {
 ---
 
 ## 9. SpringMVC 与 SpringBoot 的关联与区别
+
+Boot 侧的核心机制（自动配置、Starter、启动流程）见 [Spring Boot 一、Spring Boot 核心机制](../../Spring%20Boot/Spring%20Boot.md#一spring-boot-核心机制)。
 
 ### 9.1 SpringBoot 自动配置了什么
 

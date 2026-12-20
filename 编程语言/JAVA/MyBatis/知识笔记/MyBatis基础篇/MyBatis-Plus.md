@@ -1,5 +1,9 @@
 # 《MyBatis-Plus 完整学习与开发速查笔记》
 
+> **Java 后端主链路 9/18**
+>
+> 上一站：[MyBatis基础篇](MyBatis基础篇.md)　·　下一站：[MyBatis进阶篇](../MyBatis进阶篇.md)
+
 > [!info] 阅读说明
 >
 > **示例环境**：基础示例使用 Java 17+、Spring Boot 3.x、MyBatis-Plus 3.5.x、MySQL 8.x。第 17 节另给出 Spring Boot 4.1.1 项目的分页配置。
@@ -58,6 +62,8 @@ MP 主要减少常规单表 CRUD 的 Mapper 方法、XML 和简单条件拼接�
 # 第二篇：Spring Boot 项目整合
 
 ## 2. Maven 依赖
+
+依赖冲突与版本仲裁的排查方法见 [Maven 6. 依赖管理要点](../../../../../云原生/DevOps/Maven.md#6-依赖管理要点避免踩坑)。
 
 【**MP 增强**】Spring Boot **3.x** 使用：
 
@@ -249,6 +255,8 @@ public class Student {
 
 ## 6. BaseMapper 是什么
 
+代理对象收到调用后如何找到对应 SQL 见 [MyBatis 深度篇 1.2 MapperProxy.invoke() 的执行逻辑](../MyBatis深度篇.md#12-mapperproxyinvoke-的执行逻辑)。
+
 【**MP 增强**】`BaseMapper<T>` 是包含常用单表 CRUD 方法的**通用 Mapper 接口**。
 
 ```java
@@ -331,6 +339,8 @@ Student student = studentMapper.selectById(1L);
 # 第五篇：条件构造器 Wrapper
 
 ## 8. Wrapper 是什么
+
+Lambda 形式的类型安全写法与字段解析过程见 [MyBatis 深度篇 6.1 LambdaQueryWrapper 类型安全查询](../MyBatis深度篇.md#61-lambdaquerywrapper-类型安全查询)。
 
 【**MP 增强**】Wrapper 是一种**用 Java API 描述 SQL 条件**的方式。
 
@@ -1201,6 +1211,8 @@ Service 层仍应校验 `pageNum >= 1`、`pageSize >= 1` 以及业务允许的�
 
 ## 19. @TableField(fill) + MetaObjectHandler
 
+填充器在参数进入 SQL 前的介入时机见 [MyBatis 深度篇 6.3 公共字段自动填充](../MyBatis深度篇.md#63-公共字段自动填充)。
+
 【**MP 增强**】用于新增时间、修改时间等字段。
 
 **只添加 `@TableField(fill = ...)`，不会自动填入当前时间。** 注解声明字段何时参与填充，`MetaObjectHandler` 负责填什么值、如何填充。
@@ -1535,6 +1547,8 @@ private Long deleted;
 
 ## 21. @Version + OptimisticLockerInnerInterceptor
 
+乐观锁失效后靠行锁兜底的边界见 [MySQL 14. 锁机制](../../../../../云原生/数据库与中间件/MySQL/基础知识/MySQL.md#14-锁机制)。
+
 【**MP 增强**】乐观锁常用于减少并发覆盖更新的问题。
 
 ```sql
@@ -1695,6 +1709,8 @@ Student saved = studentMapper.selectById(student.getId()); // 自增主键已回
 
 ## 22. 批量新增、更新、删除
 
+单条循环、`foreach` 拼接与 `ExecutorType.BATCH` 的取舍见 [MyBatis 进阶篇 5.3 大批量写入的推荐策略](../MyBatis进阶篇.md#53-大批量写入的推荐策略)。
+
 ```java
 // Service 层：studentList 是待新增实体的集合
 boolean inserted = studentService.saveBatch(studentList);
@@ -1812,6 +1828,8 @@ List<Student> b = studentMapper.selectExcellentStudents(
 
 【**Spring Boot 整合**】事务边界仍由 Spring 管理；MP **不会**自动替业务决定跨操作的原子性。
 
+事务注解在哪些情况下不生效、自调用为什么绕过代理，见 [Spring Core 六.2 事务失效清单](../../../Spring/Spring%20Core/Spring%20Core(IOC+AOP).md#2-事务失效清单面试必问)。
+
 ```java
 @Service
 public class RegistrationService {
@@ -1842,6 +1860,8 @@ public class RegistrationService {
 ---
 
 ## 25. 典型问题排查表
+
+更多生产环境踩坑与配置提醒见 [MyBatis 深度篇 7.4 常见坑](../MyBatis深度篇.md#74-常见坑)。
 
 | 现象 | 优先检查 |
 |---|---|

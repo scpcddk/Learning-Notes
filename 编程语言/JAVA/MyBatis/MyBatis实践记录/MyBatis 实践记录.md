@@ -1,5 +1,9 @@
 # MyBatis 实践记录
 
+> **Java 后端主链路 12/18**
+>
+> 上一站：[MyBatis深度篇](../知识笔记/MyBatis深度篇.md)　·　下一站：[MyBatis错题与易错点](MyBatis错题与易错点.md)
+
 ---
 
 ## 一、Mapper 接口与 XML 映射

@@ -134,6 +134,8 @@
 
 ## 1. Docker 基础概念与使用场景
 
+测试里用容器替代本地数据库的做法见 [软件测试体系 4.3 Testcontainers 管理测试实例](../../软件工程与计算机基础/软件测试/知识笔记/软件测试体系.md#43-testcontainers-管理测试实例)。
+
 - **镜像（Image）**：**只读模板**，包含应用和运行时文件（如 `app.jar`、Java 21 和相关库），也可指定默认启动命令。
 - **容器（Container）**：**从镜像创建的实例**，可启动、停止、删除。容器启动后，应用进程在其中执行。
 - **镜像仓库（Repository）**：**同名镜像及其标签的集合**；**Docker Hub 是托管仓库的注册服务**（Registry）
@@ -2397,6 +2399,8 @@ docker image inspect '替换为删除前记录的完整镜像ID'
 
 ## 5. Dockerfile 与镜像构建
 
+面向 Spring Boot 应用的多阶段构建模板、分层 Jar 提取与健康检查写法见 [Spring Boot 9.1 Maven 打包与 Docker 容器化](../../编程语言/JAVA/Spring/Spring%20Boot/Spring%20Boot.md#91-maven-打包与-docker-容器化)。
+
 <a id="31-常用指令详解"></a>
 
 ### 5.1 **常用指令详解**
@@ -2674,6 +2678,8 @@ Java 和 Python 模板中的 `HEALTHCHECK` 使用同一组参数。
 ---
 
 ## 6. Docker 网络
+
+服务间按容器名互访的实际编排见 [Redis 8. 用 Compose 搭建带认证和持久化的实例](../数据库与中间件/Redis.md#8-用-compose-搭建带认证和持久化的实例)。
 
 Network Namespace 与端口隔离的原理见 [§3.3.4](#334-network-namespace-与端口隔离)，本章介绍具体网络配置。
 
@@ -3170,6 +3176,8 @@ docker run -d -p 8081:80 --name web2 nginx
 
 ## 7. 数据挂载与持久化
 
+数据库数据目录需要持久化到什么程度见 [MySQL 26. 备份恢复体系](../数据库与中间件/MySQL/基础知识/MySQL.md#26-备份恢复体系)。
+
 <a id="42-数据挂载三种方式"></a>
 
 ### 7.1 数据挂载三种方式
@@ -3575,6 +3583,8 @@ networks:
 
 ## 9. 监控、日志与排障
 
+应用侧的指标暴露与健康检查端点见 [Spring Boot 10.1 核心端点与配置](../../编程语言/JAVA/Spring/Spring%20Boot/Spring%20Boot.md#101-核心端点与配置)。
+
 <a id="26--监控排障与系统信息"></a>
 
 ### 9.1 🔍 监控、排障与系统信息
@@ -3752,6 +3762,8 @@ Post "https://auth.docker.io/token": EOF
 ---
 
 ## 10. 镜像优化与安全
+
+Java 应用的分层 Jar 与体积精简实测见 [Spring Boot 9.1 Maven 打包与 Docker 容器化](../../编程语言/JAVA/Spring/Spring%20Boot/Spring%20Boot.md#91-maven-打包与-docker-容器化)。
 
 <a id="36-镜像优化技巧速查"></a>
 

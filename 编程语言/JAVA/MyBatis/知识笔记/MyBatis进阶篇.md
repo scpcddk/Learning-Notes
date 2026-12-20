@@ -1,5 +1,9 @@
 # MyBatis进阶篇
 
+> **Java 后端主链路 10/18**
+>
+> 上一站：[MyBatis-Plus](MyBatis基础篇/MyBatis-Plus.md)　·　下一站：[MyBatis深度篇](MyBatis深度篇.md)
+
 > 以下内容针对评价中提到的“原理深度偏浅”“批量与性能建议不足”“进阶主题未覆盖”等方向进行补充。所有内容仍以 **Java 17+、Spring Boot 3.x、MyBatis 3.5.x、mybatis-spring-boot-starter 3.x、MySQL 8.x** 为基准。
 
 ---

@@ -1,5 +1,9 @@
 # 《MyBatis 完整学习与开发速查笔记》
 
+> **Java 后端主链路 8/18**
+>
+> 上一站：[Spring Boot](../../../Spring/Spring%20Boot/Spring%20Boot.md)　·　下一站：[MyBatis-Plus](MyBatis-Plus.md)
+
 > [!info] 适用环境
 > Java 17+、Spring Boot 3.x、MyBatis 3.x、mybatis-spring-boot-starter 3.x、MySQL 8.x。
 
@@ -14,6 +18,8 @@
 # 第一篇：MyBatis 基础认知
 
 ## 1. MyBatis 是什么
+
+在 Spring Boot 工程里的集成方式见 [Spring Boot 4.1 MyBatis-Plus 快速集成与标准化 CRUD](../../../Spring/Spring%20Boot/Spring%20Boot.md#41-mybatis-plus-快速集成与标准化-crud)。
 
 【**MyBatis 核心**】
 
@@ -114,6 +120,8 @@ flowchart TB
 ---
 
 ## 2. MyBatis 整体工作流程
+
+`getMapper` 之后每一步的源码级调用链见 [MyBatis 深度篇 1.1 getMapper 的调用链](../MyBatis深度篇.md#11-getmapper-的调用链)。
 
 【**MyBatis 核心**】
 
@@ -318,6 +326,8 @@ try (SqlSession session = factory.openSession()) {
 # 第三篇：Mapper
 
 ## 4. Mapper 接口
+
+接口与 XML 在什么时机完成绑定见 [MyBatis 深度篇 1.3 Mapper 接口与 XML 的绑定时机](../MyBatis深度篇.md#13-mapper-接口与-xml-的绑定时机)。
 
 【**MyBatis 核心**】
 
@@ -634,6 +644,8 @@ SELECT class_name AS className FROM student
 ---
 
 ## 11. resultMap
+
+嵌套映射的延迟加载开关与 N+1 的成因见 [MyBatis 进阶篇 8.1 延迟加载配置](../MyBatis进阶篇.md#81-延迟加载配置)。
 
 **复杂映射使用**：
 
@@ -1030,6 +1042,8 @@ System.out.println(student.getId()); // 自增 id 已回填
 
 ## 21. foreach
 
+批量插入两种写法的性能差异与推荐阈值见 [MyBatis 进阶篇 5.1 两种批量插入方式对比](../MyBatis进阶篇.md#51-两种批量插入方式对比)。
+
 `<foreach>`：**把 Java 集合中的元素一个一个取出来**，拼成动态 SQL。
 
 ```xml
@@ -1244,6 +1258,8 @@ SELECT u.id, u.name, u.age FROM user u
 
 ## 25. 多表查询
 
+关联查询写成嵌套后为什么容易变慢见 [MyBatis 进阶篇 8.2 N+1 问题](../MyBatis进阶篇.md#82-n1-问题)。
+
 > [!important] 分工原则
 > **SQL 负责 JOIN，MyBatis 负责映射。**
 
@@ -1456,6 +1472,8 @@ Student selectWithClass(Long id);
 
 【**Spring Boot 整合**】
 
+Spring Boot 侧的 Starter 依赖、`application.yml` 配置项与自动装配过程见 [Spring Boot 4.1 MyBatis-Plus 快速集成与标准化 CRUD](../../../Spring/Spring%20Boot/Spring%20Boot.md#41-mybatis-plus-快速集成与标准化-crud)。
+
 **依赖**：
 
 ```xml
@@ -1562,6 +1580,8 @@ MyBatis + StudentMapper.xml
 # 第十三篇：MyBatis 核心组件
 
 ## 33. SqlSessionFactory
+
+工厂内部持有的配置数据结构见 [MyBatis 深度篇 2.3 Configuration 的核心数据结构](../MyBatis深度篇.md#23-configuration-的核心数据结构)。
 
 ### 33.1 是什么
 
@@ -1902,6 +1922,8 @@ try (SqlSession session = sqlSessionFactory.openSession(ExecutorType.BATCH)) {
 ---
 
 ## 35. MyBatis 插件
+
+插件如何层层包装四大组件、`pluginAll` 的注册时机见 [MyBatis 深度篇 4.2 InterceptorChain.pluginAll()](../MyBatis深度篇.md#42-interceptorchainpluginall)。
 
 > [!note] 插件本质
 > - MyBatis 插件**本质是拦截器**，可拦截四大核心对象：`Executor`、`StatementHandler`、`ParameterHandler`、`ResultSetHandler`。通过 `@Intercepts` + `@Signature` 指定拦截点，由 `Plugin` 生成动态代理，`InterceptorChain` 串成责任链。
@@ -2536,6 +2558,8 @@ public class User {
 
 ## 41. 一级缓存
 
+`PerpetualCache` 的键构成与失效时机见 [MyBatis 深度篇 3.1 一级缓存：PerpetualCache](../MyBatis深度篇.md#31-一级缓存perpetualcache)。
+
 【**MyBatis 核心**】
 
 ---
@@ -2636,6 +2660,8 @@ mapper.selectById(1)
 ---
 
 ## 42. 二级缓存
+
+跨节点部署时二级缓存的一致性问题与 Redis 方案见 [MyBatis 进阶篇 6.2 分布式场景：Redis 二级缓存](../MyBatis进阶篇.md#62-分布式场景redis-二级缓存)。
 
 【**MyBatis 核心**】
 
@@ -2818,6 +2844,8 @@ TransactionalCache flush 到 delegate（真正的二级缓存）
 ## 43. 事务整体概览
 
 ### 43.1 全链路概览
+
+从 Service 调用、Mapper 执行到连接归还的逐阶段拆解与实验记录见 [MyBatis 事务补充理解 二、第一阶段：Service 调用与事务开启](补充理解/事务补充理解.md#二第一阶段service-调用与事务开启)。
 
 ```mermaid
 flowchart LR

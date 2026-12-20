@@ -3214,6 +3214,8 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 > [!note]
 > **MVCC = 多版本并发控制**，让多个事务读取数据时，可以看到适合自己事务视角的数据版本，从而减少读和写之间的相互阻塞。
 
+从 Spring 的 `@Transactional` 到 MyBatis 会话再到 MySQL 连接的完整链路见 [MyBatis 事务补充理解 一、事务全流程总览](../../../../编程语言/JAVA/MyBatis/知识笔记/MyBatis基础篇/补充理解/事务补充理解.md#一事务全流程总览)。
+
 ---
 
 ### 12.2 事务隔离级别与并发异常
@@ -3280,6 +3282,8 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 
 ## 13. MVCC
 
+怎么用两个会话观察到版本可见性差异见 [软件测试体系 4.5.2 同步起跑与检查最终状态](../../../../软件工程与计算机基础/软件测试/知识笔记/软件测试体系.md#452-同步起跑与检查最终状态)。
+
 ### 13.1 隐藏字段与 Undo 版本链
 
 每行记录有隐藏列：
@@ -3344,6 +3348,8 @@ ReadView {
 ---
 
 ## 14. 锁机制
+
+并发场景下怎么验证锁真的生效、竞争窗口如何设计见 [软件测试体系 4.5.1 竞争窗口与数据库保护](../../../../软件工程与计算机基础/软件测试/知识笔记/软件测试体系.md#451-竞争窗口与数据库保护)。
 
 > [!tip]
 > **InnoDB 的锁行为与索引结构、查询条件密切相关**
@@ -3775,6 +3781,8 @@ WHERE o.status = 1 AND o.create_time > '2026-01-01';
 
 ## 17. 慢 SQL 优化流程
 
+应用侧兜底的语句超时设置见 [MyBatis 进阶篇 10.3 MyBatis 语句超时控制](../../../../编程语言/JAVA/MyBatis/知识笔记/MyBatis进阶篇.md#103-mybatis-语句超时控制)。
+
 ### 17.1 发现问题 → 定位 SQL → EXPLAIN → 优化 → 验证
 
 **流程**：
@@ -3911,6 +3919,8 @@ public boolean deductStock(long productId, int quantity) {
 ---
 
 ## 19. MySQL + Redis
+
+旁路缓存的读写顺序与失效策略见 [Redis 4. Cache-Aside 旁路缓存](../../Redis.md#4-cache-aside-旁路缓存)。
 
 ### 19.1 Cache Aside Pattern
 
@@ -4090,6 +4100,8 @@ AT 模式**自动生成反向 SQL 作为 undo log**，通过全局锁保证隔�
 
 ## 21. 主从复制
 
+在 MyBatis 侧落地读写分离的路由方式见 [MyBatis 进阶篇 9.3 读写分离实现](../../../../编程语言/JAVA/MyBatis/知识笔记/MyBatis进阶篇.md#93-读写分离实现)。
+
 ### 21.1 三个线程与复制流程
 
 | 线程 | 位置 | 职责 |
@@ -4250,6 +4262,8 @@ Oracle 推出的 MySQL 分析加速引擎，内存列式存储，加速复杂查
 
 ## 23. 分库分表
 
+ShardingSphere-JDBC 与 MyBatis 的协同配置与常见坑见 [MyBatis 深度篇 7.1 ShardingSphere-JDBC 与 MyBatis 的协同](../../../../编程语言/JAVA/MyBatis/知识笔记/MyBatis深度篇.md#71-shardingsphere-jdbc-与-mybatis-的协同)。
+
 ### 23.1 垂直拆分 vs 水平拆分
 
 | 维度 | 垂直拆分 | 水平拆分 |
@@ -4351,6 +4365,8 @@ pt-table-sync --execute --host=127.0.0.1 --user=root --password=xxx D=test,t=use
 # 第八篇 MySQL 生产运维与故障排查
 
 ## 24. 监控与告警体系
+
+从指标到告警规则的落地写法见 [Prometheus 6. 加一条可解释的告警](../../Prometheus+Grafana.md#6-加一条可解释的告警)。
 
 ### 24.1 关键指标
 
@@ -4583,6 +4599,8 @@ ALTER TABLE `order` ADD INDEX idx_user_id (user_id), ALGORITHM=INPLACE, LOCK=NON
 
 ## 26. 备份恢复体系
 
+备份文件与容器卷一起编排的做法见 [CI/CD 十二、Docker Compose 部署与回滚](../../../DevOps/CI-CD.md#十二docker-compose-部署与回滚)。
+
 ### 26.1 备份类型与工具
 
 | 类型 | 工具 | 特点 | 适用 |
@@ -4656,6 +4674,8 @@ python binlog2sql.py -h127.0.0.1 -uroot -pxxx -dtest -tuser --start-file='mysql-
 ---
 
 ## 27. 安全与运维
+
+最小权限、凭据泄露这类风险怎么回归验证见 [软件测试体系 5.4 安全回归与业务权限](../../../../软件工程与计算机基础/软件测试/知识笔记/软件测试体系.md#54-安全回归与业务权限)。
 
 ### 27.1 权限管理
 
