@@ -17,6 +17,7 @@ SUBJECTS = {
     "算法": "算法",
     "AI": "AI",
     "数据库工程": "云原生/数据库与中间件",
+    "Java": "编程语言/JAVA",
     "云原生": "云原生/运维与服务部署",
 }
 GALLERY_GROUPS = {
@@ -25,6 +26,7 @@ GALLERY_GROUPS = {
     "算法": ("algorithms", "算法"),
     "AI": ("ai-engineering", "AI 工程实战"),
     "数据库工程": ("database-engineering", "数据库工程实战"),
+    "Java": ("java-engineering", "Java 后端实战"),
     "云原生": ("cloud-operations", "云原生运维实战"),
 }
 SHARED = Path(__file__).resolve().parent / "shared"

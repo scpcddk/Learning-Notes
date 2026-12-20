@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../云原生/数据库与中间件/MySQL/基础知识/MySQL.md">
+<meta name="lab-tags" content="B+ 树,联合索引,回表与覆盖索引">
+<meta name="lab-summary" content="在学生表上创建联合索引，逐页追踪查询，观察记录增删触发的分裂与合并。">
+<title>MySQL 索引与 B+ 树 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e4d3b'/%3E%3Cpath d='M7 10l9-5 9 5-9 5zm0 6 9 5 9-5M7 22l9 5 9-5' fill='none' stroke='%23dfc68d' stroke-width='1.5'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: 1360px;
+  --ground: #f6f3eb; --porcelain: #fff; --tray: #f4f5ee; --text: #26382f; --muted-text: #54665c;
+  --forest: #1e4d3b; --active: #28734e; --soft-green: #e3f0e7; --border: #d5dcd0;
+  --edge: #779681; --metal: #9a7d43; --brass: #7c5b19; --sand: #f7ecd3;
+  --alert: #a13723; --signal-alert: #c84b31; --rose: #faeae3;
+  --stone: #eee6d4; --glass: #dfebdf; --board: #f9f7f0; --grid: #738e7438;
+  --light: #fffef5; --panel-shadow: #263e2e22;
+  --folio-green: #1e4d3b; --folio-ink: #f3f9ed; --folio-edge: #acc4ac;
+  --folio-under: #e1ddcb; --folder-tab: #f1e4c6;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #152119; --porcelain: #203027; --tray: #263b30; --text: #edf5e9; --muted-text: #bad0bf;
+  --forest: #bce1c9; --active: #8fd6ac; --soft-green: #2b4939; --border: #43594b;
+  --edge: #749a85; --metal: #bc9b60; --brass: #f2cf82; --sand: #423821;
+  --alert: #ffb49c; --signal-alert: #ff967a; --rose: #482f28;
+  --stone: #293a2e; --glass: #284737; --board: #192a22; --grid: #94b39a35;
+  --light: #3c5544; --panel-shadow: #09160f8a;
+  --folio-green: #1e4d3b; --folio-ink: #e9f6e9; --folio-edge: #537a65;
+  --folio-under: #192a22; --folder-tab: #544537;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--porcelain); border-radius: 6px; padding: 5px 9px; }
+button:not(:disabled):hover { border-color: var(--active); }
+button:disabled { cursor: default; opacity: .42; }
+:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+code, kbd { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 9px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--forest); font-family: var(--serif); font-weight: 700; }
+.brand svg { background: #1e4d3b; color: #e6ce96; border-radius: 7px; padding: 5px; width: 27px; height: 27px; }
+#theme { font-size: .78rem; }
+.intro { padding: 14px 0 11px; }
+.eyebrow { display: block; color: var(--forest); font: 700 .68rem/1.3 var(--mono); letter-spacing: .1em; }
+h1 { font: 700 clamp(1.75rem, 3vw, 2.6rem)/1.2 var(--serif); margin: 4px 0; }
+.intro p { font-size: .84rem; color: var(--muted-text); }
+.box { min-width: 0; border: 1px solid var(--border); background: var(--porcelain); border-radius: 12px; box-shadow: 0 7px 20px var(--panel-shadow); }
+.controls { padding: 7px 9px; margin-bottom: 10px; }
+.control-top, .toolbar, .transport, .options, .position { display: flex; align-items: center; gap: 6px; }
+.control-top, .toolbar { flex-wrap: wrap; }
+.control-top { justify-content: space-between; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.tabs [aria-selected="true"], .options [aria-pressed="true"] { background: var(--soft-green); border-color: var(--active); color: var(--forest); font-weight: 700; }
+.tabs button { font-size: .89rem; }
+.options { display: flex; flex-wrap: wrap; }
+.options button { font-size: .78rem; min-height: 31px; }
+.toolbar { padding-top: 6px; justify-content: space-between; }
+.transport { flex-wrap: wrap; }
+.transport button { font-size: .81rem; min-height: 32px; }
+.playback-speed { display: inline-flex; align-items: center; gap: 5px; font-size: .81rem; }
+.playback-speed select { min-height: 32px; padding: 3px 7px; font: inherit; color: inherit; border: 1px solid var(--border); background: var(--porcelain); border-radius: 6px; }
+.transport #next { color: #fff; background: #1e4d3b; border-color: #1e4d3b; }
+.position { margin-left: auto; font: .78rem var(--mono); color: var(--muted-text); }
+progress { width: 76px; height: 7px; accent-color: var(--forest); }
+
+body { background-image:radial-gradient(ellipse at top left,#67977714,transparent 45%);min-height:100vh }
+input,select,textarea {min-width:0;max-width:100%;font:inherit;background:var(--board);border:1px solid var(--border);color:inherit;border-radius:6px;padding:6px}
+button:active {transform:translateY(1px)}
+.primary,button[aria-pressed=true]{background:#1e4d3b;color:white;border-color:#1e4d3b}
+h2{font:700 1.15rem var(--serif)}h3{font-size:14px}
+.box{padding:12px;margin-bottom:11px;box-shadow:0 5px 16px #233c2810}
+.row,.head{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.head{justify-content:space-between;margin-bottom:9px}
+.mini,small,footer{color:var(--muted-text);font-size:12px}
+footer{padding:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid h2{margin:4px 0 10px;border-bottom:1px solid var(--border);padding-bottom:8px}
+.board{position:relative;overflow:auto;border:1px solid var(--border);border-radius:8px;background-color:var(--board);background-image:linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px);background-size:19px 19px}
+.board svg{display:block;width:100%;font:14px var(--mono)}
+svg text{fill:var(--text);text-anchor:middle}
+svg .light{fill:#fff9df;font-weight:700}
+svg .wire{stroke:var(--edge);stroke-width:2;fill:none}
+svg .lit{stroke:var(--active);stroke-width:3;stroke-dasharray:9 5;animation:travel calc(.65s / .7) linear infinite}
+@keyframes travel{to{stroke-dashoffset:-28}}
+@keyframes enter{from{opacity:.3;transform:translateY(-6px)}}
+.arrive{animation:enter calc(.36s / .7) ease-out}
+.tag,#note{background:var(--soft-green);color:var(--forest);padding:5px 9px;border-radius:5px;font-weight:650;overflow-wrap:anywhere}
+.fault{color:var(--alert)!important;background:var(--rose)!important}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
+.metrics div{background:var(--tray);border-radius:6px;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:13px}
+.metrics b{font:700 20px var(--mono);color:var(--forest)}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font:13px/1.6 var(--mono)}
+td,th{padding:5px 8px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--forest);background:var(--tray)}
+.scroll{overflow:auto;max-height:245px}
+code{overflow-wrap:anywhere}
+@media(max-width:920px){.grid{grid-template-columns:1fr 1fr}.grid>section:last-child{grid-column:1/-1}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.layout{width:96%}.grid{display:block}.box{padding:8px}.mast{flex-wrap:wrap}.row{gap:5px}h1{font-size:24px}.metrics div{padding:6px}.brand{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#sql{flex:1;min-width:180px;font:15px/1.55 var(--mono);resize:vertical}
+#actions{margin-top:9px}#error{color:var(--alert)}#error:not(:empty){margin-top:7px}
+.canvas{overflow:auto}.board h3{padding:6px 10px;background:var(--soft-green);color:var(--forest);font:700 13px var(--mono)}
+.board svg{max-height:275px}
+.current{filter:drop-shadow(0 2px 4px #14825763)}
+.record{cursor:pointer}.record:hover rect{stroke:var(--active)}
+#edit{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:5px}
+#edit label{min-width:0;font:13px var(--mono)}
+#edit input,#edit select{display:block;width:100%;margin-top:4px}
+#trail,#reason{margin-top:8px;overflow-wrap:anywhere}
+#trail{color:var(--forest);font:13px var(--mono)}
+#guide{margin:0 0 12px}
+#guide p{margin:6px 0;color:var(--muted-text)}
+#guide .pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px}
+#guide button{display:flex;align-items:center;justify-content:space-around;gap:6px;background:var(--board);padding:10px}
+#guide button.done{background:var(--sand);border-color:var(--metal)}
+#guide button.now{outline:2px solid var(--active);outline-offset:-2px}
+#guide b{display:block;font:700 16px var(--mono);color:var(--forest)}
+#guide .arrow{color:var(--active);font-size:22px}
+#guide strong{color:var(--forest)}
+#guide .explain{background:var(--tray);border-radius:6px;padding:8px 10px;color:var(--text)}
+summary{cursor:pointer;font-weight:bold}
+details p{margin-top:6px}
+
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames use their independent theme. */ }
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zm0 5 9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>学习笔记 / 数据库工程实战</span>
+  </div>
+  <button type="button" id="theme">切换主题</button>
+</header>
+<main class="layout">
+<section class="intro"><span class="eyebrow">MYSQL / INNODB INDEX</span><h1>MySQL 索引与 B+ 树</h1></section>
+<section class="box">
+<div class="head"><div id="cases" class="row"></div><button id="reset">恢复样本</button></div>
+<div class="row"><textarea id="sql" rows="2" aria-label="SQL 查询" spellcheck="false"></textarea><button id="run" class="primary">▶ 执行查询</button></div>
+<div class="row" id="actions"><b>索引列</b><div class="row" id="fields"></div><button id="build">创建 / 替换索引</button><button id="drop">删除索引</button><small>按点击顺序组合，重复点击移除</small></div>
+<p id="error" role="alert"></p>
+</section>
+<section class="box">
+<div class="head"><h2 id="plan"></h2><div class="row"><button id="back">上一步</button><button id="next">下一步</button><button id="play">自动播放</button><select id="speed" aria-label="播放速度"><option value="2">0.5×</option><option value="1" selected>1×</option><option value=".5">2×</option></select><progress id="progress"></progress><code id="count"></code></div></div>
+<div id="guide"></div>
+<div class="head"><span id="note" role="status"></span><small>绿色 · 当前页　金色 · 已返回的行　红色 · 超出范围</small><button id="toggleTree" aria-expanded="true">收起树形图</button></div>
+<div class="board" id="board"></div><div class="metrics" id="metrics"></div>
+</section>
+<div class="grid">
+<section class="box"><span class="eyebrow">ACCESS PLAN</span><h2>执行路径对照</h2><div class="scroll" id="compare"></div><p id="reason"></p><div id="trail"></div></section>
+<section class="box"><span class="eyebrow">RESULT SET</span><h2>查询结果</h2><div class="scroll" id="rows"></div></section>
+<section class="box"><span class="eyebrow">STUDENT / DML</span><h2>增删学生记录</h2>
+<form id="edit"><label>id<input id="id" type="number" min="1" max="9999" value="13" required></label><label>name<input id="name" maxlength="6" value="林夏" required></label><label>major_id<input id="major_id" type="number" min="1" max="99" value="3" required></label><label>status<select id="status"><option>1</option><option>0</option></select></label><button class="primary">插入记录</button><button type="button" id="remove">按 ID 删除</button></form>
+<small>点击聚簇叶页中的记录可填入表单。增删立即生效，步进回看结构变化。</small></section>
+</div>
+<details class="box"><summary>student 表、SQL 范围与统计口径</summary><div class="scroll" id="data"></div>
+<p>支持 SELECT * 或列名列表，FROM student，WHERE 可用 AND 连接字段等值条件，姓名用单引号。列为 id、name、major_id、status。按字符顺序比较姓名。仅模拟一个可替换的二级索引，自动补入缺失的主键列。</p>
+<p>按连续等值前缀选择路径，不模拟优化器成本、跳跃扫描、缓存或事务。扫描数为检查过的叶记录（含遇到的首个越界项），回表单列计数。页数按去重的逻辑页统计，不等于物理读盘次数。叶页最多三条记录，内部页最多四个子页，使用教学用均分和合并规则。</p></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const root=document.documentElement;
+function caption(){ $('theme').textContent=root.dataset.theme==='dark'?'切换浅色':'切换深色' }
+$('theme').onclick=()=>{
+ root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+ try{localStorage.setItem('learning-notes-theme',root.dataset.theme)}catch{}
+};
+new MutationObserver(caption).observe(root,{attributeFilter:['data-theme']});
+caption();
+const escapeHTML=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const rect=(x,y,w,h,fill='var(--porcelain)',stroke='var(--edge)',r=5)=>
+ `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}"/>`;
+const txt=(x,y,t,cls='',size=14)=>`<text x="${x}" y="${y}" class="${cls}" font-size="${size}">${escapeHTML(t)}</text>`;
+function stats(items){
+ $('metrics').innerHTML=items.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+}
+function table(headers,rows){
+ return '<table><thead><tr>'+headers.map(c=>'<th>'+escapeHTML(c)+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(row=>'<tr>'+row.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+
+// Internal separator i is the minimum key of child i+1.
+function cmp(a,b){
+ for(let i=0;i<Math.min(a.length,b.length);i++){
+  if(a[i]!==b[i])return a[i]<b[i]?-1:1;
+ }
+ return a.length-b.length;
+}
+function first(p){return p.leaf?p.items[0]:first(p.items[0])}
+function leaves(p){return p.leaf?[p]:p.items.flatMap(leaves)}
+function pages(p){return p.leaf?[p]:[p,...p.items.flatMap(pages)]}
+class Tree{
+ constructor(cols,prefix){
+  this.cols=cols.includes('id')?cols.slice():[...cols,'id'];
+  this.prefix=prefix;this.seq=0;this.root=this.page(true,[]);
+ }
+ page(leaf,items){return {id:this.prefix+(++this.seq),leaf,items}}
+ key(r){return this.cols.map(c=>r[c])}
+ path(key){
+  let p=this.root;
+  const path=[p];
+  while(!p.leaf){
+   let i=0;
+   while(i+1<p.items.length&&cmp(this.key(first(p.items[i+1])),key)<=0)i++;
+   p=p.items[i];path.push(p);
+  }
+  return path;
+ }
+ change(r,del=false,emit=()=>{}){
+  const key=this.key(r),path=this.path(key);
+  let p=path.pop();
+  emit('定位叶页',p);
+  if(del){
+   p.items.splice(p.items.findIndex(v=>v.id===r.id),1);
+   emit('删除 #'+r.id,p);
+   while(path.length&&p.items.length<2){
+    const parent=path.pop(),group=parent.items,i=group.indexOf(p);
+    const l=group[i-1],right=group[i+1];
+    if(l?.items.length>2||right?.items.length>2){
+     if(l?.items.length>2)p.items.unshift(l.items.pop());
+     else p.items.push(right.items.shift());
+     emit('从相邻页借位',p);return;
+    }
+    const survivor=l||p,removed=l?p:right;
+    survivor.items.push(...removed.items);
+    group.splice(group.indexOf(removed),1);
+    emit('合并 '+removed.id+' → '+survivor.id,survivor);
+    p=parent;
+   }
+   if(!this.root.leaf&&this.root.items.length===1){
+    this.root=this.root.items[0];emit('收缩根页',this.root);
+   }
+  }else{
+   p.items.push(r);p.items.sort((a,b)=>cmp(this.key(a),this.key(b)));
+   emit('插入 #'+r.id,p);
+   while(p.items.length>(p.leaf?3:4)){
+    const sibling=this.page(p.leaf,p.items.splice(2)),parent=path.pop();
+    if(!parent){
+     this.root=this.page(false,[p,sibling]);emit('分裂并建立新根 '+this.root.id,sibling);break;
+    }
+    parent.items.splice(parent.items.indexOf(p)+1,0,sibling);
+    emit('页分裂 '+p.id+' → '+p.id+' + '+sibling.id,sibling);
+    p=parent;
+   }
+  }
+ }
+}
+const columns=['id','name','major_id','status'];
+const sample=['沈宁','周航','许诺','叶舟','陈晓','赵云','王悦','苏禾','李可','顾雨','徐安','韩青'];
+const baseSQL='SELECT name FROM student WHERE major_id = 3 AND status = 1;';
+const examples=[
+ ['全表扫描',[],baseSQL],
+ ['二级索引回表',['major_id','status'],baseSQL],
+ ['覆盖索引',['major_id','status','name'],baseSQL],
+ ['缺少最左列',['major_id','status'],'SELECT name FROM student WHERE status = 1;'],
+ ['主键定位',[],'SELECT * FROM student WHERE id = 7;'],
+ ['页分裂',[],baseSQL],['页合并',[],baseSQL]
+];
+let primary,secondary,chosen=[],frames=[],pos=0,timer,query,plan,work,summary,mode;
+const allRows=()=>leaves(primary.root).flatMap(p=>p.items);
+function parse(sql){
+ const m=sql.trim().match(/^select\s+(\*|[a-z_,\s]+?)\s+from\s+student(?:\s+where\s+(.+?))?\s*;?$/is);
+ if(!m)throw Error('请输入 SELECT 列名 FROM student，可附加 WHERE 等值条件。');
+ const out=m[1]==='*'?columns:m[1].toLowerCase().split(',').map(v=>v.trim());
+ if(out.some(v=>!columns.includes(v)))throw Error('可选列为 '+columns.join('、'));
+ const where={};
+ if(m[2])for(const term of m[2].split(/\s+and\s+/i)){
+  const pair=term.trim().match(/^(id|name|major_id|status)\s*=\s*(\d+|'[^']*')$/i);
+  if(!pair)throw Error('仅支持用 AND 连接的等值条件，例如 major_id = 3 AND status = 1。');
+  const k=pair[1].toLowerCase(),v=pair[2];
+  if(k in where||((k==='name')!==v.startsWith("'")))throw Error('字段不可重复，姓名用单引号，数值直接填写。');
+  where[k]=k==='name'?v.slice(1,-1):Number(v);
+ }
+ return {out,where};
+}
+function execute(q,forceScan=false){
+ const {out,where}=q,used=new Set(),matches=[],steps=[];
+ let scans=0,lookups=0;
+ const tree=forceScan||'id' in where||!secondary?primary:secondary;
+ const prefix=[];
+ if(!forceScan)for(const c of tree.cols){
+  if(!(c in where))break;
+  prefix.push(where[c]);
+ }
+ const access=!prefix.length?primary:tree;
+ const covered=access!==primary&&[...out,...Object.keys(where)].every(c=>access.cols.includes(c));
+ const label=!prefix.length?'全表扫描':access===primary?'主键定位':covered?'覆盖索引':'二级索引回表';
+ function visit(p,note,r=null,event='read'){
+  used.add(p.id);
+  steps.push({page:p.id,note:p.id+' · '+note,id:r?.id,event,scans,lookups,pages:used.size,matches:matches.slice()});
+ }
+ const path=access.path(prefix);
+ path.forEach(p=>visit(p,p.leaf?'到达叶页':'比较分隔键，向下定位'));
+ const chain=leaves(access.root);
+ outer:for(const p of chain.slice(chain.indexOf(path.at(-1)))){
+  if(p!==path.at(-1))visit(p,'沿叶页链向右');
+  for(const r of p.items){
+   const order=cmp(access.key(r).slice(0,prefix.length),prefix);
+   if(order<0)continue;
+   scans++;
+   if(order>0){
+    const col=access.cols[prefix.findIndex((v,i)=>v!==r[access.cols[i]])];
+    visit(p,col+' 已到 '+r[col]+'，超过 '+where[col]+'，停止扫描',r,'stop');break outer;
+   }
+   const check=c=>r[c]===where[c];
+   if(!Object.keys(where).filter(c=>access===primary||access.cols.includes(c)).every(check)){
+    visit(p,'过滤不匹配记录',r);continue;
+   }
+   let end=p;
+   if(access!==primary&&!covered){
+    lookups++;visit(p,'取出主键 #'+r.id+'，回表',r,'lookup');
+    for(const node of primary.path([r.id])){
+     end=node;
+     visit(node,'按主键 #'+r.id+' 定位完整行',node.leaf?r:null);
+    }
+   }
+   const hit=Object.keys(where).every(check);
+   if(hit)matches.push(r);
+   visit(end,hit?(covered?'叶页直接返回 ':'返回 ')+out.map(k=>r[k]).join(' · '):'原行不匹配',r,hit?'hit':'skip');
+   if(prefix.length===access.cols.length)break outer;
+  }
+ }
+ return {steps,label,prefix:access.cols.slice(0,prefix.length),last:steps.at(-1)};
+}
+
+function graph(tree,root,state){
+ const isMain=tree===primary;
+ const width=isMain?148:175;
+ const endPages=leaves(root);
+ const w=Math.max(800,endPages.length*(width+18)+30);
+ let maxY=0,lines='',boxes='';
+ const key=r=>tree.key(r).join(' · ');
+ const visited=new Set(frames.slice(0,pos+1).map(f=>f.page));
+ function node(p,depth){
+  const y=21+depth*76;
+  const children=p.leaf?[]:p.items.map(ch=>node(ch,depth+1));
+  const x=p.leaf?(endPages.indexOf(p)+.5)*w/endPages.length:(children[0]+children.at(-1))/2;
+  const active=state.page===p.id;
+  const h=p.leaf?34+Math.max(1,p.items.length)*21:54;
+  maxY=Math.max(maxY,y+h);
+  const vals=p.leaf?p.items:p.items.slice(1).map(first);
+  const text=p.leaf?'':vals.map(r=>tree.key(r).join('/')).join('  │  ')||'↑';
+  const bw=p.leaf?width:Math.min(w-20,Math.max(152,text.length*8+24));
+  const left=x-bw/2;
+  children.forEach((cx,i)=>{
+   const path='M'+x+' '+(y+h)+'v10H'+cx+'V'+(y+76);
+   lines+='<path class="wire '+(visited.has(p.id)&&visited.has(p.items[i].id)?'lit':'')+'" d="'+path+'"/>';
+  });
+  if(p.leaf&&p!==endPages.at(-1)){
+   lines+='<path class="wire" stroke-dasharray="4 3" d="M'+(x+width/2)+' '+(y+38)+'H'+(x+w/endPages.length-width/2)+'"/>';
+   lines+=txt(x+w/endPages.length/2,y+42,'›','',18);
+  }
+  const title=p.id+'  '+(p.leaf?'叶页':p===root?'根页':'分支页');
+  let box=rect(left+3,y+4,bw,h,'var(--stone)','var(--border)')+
+   rect(left,y,bw,h,active?'var(--soft-green)':'var(--porcelain)',active?'var(--active)':'var(--edge)')+
+   rect(left,y,bw,23,active?'#168256':'#264e3c','none')+txt(x,y+16,title,'light',12);
+  if(!p.leaf)box+=txt(x,y+43,text,'',12);
+  else if(!vals.length)box+=txt(x,y+43,'空页');
+  else vals.forEach((r,i)=>{
+   const yy=y+27+i*21,selected=state.id===r.id&&active;
+   const hit=state.matches?.some(row=>row.id===r.id)&&(isMain?plan.label!=='覆盖索引':plan.label==='二级索引回表'||plan.label==='覆盖索引');
+   const stopped=selected&&state.event==='stop';
+   const row=isMain?[r.id,r.name,r.major_id,r.status].join(' · '):key(r);
+   box+='<g '+(isMain?'class="record" data-row="'+r.id+'"':'')+'><title>'+escapeHTML(row)+'</title>'+
+     rect(left+4,yy,bw-8,20,stopped?'var(--rose)':hit?'var(--sand)':selected?'var(--soft-green)':i%2?'var(--tray)':'transparent',stopped?'var(--alert)':hit?'var(--metal)':selected?'var(--active)':'none',2)+
+     txt(x,yy+14,row,'',Math.min(12,(bw-12)/(row.length*.68)))+'</g>';
+  });
+  boxes+='<g data-page="'+p.id+'" class="'+(active?'current arrive':'')+'">'+box+'</g>';
+  return x;
+ }
+ node(root,0);
+ const name=isMain?'聚簇索引　id · name · major_id · status':'二级索引　'+tree.cols.join(' · ');
+ return '<section><h3>'+name+'</h3><div class="canvas"><svg viewBox="0 0 '+w+' '+(maxY+18)+'" style="min-width:'+Math.round(w*.84)+'px">'+lines+boxes+'</svg></div></section>';
+}
+function freeze(){
+ clearTimeout(timer);timer=null;$('play').textContent=pos===frames.length-1?'重播':'自动播放';
+}
+const meaning={major_id:'专业编号',status:'状态',id:'学生 ID',name:'姓名'};
+function guide(f){
+ const area=$('guide');
+ if(work){area.innerHTML='';return}
+ const condition=Object.entries(query.where).map(([k,v])=>meaning[k]+'为 '+escapeHTML(v)).join('、');
+ const target=query.out.map(k=>meaning[k]).join('、');
+ const task='<p><strong>要查什么？</strong> 找出'+(condition||'全部')+'的学生，返回'+target+'。</p>';
+ const ended=pos===frames.length-1;
+ const explanation=ended?'<p class="explain">'+(f.event==='stop'?'最后多看了 1 条越界记录才能确定该停了。它计入扫描，不计入结果。':'')+
+   '共检查 '+f.scans+' 条记录，回表 '+f.lookups+' 次，返回 '+f.matches.length+' 行。'+
+   (plan.label==='二级索引回表'&&query.out.includes('name')&&!secondary.cols.includes('name')?' 把 name 加入索引，再执行同一查询，观察回表次数。':'')+'</p>':'';
+ if(plan.label!=='二级索引回表'){
+  area.innerHTML=task+'<p>'+escapeHTML($('reason').textContent)+'</p>'+explanation;return;
+ }
+ const missing=[...new Set([...query.out,...Object.keys(query.where)])].filter(k=>!secondary.cols.includes(k)).map(k=>meaning[k]);
+ const routes=frames.flatMap((v,i)=>v.event==='lookup'?[{id:v.id,index:i}]:[]);
+ const keys=secondary.cols.map(k=>meaning[k]).join(' · ');
+ const pairs=routes.map(({id,index},i)=>{
+  const row=allRows().find(r=>r.id===id);
+  const done=f.matches.some(r=>r.id===id);
+  const now=pos>=index&&pos<(routes[i+1]?.index??frames.length)&&!ended;
+  const end=frames.findIndex((v,j)=>j>index&&v.id===id&&['hit','skip'].includes(v.event));
+  const result=pos<end?'查原行':done?query.out.map(k=>row[k]).join(' · '):'未通过筛选';
+  return '<button data-jump="'+index+'" class="'+(done?'done ':'')+(now?'now':'')+'"><span><small>'+keys+'</small><b>'+
+    escapeHTML(secondary.key(row).join(' · '))+'</b></span><span class="arrow">→</span><span>用 ID '+id+' 回表</span><span class="arrow">→</span><b>'+escapeHTML(result)+'</b></button>';
+ }).join('');
+ area.innerHTML=task+'<p><strong>为什么要查两棵树？</strong> 上面的二级索引能找到学生 ID，但缺少'+missing.join('、')+'。拿着 ID 去下面的聚簇索引找完整记录，就叫<strong>回表</strong>。</p>'+
+  (pairs?'<div class="pairs">'+pairs+'</div><small>点任意一条路径，单独查看这次回表。S 是二级索引页，P 是聚簇索引页，页号与学生 ID 无关。</small>':'')+explanation;
+}
+$('guide').onclick=e=>{
+ const button=e.target.closest('[data-jump]');
+ if(button){freeze();pos=+button.dataset.jump;show()}
+};
+$('toggleTree').onclick=()=>{
+ const hidden=$('board').hidden=!$('board').hidden;
+ $('toggleTree').textContent=hidden?'展开树形图':'收起树形图';
+ $('toggleTree').setAttribute('aria-expanded',!hidden);
+};
+function show(){
+ const f=frames[pos],board=$('board');
+ guide(f);
+ const old=[...board.querySelectorAll('.canvas')].map(c=>c.scrollLeft);
+ board.innerHTML=(secondary?graph(secondary,f.secondary||secondary.root,f):'')+graph(primary,f.primary||primary.root,f);
+ board.querySelectorAll('.canvas').forEach((c,i)=>{
+  c.scrollLeft=old[i]||0;
+  const current=c.querySelector('.current');
+  if(current&&c.scrollWidth>c.clientWidth){
+   const box=current.getBoundingClientRect();
+   c.scrollBy({left:box.left+box.width/2-c.getBoundingClientRect().left-c.clientWidth/2,behavior:'smooth'});
+  }
+ });
+ $('progress').max=Math.max(1,frames.length-1);$('progress').value=pos;
+ $('count').textContent=(pos+1)+' / '+frames.length;
+ $('note').textContent=f.note;
+ $('back').disabled=!pos;$('next').disabled=pos===frames.length-1;
+ if(!timer)freeze();
+ const path=frames.slice(0,pos+1).map(v=>v.page).filter((v,i,a)=>v!==a[i-1]);
+ $('trail').textContent=path.join(' → ');
+ if(work){
+  stats([['记录数',leaves(f.primary).flatMap(p=>p.items).length],['聚簇页',pages(f.primary).length],['二级索引页',f.secondary?pages(f.secondary).length:0],['结构变化',frames.slice(0,pos+1).filter(v=>/分裂|合并|借位|收缩/.test(v.note)).length]]);
+  $('rows').innerHTML=table(columns,leaves(f.primary).flatMap(p=>p.items).map(r=>columns.map(k=>r[k])));
+ }else{
+  stats([['扫描记录',f.scans],['回表次数',f.lookups],['访问页数',f.pages],['返回行数',f.matches.length]]);
+  $('rows').innerHTML=table(query.out,f.matches.map(r=>query.out.map(k=>r[k])));
+ }
+}
+const playbackRate=0.7;
+function play(){
+ freeze();if(pos>=frames.length-1)pos=0;
+ function advance(){
+  if(pos===frames.length-1){freeze();show();return}
+  timer=setTimeout(()=>{pos++;advance()},(work?930:630)*+$('speed').value/playbackRate);
+  $('play').textContent='暂停';show();
+ }
+ advance();
+}
+function start(){
+ pos=0;freeze();$('error').textContent='';
+ $('drop').disabled=!secondary;
+ $('data').innerHTML=table(columns,allRows().map(r=>columns.map(k=>r[k])));
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)show();else play();
+}
+function run(){
+ const q=parse($('sql').value);
+ query=q;work=false;plan=execute(q);frames=plan.steps;
+ const full=execute(q,true);
+ $('plan').textContent=plan.label;
+ $('compare').innerHTML=table(['路径','扫描','回表','页数'],[full,plan].map(v=>[v.label,v.last.scans,v.last.lookups,v.last.pages]));
+ $('reason').textContent=plan.prefix.length?'可用前缀为 '+plan.prefix.join(' → ')+(plan.label==='覆盖索引'?'。所需列全部在二级叶页内。':plan.label==='二级索引回表'?'。二级页缺少所需列，按主键取完整行。':'。直接定位聚簇页。'):secondary?'条件缺少首列 '+secondary.cols[0]+'，本模型改走全表扫描。':'无可用索引前缀，按主键顺序遍历叶页。';
+ start();
+}
+function fields(){
+ $('fields').innerHTML=columns.map(k=>{
+  const n=chosen.indexOf(k);
+  return '<button data-field="'+k+'" aria-pressed="'+(n>=0)+'">'+(n>=0?n+1+' · ':'')+k+'</button>';
+ }).join('');
+}
+function rebuild(){
+ secondary=chosen.length?new Tree(chosen,'S'):null;
+ if(secondary)allRows().forEach(r=>secondary.change(r));
+ fields();
+}
+function change(del){
+ const r={id:+$('id').value,name:$('name').value.trim(),major_id:+$('major_id').value,status:+$('status').value};
+ const found=allRows().find(v=>v.id===r.id);
+ if(del&&!found)throw Error('找不到这个主键。');
+ if(!del&&(found||!r.name))throw Error(found?'主键重复，请换一个 id。':'请输入姓名。');
+ if(!del&&allRows().length>=48)throw Error('图板最多显示 48 条记录，请先删除一条。');
+ frames=[];work=true;
+ function snapshot(note,p){
+  frames.push({note:p.id+' · '+note,page:p.id,id:r.id,primary:structuredClone(primary.root),secondary:secondary&&structuredClone(secondary.root)});
+ }
+ for(const tree of [primary,secondary])if(tree)tree.change(found||r,del,snapshot);
+ $('plan').textContent=(del?'删除':'插入')+'学生 #'+r.id;
+ $('compare').innerHTML='';
+ $('reason').textContent=frames.map(f=>f.note).join(' → ');
+ if(!del)$('id').value=Math.min(9999,r.id+1);
+ start();
+}
+function select(i){
+ mode=i;
+ const [,keys,text]=examples[i];chosen=keys.slice();$('sql').value=text;
+ primary=new Tree(['id'],'P');
+ const size=i===5?11:i===6?8:12;
+ for(let j=0;j<size;j++)primary.change({id:j+1,name:sample[j],major_id:[1,3,2,4,3,2,3,1,4,3,2,1][j],status:j%3===1?0:1});
+ rebuild();
+ $('id').value=size+1;$('name').value='林夏';$('major_id').value=3;$('status').value='1';
+ document.querySelectorAll('[data-case]').forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
+ if(i===5)change(false);
+ else if(i===6){$('id').value=1;change(true)}
+ else run();
+}
+function guard(fn){
+ return ()=>{try{fn()}catch(e){$('error').textContent=e.message}};
+}
+$('cases').innerHTML=examples.map(([name],i)=>'<button data-case="'+i+'">'+name+'</button>').join('');
+$('cases').onclick=e=>{if(e.target.dataset.case)select(+e.target.dataset.case)};
+$('reset').onclick=()=>select(1);
+$('run').onclick=guard(run);
+$('fields').onclick=e=>{
+ const k=e.target.dataset.field;if(!k)return;
+ chosen=chosen.includes(k)?chosen.filter(v=>v!==k):[...chosen,k];fields();
+};
+$('build').onclick=guard(()=>{if(!chosen.length)throw Error('请先选择索引列。');parse($('sql').value);rebuild();run()});
+$('drop').onclick=guard(()=>{parse($('sql').value);chosen=[];rebuild();run()});
+$('edit').onsubmit=e=>{e.preventDefault();guard(()=>change(false))()};
+$('remove').onclick=guard(()=>change(true));
+$('board').onclick=e=>{
+ const id=e.target.closest('[data-row]')?.dataset.row;
+ const r=allRows().find(v=>v.id===+id);
+ if(r)columns.forEach(k=>$(k).value=r[k]);
+};
+$('back').onclick=()=>{freeze();pos--;show()};
+$('next').onclick=()=>{freeze();pos++;show()};
+$('play').onclick=()=>timer?freeze():play();
+select(1);
+
+</script>
+</body>
+</html>

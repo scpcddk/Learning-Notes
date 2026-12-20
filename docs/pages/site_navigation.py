@@ -75,9 +75,9 @@ HOME_PRODUCT_ARTICLES = (
 )
 
 
-def home_hero_art(project_count, lab_count, practice_count, board_count):
+def home_hero_art(article_count, lab_count, practice_count, board_count):
     metrics = (
-        ("projects", project_count, "代表项目"),
+        ("product-business", article_count, "产品与商业思考"),
         ("all-labs", lab_count, "交互实验"),
         ("cases", practice_count, "实战复盘"),
         ("subjects", board_count, "知识板块"),
@@ -414,7 +414,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     collections, product = home_collections(features, routes | article_start_routes, featured_labs, labs,
                                             practices, by_source, product_articles, product_sections)
     markup = markup.replace("<!--HOME_NAV-->", home_nav(len(projects), practice_count, len(labs), board_count, len(product_articles)))
-    markup = markup.replace("<!--HOME_HERO_ART-->", home_hero_art(len(projects), len(labs), practice_count, board_count))
+    markup = markup.replace("<!--HOME_HERO_ART-->", home_hero_art(len(product_articles), len(labs), practice_count, board_count))
     markup = markup.replace("<!--HOME_PROJECTS-->", home_projects(projects))
     markup = markup.replace("<!--HOME_COLLECTIONS-->", collections).replace("<!--HOME_PRODUCT-->", product)
     audit_note = "云原生/运维与服务部署/学生选课系统/学生选课系统面试复盘.md"

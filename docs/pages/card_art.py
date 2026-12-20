@@ -459,7 +459,42 @@ def docker_network():
     return "".join(art)
 
 
+def mysql_bplus_tree():
+    art = [label(320, 61, "INNODB / B+ TREE"),
+           trace("M320 127v40H140v37m180-37v37m0-37h180v37", "bus"),
+           signal("M320 127v77", "data"), box(202, 79, 236, 48, "chip"),
+           label(320, 109, "03    |    05", "node")]
+    for i, x in enumerate((140, 320, 500)):
+        art.extend((box(x-80, 204, 160, 83, "region" if i == 1 else "plate"),
+                    label(x, 232, "LEAF 0" + str(i+1), "small"),
+                    label(x, 265, f"{2*i+1:02}  |  {2*i+2:02}", "node")))
+        if i < 2:
+            art.append(trace(f"M{x+80} 246h20l-6-6m6 6-6 6", "bus"))
+    art.extend((signal("M320 287v34", "data"), box(214, 321, 212, 40, "chip"),
+                label(320, 347, "PRIMARY / id=3", "small")))
+    return "".join(art)
+
+
+def java_thread_pool():
+    art = [label(320, 58, "JAVA / THREAD POOL"),
+           box(64, 142, 105, 76), label(116, 187, "submit", "node"),
+           box(208, 100, 157, 164, "region"), label(286, 130, "FIFO"),
+           signal("M169 180h39M365 180h34V117h40", "data"),
+           trace("M399 180v65h40M399 181h40", "bus"),
+           signal("M116 218v112h92", "fault"), box(208, 308, 157, 45, "plate-alert"),
+           label(286, 337, "REJECT", "fault-note")]
+    for i in range(3):
+        art.extend((box(228, 144+37*i, 118, 29, "chip", 4),
+                    label(287, 164+37*i, f"TASK 0{i+4}", "small"),
+                    box(439, 91+64*i, 136, 52, "plate"),
+                    dot(458, 117+64*i, 4, "active-pin"),
+                    label(517, 123+64*i, f"WORKER {i+1}", "small")))
+    return "".join(art)
+
+
 LAB_ART = {
+    "mysql_bplus_tree": mysql_bplus_tree,
+    "java_thread_pool": java_thread_pool,
     "docker_network": docker_network,
     1: cmos, 2: karnaugh, 3: clock_fsm, 5: prefix_tree, 6: mips, 7: pipeline, 8: cache,
     "llm_stream_recovery": stream_recovery,
