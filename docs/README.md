@@ -39,108 +39,29 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 
 ## 目录结构
 
-目录树从仓库根目录开始，列出学习目录、笔记、练习、源码及主要网站文件，文件夹以 `/` 结尾。「空」表示本地文件夹内没有文件或子目录，Git 不单独收录这类目录。「计划补充」表示笔记文件已存在，正文尚为空。课件、图片和第三方组件只列代表项；Git 元数据、临时截图、构建产物和阅读预览缓存不展开。
+目录树从仓库根目录开始，列出学习目录、笔记、练习与源码，文件夹以 `/` 结尾。「空」表示本地文件夹内没有文件或子目录，Git 不单独收录这类目录。「计划补充」表示笔记文件已存在，正文尚为空。课件、图片和第三方组件只列代表项；网站构建与测试程序、模板资源、Git 元数据、临时截图、构建产物和阅读预览缓存不展开。
 
 <details>
 <summary>展开仓库目录树</summary>
 
 ```text
 ./
-├── .gitignore                                                # 本地网站、验证输出与 Python 缓存的忽略规则
-├── .github/workflows/
-│   └── pages.yml                                              # 学习笔记阅读网站的自动构建与发布
-├── index.html                                                 # 仓库内可直接打开的实验目录
-├── simulators/                                                # 可独立打开的工程实战模拟器
+├── .gitignore                                                  # 本地网站、验证输出与 Python 缓存的忽略规则
+├── .github/workflows/                                          # 阅读网站自动构建与发布工作流
+├── index.html                                                  # 仓库内可直接打开的实验目录
+├── simulators/                                                 # 可独立打开的工程实战模拟器
+│   ├── docker_network.html
 │   ├── llm_stream_recovery.html
 │   ├── mysql_mvcc_concurrency.html
 │   ├── nginx_502_troubleshooting.html
 │   └── review_planner_simulation.html
-├── docs/                                                       # 仓库介绍、配图与阅读网站
-│   ├── .gitignore
+├── docs/                                                       # 仓库介绍、维护记录与阅读网站
 │   ├── README.md
 │   ├── 课件压缩记录-2026-11-01.md                              # 课件处理清单与验证记录
 │   ├── 存储整理记录-2026-11-02.md
 │   ├── 存储整理记录-2026-11-12.md                              # 本地构建产物、预览缓存与资源整理记录
-│   ├── assets/
-│   │   ├── readme-banner.webp                                   # README 横幅
-│   │   ├── readme-banner.prompt.txt                            # 横幅生成提示词
-│   │   └── read-online.svg                                    # 在线阅读入口
-│   └── pages/                                                # 阅读页面与统一构建配置
-│       ├── .gitignore
-│       ├── README.md
-│       ├── build_site.py                                     # 统一生成、打包与本地预览
-│       ├── site_navigation.py                                # 首页、速查索引与跨板块导航
-│       ├── card_art.py                                       # 首页卡片的工程图与实验图
-│       ├── practice_archive.py                               # 工程实战归档
-│       ├── interactive_labs.py                               # 交互实验目录与发布
-│       ├── interactive-labs.md                               # 实验接入约定
-│       ├── check_markdown_tables.py                          # Markdown 表格列数检查
-│       ├── check_site_links.py                               # 站点路由、锚点与搜索索引检查
-│       ├── test_ai.py
-│       ├── test_cloud_native.py
-│       ├── test_cover_performance.py
-│       ├── test_frontend.py
-│       ├── test_learning_plans.py
-│       ├── test_markdown_tables.py
-│       ├── test_programming.py
-│       ├── test_reader_math.py
-│       ├── test_software_engineering.py
-│       ├── index.html                                        # 一级板块与科目目录共用模板
-│       ├── favicon.png
-│       ├── favicon.svg
-│       ├── favicon.prompt.txt                                # 网站图标生成提示词
-│       ├── shared/                                           # 共用样式、阅读交互与归档配置
-│       │   ├── design-system.css
-│       │   ├── navigation.css
-│       │   ├── reader-tools.css
-│       │   ├── reader-tools.js
-│       │   ├── theme.js
-│       │   ├── featured.json                                 # 首页精选案例
-│       │   ├── practice-archive.json                         # 实战归档分类与收录范围
-│       │   ├── practice-filter.js                            # 归档分类筛选
-│       │   ├── catalog-corner.webp                           # 目录页角落装饰
-│       │   └── catalog-corner.prompt.txt
-│       ├── math/                                             # 数学板块总封面与提示词
-│       ├── software-engineering/                            # 软件工程与计算机基础总封面、提示词及说明
-│       ├── computer-organization/                            # 计组科目目录封面与提示词
-│       ├── computer-networking/                              # 计算机网络科目封面与提示词
-│       ├── software-testing/                                 # 软件测试科目封面与提示词
-│       ├── software-requirements/                            # 软件需求与分析科目封面与提示词
-│       ├── general-studies/                                  # 通识总封面、英语等四个专题封面与提示词
-│       ├── probability-statistics/                           # 数学目录中的概率统计封面与提示词
-│       ├── numerical-analysis/                               # 数学目录中的数值分析封面与提示词
-│       ├── calculus/                                         # 高等数学
-│       │   ├── 阅读页模板.html
-│       │   ├── 速查提要.md                                   # 十章精要
-│       │   ├── 速查笔记.html                                 # 离线阅读入口
-│       │   └── 阅读资源/                                     # 封面与本地公式组件
-│       │       ├── README.md
-│       │       ├── tex-svg.js
-│       │       ├── LICENSE
-│       │       ├── input/tex/extensions/                     # MathJax 扩展脚本
-│       │       └── 插图/                                     # 高斯公式示意图
-│       ├── linear-algebra/                                   # 线性代数
-│       │   ├── 阅读页模板.html
-│       │   ├── 速查笔记.html                                 # 离线阅读入口
-│       │   └── 阅读资源/                                     # 封面与本地公式组件
-│       │       ├── README.md
-│       │       ├── tex-svg.js
-│       │       ├── LICENSE
-│       │       └── input/tex/extensions/                     # MathJax 扩展脚本
-│       ├── discrete-math/                                    # 离散数学阅读模板、封面与提示词
-│       ├── algorithms/                                       # 算法阅读模板、封面与提示词
-│       ├── linux/                                            # Linux 阅读模板、Tux 封面与提示词
-│       │   ├── index.html
-│       │   └── 精要速查.md
-│       ├── programming/                                      # 编程语言及其他板块共用的阅读模板
-│       │   ├── 阅读页模板.html
-│       │   └── 阅读资源/                                     # 编程语言、C/C++、Java、Python 四张封面与提示词
-│       │       └── README.md
-│       ├── cloud-native/                                     # 云原生说明、总封面、模块与中间件封面及提示词
-│       ├── learning-plans/                                   # 学习计划阅读页说明、唯一总封面与提示词
-│       ├── front-end/                                        # 前端说明、总封面、三个板块封面与提示词
-│       ├── ai/                                               # AI 阅读页、芯片封面与提示词
-│       └── vendor/                                           # PDF.js 阅读器、Mermaid 图表脚本及许可证
+│   ├── assets/                                                 # README 横幅与在线阅读入口配图
+│   └── pages/                                                  # 阅读网站构建与测试程序、模板及板块资源（详见 docs/pages/README.md）
 ├── 编程语言/
 │   ├── C与C++/
 │   │   ├── C语言头文件.md
@@ -156,7 +77,7 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │   │   │   ├── Java集合框架.md
 │   │   │   │   └── 知识点图解.html
 │   │   │   ├── 补充理解/                                       # JDK 新特性、杂项与补充笔记
-│   │   │   │   ├── JDK新特性.md                                # 计划补充
+│   │   │   │   ├── JDK新特性.md
 │   │   │   │   ├── 杂项.md
 │   │   │   │   └── 补充理解.md
 │   │   │   ├── 习题/
@@ -244,7 +165,7 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │   │   ├── avl-rebalance.c                                # AVL 树调整
 │   │   │   ├── radix-sort.c                                   # 基数排序
 │   │   │   └── 用例.json
-│   │   └── 习题/                                               # 空
+│   │   └── 习题/                                               # 十套数据结构试卷及答案、样题与模拟试题
 │   └── 算法竞赛（C与C++）/
 │       ├── 数据结构/                                           # 单调栈、例题与基础资料
 │       │   ├── 单调栈.md
@@ -325,19 +246,26 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │   │   │   └── 第八章 存储设计/
 │   │   │   │       ├── 08_memory_system.html
 │   │   │   │       └── 第八章.md                               # Cache、虚拟内存与存储器映射 I/O
-│   │   │   ├── 计算机组成原理思维导图.pdf
-│   │   │   └── 计组笔记加题库.docx
+│   │   │   └── 计算机组成原理思维导图.pdf
 │   │   ├── 课件资源/
-│   │   └── 习题/
+│   │   └── 习题/                                              # 历年真题、双语题库、课后详解与分章习题
+│   │       ├── 中文分章习题/                                  # 第 1 至 10 章习题
+│   │       └── 勘误表.md                                      # 习题及解答校订勘误
 │   ├── 计算机网络/
-│   │   └── README.md                                          # 科目入口，正文笔记待补充
+│   │   ├── 基础知识/
+│   │   │   ├── 计算机网络实战与进阶手册.md
+│   │   │   └── 补充理解/                                      # 空
+│   │   └── 计网错题与易错点.md                                # 计划补充
 │   ├── 软件测试/
 │   │   ├── 知识笔记/
 │   │   │   └── 软件测试体系.md
 │   │   └── 软件测试实践记录/
 │   │       ├── Java与Spring Boot测试实践.md
+│   │       ├── MySQL 测试实践.md
 │   │       └── 软件测试错题与易错点.md
 │   └── 软件需求与分析/
+│       ├── 复习/
+│       │   └── 阅读指南.md                                    # 新版课程导读与合并复习笔记
 │       ├── 课件/
 │       └── 软需/                                              # 章节笔记与需求分析、设计资料
 │           ├── 软需笔记/                                      # 第 1 至 9 章 PDF 笔记
@@ -424,12 +352,13 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │   │   │   ├── 第二章 随机变量及其分布.md
 │   │   │   │   ├── 第三章 二维随机变量及其分布.md
 │   │   │   │   ├── 第四章 随机变量的数字特征.md
-│   │   │   │   └── 第五章 大数定理与中心极限定理.md            # 计划补充
-│   │   │   └── 数理统计/                                       # 抽样、参数估计与假设检验的章节占位文件
-│   │   │       ├── 第六章 样本与抽样分布.md                    # 计划补充
-│   │   │       ├── 第七章 参数估计.md                          # 计划补充
-│   │   │       └── 第八章 假设检验.md                          # 计划补充
-│   │   └── 习题/                                               # 八章练习、参考答案与修订记录
+│   │   │   │   └── 第五章 大数定理与中心极限定理.md
+│   │   │   ├── 数理统计/                                       # 抽样分布、参数估计与假设检验
+│   │   │   │   ├── 第六章 样本与抽样分布.md
+│   │   │   │   ├── 第七章 参数估计.md
+│   │   │   │   └── 第八章 假设检验.md                          # 待继续补充
+│   │   │   └── 附录1 常用的概率分布.md
+│   │   └── 习题/                                               # 八章练习与参考答案
 │   │       ├── 第一章 随机事件与概率 习题.md
 │   │       ├── 第二章 随机变量及其分布 习题.md
 │   │       ├── 第三章 二维随机变量及其分布 习题.md
@@ -437,8 +366,7 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │       ├── 第五章 大数定理与中心极限定理 习题.md
 │   │       ├── 第六章 样本与抽样分布 习题.md
 │   │       ├── 第七章 参数估计 习题.md
-│   │       ├── 第八章 假设检验 习题.md
-│   │       └── 题意与答案修订记录.md
+│   │       └── 第八章 假设检验 习题.md
 │   └── 数值分析/                                               # 空
 ├── 前端基础/
 │   ├── 标记语言/
@@ -452,19 +380,30 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   └── Vue/
 │       ├── Vue.md
 │       └── npm.md
-├── Linux/
-│   ├── Shell.md
-│   ├── 核心知识/
-│   │   ├── Linux命令大全.md
-│   │   └── 知识图谱.html
-│   ├── 补充理解/                                               # WSL、curl 图解及其他补充
-│   │   ├── WSL 终端文件下载与安装使用笔记.md
-│   │   ├── curl命令图解.md
-│   │   ├── Linux优越性.md
-│   │   └── 补充理解.md
-│   └── 习题/
-│       ├── 命令习题1.md
-│       └── 命令习题2.md
+├── 操作系统与命令行/
+│   ├── Linux与PowerShell命令对照表.md
+│   ├── Linux/
+│   │   ├── Shell.md
+│   │   ├── 核心知识/
+│   │   │   ├── Linux命令大全.md
+│   │   │   └── 知识图谱.html
+│   │   ├── 补充理解/                                           # WSL 与补充笔记
+│   │   │   ├── WSL 终端文件下载与安装使用笔记.md
+│   │   │   ├── Linux优越性.md
+│   │   │   └── 补充理解.md
+│   │   ├── 习题/
+│   │   │   ├── 命令习题1.md
+│   │   │   └── 命令习题2.md
+│   │   └── 实践记录/                                           # 空
+│   └── PowerShell/
+│       ├── 核心知识/
+│       │   ├── PowerShell命令大全.md
+│       │   └── 对象管道与脚本.md
+│       ├── 补充理解/
+│       │   ├── Windows开发环境.md
+│       │   ├── 常见故障排查.md
+│       │   └── assets/                                         # 路径形式示意图
+│       └── 实践记录/                                           # 空
 ├── 云原生/
 │   ├── 云计算基础/
 │   │   └── 云计算技术与架构.zip                               # 云计算课程资料包
@@ -573,9 +512,10 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │   ├── test_应用示例.py
 │   │   └── test_错误处理.py                                    # 配套测试
 │   ├── 提示词模板/
+│   │   ├── AI 循序渐进学习教练提示词.md
+│   │   ├── 上下文迁移专用提示词.md
 │   │   ├── 个人笔记风格提示词.md
 │   │   ├── 通用笔记补充提示词.md                                # 适用于不同项目的资料筛选、增量整理和归档规则
-│   │   ├── 知识点练习.md
 │   │   └── 学习计划/                                           # 学习计划书生成提示词
 │   │       ├── 学习计划书生成提示词.md
 │   │       └── 学习计划书生成提示词简化版.md
@@ -589,29 +529,56 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │       ├── AI学习计划书.md
 │   │       ├── Docker学习计划.md
 │   │       ├── Git 知识点学习与实践计划书.md
-│   │       └── 金融知识学习总览.md
+│   │       ├── Windows PowerShell 系统学习计划书.md
+│   │       └── 计算机网络系统学习路线计划书.md
 │   ├── 未开始/
 │   │   ├── Python 学习与能力补齐计划.md
 │   │   ├── Redis 系统学习计划书.md
 │   │   └── 软件测试体系学习计划书.md
 │   ├── 阶段性完成/
 │   │   ├── Java后端分阶段学习计划.md
+│   │   ├── MyBatis学习计划.md
 │   │   └── MySQL.md
 │   └── 已结束或舍弃/
 │       ├── Agent 工具使用与架构学习计划.md
-│       ├── MyBatis学习计划.md
 │       ├── Python 学习计划书.md
 │       ├── Python 后端长期学习计划.md
 │       ├── Java 云原生 AI & AIOps 12周进阶计划.md
 │       ├── AI辅助学习指南_软件工程大一.html
 │       ├── 云原生与AIOps四阶段演进路线.html
-│       └── 数学建模编程手一月计划.md
+│       ├── 数学建模编程手一月计划.md
+│       └── 金融知识学习总览.md
+├── 产品与商业思考/
+│   ├── 分析模板.md
+│   ├── 产品分析/
+│   │   ├── 产品的适用边界与用户使用成本.md
+│   │   ├── 用户体验与企业商业目标之间的冲突.md
+│   │   ├── 软件功能的冰山模型与简洁性设计.md
+│   │   └── 图表/                                               # 10 张 SVG 分析示意图
+│   ├── 商业模式分析/
+│   │   ├── 小企业的错位竞争与战略性细分市场选择.md
+│   │   ├── 平台能力演进中的创业机会与前瞻性竞争.md
+│   │   ├── 高频业务引流与企业多业务协同.md
+│   │   └── 图表/                                               # 17 张 SVG 分析示意图
+│   └── 现象分析/
+│       ├── 为什么微信能够脱颖而出并形成竞争壁垒.md
+│       ├── 为什么成功的企业反而难以适应技术变革.md
+│       ├── 为什么校内二手交易平台难以成功.md
+│       ├── 企业战略退出与既有能力的再利用.md
+│       ├── 企业权力结构与发展阶段的适应性分析.md
+│       ├── 企业管理层级与组织扁平化的适用边界.md
+│       ├── 竞争压力与企业竞争力之间的关系.md
+│       ├── 米聊的竞争失利与先发优势的相对性.md
+│       └── 图表/                                               # 66 张 SVG 分析示意图
 └── 通识与拓展/
     ├── 金融/
     │   ├── 我的金融笔记.md
     │   └── 投资决策复盘.md
     ├── 思维/
-    │   └── 问题解决思维.md
+    │   ├── Notes/
+    │   │   ├── 分层取舍思维.md
+    │   │   └── 问题解决思维.md
+    │   └── Image/                                              # 思维模型配图
     ├── 英语/
     │   ├── README.md                                          # 英语学习导航
     │   ├── 词汇与搭配.md

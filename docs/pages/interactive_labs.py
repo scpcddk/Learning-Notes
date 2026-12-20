@@ -96,6 +96,8 @@ def discover_labs(repo):
             if not note.is_relative_to(repo) or note.suffix.lower() != ".md" or not note.is_file():
                 raise ValueError(f"{source}: 无效的 lab-note 路径 {note}")
             owner = next((s for s, d in SUBJECTS.items() if note.is_relative_to(repo / d)), None)
+            if note.is_relative_to(repo / "云原生/Docker"):
+                owner = "云原生"
             if not owner or (subject and subject != owner):
                 raise ValueError(f"{source}: 关联笔记须属于对应学科。")
             title = head.title.partition(" · ")[0].strip()

@@ -85,7 +85,6 @@ progress { width: 75px; height: 6px; accent-color: var(--forest); }
 .topology .data-text { font: 690 11.5px var(--mono); }
 .topology .frame-corner { fill: none; stroke: var(--metal); stroke-width: 1.15; }
 .topology .engraving { fill: none; stroke: var(--metal); stroke-width: 1.15; opacity: .46; }
-.topology .node-shell { fill: url(#glass); stroke: var(--stone-edge); stroke-width: 1.4; filter: url(#elevation); }
 .topology .shell-edge { fill: none; stroke: var(--paper); stroke-width: 1.1; opacity: .66; }
 .topology .bezel { fill: var(--terminal); stroke: var(--edge); }
 .topology .panel-line { fill: none; stroke: var(--wire); stroke-width: 1.1; opacity: .74; }
@@ -97,31 +96,13 @@ progress { width: 75px; height: 6px; accent-color: var(--forest); }
 .topology .hardware-light { fill: var(--wire); }
 .topology .faultable { transition: opacity .25s, fill .25s; }
 .topology #backend[data-tone="fault"] .faultable { opacity: .33; }
-.topology .db-spindle { fill: var(--green-pale); stroke: var(--wire); stroke-width: 1.05; }
-.topology .node[data-signal="active"] .node-shell { stroke: var(--wire); stroke-width: 2.7; filter: url(#active-elevation); }
 .topology .node[data-signal="active"] .hardware-light { fill: var(--gold); }
-.topology .node[data-signal="fault"] .node-shell { stroke: var(--alarm); stroke-width: 2.7; }
 .topology .node[data-signal="fault"] .hardware-light { fill: var(--alarm); }
 .topology #gateway[data-mismatch] .worker-slot { fill: var(--fault-pale); stroke: var(--alarm); }
-.topology #db-module[data-ingested] .db-spindle { fill: url(#enamel); }
-.topology #network[data-host] .ns-container { opacity: .36; }
 .topology [data-pad] { fill: var(--stone); stroke: var(--metal); stroke-width: 1; }
 .topology .node { cursor: pointer; outline: none; }
-.topology .node:is(:hover,:focus-visible,[aria-pressed="true"]) .node-shell { stroke: var(--wire); stroke-width: 2.25; }
-.topology .node:focus-visible .node-shell { stroke-dasharray: 5 2; }
-.topology .node[data-tone="fault"] .node-shell { stroke: var(--alarm); }
-.topology .node[data-tone="ok"] .badge-bg { fill: var(--green-pale); }
-.topology .node[data-tone="ok"] .badge-text { fill: var(--forest); }
-.topology .node[data-tone="fault"] .badge-bg { fill: var(--fault-pale); }
-.topology .node[data-tone="fault"] .badge-text { fill: var(--fault); }
-.topology .badge-bg { fill: var(--terminal); }
-.topology .badge-text { fill: var(--muted); font: 750 11px var(--mono); }
 .topology .lamp { fill: var(--wire); stroke: var(--paper); stroke-width: 1.1; }
 .topology #gateway[data-log="true"] .lamp, .topology #backend[data-tone="fault"] .lamp { fill: var(--alarm); filter: drop-shadow(0 0 3px var(--alarm)); }
-.topology .bridge-bound { fill: var(--glass); fill-opacity: .45; stroke: var(--metal); stroke-width: 1.3; stroke-dasharray: 5 4; }
-.topology #network[data-host] .bridge-bound { stroke-dasharray: none; }
-.topology #network[data-host] .namespace-slice { opacity: 0; }
-.topology .namespace-slice { fill: none; stroke: var(--metal); stroke-width: 1; stroke-dasharray: 4 3; }
 .topology .trace-bed { fill: none; stroke: var(--wire); stroke-width: 6; opacity: .13; }
 .topology .rail { fill: none; stroke: var(--wire); stroke-width: 1.45; opacity: .48; }
 .topology .rail[data-route="reply"] { stroke-dasharray: 5 3; stroke-width: 1.2; }
@@ -214,6 +195,76 @@ progress { width: 75px; height: 6px; accent-color: var(--forest); }
   .toolbar button { padding: 3px 5px; }
 }
 @media(prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+:root[data-theme=light] {
+  --page:#f7f8f4; --ink:#263a32; --muted:#53695e; --forest:#254d3d;
+  --edge:#d4e0d6; --stone-edge:#cbdacf; --glass:#f2f5ef; --terminal:#f0f4ee;
+}
+body { background: radial-gradient(ellipse at 8% 12%, #65b99a21, transparent 42%), var(--page); }
+.mast{background:#103d28;color:#fff6da;box-shadow:0 0 0 100vmax #103d28;clip-path:inset(0 -100vmax);min-height:43px}
+.brand,.mast a,.mast button{color:#fff6da!important}
+.mast button{background:#164b32!important}
+.hero{text-align:center;padding:9px 0}
+h1{color:var(--forest);font-size:clamp(22px,3vw,40px)}
+.controls{background:none;border:none;box-shadow:none;padding:0}
+.preset{text-align:center;background:var(--paper);border-color:var(--edge);border-radius:9px}
+.preset[aria-pressed=true]{background:var(--forest);color:var(--page)}
+.preset small,.hero p,.hero .eyebrow{display:none}
+.preset strong{font-size:15px}
+.toolbar{padding:5px 10px;gap:8px}
+#play{background:#1e4d3b;color:#fff}
+.stage { background:var(--paper); padding:0 clamp(6px,1vw,16px); border-radius:16px; }
+.stage-header { background:none; color:var(--ink); padding:9px 2px; }
+.stage-header p { color:var(--muted); }
+.stage-header p[data-tone="fault"] { color:var(--fault); }
+.stage-scroll {
+  border-radius:11px;
+  background:
+    radial-gradient(ellipse 72% 72% at 36% 16%, #65d6b32e, transparent 76%),
+    linear-gradient(to right, #69998929 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, #69998929 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #1e4d3b, #102a27);
+}
+.topology { --wire:#9ed5bf; --gold:#f1ca82; --alarm:#ff997b; --metal:#b79b61; }
+.topology > rect[fill^="url"] { display:none; }
+.topology .caption{font:700 19px var(--sans);text-anchor:middle;fill:#f2f7ec}
+.topology .readout{font:600 13px var(--mono);text-anchor:middle;fill:#d3ebde}
+.topology .diagram-label { fill:#c1ddcf; }
+.topology .hardware { fill:#214536; stroke:#8ab19b; }
+.topology #gateway[data-mismatch] .worker-slot { fill:#512e28; }
+.topology #ingest-track[opacity=".55"] { opacity:.82; }
+.topology #rack > rect:first-of-type { stroke:#93bfa5; }
+.topology #client > g > rect:first-of-type { stroke:#93bfa5; }
+.topology .trace-bed { opacity:.24; }
+.trace-footer,.toolbar { padding-inline:2px; }
+.topology .screen{font:700 13px var(--mono);fill:#c9ffd0}
+#client[data-tone=fault] #client-status{fill:#ff9874}
+#client[data-tone=ok] #client-status{fill:#62ff9d}
+#backend[data-tone=fault] #backend-state,#gateway[data-mismatch] #gateway-version{fill:var(--alarm)}
+.topology .led{fill:#85ff65;filter:drop-shadow(0 0 3px #79ff64)}
+.topology .node{filter:drop-shadow(0 5px 3px #18261238)}
+.topology .node:is(:hover,:focus-visible,[data-signal=active]){filter:drop-shadow(0 0 7px #1bb972)}
+.topology .node[data-signal=fault]{filter:drop-shadow(0 0 8px #f84e28)}
+.topology .rail{stroke-width:3;opacity:.78}
+.topology .rail[data-lit]{stroke:#00b879;stroke-width:5}
+.topology .rail[data-lit][data-route=reply],.topology .rail[data-tone=wait]{stroke:#d59b23}
+.topology .rail[data-tone=fault]{stroke:#ef4825}
+.topology .rail[data-flow]{stroke-width:6;stroke-dasharray:16 8}
+.topology .packet-tail{stroke:#08dd88;stroke-width:8;opacity:.85}
+.topology .signal-head{stroke-width:4;filter:drop-shadow(0 0 5px #17fdb3)}
+.topology #packet[data-tone=fault] .signal-head{filter:drop-shadow(0 0 6px #f8431c)}
+.topology #db-module[data-ingested]{filter:drop-shadow(0 0 6px #ffe179)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{50%{opacity:.2}}
+@media(prefers-reduced-motion:no-preference){
+  .turbine{animation:spin 1.1s linear infinite}
+  .led{animation:blink 1.25s ease-in-out infinite}
+  #gateway[data-mismatch] .worker-slot{animation:blink 1s infinite}
+}
+#backend[data-tone=fault] .motor{opacity:.45}
+#backend[data-tone=fault] .turbine{animation-play-state:paused}
+#backend[data-tone=fault] .led{fill:#ff5522;animation:none;filter:none}
+@media(max-width:650px){.preset strong{font-size:13px}.toolbar{gap:4px}}
 </style>
 <script data-lab-theme>
 (() => {
@@ -265,18 +316,11 @@ progress { width: 75px; height: 6px; accent-color: var(--forest); }
       <button class="preset" type="button" data-preset="stale" aria-pressed="false"><strong>改了配置却未重载</strong><small>DISK v2 / WORKER v1</small></button>
       <button class="preset" type="button" data-preset="healthy" aria-pressed="false"><strong>换热站全链路正常</strong><small>MQTT → API / HTTP 200</small></button>
     </div>
-    <div class="toolbar">
-      <button id="previous" type="button">单步后退</button><button id="next" type="button">单步前进</button>
-      <button id="play" type="button" aria-pressed="false">自动播放</button><button id="reset" type="button">重置</button>
-      <button id="replay" type="button">↻ 重播信号</button>
-      <label class="speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
-      <div class="position"><progress id="progress" aria-label="步进进度"></progress><span id="position"></span></div>
-    </div>
   </section>
   <section class="panel stage" aria-labelledby="stage-heading">
     <div class="stage-header"><h2 id="stage-heading">四层架构与容器网络边界</h2><p id="signal-label"></p></div>
     <div class="stage-scroll" tabindex="0" role="region" aria-label="架构图，窄屏可横向滚动">
-      <svg class="topology" viewBox="0 0 1290 266" aria-labelledby="topology-title topology-desc">
+      <svg class="topology" viewBox="0 -75 1290 355" aria-labelledby="topology-title topology-desc">
         <title id="topology-title">换热站请求路径</title>
         <desc id="topology-desc">中间是 HTTP 正向链路，下方是响应轨道。容器回环折返留在 Nginx 一侧。上方是独立的 MQTT 上报轨道。</desc>
         <defs>
@@ -288,114 +332,155 @@ progress { width: 75px; height: 6px; accent-color: var(--forest); }
           <filter id="active-elevation" x="-12%" y="-15%" width="124%" height="145%"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#52977a" flood-opacity=".56"/></filter>
           <marker id="arrow" viewBox="0 0 7 8" refX="6" refY="4" markerWidth="7" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="m1 1 5 3-5 3" fill="none" stroke="var(--wire)" stroke-width="1.5"/></marker>
           <marker id="fault-arrow" viewBox="0 0 7 8" refX="6" refY="4" markerWidth="7" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="m1 1 5 3-5 3" fill="none" stroke="var(--alarm)" stroke-width="1.5"/></marker>
-          <g id="rj45">
-            <rect width="24" height="19" rx="2" fill="var(--green-pale)" stroke="var(--wire)"/>
-            <path d="M4 3h16v8h-4v4H8v-4H4z" fill="var(--paper)" stroke="var(--wire)"/>
-            <path d="M8 4v5m3-5v5m3-5v5m3-5v5" fill="none" stroke="var(--metal)" stroke-width="1.15"/>
+          <linearGradient id="case" x2="0" y2="1">
+            <stop stop-color="#426f51"/><stop offset="1" stop-color="#0c3024"/>
+          </linearGradient>
+          <linearGradient id="bronze" x2="0" y2="1">
+            <stop stop-color="#fae4a4"/><stop offset="1" stop-color="#ac7836"/>
+          </linearGradient>
+          <pattern id="vents" width="6" height="6" patternUnits="userSpaceOnUse">
+            <rect width="4" height="4" fill="#09251d"/>
+          </pattern>
+          <g id="fan" stroke="#b3c99e" fill="#102a22">
+            <circle r="29"/><circle r="25"/>
+            <g class="turbine" stroke="none" fill="#618a70">
+              <path id="blade" d="M0 0Q-17 -9 -6 -23L3 -23Q-5 -13 0 0"/>
+              <use href="#blade" transform="rotate(45)"/><use href="#blade" transform="rotate(90)"/>
+              <use href="#blade" transform="rotate(135)"/><use href="#blade" transform="rotate(180)"/>
+              <use href="#blade" transform="rotate(225)"/><use href="#blade" transform="rotate(270)"/>
+              <use href="#blade" transform="rotate(315)"/>
+            </g>
+            <path d="M-20 -20L20 20M-20 20L20 -20"/><circle r="6"/>
           </g>
+          <g id="rack" stroke="#102f21" stroke-width="2" stroke-linejoin="round">
+            <path d="M0 0L32 -18H221L254 0Z" fill="#9ab695"/>
+            <path d="M12 -3L35 -15H219L242 -3Z" fill="none" stroke="#ebefcb"/>
+            <rect width="254" height="90" rx="6" fill="url(#case)"/>
+            <rect x="11" y="4" width="232" height="82" rx="3" fill="none" stroke="#92b490" stroke-width="1"/>
+            <path stroke="#d2cf9f" stroke-width="5" stroke-linecap="round" d="M6 9v1m0 69v1M248 9v1m0 69v1"/>
+          </g>
+          <g id="jack">
+            <path d="M-12 -9H12V9H-12Z" fill="#ecd596" stroke="#112d21"/>
+            <path d="M-10 -7H10V4H5V7H-5V4H-10Z" fill="#071d15"/>
+            <path d="M-7 -6v3m3 -3v3m3 -3v3m3 -3v3m3 -3v3m3 -3v3" stroke="#d99635"/>
+          </g>
+          <g id="diode"><circle r="5" fill="#09251b"/><circle r="3" class="led"/></g>
+          <g id="bay"><use href="#jack"/><use href="#jack" x="28"/><use href="#jack" x="56"/></g>
         </defs>
-        <rect width="1290" height="266" fill="url(#stone-light)"/>
-        <rect width="1290" height="266" fill="url(#grid)"/>
-        <path class="frame-corner" d="M10 29V10h19m1232 0h19v19m0 208v19h-19M29 256H10v-19"/>
-        <path class="engraving" d="M35 25H270l17 17h164m-416-7h218l17 17h33m-13 148v14l-17 17H47m1129 13h47l21-21h26M971 29h112l12 12h153l17 17v37"/>
-        <circle data-pad="" cx="35" cy="25" r="3"/><circle data-pad="" cx="451" cy="42" r="3"/><circle data-pad="" cx="47" cy="231" r="3"/><circle data-pad="" cx="971" cy="29" r="3"/>
-        <path class="trace-bed" d="M247 142H322M590 142H1008M1136 193V237H462V195M411 195V237H143V194"/>
+        <rect y="-75" width="1290" height="355" fill="url(#stone-light)"/>
+        <rect y="-75" width="1290" height="355" fill="url(#grid)"/>
+        <path class="trace-bed" d="M247 142H322M590 142H1008M1040 171V237H462V205M411 205V237H143V204"/>
         <path class="rail" id="request-path" d="M247 142H322" marker-end="url(#arrow)"/>
         <path class="rail" id="gateway-path" d="M590 142H659" marker-end="url(#arrow)"/>
         <path class="rail" id="upstream-path" d="M930 142H1008" marker-end="url(#arrow)"/>
-        <path class="rail" id="loop-path" data-route="loop" d="M590 142C633 143 647 167 629 198Q619 214 584 214H557Q543 214 543 195" marker-end="url(#fault-arrow)"/>
-        <path class="rail" id="return-path" data-route="reply" d="M1136 193V225Q1136 237 1124 237H474Q462 237 462 225V195" marker-end="url(#arrow)"/>
-        <path class="rail" id="reply-path" data-route="reply" d="M411 195V225Q411 237 399 237H155Q143 237 143 225V194" marker-end="url(#arrow)"/>
-        <path class="rail" id="fault-reply-path" data-route="loop" d="M411 195V225Q411 237 399 237H155Q143 237 143 225V194" marker-end="url(#fault-arrow)"/>
-        <g id="ingest-track" visibility="hidden">
-          <rect class="hardware" x="664" y="18" width="89" height="21" rx="4"/><text class="diagram-label" x="708" y="32" text-anchor="middle">Jetson</text>
-          <rect class="hardware" x="855" y="18" width="79" height="21" rx="4"/><text class="diagram-label" x="895" y="32" text-anchor="middle">EMQX</text>
-          <path class="rail" id="mqtt-path" data-route="ingest" d="M753 29H855" marker-end="url(#arrow)"/>
-          <path class="rail" id="ingest-path" data-route="ingest" d="M934 29H1124Q1140 29 1140 45V61" marker-end="url(#arrow)"/>
+        <path class="rail" id="loop-path" data-route="loop" d="M590 142C633 143 647 167 629 198Q619 214 584 214H557Q543 214 543 205" marker-end="url(#fault-arrow)"/>
+        <path class="rail" id="return-path" data-route="reply" d="M1040 171V225Q1040 237 1028 237H474Q462 237 462 225V205" marker-end="url(#arrow)"/>
+        <path class="rail" id="reply-path" data-route="reply" d="M411 205V225Q411 237 399 237H155Q143 237 143 225V204" marker-end="url(#arrow)"/>
+        <path class="rail" id="fault-reply-path" data-route="loop" d="M411 205V225Q411 237 399 237H155Q143 237 143 225V204" marker-end="url(#fault-arrow)"/>
+        <g id="ingest-track">
+          <g stroke="#264332" stroke-width="2">
+            <path d="M198 -29H385M491 -29H565" stroke="#b68a43" stroke-width="6"/>
+            <rect x="103" y="-47" width="95" height="35" rx="5" fill="url(#bronze)"/>
+            <path d="M111 -40h76m-76 8h76m-76 8h76" stroke="#8b6530"/>
+            <circle cx="218" cy="-30" r="19" fill="var(--paper)"/><path d="M207 -31a11 11 0 0 1 22 0" fill="none"/>
+            <path d="M218 -28l8 -9" stroke="#c84b31"/>
+            <rect x="384" y="-48" width="107" height="38" rx="5" fill="url(#case)"/>
+            <rect x="565" y="-48" width="110" height="38" rx="5" fill="url(#case)"/>
+          </g>
+          <text class="readout" x="296" y="-42">换热站</text>
+          <text class="screen" x="414" y="-24">Jetson</text><text class="screen" x="601" y="-24">EMQX</text>
+          <use href="#diode" x="398" y="-30"/><use href="#diode" x="580" y="-30"/>
+          <path class="rail" id="mqtt-path" data-route="ingest" d="M491 -29H565"/>
+          <path class="rail" id="ingest-path" data-route="ingest" d="M675 -29H1217Q1233 -29 1233 -13V80"/>
+          <text class="readout" x="913" y="-44">MQTT · station/1/data</text>
         </g>
-        <text class="diagram-label" x="284" y="120" text-anchor="middle">HTTP</text>
-        <text class="diagram-label" x="625" y="120" text-anchor="middle">PROXY</text>
-        <text class="diagram-label" x="969" y="120" text-anchor="middle">TCP :8080</text>
+        <text class="diagram-label" x="284" y="102" text-anchor="middle">HTTP</text>
+        <text class="diagram-label" x="625" y="102" text-anchor="middle">PROXY</text>
+        <text class="diagram-label" x="969" y="102" text-anchor="middle">TCP :8080</text>
         <text class="diagram-label" x="267" y="253" text-anchor="middle">HTTP 响应 ←</text>
         <text class="diagram-label" x="822" y="253" text-anchor="middle">上游响应 ←</text>
         <g id="client" class="node" data-node="client" tabindex="0" role="button" aria-label="浏览器请求证据" aria-pressed="false">
-          <rect class="node-shell" x="27" y="62" width="220" height="132" rx="10"/>
-          <path class="shell-edge" d="M37 65h200q7 0 7 7v109"/>
-          <rect class="bezel" x="37" y="73" width="200" height="102" rx="6"/>
-          <path class="window-band" d="M37 79q0-6 6-6h188q6 0 6 6v17H37z"/>
-          <circle class="hardware-light" cx="46" cy="85" r="2.2"/><circle data-pad="" cx="54" cy="85" r="2.2"/><circle data-pad="" cx="62" cy="85" r="2.2"/>
-          <text class="node-title" x="76" y="90">浏览器请求</text>
-          <rect class="hardware" x="45" y="105" width="181" height="21" rx="4"/>
-          <text class="data-text" x="52" y="119">GET /api/station/realtime</text>
-          <rect class="badge-bg" x="45" y="134" width="181" height="21" rx="4"/>
-          <text class="badge-text" x="52" y="148" id="client-status">等待请求</text>
-          <path class="panel-line" d="M47 164h39m5 0h23m5 0h19"/>
-          <path class="engraving" d="M117 184h40"/>
-          <circle class="port-dot" cx="247" cy="142" r="4"/><circle class="port-dot" cx="143" cy="194" r="4"/>
+          <text class="caption" x="137" y="33">浏览器</text>
+          <g stroke="#143724" stroke-width="2.5" stroke-linejoin="round">
+            <path d="M178 67h42l25 10v100l-39 5 -28 -10Z" fill="#89a781"/>
+            <rect x="206" y="77" width="41" height="102" rx="5" fill="url(#case)"/>
+            <path d="M211 87h31m-31 8h31" stroke="#a3bd94"/>
+            <rect x="210" y="109" width="33" height="42" fill="url(#vents)"/>
+            <use href="#diode" x="227" y="164"/>
+            <path d="M93 158v14l-25 6h93l-24 -6v-14" fill="#839774"/>
+            <rect x="24" y="48" width="178" height="116" rx="8" fill="#d2cba0"/>
+            <rect x="31" y="55" width="164" height="102" rx="4" fill="#082a1f"/>
+            <path d="M34 66H192" stroke="#236643" stroke-width="16"/>
+            <path d="M43 66h18" stroke="#fdcb74" stroke-width="6" stroke-dasharray="4 3"/>
+            <path d="M48 183h126l20 21H27Z" fill="#dfd9b5"/>
+            <path d="M47 188h124M42 193h135M37 198h145" stroke-dasharray="6 2" stroke-width="3"/>
+            <ellipse cx="219" cy="192" rx="15" ry="9" fill="#d2d2ad"/>
+          </g>
+          <text x="44" y="96" class="screen">GET /api/station/…</text>
+          <text x="44" y="123" class="screen" id="client-status"/>
+          <path class="led" d="M45 134h9v11h-9Z"/>
         </g>
         <g id="gateway" class="node" data-node="gateway" tabindex="0" role="button" aria-label="Nginx 代理证据" aria-pressed="false">
-          <path class="node-shell" d="M334 55h244l12 12v116l-12 12H334l-12-12V67z"/>
-          <path class="shell-edge" d="m326 72 10-13h240l10 10v110"/>
-          <rect class="nameplate" x="333" y="67" width="246" height="31" rx="5"/>
-          <text class="enamel-text" x="345" y="87">Nginx Gateway</text><text class="enamel-caption" x="564" y="87" text-anchor="end">REVERSE PROXY</text>
-          <rect class="hardware" x="335" y="107" width="241" height="21" rx="3"/>
-          <text class="data-text" x="344" y="121" id="gateway-target"></text>
-          <rect class="hardware" x="335" y="133" width="106" height="38" rx="4"/>
-          <text class="node-caption" x="344" y="147" id="gateway-disk"></text>
-          <path class="panel-line" d="M345 157h32m4 0h13"/>
-          <rect class="hardware worker-slot" x="449" y="133" width="127" height="38" rx="4"/>
-          <text class="badge-text" x="457" y="147" id="gateway-version"></text>
-          <circle class="lamp hardware-light" cx="460" cy="160" r="3.2"/>
-          <text class="node-caption" x="467" y="164" id="gateway-log"></text>
-          <circle data-pad="" cx="337" cy="182" r="3"/><circle data-pad="" cx="575" cy="182" r="3"/>
-          <path class="engraving" d="M352 181h35m-35 5h35m100-5h34m-34 5h34"/>
-          <circle class="port-dot" cx="322" cy="142" r="4"/><circle class="port-dot" cx="590" cy="142" r="4"/>
-          <circle class="port-dot" cx="411" cy="195" r="4"/><circle class="port-dot" cx="462" cy="195" r="4"/><circle class="port-dot" cx="543" cy="195" r="4"/>
+          <text class="caption" x="456" y="33">Nginx 反向代理</text>
+          <use href="#rack" transform="translate(322 81) scale(1.055 1)"/>
+          <path d="M380 93l29 17v32l-29 17 -29 -17v-32Z" fill="#148451" stroke="#c6e098" stroke-width="2"/>
+          <path d="M368 141v-30l24 30v-30" stroke="#ffffd5" stroke-width="6" fill="none" stroke-linejoin="round"/>
+          <rect x="421" y="94" width="74" height="30" fill="url(#vents)"/>
+          <use href="#bay" x="429" y="142"/><use href="#fan" x="539" y="126"/>
+          <use href="#diode" x="499" y="142"/>
+          <rect x="334" y="179" width="94" height="25" rx="4" class="hardware"/>
+          <rect x="435" y="179" width="141" height="25" rx="4" class="hardware worker-slot"/>
+          <text class="readout" x="381" y="196" id="gateway-disk"/>
+          <text class="readout" x="505" y="196" id="gateway-version"/>
+          <text class="readout" x="456" y="52" id="gateway-target"/>
+          <title id="gateway-log"/>
         </g>
         <g id="network" class="node" data-node="network" tabindex="0" role="button" aria-label="宿主机与容器网络证据" aria-pressed="false">
-          <path class="node-shell" d="M669 57h250l11 11v117l-11 11H669l-10-11V68z"/>
-          <text class="node-title" x="674" y="81">Host / Docker Bridge</text>
-          <rect class="bridge-bound" x="671" y="91" width="247" height="94" rx="6"/>
-          <path class="namespace-slice" d="M795 96v82"/>
-          <g class="ns-container">
-            <text class="diagram-label" id="scope-title" x="681" y="110"></text>
-            <use href="#rj45" x="702" y="134"/><text class="node-caption" x="681" y="172">代理侧端口</text>
-          </g>
-          <text class="diagram-label" x="809" y="110">宿主网络</text>
-          <use href="#rj45" x="863" y="134"/><text class="node-caption" x="809" y="172" id="scope-address"></text>
-          <path class="rail" id="bridge-path" d="M659 142H724l9 13h125l8-13h64" marker-end="url(#arrow)"/>
+          <text class="caption" x="795" y="33" id="network-mode"/>
+          <use href="#rack" transform="translate(659 89) scale(1.067 .92)"/>
+          <use href="#bay" x="691" y="115"/><use href="#bay" x="766" y="115"/><use href="#bay" x="841" y="115"/>
+          <use href="#diode" x="693" y="151"/><use href="#diode" x="895" y="151"/>
+          <rect x="717" y="134" width="157" height="27" rx="5" fill="#071c15"/>
+          <path class="rail" id="bridge-path" d="M659 142H724l9 13h125l8-13h64"/>
           <path class="rail" id="stale-path" d="M659 142H724l9 13h62" visibility="hidden"/>
           <circle class="relay hardware-light" cx="795" cy="155" r="5"/>
-          <circle class="port-dot" cx="659" cy="142" r="4"/><circle class="port-dot" cx="930" cy="142" r="4"/>
+          <text class="readout" id="scope-title" x="724" y="195"/>
+          <text class="readout" id="scope-address" x="862" y="195"/>
         </g>
         <g id="backend" class="node" data-node="backend" tabindex="0" role="button" aria-label="Spring Boot 监听与数据证据" aria-pressed="false">
-          <path class="node-shell" d="M1019 61h231l12 11v110l-12 11h-231l-11-11V72z"/>
-          <rect class="nameplate" x="1019" y="72" width="232" height="28" rx="4"/>
-          <text class="enamel-text" x="1030" y="91">Spring Boot :8080</text><text class="enamel-caption" x="1238" y="90" text-anchor="end">IOT API</text>
-          <rect class="bezel" x="1019" y="107" width="151" height="73" rx="5"/>
-          <path class="panel-line faultable" d="M1028 119h28m-28 5h28m-28 5h28m7-10h7m-7 5h7m-7 5h7"/>
-          <circle class="lamp hardware-light" cx="1156" cy="124" r="4"/>
-          <text class="node-caption" x="1028" y="145" id="backend-port"></text>
-          <rect class="badge-bg" x="1025" y="153" width="140" height="21" rx="4"/>
-          <text class="badge-text" x="1030" y="167" id="backend-state"></text>
-          <g id="db-module">
-            <path class="panel-line" d="M1169 141h18"/>
-            <path class="db-spindle" d="M1187 120v29c0 12 50 12 50 0v-29z"/><ellipse class="db-spindle" cx="1212" cy="120" rx="25" ry="8"/>
-            <path class="panel-line" d="M1187 130c0 12 50 12 50 0m-50 9c0 12 50 12 50 0"/>
-            <text class="node-caption" x="1212" y="173" text-anchor="middle" id="db-status">MySQL</text>
+          <text class="caption" x="1135" y="33">Spring Boot</text>
+          <use href="#rack" x="1008" y="81"/>
+          <g class="motor">
+            <use href="#fan" x="1061" y="126"/>
+            <rect x="1103" y="98" width="50" height="26" fill="url(#vents)"/>
+            <use href="#diode" x="1114" y="143"/><use href="#jack" x="1140" y="143"/>
           </g>
-          <circle class="port-dot" cx="1008" cy="142" r="4"/><circle class="port-dot" cx="1136" cy="193" r="4"/><circle class="port-dot" cx="1140" cy="61" r="4"/>
+          <g id="db-module" stroke="#f7deb1" stroke-width="1.5">
+            <path d="M1174 107v37c0 14 59 14 59 0v-37Z" fill="url(#bronze)"/>
+            <ellipse cx="1203.5" cy="107" rx="29.5" ry="10" fill="#edcf88"/>
+            <path d="M1174 119c0 14 59 14 59 0m-59 13c0 14 59 14 59 0" fill="none"/>
+            <title id="db-status"/>
+          </g>
+          <text class="readout" x="1135" y="192" id="backend-port"/>
+          <text class="readout" x="1135" y="211" id="backend-state"/>
         </g>
         <g id="spark" visibility="hidden">
           <circle id="fault-ring" r="15"/><circle r="10"/><path d="m-7-6 5 3 2-7 2 7 6-2-4 5 5 4-7-1-2 6-2-6-6 2 4-5Z"/>
         </g>
         <path class="packet-tail" id="packet-tail" visibility="hidden" pointer-events="none"/>
         <g id="packet" visibility="hidden">
-          <circle class="signal-head" r="4"/>
+          <circle class="signal-head" r="8"/>
           <rect x="-45" y="-22" width="90" height="17" rx="5"/>
           <text id="packet-text" x="0" y="-10" text-anchor="middle"></text>
         </g>
       </svg>
+    </div>
+    <div class="toolbar">
+      <button id="previous" type="button">单步后退</button><button id="next" type="button">单步前进</button>
+      <button id="play" type="button" aria-pressed="false">自动播放</button><button id="reset" type="button">重置</button>
+      <button id="replay" type="button">↻ 重播信号</button>
+      <label class="speed">速度 <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <div class="position"><progress id="progress" aria-label="步进进度"></progress><span id="position"></span></div>
     </div>
     <div class="trace-footer">
       <strong id="trace-title">链路追踪</strong>
@@ -682,7 +767,9 @@ function renderLog(state) {
 
 function focusNode(node) {
   for (const element of nodes) element.setAttribute('aria-pressed', String(element.dataset.node === node));
-  const state = timeline[step];
+  const pendingFailure = trace && timeline[step].signal?.kind === 'request' &&
+    timeline[step].signal.status !== 'ok' && spark.getAttribute('visibility') === 'hidden';
+  const state = timeline[pendingFailure && node === 'gateway' ? step - 1 : step];
   const defaultEvidence = {
     client: ['GET ' + apiPath, '等待首次入口请求。'],
     gateway: ['proxy_pass http://' + state.worker.target + ';', 'Worker v' + state.worker.version + ' 当前配置'],
@@ -732,7 +819,8 @@ function render(state) {
   const listener = state.docker ? '0.0.0.0:8080' : loopback;
   setText('backend-port', state.running ? 'LISTEN ' + listener : 'TCP :8080 · 无监听');
   setText('backend-state', state.running ? 'RUNNING · PID 1420' : 'STOPPED');
-  byId('ingest-track').setAttribute('visibility', state.showIngest ? 'visible' : 'hidden');
+  byId('ingest-track').setAttribute('opacity', state.showIngest ? '1' : '.55');
+  setText('network-mode', state.docker ? 'Docker Bridge' : '宿主机回环');
   showIngestRecord(state.ingested);
   renderLog(state);
   renderChecks(state);
@@ -765,7 +853,7 @@ function renderChecks(state, pending = false) {
 }
 
 const faults = {
-  loop: {node: 'gateway', point: [543, 195], title: '容器回环', detail: '目标指向 Nginx 容器自身，请求没有穿过网桥。'},
+  loop: {node: 'gateway', point: [543, 205], title: '容器回环', detail: '目标指向 Nginx 容器自身，请求没有穿过网桥。'},
   stale: {node: 'network', point: [795, 155], title: '旧地址拒绝连接', detail: '旧 Worker 仍在请求旧上游地址。'},
   stopped: {node: 'backend', point: [1008, 142], title: '连接被拒绝', detail: 'TCP 到达上游，8080 端口无人监听。'}
 };
@@ -822,7 +910,8 @@ function flightPlan(state) {
 function updatePlayButton() {
   playButton.textContent = playing ? '暂停' : paused ? '继续播放' : '自动播放';
   playButton.setAttribute('aria-pressed', String(playing));
-  playButton.disabled = step === timeline.length - 1 && !trace;
+  playButton.disabled = false;
+  if (step === timeline.length - 1 && !trace) playButton.textContent = '重新演示';
 }
 
 function stopPlayback() {
@@ -863,19 +952,27 @@ function resetSignal(state) {
 function showPhase(phase) {
   setTraceLabel(phase.title, phase.detail, phase.tone);
   signalNode(phase.node, phase.impact ? 'fault' : 'active');
+  const viewport = document.querySelector('.stage-scroll');
+  if (phase.node && !reducedMotion.matches && viewport.scrollWidth > viewport.clientWidth) {
+    const bounds = byId(phase.node).getBoundingClientRect();
+    viewport.scrollBy({left: bounds.left + bounds.width/2 - viewport.getBoundingClientRect().left - viewport.clientWidth/2, behavior:'smooth'});
+  }
   packet.setAttribute('visibility', phase.rail ? 'visible' : 'hidden');
   packetTail.setAttribute('visibility', phase.rail ? 'visible' : 'hidden');
   if (phase.impact) {
+    renderLog(timeline[step]);
     spark.setAttribute('transform', 'translate(' + phase.impact.join(' ') + ')');
     spark.setAttribute('visibility', 'visible');
+    if (byId('gateway').getAttribute('aria-pressed') === 'true') focusNode('gateway');
   }
   if (phase.rail) {
     if (phase.rail.id === 'stale-path') phase.rail.setAttribute('visibility', 'visible');
     phase.rail.dataset.lit = '';
     phase.rail.dataset.flow = '';
     phase.rail.dataset.tone = phase.tone;
-    packet.dataset.tone = phase.tone;
-    packetTail.dataset.tone = phase.tone;
+    const tone = phase.rail.dataset.route === 'reply' ? 'wait' : phase.tone;
+    packet.dataset.tone = tone;
+    packetTail.dataset.tone = tone;
     setText('packet-text', phase.label);
     drawPhase(phase, 0);
   }
@@ -912,6 +1009,8 @@ function settleTrace() {
   packetTail.setAttribute('visibility', 'hidden');
   traceProgress.value = 1;
   showClientStatus(http);
+  setText('signal-label', state.title);
+  byId('signal-label').dataset.tone = fault ? 'fault' : '';
   if (signal.kind === 'request') {
     renderChecks(state);
     if (byId('client').getAttribute('aria-pressed') === 'true') focusNode('client');
@@ -961,6 +1060,11 @@ function tick(now) {
 function startTrace(state) {
   resetSignal(state);
   const phases = flightPlan(state);
+  if (state.signal?.kind === 'request') {
+    setText('signal-label', 'GET ' + apiPath);
+    byId('signal-label').dataset.tone = '';
+    if (state.signal.status !== 'ok') renderLog(timeline[step - 1]);
+  }
   if (!phases.length) {
     setTraceLabel('链路等待', step ? '查看本拍终端输出、配置或检查单。' : '单步前进开始追踪，点击设备查看证据。');
     updatePlayButton();
@@ -1003,7 +1107,8 @@ function selectPreset(key) {
   stopPlayback();
   timeline = buildTimeline(presets[key]);
   for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === key));
-  advanceTo(0);
+  playing = !reducedMotion.matches;
+  advanceTo(playing ? 1 : 0);
 }
 
 for (const node of nodes) {
@@ -1036,7 +1141,7 @@ playButton.addEventListener('click', () => {
     trace.last = undefined;
     frame = requestAnimationFrame(tick);
   } else if (!trace) {
-    advanceTo(step + 1);
+    advanceTo(step === timeline.length - 1 ? 1 : step + 1);
   }
   paused = false;
   updatePlayButton();

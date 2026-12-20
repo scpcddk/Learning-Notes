@@ -58,7 +58,7 @@ def read_article_data(path):
 
 HOME_LABS = {
     7: ("COMPUTER ORGANIZATION", "对照单周期、多周期与流水线数据通路，逐拍观察冒险、前递和停顿。", ("CPU", "五级流水线", "数据冒险")),
-    "mysql_mvcc_concurrency": ("DATABASE ENGINEERING", "对比 RC 与 RR 的读取结果，跟踪 Read View、Undo 版本链、行锁移交和死锁回滚。", ("MVCC", "Undo Log", "行锁与死锁")),
+    "docker_network": ("DOCKER NETWORKING", "拖动容器切换网桥，追踪请求与回包，排查跨网访问失败和端口冲突。", ("Docker Bridge", "网络隔离", "端口映射")),
     "nginx_502_troubleshooting": ("CLOUD NATIVE", "跟踪 502 请求折返，逐层核对 8080 监听、容器网络和 Worker 配置。", ("Nginx 502", "Docker Bridge", "配置重载")),
     "review_planner_simulation": ("AI ENGINEERING", "回放原判、回看和人工改判三条路径，核对排期、中断恢复与备份回滚。", ("AI 改判", "复习排期", "备份回滚")),
 }

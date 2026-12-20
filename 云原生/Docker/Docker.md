@@ -856,7 +856,7 @@ docker info
 | 数据位置 | `Docker Root Dir` | Engine 报告的 Docker 数据根目录。 |
 
 > [!CAUTION]
-> `CPUs` 和 `Total Memory` 是 Engine 运行环境**可见的容量**，不是当前使用量。实时 CPU 与内存用量用 `docker stats` 查看；磁盘占用用 `docker system df` 查看，见 [§9.1.1](#261-读懂-docker-system-df)。 [Engine 系统信息实现](https://github.com/moby/moby/blob/master/daemon/info.go) · [`docker stats` 命令参考](https://docs.docker.com/reference/cli/docker/container/stats/)
+> `CPUs` 和 `Total Memory` 是 Engine 运行环境**可见的容量**，不是当前使用量。**实时 CPU 与内存用量用 `docker stats` 查看**；**磁盘占用用 `docker system df` 查看**，见 [§9.1.1](#261-读懂-docker-system-df)。 [Engine 系统信息实现](https://github.com/moby/moby/blob/master/daemon/info.go) · [`docker stats` 命令参考](https://docs.docker.com/reference/cli/docker/container/stats/)
 
 - **平台**。把 `Operating System`、`OSType` 和 `Kernel Version` 一起读。Windows 上使用 Docker Desktop 的 WSL 2 后端时，Engine 仍使用 Linux 内核。 [Docker Desktop 的 WSL 2 后端](https://docs.docker.com/desktop/features/wsl/)
 - **路径**。`Docker Root Dir` 以 Engine 服务端的文件系统为参照。在 Windows 的 Docker Desktop Linux 后端中，它是 Docker Desktop 管理的 Linux 环境里的路径。 [Docker Daemon 的数据目录](https://docs.docker.com/engine/daemon/#daemon-data-directory)
@@ -1436,6 +1436,54 @@ docker run my-java-app
 
 [`docker create` 命令参考](https://docs.docker.com/reference/cli/docker/container/create/) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/) · [`docker restart` 命令参考](https://docs.docker.com/reference/cli/docker/container/restart/) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
+**容器生命周期状态**（对应 `docker ps -a` 的 `STATUS` 列）：
+
+| 状态 | 含义 | 常见触发方式 |
+| :--- | :--- | :--- |
+| `Created` | 配置与可写层已就绪，主进程尚未启动。 | `docker create` |
+| `Running` | 主进程运行中，显示为 `Up …`。 | `docker run`、对 Created 或 Exited 容器执行 `docker start` |
+| `Exited` | 主进程已结束。 | 正常结束、程序崩溃、`docker stop` 或 `docker kill` |
+| `Restarting` | 退出后按重启策略正在重新拉起。 | 配置 `--restart` 且进程反复退出，见 [§4.8](#48--restart自动重启策略) |
+
+> [!TIP]
+> `docker run` 相当于 `docker create` 加 `docker start` 两步合并。`Exited` 只表示主进程结束，容器对象、可写层和日志仍在，可继续 `docker start`、`docker logs`、`docker inspect`、`docker cp`；执行 `docker rm` 之后这些才一并清除，见 [§3.5.3](#353-停止重启与删除后的数据)。
+
+状态转换关系如下（图中常见写法的 `STOPPED` 对应 `docker ps -a` 的 `Exited`）：
+
+```mermaid
+%%{init: {"htmlLabels":true,"theme":"base","themeVariables":{"fontSize":"16px","lineColor":"#475569","edgeLabelBackground":"#ffffff","darkMode":false,"background":"#ffffff","primaryTextColor":"#172033"},"flowchart":{"curve":"linear","diagramPadding":16,"nodeSpacing":36,"rankSpacing":36,"padding":16,"wrappingWidth":660},"themeCSS":"background-color: #ffffff;"}}%%
+flowchart TB
+    CREATE_CMD("<div style='width:250px;text-align:center;line-height:1.6'><b style='font-size:17px'>docker create</b><br/>只创建，不启动</div>")
+    RUN_CMD("<div style='width:250px;text-align:center;line-height:1.6'><b style='font-size:17px'>docker run</b><br/>创建并启动</div>")
+    CREATED("<div style='width:250px;text-align:center;line-height:1.7'><b style='font-size:17px'>Created</b><br/>配置与可写层就绪<br/>主进程尚未启动</div>")
+    RUNNING("<div style='width:250px;text-align:center;line-height:1.7'><b style='font-size:17px'>Running</b><br/>主进程运行中（Up）</div>")
+    EXITED("<div style='width:250px;text-align:center;line-height:1.7'><b style='font-size:17px'>Exited</b><br/>主进程已结束<br/>容器对象仍保留</div>")
+    PAUSED("<div style='width:250px;text-align:center;line-height:1.7'><b style='font-size:17px'>Paused</b><br/>进程暂停，不占用 CPU</div>")
+    DELETED("<div style='width:250px;text-align:center;line-height:1.7'><b style='font-size:17px'>Deleted</b><br/>容器与可写层已清除</div>")
+
+    CREATE_CMD -->|"create"| CREATED
+    CREATED -->|"start"| RUNNING
+    RUN_CMD -->|"run"| RUNNING
+    RUNNING -->|"stop / kill"| EXITED
+    EXITED -->|"start"| RUNNING
+    RUNNING <-->|"pause / unpause"| PAUSED
+    CREATED -->|"rm"| DELETED
+    EXITED -->|"rm"| DELETED
+
+    classDef cmd fill:#e8dcd1,stroke:#8a674f,color:#172033,stroke-width:1px;
+    classDef created fill:#ffe49e,stroke:#ae7014,color:#172033,stroke-width:1px;
+    classDef running fill:#bdf5d8,stroke:#218555,color:#172033,stroke-width:1px;
+    classDef exited fill:#ffd3be,stroke:#b9522e,color:#172033,stroke-width:1px;
+    classDef paused fill:#e1ddee,stroke:#74618f,color:#172033,stroke-width:1px;
+    classDef deleted fill:#e3e1db,stroke:#79746b,color:#172033,stroke-width:1px;
+    class CREATE_CMD,RUN_CMD cmd;
+    class CREATED created;
+    class RUNNING running;
+    class EXITED exited;
+    class PAUSED paused;
+    class DELETED deleted;
+```
+
 ---
 
 #### 4.2.1 hello-world：一次性容器与退出状态
@@ -1521,6 +1569,9 @@ docker restart alpine-ops
 | `while true` | 让作为容器主进程的 Shell 持续循环。 |
 | `echo heartbeat` | 每轮向标准输出写一行 `heartbeat`。 |
 | `sleep 10` | 每轮等待 10 秒，再进入下一轮。 |
+
+> [!NOTE]
+> 这里的 `-c` 是 `sh` 自己的选项，不是 `docker run` 的参数：它让 Shell 把后面整个字符串当作命令执行。去掉 `-c` 时，`sh` 会把该字符串当作脚本文件名，通常会报找不到文件。
 
 其余参数见 [§4.1](#41-基础命令)。重启前确认容器状态为 `Up`；重启后容器 ID 和可写层沿用原来的，可用 `docker ps --filter "name=alpine-ops"` 核对。 [§3.5.3 停止、重启与删除后的数据](#353-停止重启与删除后的数据) · [Engine 重启流程](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/daemon/restart.go)
 
@@ -1806,6 +1857,72 @@ docker run --rm -it alpine:latest sh
 > [!NOTE]
 > `--rm` 只删除容器：**不删除镜像**，也不删除命名卷或 Bind Mount 中的数据；与该容器关联的匿名卷会被一起删除。 [`docker run --rm` 选项](https://docs.docker.com/reference/cli/docker/container/run/#rm)
 
+#### 4.2.8 主进程决定容器的存活
+
+容器的运行状态与主进程绑定：主进程运行，容器为 `Up`；主进程结束，容器随即变为 `Exited`。`docker exec` 启动的只是附加进程，它退出不影响容器；主进程结束时容器关闭，内核回收该容器的 PID Namespace，其中的附加进程也随之结束。容器没有自己的 init 系统来维持一组后台服务，主进程必须一直保持运行。
+
+##### 4.2.8.1 `-d` 只管宿主机这一侧
+
+`-d`（`--detach`）让 Docker 客户端在容器启动后立即把终端还给用户，容器在宿主机后台继续运行，用户可以接着敲其他命令。它不改变容器内进程的运行方式：下面命令里的 `sleep 60` 仍然是容器的 PID 1，在前台运行。
+
+```bash
+docker run -d --name life-lab alpine sleep 60
+```
+
+##### 4.2.8.2 容器内的主进程必须在前台
+
+Linux 命令末尾的 `&` 表示把程序放到后台执行，当前 Shell 不等待它、继续往下执行。以 `sh -c "java -jar app.jar &"` 为例：
+
+1. 容器的 PID 1 是 `sh`。
+2. `sh` 把 `java` 作为子进程放到后台启动，这一行命令随即执行完毕。
+3. `sh`（PID 1）正常退出；Docker 只监控 PID 1，判定任务结束并销毁容器，内核回收 PID Namespace，后台的 `java` 一并结束。
+
+对比两种写法：
+
+| 启动命令 | 容器内发生什么 | 结果 |
+| :--- | :--- | :--- |
+| `sh -c "echo 'app started'; sleep 60"` | `sleep 60` 在前台运行 | 容器存活约 60 秒 |
+| `sh -c "sleep 60 &"` | `sleep 60` 转入后台，`sh` 立即退出 | 容器立即 `Exited` |
+
+「死守」不是忙等：主进程只是持续运行、等待请求并处理信号，不需要循环空转。
+
+如果启动命令直接是 `java -jar app.jar`，`java` 本身就是 PID 1，进程不退出，容器保持 `Up`。官方 Nginx 镜像默认会 daemonize 到后台，因此启动命令写成 `nginx -g 'daemon off;'`，让 Nginx 留在前台；自定义程序作为主进程时同样不能启动后自行退到后台。
+
+**两种「后台」的区别**：
+
+| 概念 | 谁在后台 | 容器内 PID 1 的状态 | 结果 |
+| :--- | :--- | :--- | :--- |
+| 容器内后台（加 `&` 或服务自带守护模式） | 业务程序成为子进程 | 执行完并退出 | 容器立即 `Exited` |
+| 宿主机后台（`docker run -d`） | 整个容器脱离当前终端 | 仍在前台运行 | 容器持续运行 |
+
+**常见说法的对应关系**：
+
+| 说法 | 含义 |
+| :--- | :--- |
+| `docker run -d` | Docker 客户端不阻塞，容器在宿主机后台运行 |
+| 主进程在前台运行 | 容器内 PID 1 必须持续运行，不能退出 |
+| 主进程「死守」 | 持续运行、等待请求与信号，不是忙等 |
+| 主进程退出 | 容器停止 |
+
+一句话：**外面可以 detach，里面不能 daemonize 后退出。**
+
+> [!WARNING]
+> `-d` 只把容器放到宿主机后台运行，不延长主进程的寿命。主进程是一次性命令（如 `echo`）时，即使加了 `-d`，容器也会立即变为 `Exited (0)`，见 [§4.2.5](#425--i保持标准输入打开)。
+
+#### 4.2.9 `docker stop` 的信号与 PID 1
+
+`docker stop` 只向容器内的 PID 1 发送 `SIGTERM`，等待 10 秒仍未退出时再补发 `SIGKILL` 强制终止；`docker kill` 则直接发送 `SIGKILL`。
+
+| 启动方式 | PID 1 | `SIGTERM` 由谁处理 | 结果 |
+| :--- | :--- | :--- | :--- |
+| `java -jar app.jar` | `java` | 应用自身 | 可执行优雅停机，正常退出 |
+| `sh -c "java -jar app.jar"` | `sh` | `sh` 默认不转发给子进程 | `java` 收不到通知，10 秒后被 `SIGKILL` 终止，退出码 `137` |
+
+PID 1 对采用默认动作的信号有特殊处理：进程没有为 `SIGTERM` 注册处理函数时，该信号不会按默认动作终止它。因此用 `alpine sleep 60` 这类普通程序作 PID 1 时，`docker stop` 会等满 10 秒再以 `SIGKILL` 结束进程。正常响应 `SIGTERM` 退出时退出码为 `143`（128+15），被 `SIGKILL` 终止时为 `137`（128+9）。
+
+> [!IMPORTANT]
+> 用 Shell 包裹启动命令时，`exec` 能让应用取代 Shell 成为 PID 1，`SIGTERM` 才会到达应用。本笔记的 Spring Boot 模板已使用 `ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]`，见 [§5.5](#34--实战模板spring-boot-生产级-dockerfile已修复优雅停机)。退出码 `137` 的其他可能见 [§9.4](#210--排障三板斧容器起不来时别慌)。
+
 ---
 
 <a id="311--e"></a>
@@ -1980,6 +2097,8 @@ docker exec -it my-nginx sh
 | 容器必须是 `Running` 状态 | 已停止的容器没有运行中的进程环境，`exec` 会直接报错。 |
 | 退出 Shell 不会停止容器 | `exec` 启动的是额外进程，容器是否运行由主进程决定，与这个新进程无关。 |
 | `exec` 与 `attach` 不同 | `attach` 连接主进程的标准输入/输出流，不启动新进程；`exec` 另起进程，退出不影响主进程。 |
+
+已停止的容器仍可用 `docker logs`、`docker inspect`、`docker cp` 查看现场，或 `docker start` 重新启动，只是不能 `exec`。
 
 > [!NOTE]
 > 容器内 `ps` 能看到 `exec` 启动的进程，是因为它与应用进程同处一个 PID Namespace，看到的是**容器自己的 PID Namespace 视角**；在宿主机视角下，这个进程另有一个全局 PID，见 [§3.3.2](#332-同一进程的不同-pid-视图)。**`docker top` 输出的正是宿主机视角下的这些 PID**。

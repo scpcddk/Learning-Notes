@@ -376,7 +376,91 @@ def review_planner():
     return '<g class="art-review-diagram">' + "".join(art) + "</g>"
 
 
+def docker_network():
+    # The cover uses the simulator's three container colours and two bridge ports.
+    art = ['''<g class="docker-mini" stroke="#102e22" stroke-width="2" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="mini-rack" x2="0" y2="1">
+          <stop stop-color="#51976d"/><stop offset="1" stop-color="#103725"/>
+        </linearGradient>
+        <g id="mini-jack">
+          <rect x="-8" y="-6" width="16" height="12" fill="#e7ce92"/>
+          <path d="M-5 -3H5V2H2V4H-2V2H-5Z" fill="#0a1e15" stroke="none"/>
+        </g>
+        <g id="mini-fan" fill="#0a2519" stroke="#a0c9a1">
+          <circle r="21"/><circle r="16" stroke-width="1"/>
+          <path class="rotor" stroke-width="5" d="M-15 0H15M0 -15V15M-11 -11L11 11M11 -11L-11 11"/>
+          <circle r="4"/>
+        </g>
+        <g id="mini-logo" fill="currentColor" stroke="none">
+          <path d="M-22 0H12Q10 -7 14 -10L18 -4L24 -5Q22 1 16 2Q10 13 -5 13Q-19 13 -22 0"/>
+          <path d="M-19 -4H11M-13 -10H5M-1 -16H5" stroke="currentColor" stroke-width="5" stroke-dasharray="5 1"/>
+        </g>
+      </defs>
+      <path d="M144 94H493M300 104V145M186 185V145H454V264M112 185V264M261 185V264"
+            fill="none" stroke="#9bd6b0" stroke-width="6"/>
+      <g transform="translate(43 56)">
+        <rect x="72" y="12" width="36" height="61" rx="4" fill="url(#mini-rack)"/>
+        <path d="M92 24h12m-12 6h12" stroke="#e2dda8"/>
+        <path d="M38 58v10L8 72l-8 10h100l-12 -10 -36 -4V58Z" fill="#cccfad"/>
+        <rect width="90" height="62" rx="5" fill="#e9e1b7"/>
+        <rect x="5" y="5" width="80" height="52" rx="3" fill="#062a1e"/>
+        <path d="M10 12H80" stroke="#539369" stroke-width="7"/>
+        <path d="M15 24l10 8 -10 8" stroke="#71ffa0" stroke-width="4" fill="none"/>
+        <path class="indicator" d="M30 40h15" stroke="#71ffa0" stroke-width="5"/>
+        <path d="M13 76h72" stroke-dasharray="4 2" stroke-width="4"/>
+      </g>
+      <g transform="translate(205 63)">
+        <path d="M0 0L22 -14H208L230 0Z" fill="#98c59c"/>
+        <rect width="230" height="61" rx="4" fill="url(#mini-rack)" stroke="#a6ce9d"/>
+        <use href="#mini-logo" x="35" y="32" color="#fff6ce"/>
+        <text x="99" y="26">:8080</text>
+        <use href="#mini-jack" x="75" y="41"/><use href="#mini-jack" x="95" y="41"/>
+        <use href="#mini-jack" x="115" y="41"/>
+        <use href="#mini-fan" x="154" y="31"/><use href="#mini-fan" x="202" y="31"/>
+      </g>
+      <g transform="translate(491 57)">
+        <path d="M0 0H86V66H0Z" fill="#d98e40"/>
+        <path d="M0 16H86M0 33H86M0 49H86M20 0v16M60 0v16M40 16v17M20 33v16M60 33v16M40 49v17" fill="none"/>
+        <path d="M76 9Q90 19 105 20Q104 65 76 79Q48 65 47 20Q62 19 76 9Z" fill="#165539" stroke="#ffdb83" stroke-width="5"/>
+        <path d="M63 41l10 11 17 -21" fill="none" stroke="#ffedb0" stroke-width="6"/>
+      </g>''']
+    for x, name in ((186, "br-app"), (454, "br-data")):
+        art.append(f'''<g transform="translate({x} 164)">
+          <path d="M-124 0l18 -10h212l18 10Z" fill="#a8d8b0"/>
+          <rect x="-124" width="248" height="49" rx="5" fill="url(#mini-rack)" stroke="#b2d3a1"/>
+          <text y="18">{name}</text>
+          <circle class="indicator" cx="-111" cy="34" r="4" fill="#bcff71"/>
+          <circle class="indicator" cx="111" cy="34" r="4" fill="#bcff71"/>''')
+        art.extend(f'<use href="#mini-jack" x="{i*18.6}" y="34"/>' for i in range(-5, 6))
+        art.append('</g>')
+    for x, name, paint, roof, ink in (
+        (112, "web", "#117147", "#83ce85", "#fff8d3"),
+        (261, "api", "#95e1b4", "#cef7bc", "#103e2b"),
+        (454, "db", "#eeb33d", "#ffe08d", "#352e19"),
+    ):
+        art.append(f'''<g transform="translate({x} 247)">
+          <path d="M-67 16L22 0L67 13L-22 31Z" fill="{roof}"/>
+          <path d="M-67 16L-22 31V105L-67 89Z" fill="{paint}"/>
+          <path d="M-22 31L67 13V87L-22 105Z" fill="{paint}"/>
+          <path d="M-65 37l41 14m-41 14l41 14M-45 24V96" fill="none"/>
+          <path d="M-56 24v65m22 -58v65" stroke="#eee5b6" stroke-width="3"/>
+          <path d="M-13 35v63m12 -65v62m12 -65v62m12 -65v62m12 -65v62m12 -65v62m12 -65v62"
+                stroke="#0e3323" stroke-opacity=".23" stroke-width="5"/>
+          <g transform="translate(23 54) skewY(-11)" color="{ink}">
+            <use href="#mini-logo"/><text y="32" style="fill:currentColor;font-size:21px">{name}</text>
+          </g></g>''')
+    art.append('''<path d="M112 198V260M261 198V260M454 198V260M300 104V145" stroke="#9bd6b0" stroke-width="5"/>
+        <path class="traffic" pathLength="100" d="M152 94H205V125H300V145H186V198H112V260"/>
+        <path class="traffic peer" pathLength="100" d="M112 260V198H261V260"/>
+        <circle class="socket" cx="112" cy="260" r="6"/>
+        <circle class="socket" cx="261" cy="260" r="6"/>
+      </g>''')
+    return "".join(art)
+
+
 LAB_ART = {
+    "docker_network": docker_network,
     1: cmos, 2: karnaugh, 3: clock_fsm, 5: prefix_tree, 6: mips, 7: pipeline, 8: cache,
     "llm_stream_recovery": stream_recovery,
     "review_planner_simulation": review_planner,

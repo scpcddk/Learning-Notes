@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../云原生/Docker/Docker.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="网络命名空间,Bridge 与 veth,端口映射">
+<meta name="lab-summary" content="拖动容器切换网桥，跟踪请求与回包，排查端口冲突和跨网访问失败。">
+<title>Docker 容器网络与隔离机制 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E4D3B'/%3E%3Cpath d='M5 16h7l4-5 4 5h7m-5-4 5 4-5 4' fill='none' stroke='%23E8D29B' stroke-width='1.7'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: clamp(1220px, 147vh, 1920px);
+  --page: #F7F5F0; --paper: #fff; --stone: #EFECE4; --stone-edge: #d9d2c1;
+  --ink: #273b32; --muted: #54685d; --forest: #1E4D3B; --wire: #397758; --edge: #d3ddd2;
+  --glass: #f2f5ed; --green-pale: #e4eee4; --gold: #826329; --gold-pale: #f7efd9;
+  --alarm: #C84B31; --fault: #a13b29; --fault-pale: #faede6;
+  --terminal: #f1f3eb; --grid: #8d9e8a52; --metal: #a48953;
+  --shadow: 0 8px 26px #29392c12; --heavy-shadow: #2b483b2e;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --sans: system-ui, "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #18241e; --paper: #222f27; --stone: #2b382e; --stone-edge: #566154;
+  --ink: #ebf3e8; --muted: #b8cabe; --forest: #bbdec8; --wire: #85c6a7; --edge: #45594b;
+  --glass: #293e32; --green-pale: #294a39; --gold: #e6c581; --gold-pale: #423620;
+  --alarm: #ff9c80; --fault: #ffbaa4; --fault-pale: #482e27;
+  --terminal: #1b2a23; --grid: #92ae9563; --metal: #c2aa70;
+  --shadow: 0 8px 26px #101d1690; --heavy-shadow: #101b15c2;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.55 var(--sans); }
+h1, h2, h3, p, pre, dl, dd { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); }
+button:not(:disabled):hover { border-color: var(--wire); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--wire); outline-offset: 2px; }
+code, pre { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--edge); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--forest); font: 700 .92rem var(--serif); text-decoration: none; }
+.brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; color: #e8d29b; background: #1E4D3B; }
+#theme { padding: 4px 9px; color: var(--forest); font-size: .79rem; }
+.hero { padding: 13px 0 10px; }
+.eyebrow { display: block; color: var(--forest); font: 720 .68rem/1.35 var(--mono); letter-spacing: .085em; }
+h1 { margin: 4px 0; font: 700 clamp(1.55rem, 3.1vw, 2.72rem)/1.2 var(--serif); text-wrap: balance; }
+.hero p { color: var(--muted); font-size: .85rem; }
+.panel { min-width: 0; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+.controls { padding: 8px; margin-bottom: 9px; }
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.preset { padding: 5px 8px; text-align: left; min-width: 0; }
+.preset strong, .preset small { display: block; }
+.preset strong { font-size: .84rem; }
+.preset small { font: .68rem/1.4 var(--mono); color: var(--muted); }
+.preset[aria-pressed="true"] { background: var(--green-pale); border-color: var(--wire); color: var(--forest); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
+.toolbar button { padding: 4px 8px; min-height: 32px; font-size: .79rem; }
+
+button,select,input{padding:6px 10px;font:inherit;border:1px solid var(--edge);border-radius:6px;color:inherit;background:var(--paper);max-width:100%}
+button:active{transform:translateY(1px)}
+.primary,#play{background:#1e4d3b;color:white}
+.panel{padding:11px;margin-bottom:10px}
+.row,.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head{justify-content:space-between;margin-bottom:8px}
+h2{font:700 1.15rem var(--serif)}
+#step{margin-left:auto}
+progress{accent-color:var(--wire);width:92px}
+#board{overflow:auto;background-color:var(--stone);background-image:linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px);background-size:20px 20px;border:1px solid var(--stone-edge);border-radius:8px}
+#map{width:100%;min-width:780px;display:block;user-select:none}
+#map text{fill:var(--ink);font:14px var(--mono)}
+#map .title{font:bold 17px var(--sans)}
+#map .fine{font-size:12px;fill:var(--muted)}
+#map .zone{fill:var(--paper);fill-opacity:.49;stroke:var(--metal);stroke-dasharray:6 4}
+#map .box{fill:var(--paper);stroke:var(--wire);stroke-width:1.4}
+#map .chosen,.drop .zone{fill:var(--green-pale);stroke:var(--forest);stroke-width:2.4}
+#map .bridge{fill:var(--forest)}
+#map .reverse{fill:var(--page);font-weight:bold}
+.wire{fill:none;stroke:var(--wire);stroke-width:2}
+.device{cursor:grab;touch-action:none}
+.device:hover .box{stroke-width:3}
+.led{animation:pulse 1.45s infinite;fill:var(--wire)}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes flow{to{stroke-dashoffset:-32}}
+@keyframes flash{from{opacity:1;stroke-width:9}to{opacity:0;stroke-width:1}}
+.live{fill:none;stroke:var(--signal);stroke-width:4;stroke-dasharray:10 6;animation:flow .55s linear infinite}
+#status,#result{padding:5px 9px;border-radius:5px;background:var(--green-pale);color:var(--forest)}
+.bad{background:var(--fault-pale)!important;color:var(--fault)!important}
+.cols{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px}
+.cols h2{margin:4px 0 10px;padding-bottom:9px;border-bottom:1px solid var(--edge)}
+.cols .row{margin-bottom:8px}
+input{width:90px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--glass);padding:9px;border-radius:6px;margin:7px 0}
+small,footer{color:var(--muted)}
+footer{padding-bottom:22px}
+#trace{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#trace span{flex:auto;text-align:center;background:var(--glass);padding:5px;border-radius:5px}
+#trace .past{background:var(--green-pale);font-weight:bold}
+#trace .now{background:var(--forest);color:var(--page)}
+@media(max-width:960px){.cols{grid-template-columns:1fr 1fr}.cols section:last-child{grid-column:1/-1}}
+@media(max-width:660px){.layout{width:96%}.cols{display:block}.presets{grid-template-columns:1fr 1fr}.panel{padding:7px}.brand{font-size:12px}#step{margin:0}.toolbar{gap:4px}}
+
+body{background-color:#fff9eb;background-image:linear-gradient(90deg,#95783912 1px,transparent 1px),linear-gradient(#95783912 1px,transparent 1px);background-size:16px 16px}
+:root[data-theme=dark] body{background-color:var(--page)}
+.layout{width:min(1400px,96%,158vh)}
+.mast{background:#103d28;color:#fff6da;box-shadow:0 0 0 100vmax #103d28;clip-path:inset(0 -100vmax);min-height:43px}
+.brand,.mast a,.mast button{color:#fff6da!important}
+.mast button{background:#164b32!important}
+.hero{text-align:center;padding:8px 0}
+h1{color:var(--forest);font-size:clamp(22px,3vw,40px)}
+.presets{max-width:850px;margin:auto;gap:10px}
+.preset{padding:6px 3px;border-color:var(--forest);background:transparent;text-align:center;font-weight:bold;color:var(--forest)}
+.preset[aria-pressed=true]{background:var(--forest);color:var(--page)}
+.preset i{font: bold 20px/1 Georgia;vertical-align:middle;margin-right:8px}
+#board{border:none;background:none}
+#map{min-width:760px}
+#map .light{fill:#fff7d3;font-weight:bold;stroke:none}
+#map .big{font-size:20px}
+#map .zone{fill:transparent;stroke:transparent}
+#map .drop .zone{fill:#4bdf8429;stroke:#41aa62}
+#map .device:hover{filter:drop-shadow(0 0 6px #00be7d)}
+.cable,.core{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke:#103423;stroke-width:8}
+.core{stroke:#75a782;stroke-width:3}
+.live{stroke-width:6;filter:drop-shadow(0 0 4px var(--signal));stroke-dasharray:23 9}
+.blink{animation:pulse .8s infinite;filter:drop-shadow(0 0 3px #a3ff53)}
+@keyframes rotateFan{to{transform:rotate(360deg)}}
+.spin{animation:rotateFan 1s linear infinite}
+.toolbar{margin:0;gap:8px}
+.toolbar button{font-size:17px;min-width:38px}
+.toolbar #send{font-size:14px}
+#status{font-size:14px}
+#step{flex:1;min-width:55px}
+.panel{background:var(--paper);border-color:var(--wire)}
+details{margin-bottom:12px}
+summary{cursor:pointer;color:var(--forest);font-weight:bold;padding:7px}
+#trace{margin-bottom:10px}
+@media(max-width:850px){.layout{width:96%}.presets{gap:4px}.preset{font-size:12px}.preset i{display:block;margin:0}.toolbar{gap:4px}#status{order:5;width:100%}.toolbar select{padding:5px}.mast{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.spin,.blink,.live{animation:none}}
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames still follow their browser preference. */ }
+
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light'
+      ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a href="../index.html" class="brand" id="home-link">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 12h7l4-5 4 5h7m-5-4 5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <span>学习笔记 / 云原生运维实战</span>
+  </a>
+  <button type="button" id="theme">切换深色</button>
+</header>
+<main class="layout">
+<section class="hero">
+<h1>Docker 容器网络与隔离机制</h1>
+</section>
+<div class="presets" id="examples"></div>
+<div id="board"><svg id="map" viewBox="0 0 1160 516" aria-label="拖动集装箱更换网桥"></svg></div>
+<div class="panel toolbar">
+<button id="prev" title="单步后退">◀</button><button id="play" title="播放 / 暂停">▶</button><button id="next" title="单步前进">▶</button><button id="reset" title="重置场景">↻</button>
+<progress id="step"></progress><code id="count"></code>
+<b id="status" role="status"></b>
+<select aria-label="速度" id="speed"><option>0.5×</option><option selected>1×</option><option>2×</option></select>
+<select aria-label="请求来源" id="from"></select> → <select aria-label="请求目标" id="to"></select><button id="send" class="primary">发送请求</button>
+</div>
+<div class="row"><button id="add">＋ 创建容器</button><select id="pick" aria-label="当前容器"></select><button id="toggle"></button><button id="view">查看容器内部</button><small>拖动集装箱切换网桥</small></div>
+<details id="more" open><summary>端口映射与逐跳详情</summary><div id="trace"></div>
+<div class="cols">
+<section class="panel"><span class="eyebrow">01 / CONTAINER</span><h2>容器管理</h2>
+<div class="row">接入网络 <select id="net" aria-label="接入网络"><option>br-app</option><option>br-data</option></select></div>
+<pre id="info"></pre><small>点击图中容器选中它，或拖到另一网桥更换网络。</small>
+</section>
+<section class="panel"><span class="eyebrow">02 / PORT PUBLISHING</span><h2>端口映射</h2>
+<div class="row"><label>宿主机 <input id="port" type="number" min="1" max="65535" value="8080"></label> → <code id="listen"></code></div>
+<div class="row"><button class="primary" id="bind">应用映射</button><button id="clear">解除映射</button></div>
+<pre id="ports"></pre><small>模拟以新配置重建容器。停止后释放宿主机端口，启动时重新申请。</small>
+</section>
+<section class="panel"><span class="eyebrow">03 / PACKET TRACE</span><h2>连通性测试</h2>
+
+<div id="result" role="status"></div><pre id="detail"></pre>
+</section></div>
+</details><details open><summary>模拟范围</summary><footer>离线教学模拟 · Linux 自定义 Bridge 默认隔离，每个容器仅接入一张网络。外部客户端通过宿主机发布端口访问，容器之间直接访问目标 IP。图中省略握手与连接跟踪细节。</footer></details>
+</main>
+<script>
+const byId=id=>document.getElementById(id), map=byId('map');
+const nets=['br-app','br-data'];
+const scenarios=[
+ ['端口映射','外部 → 8080 → web:80'],
+ ['同网桥互通','web:80 ↔ api:80'],
+ ['跨网桥隔离','web → db:5432'],
+ ['宿主机端口冲突','web 与 api 争用 8080']
+];
+let nodes,selected,scene,inside,route=[],index,playing,timer,drag;
+const current=()=>nodes[selected];
+const ip=c=>'172.'+(18+c.net)+'.0.'+(nodes.indexOf(c)+2);
+const owner=p=>nodes.find(c=>c.up && c.host===p);
+const address=c=>c.name+':'+c.port;
+
+const bridge=n=>[294+572*n,262];
+const pin=c=>[c.x,357];
+const service=c=>[c.x,423];
+const host=[494,81];
+function options(id,items,value){
+ const el=byId(id);
+ el.replaceChildren(...items.map(([v,t])=>new Option(t,v)));
+ if(items.some(([v])=>String(v)===String(value)))el.value=value;
+}
+function targets(){
+ const external=byId('from').value==='external';
+ const all=external?[...new Set([8080,...nodes.map(c=>c.host).filter(Boolean)])].map(p=>[p,'主机 :'+p]):
+ nodes.flatMap((c,i)=>i==byId('from').value?[]:[[i,address(c)]]);
+ options('to',all,byId('to').value);
+}
+function sync(){
+ const c=current(), list=nodes.map((n,i)=>[i,n.name]);
+ options('pick',list,selected);
+ options('from',[['external','外部客户端'],...list],byId('from').value);
+ targets();
+ byId('net').selectedIndex=c.net;
+ byId('toggle').textContent=c.up?'停止':'启动';
+ byId('listen').textContent=address(c);
+ byId('port').value=c.host||8080;
+ byId('clear').disabled=!c.host;
+ byId('info').textContent=c.up?'netns-'+c.name+'  ·  '+nets[c.net]+'\neth0  '+ip(c)+'/24  TCP :'+c.port:'已停止 · 无活动网络接口';
+ byId('ports').textContent=nodes.filter(n=>n.host).map(n=>n.host+' → '+address(n)+(n.up?'':'（已释放）')).join('\n')||'暂无映射';
+ byId('view').textContent=inside?'返回宿主机':'查看容器内部';
+ document.querySelectorAll('.preset').forEach((b,i)=>b.setAttribute('aria-pressed',scene===i));
+}
+function rect(x,y,w,h,cls='box'){
+ return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" class="${cls}"/>`;
+}
+function label(x,y,t,cls=''){
+ return `<text x="${x}" y="${y}" class="${cls}" text-anchor="middle">${t}</text>`;
+}
+const line=d=>`<path class="wire" d="${d}"/>`;
+function layout(){
+ nets.forEach((_,n)=>{
+ const group=nodes.filter(c=>c.net===n);
+ group.forEach((c,i)=>c.x=bridge(n)[0]+(i-(group.length-1)/2)*[0,0,280,168,112][group.length]);
+ });
+}
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const defs=`<defs>
+<linearGradient id="steel" x2="0" y2="1"><stop stop-color="#527961"/><stop offset=".5" stop-color="#254937"/><stop offset="1" stop-color="#0b291f"/></linearGradient>
+<linearGradient id="jade" x2="0" y2="1"><stop stop-color="#277b49"/><stop offset="1" stop-color="#073e27"/></linearGradient>
+<pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5L5 0" stroke="#635835" opacity=".5"/></pattern>
+<g id="jack"><path d="M-12 -9H12V8H-12Z" fill="#e9dca9" stroke="#102a1a"/><path d="M-10 -7H10V3H5V6H-5V3H-10Z" fill="#061e17"/><path d="M-7 -6v3m3 -3v3m3 -3v3m3 -3v3m3 -3v3m3 -3v3" stroke="#dda745"/></g>
+<g id="fan" stroke="#93ad88" fill="#0b2419"><circle r="26"/><circle r="21"/><g class="spin">${repeat(8,i=>`<path transform="rotate(${45*i})" d="M0 0Q-14 -8 -5 -20L2 -20Q-4 -10 0 0" fill="#527660" stroke="none"/>`)}</g><path d="M-19 -19L19 19M-19 19L19 -19"/><circle r="6"/></g>
+<g id="lamp"><circle r="4.5" fill="#071f15"/><circle r="2.6" class="blink" fill="#b4ff56"/></g>
+<g id="whale" fill="currentColor" stroke="none"><path d="M-25 0H14Q13 -7 16 -10L20 -4L27 -5Q25 1 18 2Q13 15 -5 15Q-22 15 -25 0"/>${repeat(9,i=>`<rect x="${[-21,-14,-7,0,7,-14,-7,0,0][i]}" y="${i<5?-7:i<8?-14:-21}" width="6" height="6"/>`)}</g>
+</defs>`;
+function rack(x,y,w,name){
+ const server=!name;
+ return `<g transform="translate(${x-w/2} ${y})" stroke="#102e20" stroke-width="2" stroke-linejoin="round">
+ <path fill="url(#hatch)" stroke="none" d="M0 63h${w}l-35 13H-35Z"/>
+ <path fill="${server?'#9caf95':'#71ae80'}" d="M0 0L34 -20H${w-34}L${w} 0Z"/>
+ <path stroke="#f4ecce" fill="none" d="M9 -2L36 -17H${w-36}L${w-9} -2Z"/>
+ ${repeat(6,i=>`<path stroke="#315a3e" stroke-width="1" d="M${39+i*6} -14l-15 10m${w-78-i*12} -10l15 10"/>`)}
+ <rect width="${w}" height="64" rx="5" fill="url(#${server?'steel':'jade'})"/>
+ <rect x="14" y="3" width="${w-28}" height="58" rx="3" stroke="#9cbb8e" fill="none" stroke-width="1"/>
+ ${[7,w-7].map(a=>[9,55].map(b=>`<circle cx="${a}" cy="${b}" r="3.6" fill="#eee4c0"/>`).join('')).join('')}
+ ${server?`<use href="#whale" x="56" y="29" color="#fff2c3"/>${label(56,55,'Docker','light')}
+ <use href="#fan" x="339" y="32"/><use href="#fan" x="399" y="32"/>
+ ${repeat(3,i=>`<use href="#lamp" x="297" y="${17+i*14}"/>`)}
+ ${repeat(24,i=>`<path stroke="#071f14" stroke-width="4" d="M${97+8*i} 11v13"/>`)}
+ ${repeat(7,i=>`<use href="#jack" x="${110+27*i}" y="44"/>`)}`:
+ `${label(w/2,24,name,'light big')}
+ ${repeat(15,i=>`<use href="#jack" x="${w/2+(i-7)*28}" y="44"/>`)}
+ ${repeat(3,i=>`<use href="#lamp" x="29" y="${16+15*i}"/><use href="#lamp" x="${w-29}" y="${16+15*i}"/>`)}`}
+ </g>`;
+}
+function terminals(){
+ return `<g stroke="#102e20" stroke-width="2" stroke-linejoin="round">
+ <g transform="translate(56 13)">
+ <path fill="url(#hatch)" stroke="none" d="M0 113h195l-43 21H-27Z"/>
+ <path fill="#61815f" d="M125 12h41l26 10v87l-26 9h-41Z"/>
+ <rect x="154" y="22" width="38" height="88" rx="3" fill="url(#steel)"/>
+ <path d="M159 31h28m-28 8h28" stroke="#a8c599"/><use href="#lamp" x="173" y="95"/>
+ <path fill="#77876c" d="M56 85v19l-21 6h82l-23 -6V85Z"/>
+ <rect width="150" height="96" rx="7" fill="#ddd5ac"/><rect x="6" y="6" width="138" height="83" rx="4" fill="#072c1d"/>
+ <path d="M9 17H141" stroke="#237a45" stroke-width="15"/>
+ <circle cx="17" cy="17" r="3" fill="#ff9864" stroke="none"/><circle cx="27" cy="17" r="3" fill="#ffce64" stroke="none"/><circle cx="37" cy="17" r="3" fill="#71ff9b" stroke="none"/>
+ ${label(72,49,'$ curl :'+(byId('from').value==='external'?byId('to').value:'80'),'light')}
+ <path class="blink" stroke="#4aff94" stroke-width="7" d="M19 60v14"/>
+ <path fill="#d8d5ab" d="M15 115h116l20 20H0Z"/>
+ ${repeat(3,i=>`<path stroke-width="3" stroke-dasharray="6 2" d="M17 ${119+i*5}h115"/>`)}
+ <ellipse cx="169" cy="127" rx="13" ry="7" fill="#d8d5ab"/></g>
+ <g transform="translate(942 37)">
+ ${repeat(5,j=>repeat(4,i=>`<rect x="${i*35+j%2*17}" y="${j*18}" width="34" height="17" rx="2" fill="${['#efbf68','#cf873e','#db9e4d'][(i+j)%3]}"/>`))}
+ <path fill="#ffe496" d="M124 9Q142 23 164 24Q164 90 124 107Q84 90 84 24Q106 23 124 9Z"/>
+ <path fill="#145237" d="M124 19L156 31Q155 80 124 98Q93 80 92 31Z"/>
+ <path fill="#ffe496" stroke="none" d="M124 81Q103 71 114 53L117 63Q127 52 121 37Q136 46 133 62L138 54Q147 72 124 81"/></g></g>`;
+}
+function container(c,i){
+ const [body,side,top,ink]=[['#147442','#07422c','#78b67b','#fff5cc'],['#8ed7ac','#408960','#c3f4bf','#113b25'],['#e6ac35','#a66a18','#ffda79','#2a3219']][i%3];
+ const scale=inside?1:Math.min(1,2/nodes.filter(a=>a.net===c.net).length);
+ return `<g class="device" data-id="${i}" transform="translate(${c.x} 403)"><title>${c.name} · ${ip(c)} · TCP ${c.port} · 拖动换网</title>
+ <g transform="scale(${scale}) translate(0 -68)" stroke="#12341f" stroke-width="2" stroke-linejoin="round" opacity="${c.up?1:.53}">
+ <path d="M-135 112L35 74L112 99L-35 143Z" stroke="none" fill="url(#hatch)"/>
+ <path fill="${top}" d="M-110 27L34 0L110 20L-34 50Z"/>
+ <path fill="${side}" d="M-110 27L-34 50V137L-110 112Z"/>
+ <path fill="${body}" d="M-34 50L110 20V105L-34 137Z"/>
+ ${repeat(12,j=>`<path d="M${-100+j*11} ${28-j*2.1}l65 18" stroke="${side}" stroke-width="3"/>
+ <path d="M${-25+j*11.5} ${52-j*2.4}v78" stroke="${side}" stroke-width="5"/><path d="M${-22+j*11.5} ${52-j*2.4}v78" stroke="${top}" stroke-width="1"/>`)}
+ <path d="M-106 33L-38 54V131L-106 109ZM-72 44V120M-109 60l73 22m-73 5l73 23" fill="none"/>
+ ${repeat(4,j=>`<path d="M${-99+j*18} ${37+j*5.6}v74" stroke="#162b20" stroke-width="5"/><path d="M${-99+j*18} ${37+j*5.6}v74" stroke="#e2dcb1"/>`)}
+ <g transform="translate(38 78) skewY(-12)" stroke="none" color="${ink}">
+ <use href="#whale" y="-10"/>
+ <text text-anchor="middle" y="29" style="font:bold 23px Georgia;fill:currentColor">${c.name}</text></g>
+ ${[[-106,32],[-106,109],[-34,50],[-34,132],[105,24],[105,102]].map(([x,y])=>`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="${top}"/><circle cx="${x}" cy="${y}" r="1.6"/>`).join('')}
+ </g>
+ <rect x="-55" y="77" width="110" height="25" rx="12" fill="${i===selected?'#164f34':'#fff8df'}" stroke="#497455"/>
+ <circle cx="-41" cy="90" r="4" fill="${c.up?'#48cd7b':'#cc5637'}"/>
+ ${label(6,95,c.up?(c.host?c.host+' → ':'TCP :')+c.port:'已停止',i===selected?'light':'')}
+ </g>`;
+}
+function cable(d){
+ return `<path d="${d}" class="cable"/><path d="${d}" class="core"/>`;
+}
+function topology(){
+ let html=defs+cable('M240 106H494V81H942')+terminals()+rack(608,37,448)+label(645,126,'宿主机 · DNAT','title')+label(1081,165,'防火墙','title');
+ nets.forEach((name,n)=>{
+ const [x,y]=bridge(n);
+ html+='<g data-net="'+n+'">'+rect(x-275,187,550,327,'zone')+
+ cable(path(host,[x,y]))+rack(x,218,504,name);
+ const group=nodes.filter(c=>c.net===n);
+ if(!group.length)html+=label(x,395,'＋ 拖入容器');
+ group.forEach(c=>{
+ if(c.up)html+=cable('M'+c.x+' 262V357')+label(c.x+36,311,'veth'+nodes.indexOf(c),'fine');
+ });
+ html+='</g>';
+ });
+ return html+nodes.map(container).join('');
+}
+function path(a,b){
+ const [x,y]=a,[u,v]=b;
+ if(y===81&&v===81 && Math.min(x,u)===248)return 'M'+a+'V106H'+u+'V81';
+ if(y===81&&v===262)return 'M'+a+'V158Q'+x+' 170 '+(x+Math.sign(u-x)*12)+' 170H'+(u-Math.sign(u-x)*12)+'Q'+u+' 170 '+u+' 182V262';
+ if(y===262&&v===81)return 'M'+a+'V182Q'+x+' 170 '+(x+Math.sign(u-x)*12)+' 170H'+(u-Math.sign(u-x)*12)+'Q'+u+' 170 '+u+' 158V81';
+ if(y===262&&v===357)return 'M'+a+'H'+u+'V357';
+ if(y===357&&v===262)return 'M'+a+'V262H'+u;
+ return 'M'+a+'L'+b;
+}
+function internal(){
+ const c=current(),x=c.x;
+ const caseArt=container(c,selected).replace('data-id=', 'data-preview=').replace('class="device"','class="preview"');
+ return defs+rect(50,10,1060,332,'box')+label(580,48,'Network Namespace  /  netns-'+c.name,'title')+
+ (c.up?cable('M210 169H940')+
+ `<g transform="translate(174 169)"><rect x="-55" y="-41" width="110" height="82" rx="8" fill="url(#jade)"/><use href="#jack" transform="scale(3)"/><use href="#lamp" x="41" y="-30"/></g>
+ <g transform="translate(534 169)">
+ <ellipse cy="24" rx="77" ry="30" fill="#173e2b"/>
+ <path d="M-77 0H77V24Q0 80 -77 24Z" fill="url(#steel)"/>
+ <ellipse rx="77" ry="32" fill="#45825c" stroke="#133625" stroke-width="3"/>
+ <path d="M-38 0H38m-13 -9l13 9 -13 9M0 19V-19M-10 -11L0 -19 10 -11" fill="none" stroke="#fff8cd" stroke-width="5"/>
+ ${repeat(5,i=>`<use href="#lamp" x="${i*12-24}" y="37"/>`)}</g>
+ <g transform="translate(${920-x} -234)">${caseArt}</g>
+ ${repeat(3,i=>`<circle r="7" stroke="white" stroke-width="2" fill="#00cc75"><animateMotion path="M230 169H455M611 169H815" begin="-${i}s" dur="3s" repeatCount="indefinite"/></circle>`)}`+
+ label(174,261,'eth0','title')+label(174,289,ip(c)+'/24')+
+ label(534,261,'默认网关','title')+label(534,289,'172.'+(18+c.net)+'.0.1')+
+ label(920,302,'lo · 127.0.0.1'):label(580,178,'容器已停止，启动后查看网络接口'));
+}
+const duration=()=>900/parseFloat(byId('speed').value);
+function draw(){
+ const s=route[index], end=index===route.length-1;
+ let html=inside?'<g transform="translate(0 84)">'+internal()+'</g>':topology();
+ const color=s.fail?'#ff482b':s.back?'#ffb326':'#00ef86';
+ if(!inside && s.pos){
+ const prev=route[index-1]?.pos;
+ const d=prev?path(prev,s.pos):'M'+s.pos+'h0';
+ const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?1:duration()*.72;
+ html+=`<g pointer-events="none" style="--signal:${color}">
+ <path d="${d}" class="live"/>
+ ${repeat(4,i=>`<circle r="${5-i}" fill="${color}"><animateMotion dur="${ms}ms" begin="${(i+1)*ms*.06}ms" path="${d}" fill="freeze"/></circle>`)}
+ <g><animateMotion dur="${ms}ms" path="${d}" fill="freeze"/>
+ <circle r="19" fill="${color}" opacity=".32"/><circle r="8" stroke="white" stroke-width="2" fill="${color}"/></g>
+ <g transform="translate(${s.pos})" opacity="0"><set attributeName="opacity" to="1" begin="${ms}ms" fill="freeze"/>
+ <circle fill="none" stroke="${color}" stroke-width="3" r="10"><animate attributeName="r" values="9;26" dur="1s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1s" repeatCount="indefinite"/></circle>
+ ${s.fail?'<path stroke="var(--alarm)" stroke-width="5" d="M-11 -11L11 11M11 -11L-11 11"/>':''}</g></g>`;
+ }
+ map.innerHTML=html;
+ map.setCurrentTime(0);
+ if(s.fail)map.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:140,iterations:3});
+ const board=byId('board');
+ const focus=inside?580:s.pos?.[0]??current().x;
+ board.scrollTo({left:focus*map.clientWidth/1160-board.clientWidth/2,behavior:'smooth'});
+ byId('status').textContent=s.fail?s.note:s.pos?s.title:s.note;
+ byId('status').className=s.fail?'bad':'';
+ byId('result').textContent=s.note;
+ byId('result').className=s.fail?'bad':'';
+ byId('detail').textContent=s.detail||'';
+ byId('step').max=Math.max(1,route.length-1);
+ byId('step').value=index;
+ byId('count').textContent=index+' / '+(route.length-1);
+ byId('prev').disabled=!index;
+ byId('next').disabled=end;
+ byId('play').textContent=playing?'Ⅱ':end?'↻':'▷';
+ byId('trace').innerHTML=route.map((r,i)=>'<span class="'+(i===index?'now':i<index?'past':'')+(r.fail&&i<=index?' bad':'')+'">'+(i+1)+' '+r.title+'</span>').join('');
+}
+function pause(){
+ clearTimeout(timer);
+ playing=false;
+ byId('play').textContent=index===route.length-1?'↻':'▷';
+}
+function tick(){
+ pause();
+ if(index===route.length-1){
+   if(!route[index].fail&&route.length>1){
+     playing=true;
+     timer=setTimeout(()=>{index=0;tick();draw()},duration()*1.5);
+   }
+   return;
+ }
+ playing=true;
+ byId('play').textContent='Ⅱ';
+ timer=setTimeout(()=>{index++;tick();draw()},duration());
+}
+function packet(){
+ const f=byId('from').value,t=+byId('to').value;
+ const src=nodes[f],dst=src?nodes[t]:owner(t);
+ const steps=[];
+ function add(pos,title,note,detail,fail=false,back=false){steps.push({pos,title,note,detail,fail,back});return steps}
+ if(src){
+ if(!src.up)return add(service(src),'发送失败','源容器已停止','启动 '+src.name+' 后重试。',true);
+ add(service(src),'发起请求',src.name+' 直连 '+address(dst),'目标为容器 IP，无需发布宿主机端口。');
+ add(pin(src),'eth0','从 '+src.name+' 的网络命名空间发出','eth0 与宿主机侧 veth'+f+' 是一对虚拟接口。');
+ add(bridge(src.net),'源网桥',nets[src.net]+' 收到以太网帧','网桥在二层转发，不合并容器的端口空间。');
+ if(!dst.up)return add(bridge(src.net),'目标离线',dst.name+' 已停止','先启动目标容器，再发送请求。',true);
+ if(src.net!==dst.net){
+ add(host,'三层转发','目的地址在另一子网','数据包交给宿主机网关。');
+ return add([942,81],'隔离拦截','跨网桥直连被阻止','把 '+dst.name+' 拖到 '+nets[src.net]+'，再次发送请求。',true);
+ }
+ }else{
+ add([248,81],'外部请求','访问宿主机 TCP '+t,'外部客户端只知道宿主机地址与发布端口。');
+ if(!dst)return add(host,'未发布','端口 '+t+' 没有活动映射','检查容器状态或重新配置映射。',true);
+ add(host,'DNAT',t+' → '+ip(dst)+':'+dst.port,'目的地址和端口改写为容器的 IP 与监听端口。');
+ add(bridge(dst.net),'网桥转发',nets[dst.net]+' 转发到 veth'+nodes.indexOf(dst),'按目的 MAC 将帧送到相应的网桥端口。');
+ }
+ add(pin(dst),'veth pair','进入 '+dst.name+' 的 eth0','宿主机 veth 与容器 eth0 分属两个网络命名空间。');
+ add(service(dst),'服务接收',address(dst)+' 收到请求','各容器拥有独立的网络协议栈，可以同时监听 80。');
+ const reverse=steps.slice(0,-1).reverse();
+ reverse.forEach(({pos,title},i)=>add(pos,i===reverse.length-1?'完成':title==='DNAT'?'反向转换':'回程',i===reverse.length-1?'响应已送达':'响应返回 · '+title,
+ src?'同网桥提供二层连通性。各自的接口、路由表和套接字仍然独立。':'连接跟踪让返回流量的源地址和端口还原为宿主机地址与端口 '+t+'。',false,true));
+ return steps;
+}
+function run(auto=true){
+ pause();inside=false;sync();layout();route=packet();index=0;
+ if(auto)tick();
+ draw();
+}
+function message(note,detail,fail=false){
+ pause();sync();layout();index=0;
+ route=[{title:fail?'操作失败':'配置更新',note,detail,fail,pos:fail?host:null}];
+ draw();
+}
+function conflict(p){
+ const other=owner(p);
+ if(!other||other===current())return false;
+ byId('more').open=true;
+ message('端口冲突 · '+p+' 已被 '+other.name+' 占用','同一宿主机地址的 TCP 端口只能发布一次。试试 '+(p===8080?8081:8080)+'，或先停止 '+other.name+'。',true);
+ return true;
+}
+function preset(i){
+ scene=i;selected=i===3?1:0;inside=false;
+ nodes=['web','api','db'].map((name,j)=>({name,net:j===2?1:0,port:j===2?5432:80,host:j===0?8080:null,up:true}));
+ sync();byId('from').value=i===1||i===2?'0':'external';targets();
+ byId('to').value=i===1?'1':i===2?'2':'8080';
+
+ if(i===3)conflict(8080);else run(true);
+}
+byId('examples').innerHTML=scenarios.map(([a,b],i)=>'<button class="preset" title="'+b+'"><i>'+['⇄','⚯','⊘','⚠'][i]+'</i>'+a+'</button>').join('');
+document.querySelectorAll('.preset').forEach((b,i)=>b.onclick=()=>preset(i));
+byId('reset').onclick=()=>preset(scene);
+byId('play').onclick=()=>playing?pause():index===route.length-1?run():tick();
+byId('prev').onclick=()=>{pause();index--;draw()};
+byId('next').onclick=()=>{pause();index++;draw()};
+byId('speed').onchange=()=>{if(playing)tick()};
+byId('send').onclick=()=>run();
+byId('from').onchange=()=>{targets();run(false)};
+byId('to').onchange=()=>run(false);
+byId('view').onclick=()=>{inside=!inside;message(inside?'容器内部 · '+current().name:'宿主机视角','同一网桥上的容器各自维护接口、路由和监听端口。')};
+function choose(i){
+ selected=i;message('已选中 '+current().name,'可切换视角查看独立的网络命名空间。');
+}
+byId('pick').onchange=e=>choose(+e.target.value);
+byId('toggle').onclick=()=>{
+ const c=current();
+ if(!c.up&&c.host&&conflict(c.host))return;
+ c.up=!c.up;
+ message(c.name+(c.up?' 已启动':' 已停止'),c.up?'已接入 '+nets[c.net]:'网络接口已拆除，发布端口已释放。');
+};
+byId('add').onclick=()=>{
+ const n=nodes.filter(c=>!c.net).length<4?0:1;
+ if(nodes.length>=8)return message('图板已满','每张网桥最多展示四个容器。重置场景可清空新增容器。',true);
+ selected=nodes.length;
+ nodes.push({name:'app'+(selected+1),net:n,port:80,up:true,host:null});
+ message(current().name+' 已创建并启动','独立的 netns 允许新容器继续使用 TCP 80。');
+};
+function move(n){
+ inside=false;
+ const c=current();
+ if(c.net===n)return choose(selected);
+ if(nodes.filter(x=>x.net===n).length>=4)return message('网桥显示已满','本图每张网桥最多展示四个容器。',true);
+ const old=c.x;c.net=n;
+ message(c.name+' → '+nets[n],'网络已更换。发送请求，验证新的连通性。');
+ map.querySelector('[data-id="'+selected+'"]')?.animate([{transform:'translate('+old+'px,403px)'},{transform:'translate('+c.x+'px,403px)'}],{duration:440,easing:'ease-out'});
+}
+byId('net').onchange=e=>move(e.target.selectedIndex);
+byId('bind').onclick=()=>{
+ const p=byId('port').valueAsNumber,c=current();
+ if(!Number.isInteger(p)||p<1||p>65535)return message('端口无效','请输入 1 到 65535 的整数。',true);
+ if(c.up&&conflict(p))return;
+ c.host=p;byId('from').value='external';targets();byId('to').value=p;
+ if(c.up)run();else message('已保存映射','启动时申请端口 '+p);
+};
+byId('clear').onclick=()=>{current().host=null;message('已解除映射','容器内部的监听端口不受影响。')};
+function coords(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())}
+map.onpointerdown=e=>{
+ const el=e.target.closest('[data-id]');
+ if(!el||drag)return;
+ pause();map.setPointerCapture(e.pointerId);
+ drag={el,base:el.getAttribute("transform"),start:coords(e),id:e.pointerId};
+};
+map.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return;
+ const p=coords(e);
+ drag.el.setAttribute('transform',drag.base+' translate('+(p.x-drag.start.x)+' '+(p.y-drag.start.y)+')');
+ map.querySelectorAll('[data-net]').forEach((g,i)=>g.classList.toggle('drop',i===Number(p.x>580)));
+};
+map.onpointerup=e=>{
+ if(drag?.id!==e.pointerId)return;
+ selected=+drag.el.dataset.id;drag=null;
+ const p=coords(e);
+ if(p.y>=180&&p.y<=516&&p.x>=0&&p.x<=1160)move(Number(p.x>580));else draw();
+};
+map.onpointercancel=()=>{drag=null;draw()};
+preset(0);
+const root = document.documentElement;
+const themeButton = byId('theme');
+function updateThemeButton() {
+  themeButton.textContent = root.dataset.theme === 'dark' ? '切换浅色' : '切换深色';
+}
+new MutationObserver(updateThemeButton).observe(root, {attributes: true, attributeFilter: ['data-theme']});
+themeButton.addEventListener('click', () => {
+  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = theme;
+  try { localStorage.setItem('learning-notes-theme', theme); } catch {}
+});
+
+updateThemeButton();
+</script>
+</body>
+</html>

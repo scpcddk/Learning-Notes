@@ -512,6 +512,29 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
   text-anchor: middle; fill: var(--art-ink); font: 650 17px ui-monospace, "Cascadia Mono", Consolas, var(--sans);
 }
 .art-review-fault { --review-color: var(--art-fault); }
+.docker-mini text { fill: #fff6d0; stroke: none; }
+.docker-mini .traffic {
+  fill: none; stroke: #47ffab; stroke-width: 7; stroke-dasharray: 4 96;
+  stroke-linecap: round; filter: drop-shadow(0 0 5px #19ff92);
+}
+.docker-mini .socket { fill: #afffd1; stroke: #28c486; }
+@keyframes docker-packet {
+  0% { stroke-dashoffset: 4; }
+  45%, 50% { stroke-dashoffset: -96; }
+  100% { stroke-dashoffset: 4; }
+}
+@keyframes docker-return {
+  0%, 47% { stroke: #37ffa3; filter: drop-shadow(0 0 5px #19ff92); }
+  51%, 100% { stroke: #ffcb54; filter: drop-shadow(0 0 5px #ffba31); }
+}
+@keyframes docker-fan { to { transform: rotate(360deg); } }
+@keyframes docker-led { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: no-preference) {
+  .docker-mini .traffic { animation: docker-packet 3.8s linear infinite, docker-return 3.8s linear infinite; }
+  .docker-mini .peer { animation-delay: -1.9s; }
+  .docker-mini .rotor { transform-box: fill-box; transform-origin: center; animation: docker-fan 2.4s linear infinite; }
+  .docker-mini .indicator, .docker-mini .socket { animation: docker-led 1.2s ease-in-out infinite; }
+}
 .art-review-signal { --review-color: var(--art-gold); }
 .art-review-data { --review-color: var(--art-data); }
 .art-review-path { fill: var(--art-glass); stroke: var(--review-color); stroke-opacity: .55; stroke-width: 1.5; }
