@@ -417,7 +417,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     markup = markup.replace("<!--HOME_HERO_ART-->", home_hero_art(len(product_articles), len(labs), practice_count, board_count))
     markup = markup.replace("<!--HOME_PROJECTS-->", home_projects(projects))
     markup = markup.replace("<!--HOME_COLLECTIONS-->", collections).replace("<!--HOME_PRODUCT-->", product)
-    audit_note = "云原生/运维与服务部署/学生选课系统/学生选课系统面试复盘.md"
+    audit_note = "云原生/运维与服务部署/学生选课系统/技术决策与工程实践.md"
     audit_url = section_routes[audit_note]["2.2 学籍变更与审计回滚"]
     about = (templates / "home-about.html").read_text(encoding="utf-8")
     markup = markup.replace("<!--HOME_ABOUT-->", about.replace("<!--ABOUT_AUDIT_URL-->", escape(audit_url, quote=True)))

@@ -41,7 +41,7 @@ READER_PATH_MOVES = {
         "MyBatis/MyBatis错题与易错点.md": "MyBatis/MyBatis实践记录/MyBatis错题与易错点.md",
     },
     "cloud-native": {
-        "运维与服务部署/学生选课系统/面试复盘.md": "运维与服务部署/学生选课系统/学生选课系统面试复盘.md",
+        "运维与服务部署/学生选课系统/面试复盘.md": "运维与服务部署/学生选课系统/技术决策与工程实践.md",
         **{f"运维与服务部署/换热站项目/{old_folder}{name}.md": f"运维与服务部署/换热站项目/部署与运维手册/{name}.md"
            for old_folder in ("", "记录手册/") for name in (
             "Docker打包", "EMQX 物联网中间件部署与验证实录", "EMQX+MinIO部署手册", "Nginx 部署运维手册",
