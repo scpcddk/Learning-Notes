@@ -340,7 +340,11 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
                 related_labs = by_source.get(path, ())
                 if related_labs:
                     if directory == "computer-organization" and entry["kind"] == "diagram" and len(related_labs) == 1:
-                        entry["labUrl"] = relative(output / unquote(related_labs[0].url), page.parent)
+                        lab = related_labs[0]
+                        entry["labUrl"] = relative(output / unquote(lab.url), page.parent)
+                        routes[path] = lab.url
+                        # The standalone lab is indexed below. Its legacy hash redirects out of the reader.
+                        continue
                     elif path in practice_sections:
                         anchor = link_practice_labs(entry, practice_sections[path], related_labs, output, page)
                         practice_routes[path] = base + "#" + quote(anchor)
