@@ -228,8 +228,9 @@ async function audit() {
         !body.querySelector('blockquote').textContent.includes('**');
     })()`), true, 'Homepage review link should open the full article at its title with valid emphasis');
 
-    for (const query of ['学生选课系统面试复盘', '为什么校内二手交易平台难以成功']) {
+    for (const query of ['技术决策与工程实践', '为什么校内二手交易平台难以成功']) {
       const article = entries.find(entry => entry.title === query);
+      assert.ok(article, 'Missing article in search index: ' + query);
       await navigate(new URL(article.url + '-h1', siteUrl));
       assert.equal(await evaluate(`(async () => {
         const id = location.hash.slice(1);
