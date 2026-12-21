@@ -339,7 +339,9 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
                                                               note_projects[path], note_labs.get(path, ()))
                 related_labs = by_source.get(path, ())
                 if related_labs:
-                    if path in practice_sections:
+                    if directory == "computer-organization" and entry["kind"] == "diagram" and len(related_labs) == 1:
+                        entry["labUrl"] = relative(output / unquote(related_labs[0].url), page.parent)
+                    elif path in practice_sections:
                         anchor = link_practice_labs(entry, practice_sections[path], related_labs, output, page)
                         practice_routes[path] = base + "#" + quote(anchor)
                     else:

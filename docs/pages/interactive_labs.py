@@ -121,6 +121,9 @@ def embed_lab(lab, href):
     """HTML for a reader which hosts the lab; href is relative to the reader URL."""
     url = escape(href, quote=True)
     title = escape(lab.title)
+    if lab.subject == "计算机组成原理":
+        return (f'<p class="interactive-lab"><a href="{url}" target="_blank" rel="noopener">'
+                f'打开《{title}》交互演示 ↗</a></p>')
     return (f'<section class="interactive-lab" aria-label="{title}模拟器">'
             f'<p><strong class="lab-badge">可交互演示</strong>　'
             f'<a href="{url}" target="_blank" rel="noopener">独立打开《{title}》</a></p>'

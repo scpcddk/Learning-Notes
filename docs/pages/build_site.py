@@ -1743,7 +1743,8 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
         reader_math = ai or language.get("math", False)
         if frontend or reader_math:
             copy_mathjax(target_folder)
-        if ai:
+        reader_mermaid = ai or language["slug"] == "computer-organization"
+        if reader_mermaid:
             shutil.copyfile(PAGE_ROOT / "vendor/mermaid-11.12.1.min.js", target_folder / "阅读资源/mermaid.min.js")
             shutil.copyfile(PAGE_ROOT / "vendor/LICENSE-mermaid", target_folder / "阅读资源/LICENSE-mermaid")
         language["notes"] = 0
@@ -1830,7 +1831,7 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                         '</span><button class="copy-code" type="button" aria-label="复制代码">复制代码</button></figcaption>' +
                         '<pre><code class="language-' + escape(code_language, quote=True) + '">' +
                         escape(token.content) + '</code></pre></figure>\n')
-                if ai and code_language == "mermaid":
+                if reader_mermaid and code_language == "mermaid":
                     page["diagrams"] = True
                     return '<section class="diagram-block"><div class="mermaid-diagram" role="img" aria-label="知识流程图"></div><details><summary>查看流程图源码</summary>' + code + '</details></section>\n'
                 return code
@@ -2085,13 +2086,16 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
             else:
                 math_assets += '<script defer src="mathjax/tex-svg.js"></script>'
         if ai:
-            math_assets += ('<script defer src="阅读资源/mermaid.min.js"></script><style>'
+            math_assets += ('<style>'
                             '#catalog{min-height:0;overscroll-behavior:contain}'
                             '.nav-chapters{margin:5px 0 12px 13px;padding-left:10px;border-left:1px solid var(--line)}'
                             '.nav-chapter>summary{padding:7px 0;font-size:11px;line-height:1.7;color:var(--muted);cursor:pointer}'
                             '.nav-chapter>summary>a{color:inherit}.nav-chapter-sections{padding:0 0 7px 8px}'
                             '.nav-outline-link{display:block;padding:6px 4px;font-size:10px;line-height:1.8;color:var(--muted);overflow-wrap:anywhere;border-radius:4px}'
                             '.nav-outline-link:hover,.nav-outline-link.active,.nav-chapter summary>a.active{color:var(--green);background:var(--soft)}'
+                            '</style>')
+        if reader_mermaid:
+            math_assets += ('<script defer src="阅读资源/mermaid.min.js"></script><style>'
                             '.math-display,.mermaid-diagram{max-width:100%;overflow-x:auto;margin:1.5rem 0}'
                             '.mermaid-diagram svg{max-width:100%;height:auto}.diagram-block{margin:1.5rem 0}'
                             '.diagram-block>details>summary{cursor:pointer;font-size:.85rem;opacity:.75}</style>')
