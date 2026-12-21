@@ -355,6 +355,21 @@ html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
     linear-gradient(to bottom, rgba(105, 153, 137, .16) 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(135deg, #173b32, #0d2422);
 }
+:root #computer-networking .lab-card-visual,
+:root .catalog-page #all-labs .home-lab-card[href*="tcp_reliable_transport"] .collection-art {
+  background:
+    linear-gradient(90deg, #ce95ff18 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(#ce95ff18 1px, transparent 1px) 0 0 / 22px 22px,
+    radial-gradient(ellipse at 38% 10%, #502062, #160d29 85%);
+}
+#computer-networking .lab-card-visual .art-schematic,
+#all-labs .home-lab-card[href*="tcp_reliable_transport"] .art-schematic {
+  --art-ink: #f6eaff;
+  --art-trace: #ce95ff;
+  --art-data: #7effdc;
+  --art-board-light: #532879;
+  --art-board-shade: #281139;
+}
 .catalog-page #cases .case-card .collection-art {
   background:
     radial-gradient(ellipse 72% 72% at 36% 16%, rgba(76, 163, 127, .09), transparent 76%),

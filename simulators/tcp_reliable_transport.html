@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../软件工程与计算机基础/计算机网络/基础知识/计算机网络实战与进阶手册.md">
+<meta name="lab-tags" content="三次握手,滑动窗口,重传,TIME_WAIT">
+<meta name="lab-summary" content="从三次握手到连接释放，点击报文制造丢包与乱序，对照时序图完成四项挑战。">
+<title>TCP 连接与可靠传输 · 学习笔记</title>
+<style>
+:root{color-scheme:light;--bg:#f6f4ff;--paper:#fff;--edge:#dcd4ee;--ink:#231833;--dim:#635877;--accent:#782dc4;--tint:#f0e9ff;--ok:#06745c;--bad:#b83836;--mono:Consolas,monospace}
+:root[data-theme=dark]{color-scheme:dark;--bg:#130e21;--paper:#211832;--edge:#4a3964;--ink:#f4eefe;--dim:#c8bbdc;--accent:#d6a4ff;--tint:#352549;--ok:#71f6c8;--bad:#ff987e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#ae81fc20,transparent 55%),var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{width:min(1490px,96%);margin:auto}
+.top .ln-topbar-links .ln-topbar-repo,.top .ln-topbar-links button.ln-contact-nav.ln-contact-nav-light{color:var(--accent);border-color:var(--edge)}
+.eyebrow{padding:9px 0;border-bottom:1px solid #b497d3;font-weight:650}
+.head,.row,.modes{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.head{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,2.6vw,37px);letter-spacing:-.03em}
+h2{font-size:17px}
+.title{padding:12px 0}
+button,select{font:inherit;font-weight:600;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:7px;cursor:pointer;padding:6px 12px;max-width:100%}
+button:hover:enabled,select:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.modes{border:1px solid #b296df;border-radius:13px;gap:0;background:var(--paper)}
+.modes button{background:none;border:0;padding:9px 25px;border-radius:12px;font-size:16px}
+button[aria-pressed=true],.primary{color:white;background:linear-gradient(125deg,#932ddd,#6022af);box-shadow:0 3px 9px #670cbd32;border-color:transparent}
+.toolbar{border-top:1px solid var(--edge);padding:10px 0}
+label{display:flex;align-items:center;gap:6px;font-weight:600}
+input{accent-color:var(--accent);width:88px}
+code,b,output{font:700 14px var(--mono)}
+#time{margin-left:auto;background:#271535;color:#7bffdc;padding:7px 16px;border-radius:7px;min-width:112px;text-align:center}
+#scope{position:relative;overflow:hidden;isolation:isolate;border-radius:14px;background:radial-gradient(ellipse at 40% 15%,#451556,#160d29 80%);color:#f8f3ff;border:1px solid #44265b}
+#scope:before,#scope:after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#cd8aff15 1px,transparent 1px),linear-gradient(90deg,#cd8aff15 1px,transparent 1px);background-size:22px 22px}
+#scope:after{inset:40% -20% 18%;transform:perspective(155px) rotateX(49deg);background-size:45px 26px;opacity:.8;border-top:1px solid #ce95ff40;background-color:#27103d}
+#board{display:grid;grid-template-columns:20% 1fr 20%;align-items:center;padding:10px 0}
+.device{text-align:center;pointer-events:none}
+.device b{display:inline-block;padding:3px 12px;border-radius:16px;border:1px solid #62e3c0;background:#112431;color:#84ffda}
+.device small{display:block;font:13px var(--mono);margin:3px 0 6px;color:#e0c6ff}
+.device svg{display:block;width:min(100%,226px);margin:auto;filter:drop-shadow(0 5px 9px #a13cff45)}
+#air{height:258px;position:relative;min-width:0}
+.lane{position:absolute;left:0;right:0;top:49%;color:#7effdc;border-top:3px dotted currentColor;filter:drop-shadow(0 0 5px currentColor)}
+.lane.outgoing{color:#dd97ff}
+.lane:before{content:'◀';position:absolute;top:-13px;font-size:15px}
+.lane.outgoing:before{content:'▶';right:0}
+.packet{position:absolute;width:112px;height:48px;transform:translate(-50%,-50%) skew(-7deg);z-index:3;box-shadow:0 0 13px #bb36ff,inset 0 0 12px #b844ff99;padding:3px;color:white;background:#471172;border:2px solid #e5aaff;font:700 14px var(--mono);touch-action:manipulation}
+.packet small{display:block;color:white;font-size:11px;margin-top:3px}
+.packet.reply{background:#123237;border-color:#72ffdc;box-shadow:0 0 13px #58ffcd85,inset 0 0 10px #42ffc466}
+.packet.retry{background:#743209;border-color:#ffcb75;box-shadow:0 0 14px #ffb13690}
+.packet:hover:enabled,.packet:focus-visible{outline:2px solid white;z-index:5}
+.packet:after{content:'///';font-size:9px;position:absolute;top:2px;right:3px}
+.lost{position:absolute;color:#ffd6c9;background:#612431;transform:translate(-50%,-50%);padding:5px;border-radius:6px;pointer-events:none;z-index:6}
+.window{padding:13px 18px;border-top:1px solid #9161b6;background:#190b28dc;display:grid;grid-template-columns:1fr 2.8fr 1fr;gap:18px;align-items:center}
+#slots{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.cell{color:#cbbcd9;border:1px solid #776988;border-radius:5px;text-align:center;font-size:11px;padding:4px 0}
+.cell b{display:block}
+.open{border-color:#cb8dff;box-shadow:0 0 7px #bb64ff85}
+.sent{background:#6925ab;color:white}.ok{color:#81ffd6;border-color:#5dfaca;background:#173535}.gap{background:#60212e;border-color:#ff9c85;color:#ffd7cf}
+.window small{display:block;color:#dabdeb}
+#readout,#tools,#mission{padding:10px 13px;background:var(--paper);border:1px solid var(--edge);border-radius:10px;margin-bottom:10px}
+#readout{margin:9px 0}
+#note{color:var(--accent);font-weight:650}
+#mission{border-left:4px solid var(--accent)}
+#mission strong{color:var(--accent)}
+#verdict{color:var(--ok);font-weight:bold}
+.lower{display:grid;grid-template-columns:42% minmax(0,1fr);gap:12px}
+.panel{min-width:0;overflow:hidden;border-radius:12px;border:1px solid var(--edge);background:var(--paper)}
+.panel h2{padding:7px 12px;background:var(--tint)}
+.scroller{height:260px;overflow:auto;scrollbar-width:thin}
+#sequence svg{display:block;min-width:390px;width:100%}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font:13px var(--mono)}
+td,th{padding:7px 10px;border-bottom:1px solid var(--edge)}
+th{position:sticky;top:0;background:var(--paper)}
+tbody tr{cursor:pointer}tbody tr:hover,tr.focus{background:var(--tint)}
+em{font-style:normal;color:var(--accent);font-weight:bold}
+em.rev{color:var(--ok)}
+.bad,#note.bad,#verdict.bad{color:var(--bad)}
+#detail{padding:8px 12px;font-size:13px;border-top:1px solid var(--edge)}
+#events{max-height:145px;overflow:auto;font:13px/1.8 var(--mono)}
+.notes,footer{color:var(--dim);margin:12px 0}
+.notes h2{color:var(--ink)}
+[hidden]{display:none!important}
+@keyframes led{50%{opacity:.32}}
+@media(prefers-reduced-motion:no-preference){.light{animation:led 1.3s infinite}}
+@media(max-width:990px){.lower{grid-template-columns:1fr}.window{grid-template-columns:1fr 1fr}#slots{grid-column:1/-1;grid-row:2}.modes button{padding:7px 14px}.device b{font-size:11px;padding:3px}.device small{font-size:11px}}
+@media(max-width:670px){#board{display:block;padding:6px}.device{display:flex;align-items:center;justify-content:space-between;gap:3px}.device svg{width:49px;margin:0}.device small{font-size:10px}.device h2{font-size:13px}.device b{padding:2px}#air{margin:0 3px}.modes{width:100%}.modes button{font-size:14px;flex:1;padding:7px 2px}button,select{padding:5px 7px}.row,.head{gap:5px}#slots{grid-template-columns:repeat(4,1fr)}.window{gap:7px;padding:8px}.eyebrow{font-size:12px}}
+#coach{background:var(--paper);border:1px solid var(--edge);border-radius:10px 10px 0 0;padding:10px 14px}
+#coach:not([hidden])+#scope{border-radius:0 0 14px 14px}
+#actions{display:flex;gap:5px;flex-wrap:wrap}
+#actions .suggest{outline:3px solid #efae32;outline-offset:2px}
+#guided{width:17px;height:17px}
+#checks{color:var(--dim);font-size:13px;gap:16px}
+#checks .met{color:var(--ok);font-weight:bold}
+#cue{flex:1;min-width:min(100%,260px);font-weight:650}
+#coach .head+.head{border-top:1px solid var(--edge);margin-top:8px;padding-top:8px}
+.packet.target{outline:3px solid #ffd672;outline-offset:3px;box-shadow:0 0 22px #ffc84899;z-index:4}
+.packet.target:before{content:attr(data-action);position:absolute;bottom:calc(100% + 8px);left:0;width:100%;background:#ffdc86;color:#342136;border-radius:5px;padding:3px;font:700 12px system-ui;transform:skew(7deg)}
+@media(prefers-reduced-motion:no-preference){.packet.target{animation:beacon 1.4s infinite alternate}}
+@keyframes beacon{to{box-shadow:0 0 28px #ffd672;outline-offset:5px}}
+@media(max-width:670px){#checks{gap:7px;font-size:12px}#coach{padding:8px}#mission{margin-bottom:2px}}
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames use their independent theme. */ }
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap"><p class="eyebrow">计算机网络　 /　 传输层</p>
+<div class="head title"><h1>TCP 连接与可靠传输</h1><div class="modes" id="modes"><button>演示模式</button><button>自由实验</button><button>挑战模式</button></div></div></div></header>
+<main class="wrap">
+<div id="mission" hidden><div class="head"><strong id="goal"></strong><span id="verdict" role="status"></span><label><input id="guided" type="checkbox" checked>自动引导</label><button id="hint">提示</button></div><p id="clue" hidden></p></div>
+<div class="row toolbar">
+<label><span id="scenarioName">实验场景</span><select id="scenario"></select></label>
+<button class="primary" id="play">▶ 运行</button><button id="step">▷ 单步</button><button id="reset">↻ 重置</button>
+<label>播放速度 <select id="speed"><option value=".35">0.5×</option><option value=".7" selected>1×</option><option value="1.4">2×</option><option value="2.8">4×</option></select></label>
+<code id="time"></code><button id="theme">切换主题</button></div>
+<div class="row" id="tools" hidden>
+<label>单程延迟 <input id="delay" type="range" min="10" max="30" value="16"><output id="ms"></output></label>
+<label>窗口 <select id="win"><option>1</option><option>2</option><option>3</option><option selected>4</option></select> 段</label>
+<label>点击报文 <select id="tool"><option value="drop">丢弃</option><option value="delay">延迟 DATA 1 秒</option><option value="inspect">暂停检查</option></select></label>
+<small>调整延迟或窗口会重置本轮，暂停时也能操作。</small></div>
+<div id="coach" hidden>
+<div class="head"><div class="row" id="actions"><strong>点击报文时</strong>
+<button value="drop">丢弃</button><button value="delay">延迟 1 秒</button><button value="inspect">检查</button></div>
+<div class="row" id="checks"><span></span><span></span><span></span></div></div>
+<div class="head"><p id="cue" role="status"></p><button class="primary" id="advance"></button></div></div>
+<section id="scope">
+<div id="board">
+<div class="device"><h2>客户端</h2><small>10.0.0.1:52136</small><b id="client"></b>
+<svg viewBox="0 0 240 178" aria-hidden="true">
+<defs><linearGradient id="violet"><stop stop-color="#d49cff"/><stop offset=".45" stop-color="#733baa"/><stop offset="1" stop-color="#35164e"/></linearGradient>
+<linearGradient id="plate" x2="1" y2="1"><stop stop-color="#281040"/><stop offset="1" stop-color="#733eb2"/></linearGradient></defs>
+<g stroke-linejoin="round" stroke-width="2" stroke="#ce87ff">
+<path d="M9 128L146 76L231 116L97 170Z" fill="url(#plate)" style="filter:drop-shadow(0 0 5px #ca44ff)"/>
+<path fill="url(#violet)" d="M140 32L175 20L207 33V117L173 129L140 113Z"/>
+<path fill="#341b4e" d="M174 45L207 33V117L174 129Z"/>
+<path d="M181 55l20 -8m-20 16 20 -8" stroke="#79ffd4" stroke-width="4" class="light"/>
+<path d="M183 83v28m6-31v28m6-31v28" stroke="#140e26" stroke-width="4"/>
+<path d="M76 99v24l-17 6 20 7 45-16-20-7V86" fill="url(#violet)"/>
+<g transform="translate(35 54) skewY(-19)">
+<rect width="123" height="79" rx="5" fill="#9761cf"/>
+<rect x="5" y="5" width="113" height="63" rx="3" fill="#210835"/>
+<path d="M15 18H90M15 26H57M15 34H71M15 42H45M15 50H37" stroke="#d476ff" stroke-width="3"/>
+<path class="light" d="M61 56V45m8 11V39m8 17V48m8 8V31m8 25V36m8 20V21" stroke="#f3baff" stroke-width="5"/>
+</g><path d="M91 143l62-24 21 9-61 25Z" fill="#a06cd3"/>
+<path d="M101 143l53-20m-43 24 53-20" stroke="#38244c" stroke-width="4" stroke-dasharray="5 2"/></g></svg>
+<small id="left"></small></div>
+<div id="air"><div class="lane" data-lane="0" style="top:48px"></div><div class="lane" data-lane="1" style="top:102px"></div><div class="lane" data-lane="2" style="top:156px"></div><div class="lane" data-lane="3" style="top:210px"></div></div>
+<div class="device"><h2>服务端</h2><small>10.0.0.2:80</small><b id="server"></b>
+<svg viewBox="0 0 240 178" aria-hidden="true">
+<g stroke-linejoin="round" stroke-width="2" stroke="#ce87ff">
+<path d="M9 128L146 76L231 116L97 170Z" fill="url(#plate)" style="filter:drop-shadow(0 0 5px #ca44ff)"/>
+<path d="M47 36L110 10L192 29V127L128 153L47 132Z" fill="url(#violet)"/>
+<path d="M47 36L110 10L192 29L128 56Z" fill="#8957b6"/>
+<path d="M138 137l44 -18" stroke="#6dffcd" stroke-width="5" style="filter:drop-shadow(0 0 5px #6dffcd)"/>
+<path d="M142 68l38 -15m-38 23 38 -15m-38 23 38 -15m-38 23 38 -15m-38 23 38 -15" stroke="#241332" stroke-width="4"/>
+<g transform="translate(47 36) skewY(14)"><rect width="81" height="97" rx="5" fill="#542975"/>
+<g id="bay"><rect x="6" y="6" width="68" height="18" rx="3" stroke="#241332" fill="#1e0f33"/>
+<circle cx="15" cy="15" r="3" fill="#ffbcff"/>
+<path d="M25 10v10m5-10v10m5-10v10" stroke="#694276" stroke-width="3"/>
+<path class="light" d="M44 10v10m6-10v10m6-10v10m6-10v10m6-10v10" stroke="#6af2ce" stroke-width="3"/></g>
+<use href="#bay" y="22"/><use href="#bay" y="44"/><use href="#bay" y="66"/></g></g></svg>
+<small id="right"></small></div>
+</div>
+<div class="window"><div><strong>发送窗口</strong><small id="ack"></small><small id="buffer"></small></div><div id="slots"></div><div><small id="una"></small><small id="nxt"></small><small id="wnd"></small></div></div>
+</section>
+<div id="readout"><div class="head"><strong id="phase"></strong><code id="timer"></code><button id="drop">丢弃最早在途报文</button></div><p id="note" role="status"></p></div>
+<div class="lower"><section class="panel"><h2>TCP 时序图</h2><div class="scroller" id="sequence"></div></section>
+<section class="panel"><h2>报文记录</h2><div class="scroller" id="history"><table><thead><tr><th>#</th><th>时间 / s</th><th>方向</th><th>报文</th><th>Seq</th><th>Ack</th><th>字节</th><th>状态</th></tr></thead><tbody id="packets"></tbody></table></div><div id="detail">点击记录查看报文发出时的连接状态。</div></section></div>
+<section class="notes"><h2 id="question"></h2><p id="explain"></p><p id="stats"></p><details><summary>事件日志与模型说明</summary><div id="events"></div>
+<p>Seq 是起始序号，Ack 是期望收到的下一个字节。SYN 和 FIN 各占一个序号，纯 ACK 不占序号。单步推进到下一事件。</p>
+<footer>单向传输 800 字节，每段 100 字节。窗口大小固定，采用累计确认。第三次握手完成后才发送数据，暂不模拟拥塞控制、SACK、延迟确认和退避。时序图按发包顺序排列，行距不代表时长。2MSL 压缩为 18 个模拟秒。</footer></details></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const scenarios=[
+ ['完整连接','为什么要握手三次？','前两次交换双方的初始序号，第三次让服务端知道客户端收到了自己的 SYN。接着客户端发送 8 段数据，最后主动关闭。'],
+ ['第三次握手丢失','第三个 ACK 丢失后谁还在等？','客户端已进入 ESTABLISHED，服务端仍在 SYN-RECEIVED。这里暂缓发送数据，让服务端超时重发 SYN+ACK，客户端再次确认。'],
+ ['超时重传','为什么没有快速重传？','只允许一个未确认段。第一段丢失后没有后续段带来重复 ACK，只能等最早未确认数据的计时器到期。'],
+ ['快速重传','为什么收到三次重复 ACK 就补发？','第 1 段丢失，第 2、3、4 段先到。服务端连续报告缺口 Ack=101。第三次重复确认触发重传，无需等超时。'],
+ ['乱序到达','后到的字节为什么还不能交付？','第 1 段被延迟。服务端暂存越过缺口的数据，继续确认同一个序号。缺口补齐后，Ack 一次越过已连续的字节。'],
+ ['四次挥手','为什么还要等 2MSL？','双方分别关闭发送方向。最后一次确认丢失时，客户端仍能在 TIME_WAIT 中再次确认服务端的 FIN，并重新计时。'],
+ ['末次 ACK 丢失','服务端为什么又发 FIN？','服务端没有收到最终 ACK，仍在 LAST-ACK。重发 FIN 后客户端再次回复 ACK，2MSL 从头计算。']
+];
+const base=i=>101+i*100;
+let mode=0,playing=false,acc=0,now,delay,rto,cap,c,s,phase,air,deadlines,log,scripted,received,sent,una,expected,dup,retries,drops,finished,fastAt;
+let view=0,task=0,trace=[],focusId=0,dirty=true,verdict='',timeouts=0,fast=0,reordered=false;
+const challenges=[
+ ['握手补发',0,'只丢一个 ACK，让服务端补发 SYN+ACK，最终建立连接。','等客户端进入 ESTABLISHED，服务端仍在 SYN-RECEIVED 时，丢掉发往服务端的 ACK。'],
+ ['抢在超时前',3,'只丢一个数据段，触发快速重传，零超时交付 800 字节。','窗口只有四段，缺口后面至少要有三段抵达，才能产生三个重复 ACK。'],
+ ['无损乱序',4,'制造乱序，让接收端暂存数据，零丢包、零重传交付 800 字节。','把点击动作改成延迟，点一下第 1 段，让第 2、3 段先到。'],
+ ['最后的确认',5,'只丢一个 ACK，让客户端在 TIME_WAIT 中再次确认 FIN，直到服务端关闭。','前两个 FIN 都要送达。等客户端进入 TIME_WAIT 后，再丢弃它发出的 ACK。']
+];
+let stoppedAtTarget=false;
+const passed=new Set();
+const actionText={drop:'丢弃',delay:'延迟 1 秒',inspect:'检查'};
+const tips=[
+ ['等待第三次握手','客户端已建立连接，服务端还在等确认。','服务端超时后会补发 SYN+ACK，再看客户端如何回应。','补发的 SYN+ACK 让客户端再次确认，服务端终于收到 ACK。'],
+ ['找到窗口最前面的段','让后面三段先到，接收端就会连续报告同一个缺口。','留意重复 ACK 计数。收到第三个时，发送端会立即补发缺段。','三个重复 ACK 指向同一个缺口，发送端在超时前补齐了数据。'],
+ ['让后面的段先到','只改变到达顺序，保留所有数据。','留意乱序缓存，缺口补齐后，累计确认号会一次向前跳。','乱序到达的数据先暂存，等缺段到达后一起交付，全程无需重传。'],
+ ['等待第四次挥手','客户端已进入 TIME_WAIT，服务端还在等最后一次确认。','服务端将补发 FIN。留意客户端重新发送 ACK 时的 2MSL 倒计时。','客户端在 TIME_WAIT 仍能再次确认 FIN，服务端收到确认后关闭。']
+];
+function targetPacket(){
+ return air.find(p=>task===1||task===2?p.index===0&&!p.retry&&!p.slow:p.type==='ACK'&&!p.from);
+}
+function acted(){return task===2?trace.some(p=>p.slow):drops>0}
+function guide(){
+ if(view!==2)return;
+ const guided=$('guided').checked,success=verdict.startsWith('挑战成功');
+ const target=targetPacket(),used=acted(),action=$('tool').value,required=task===2?'delay':'drop';
+ const ready=guided&&!verdict&&!used&&target;
+ if(ready&&!stoppedAtTarget){playing=false;stoppedAtTarget=true}
+ for(const p of air){
+  p.el.classList.toggle('target',!!ready&&p===target);
+  p.el.disabled=!!verdict;
+  p.el.dataset.action=action===required?'▼ 点击 · '+actionText[action]:'先选'+actionText[required];
+ }
+ for(const button of $('actions').querySelectorAll('button')){
+  button.disabled=!!verdict;
+  button.classList.toggle('suggest',!!ready&&action!==required&&button.value===required);
+  button.setAttribute('aria-pressed',button.value===action);
+ }
+ const cue=$('cue'),go=$('advance');
+ go.hidden=false;
+ if(verdict){
+  cue.textContent=success?tips[task][3]:'再试一次。'+challenges[task][3];
+  go.textContent=success?(task===3?'返回第一关':'下一关 →'):'↻ 重新挑战';
+ }else if(used){
+  const feedback=[
+   retries?'服务端已重发 SYN+ACK，等待客户端重新确认。':'',
+   fast?'已触发快速重传。观察缺口补齐后，窗口如何右移。':'',
+   reordered?(received.size>expected?'后到的数据正在等待缺段。观察接收端乱序缓存。':'缺口已补齐，观察累计确认号的变化。'):'',
+   retries?'服务端已重发 FIN，观察最后的 ACK 和 2MSL 计时器。':''
+  ][task];
+  cue.textContent=(task===2?'已延迟数据段。':'已丢弃 '+trace.find(p=>p.status==='丢失').name+'。')+(feedback||tips[task][2]);
+  go.textContent=playing?'Ⅱ 暂停观察':'▶ 继续观察';
+ }else if(!guided){
+  cue.textContent='选择一种操作，再点击链路上的报文。可暂停或单步寻找时机。';
+  go.hidden=true;
+ }else if(target){
+  cue.textContent=(action===required?'点击黄色框中的 '+target.name+'，将它'+actionText[action]+'。':'先选择「'+actionText[required]+'」，再点黄色框中的 '+target.name+'。')+tips[task][1];
+  go.hidden=true;
+ }else{
+  const missed=stoppedAtTarget;
+  cue.textContent=missed?'已错过推荐报文。可以重试，或继续尝试其他方案。':tips[task][0]+'。点击「定位报文」，或播放到自动暂停。';
+  go.textContent=missed?'↻ 重新挑战':'定位报文 →';
+ }
+ const flags=[used, [retries>0,fast>0,reordered,retries>0][task],success];
+ $('checks').querySelectorAll('span').forEach((el,i)=>{
+  el.classList.toggle('met',flags[i]);
+  el.textContent=(flags[i]?'✓ ':['① ','② ','③ '][i])+[
+   ['丢弃 ACK','补发 SYN+ACK','建立连接'],
+   ['丢弃一段',fast?'快速重传':'重复 ACK '+dup+'/3','确认 '+una*100+'/800 B'],
+   ['延迟一段','乱序暂存','确认 '+una*100+'/800 B'],
+   ['丢弃 ACK','补发 FIN','服务端关闭']
+  ][task][i];
+ });
+}
+$('guided').onchange=()=>{stoppedAtTarget=false;paint()};
+$('actions').onclick=e=>{
+ if(!e.target.value)return;
+ $('tool').value=e.target.value;$('tool').onchange();paint();
+};
+$('advance').onclick=()=>{
+ if(verdict.startsWith('挑战成功')){$('scenario').value=(task+1)%4;choose()}
+ else if(verdict||(!acted()&&stoppedAtTarget))init(mode,false);
+ else if(acted())$('play').click();
+ else{
+  playing=false;acc=0;
+  for(let i=0;i<500&&!targetPacket()&&!verdict;i++)tick();
+  paint();
+ }
+};
+function judge(){
+ if(view!==2||verdict)return;
+ const lost=trace.filter(p=>p.status==='丢失');
+ const done=[s==='ESTABLISHED',una===8,una===8,s==='CLOSED'][task];
+ let reason='';
+ if(drops>(task===2?0:1))reason='丢包次数超出目标';
+ else if(lost.some(p=>p.type!==(task===1?'DATA':'ACK')||p.from))reason='丢弃的报文方向或类型不符合目标';
+ else if(task===1&&timeouts)reason='触发了超时，未能及时收到三次重复确认';
+ else if(task===2&&retries)reason='发生了重传';
+ else if(!done)return;
+ else if(task===2&&!reordered)reason='所有数据都按序抵达';
+ else if(task===1&&!fast)reason='没有触发快速重传';
+ else if(task!==2&&!drops)reason='目标报文未丢失';
+ verdict=reason?'未通过 · '+reason:'挑战成功 · '+['双方均已建立连接','快速重传完成，已确认 800 B','乱序数据已重组，已确认 800 B','服务端已关闭，2MSL 已重新计时'][task];
+ playing=false;
+ if(!reason){
+  passed.add(task);
+  $('scenario').options[task].textContent='✓ '+challenges[task][0];
+ }
+ $('verdict').textContent=verdict;$('verdict').className=reason?'bad':'';
+}
+function interact(p){
+ if(verdict)return;
+ if(view===2)playing=false;
+ if(!view||$('tool').value==='drop')return drop(p);
+ if($('tool').value==='inspect'){
+  playing=false;inspect(p.n);
+  record(p.name+' · Seq '+p.seq+' · Ack '+(p.ack??'无')+' · '+(p.index<0?'控制报文':'携带 100 字节')+' · 检查不会改变传输。');
+  paint();return;
+ }
+ if(p.type!=='DATA'||p.slow){record('只能给每个 DATA 报文增加一次延迟。',true);paint();return}
+ const fraction=(now+acc-p.start)/(p.end-p.start);
+ p.slow=true;p.end+=10;p.start=now+acc-fraction*(p.end-now-acc)/(1-fraction);
+ dirty=true;record(p.name+' 延迟 1 秒，观察其他报文能否先到。');paint();
+}
+function inspect(n){
+ focusId=focusId===n?0:n;dirty=true;
+ renderTrace();
+}
+$('packets').onclick=e=>{const tr=e.target.closest('tr');if(tr)inspect(+tr.dataset.n)};
+function renderTrace(){
+ if(!dirty)return;
+ dirty=false;
+ const height=40+trace.length*40;
+ let graph='<svg viewBox="0 0 480 '+height+'" fill="currentColor" font-size="14" text-anchor="middle"><text x="57" y="19">客户端</text><text x="423" y="19">服务端</text><path d="M57 24V'+height+'M423 24V'+height+'" stroke="var(--edge)"/>';
+ $('packets').innerHTML=trace.map(p=>{
+  const lost=p.status==='丢失',active=p.n===focusId;
+  const color=lost?'var(--bad)':p.from?'var(--ok)':'var(--accent)';
+  const y=p.n*40,x=p.from?423:57,end=lost?240:480-x;
+  const label=(p.retry?'↻ ':'')+p.name+'  Seq '+p.seq+(p.ack==null?'':'  Ack '+p.ack);
+  graph+='<g fill="'+color+'">'+(active?'<rect x="0" width="480" y="'+(y-16)+'" height="40" fill="var(--tint)"/>':'')+
+   '<text x="240" y="'+y+'">'+label+'</text><path stroke="'+color+'" stroke-width="2" '+(p.status==='在途'?'stroke-dasharray="5 5"':'')+' d="M'+x+' '+(y+10)+'H'+end+'"/><text x="'+end+'" y="'+(y+15)+'">'+(lost?'✖':p.from?'◀':'▶')+'</text></g>';
+  const cells=[p.n,(p.sentAt/10).toFixed(1),p.from?'服 → 客':'客 → 服','<em class="'+(p.from?'rev':'')+'">'+(p.retry?'↻ ':'')+p.name+'</em>',p.seq,p.ack??'—',p.index<0?0:100,(p.slow?'延迟 · ':'')+p.status];
+  return '<tr data-n="'+p.n+'" class="'+(active?'focus ':'')+(lost?'bad':'')+'"><td>'+cells.join('</td><td>')+'</td></tr>';
+ }).join('');
+ $('sequence').innerHTML=graph+'</svg>';
+ const selected=trace[focusId-1];
+ $('detail').textContent=selected?'#'+focusId+' 发出时 · 客户端 '+selected.client+' / 服务端 '+selected.server+' · '+selected.status+(selected.arrival!=null?' '+(selected.arrival/10).toFixed(1)+' s':'')+'　再点取消选择':'点击记录查看发送时的状态。虚线表示在途，红叉表示丢失。';
+ if(selected)$('sequence').scrollTop=focusId*40*$('sequence').firstChild.clientWidth/480-100;
+ else for(const id of ['history','sequence'])$(id).scrollTop=$(id).scrollHeight;
+}
+const starts=[[0,1,2,3,4,5,6],[0,3,5],challenges.map(row=>row[1])];
+function choose(){
+ task=+$('scenario').value;
+ $('goal').textContent=challenges[task]?.[2]||'';
+ $('clue').textContent=challenges[task]?.[3]||'';
+ init(starts[view][task],view!==1);
+}
+function selectView(index){
+ view=index;
+ const names=[scenarios.map(row=>row[0]),['从握手开始','从数据传输开始','从挥手开始'],challenges.map(row=>row[0])][view];
+ $('modes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===view));
+ $('scenarioName').textContent=['实验场景','起点','关卡'][view];
+ $('scenario').innerHTML=names.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('');
+ $('mission').hidden=$('coach').hidden=view!==2;
+ $('tools').hidden=view!==1;$('drop').hidden=view===2;
+ if(view===2)for(const i of passed)$('scenario').options[i].textContent='✓ '+challenges[i][0];
+ $('tools').querySelectorAll('label,small').forEach(el=>el.hidden=view===2&&!el.contains($('tool')));
+ $('tool').value='drop';$('delay').value=16;$('win').value=4;
+ choose();
+}
+$('modes').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>selectView(i));
+$('scenario').onchange=choose;
+$('hint').onclick=()=>{$('clue').hidden=!$('clue').hidden;$('hint').textContent=$('clue').hidden?'提示':'收起提示'};
+function record(text,bad=false){
+ log.unshift({text,bad,t:now});
+ if(log.length>100)log.pop();
+ $('note').textContent=text;
+ $('note').className=bad?'bad':'';
+ $('events').innerHTML=log.map(l=>'<div class="'+(l.bad?'bad':'')+'">'+(l.t/10).toFixed(1)+'s　'+l.text+'</div>').join('');
+}
+function arm(key,fn,span=rto){deadlines[key]={at:now+span,fn}}
+function cancel(key){delete deadlines[key]}
+function send(type,from,seq,ack,index=-1,retry=false){
+ if(retry)retries++;
+ const name=type==='DATA'?'DATA '+(index+1):type;
+ const auto=scripted&&((mode===1&&type==='ACK'&&phase===0)||(mode===6&&type==='ACK'&&c==='TIME_WAIT')||([2,3,4].includes(mode)&&index===0));
+ if(auto)scripted=false;
+ const slow=auto&&mode===4;
+ const duration=delay+(slow?5:0);
+ const lane=(from?[3,2,1,0]:[0,1,2,3]).find(i=>!air.some(p=>p.lane===i))??0;
+ const packet={type,from,seq,ack,index,retry,name,lane,start:now,end:now+duration,loss:auto&&!slow?now+Math.ceil(delay/2):null};
+ const el=document.createElement('button');
+ el.className='packet'+(from?' reply':'')+(retry?' retry':'');
+ el.innerHTML=(retry?'↻ ':'')+name+(from?' ←':' →')+'<small>Seq '+seq+(ack==null?'':' Ack '+ack)+'</small>';
+ Object.assign(packet,{sentAt:now,n:trace.length+1,status:'在途',client:c,server:s,slow});
+ trace.push(packet);dirty=true;
+ el.title=name+' · '+(view?$('tool').selectedOptions[0].textContent:'点击丢弃');
+ el.onclick=()=>interact(packet);
+ packet.el=el;
+ $('air').append(el);air.push(packet);
+ record((from?'服务端':'客户端')+(retry?'重发 ':'发送 ')+name+'　Seq='+seq+(ack==null?'':'，Ack='+ack)+(slow?'（故意延迟）':''));
+}
+function remove(p){air.splice(air.indexOf(p),1);p.el.remove()}
+function drop(p){
+ if(!air.includes(p)||verdict)return;
+ p.status='丢失';p.arrival=now;dirty=true;
+ const mark=document.createElement('span');
+ mark.className='lost';mark.textContent='× '+p.name+' 丢失';
+ mark.style.left=p.el.style.left;mark.style.top=p.el.style.top;
+ $('air').append(mark);setTimeout(()=>mark.remove(),1500);
+ remove(p);drops++;
+ record(p.name+' 丢失。'+(phase===0&&c==='ESTABLISHED'?'客户端已建立，服务端仍等确认。':phase===2&&c==='TIME_WAIT'?'服务端将重发 FIN。':'观察累计确认和超时计时器。'),true);
+ paint();
+}
+function syn(){const retry=c==='SYN-SENT';c='SYN-SENT';send('SYN',false,100,null,-1,retry);arm('SYN',syn)}
+function synAck(){const retry=s==='SYN-RECEIVED';s='SYN-RECEIVED';send('SYN+ACK',true,500,101,-1,retry);arm('SYN+ACK',synAck)}
+function data(i,retry=false){send('DATA',false,base(i),501,i,retry)}
+function fill(){
+ if(sent===una&&sent<8)arm('RTO',timeout);
+ while(sent<8&&sent<una+cap)data(sent++);
+ if(una<sent&&!deadlines.RTO)arm('RTO',timeout);
+}
+function timeout(){
+ timeouts++;
+ data(una,true);dup=0;fastAt=-1;arm('RTO',timeout);
+ record('超时重传：最早未确认的是第 '+(una+1)+' 段，补发 Seq='+base(una)+'。',true);
+}
+function startData(){phase=1;fill()}
+function closeClient(){
+ phase=2;const retry=c==='FIN-WAIT-1';c='FIN-WAIT-1';send('FIN+ACK',false,901,501,-1,retry);arm('客户端 FIN',closeClient);
+}
+function closeServer(){
+ const retry=s==='LAST-ACK';s='LAST-ACK';send('FIN+ACK',true,501,902,-1,retry);arm('服务端 FIN',closeServer);
+}
+function finalAck(){
+ c='TIME_WAIT';send('ACK',false,902,502);
+ arm('2MSL',()=>{c='CLOSED';finished=true;playing=false;record('2MSL 已结束，连接完全关闭。')},180);
+}
+function receive(p){
+ p.status='送达';p.arrival=now;dirty=true;
+ if(p.index>expected)reordered=true;
+ const {type,from,index,ack}=p;
+ if(type==='SYN'){synAck();return}
+ if(type==='SYN+ACK'){
+  cancel('SYN');c='ESTABLISHED';send('ACK',false,101,501);return;
+ }
+ if(type==='FIN+ACK'){
+  if(from){
+   cancel('客户端 FIN');finalAck();
+  }else{
+   const closing=s==='ESTABLISHED';
+   if(closing)s='CLOSE-WAIT';
+   send('ACK',true,501,902);
+   if(closing){
+    arm('应用关闭',closeServer,delay+6);
+   }
+  }
+  return;
+ }
+ if(type==='DATA'){
+  received.add(index);
+  while(received.has(expected))expected++;
+  send('ACK',true,501,base(expected));
+  if(index>expected)record('第 '+(index+1)+' 段先到，暂存并重复确认 Ack='+base(expected)+'。');
+  return;
+ }
+ if(!from){
+  if(ack===501&&s==='SYN-RECEIVED'){
+   s='ESTABLISHED';cancel('SYN+ACK');record('握手完成，双方均已建立连接。');
+   arm('应用发送',startData,8);
+  }else if(ack===502){
+   s='CLOSED';cancel('服务端 FIN');record('服务端已关闭，客户端继续等待 2MSL。');
+  }
+  return;
+ }
+ if(ack===902){
+  cancel('客户端 FIN');if(c==='FIN-WAIT-1')c='FIN-WAIT-2';
+  record('客户端的 FIN 已确认，等待服务端结束发送。');return;
+ }
+ if(phase!==1)return;
+ const next=(ack-101)/100;
+ if(next>una){
+  una=next;dup=0;cancel('RTO');
+  if(una===8){
+   record('全部 800 字节已确认，准备关闭。');arm('应用关闭',closeClient,10);
+  }else{
+   fill();record('收到 Ack='+ack+'，发送窗口右移。');
+  }
+ }else if(next===una&&una<sent){
+  dup++;
+  if(dup===3&&fastAt!==una){
+   fast++;fastAt=una;data(una,true);arm('RTO',timeout);
+   record('快速重传：收到 3 次重复 ACK，立即补发第 '+(una+1)+' 段。',true);
+  }else record('重复 Ack='+ack+'，第 '+dup+' 次。');
+ }
+}
+function tick(){
+ if(finished||verdict)return false;
+ now++;
+ const previous=log[0];
+ for(const p of [...air]){
+  if(p.loss===now)drop(p);
+  else if(p.end<=now){remove(p);receive(p)}
+ }
+ for(const k of Object.keys(deadlines)){
+  const d=deadlines[k];if(!d||d.at>now)continue;
+  cancel(k);d.fn();
+ }
+ judge();return !!verdict||log[0]!==previous;
+}
+function paint(){
+ judge();guide();renderTrace();
+ $('una').textContent='已确认至 '+(una?base(una)-1:'—');
+ $('nxt').textContent='下段序号 '+(sent<8?base(sent):'—');
+ $('wnd').textContent='窗口 '+cap+' 段 · 在等确认 '+(sent-una)+' 段';
+ for(const lane of $('air').querySelectorAll('.lane')){
+  const active=air.find(p=>p.lane===+lane.dataset.lane);
+  lane.hidden=!active&&lane.dataset.lane!=='0'&&lane.dataset.lane!=='3';
+  lane.classList.toggle('outgoing',active?!active.from:lane.dataset.lane==='0');
+  lane.style.opacity=active?1:.32;
+ }
+ $('play').disabled=!!verdict;
+ $('reset').textContent=verdict?'↻ 再试一次':'↻ 重置';
+ for(const p of air){
+  const f=Math.min(1,(now-p.start+acc)/(p.end-p.start));
+  const x=p.from?1-f:f;
+  p.el.style.left='calc('+x*100+'% + '+(58-116*x)+'px)';
+  p.el.style.top=48+p.lane*54+'px';
+ }
+ $('play').textContent=verdict?'本轮结束':finished?'重新播放':playing?'Ⅱ 暂停':'▶ 播放';
+ $('step').disabled=finished||!!verdict;$('drop').disabled=!air.length||!!verdict;
+ $('phase').textContent=finished?'连接已关闭':['01　建立连接 · 三次握手','02　可靠传输 · 滑动窗口','03　释放连接 · 四次挥手'][phase];
+ $('client').textContent=c;$('server').textContent=s;
+ $('left').textContent='下个 Seq '+(c==='CLOSED'&&!finished?100:phase===2?902:base(sent));
+ $('right').textContent='下个 Seq '+(s==='LISTEN'?500:['LAST-ACK','CLOSED'].includes(s)?502:501);
+ $('time').textContent=(now/10).toFixed(1)+' s';
+ $('timer').textContent=Object.entries(deadlines).map(([k,d])=>k+' '+((d.at-now)/10).toFixed(1)+'s').join(' · ');
+ $('slots').innerHTML=Array.from({length:8},(_,i)=>{
+  const state=i<una?'已确认':i<expected?'等待 ACK':received.has(i)?'乱序暂存':i<sent?air.some(p=>p.index===i)?'在途':'未确认':'待发送';
+  const cls=i<una?'ok':i<sent?'sent':'';
+  return '<div class="cell '+cls+(phase===1&&i>=una&&i<una+cap?' open':'')+(state==='未确认'?' gap':'')+'"><b>'+base(i)+'</b>'+state+'</div>';
+ }).join('');
+ $('ack').textContent='已确认 '+una*100+' / 800 B　·　重复 ACK '+dup+' 次';
+ $('buffer').textContent='接收端连续数据 '+expected*100+' B　·　乱序缓存 '+(received.size-expected)*100+' B';
+ $('stats').textContent='人为及预设丢包 '+drops+' 次　·　重传 '+retries+' 次　·　数据超时阈值 '+rto/10+' s';
+}
+function init(i,resetWindow=true){
+ mode=i;stoppedAtTarget=false;
+ if(view===2)$('tool').value='drop';
+ if(resetWindow)$('win').value=i===2?1:i===4?3:4;
+ cap=+$('win').value;delay=+$('delay').value;rto=delay*2+17;
+ $('ms').textContent=delay/10+' s';
+ $('air').querySelectorAll('.packet,.lost').forEach(el=>el.remove());
+ air=[];deadlines={};received=new Set();log=[];fastAt=-1;
+ now=acc=sent=una=expected=dup=retries=drops=0;finished=false;scripted=view===0;
+ trace=[];dirty=true;verdict='';fast=timeouts=focusId=0;reordered=false;
+ $('verdict').textContent='已通过 '+passed.size+' / 4 关';$('verdict').className='';$('clue').hidden=true;$('hint').textContent='提示';
+ $('question').textContent=scenarios[i][1];$('explain').textContent=scenarios[i][2];
+ if(view){
+  $('question').textContent=view===1?'试试改变窗口大小':'本轮目标';
+  $('explain').textContent=view===1?'窗口为 1 时丢掉第一段，再把窗口调到 4 重试。比较两轮的重复 ACK 数和重传时间。':$('goal').textContent;
+ }
+ if(i<=1){phase=0;c='CLOSED';s='LISTEN';syn()}
+ else{
+  c=s='ESTABLISHED';
+  if(i>=5){sent=una=expected=8;received=new Set([0,1,2,3,4,5,6,7]);closeClient()}
+  else startData();
+ }
+ playing=view===0&&!matchMedia('(prefers-reduced-motion: reduce)').matches;paint();
+}
+$('play').onclick=()=>{if(finished){init(mode,false);playing=true}else playing=!playing;paint()};
+$('reset').onclick=()=>init(mode,false);
+$('step').onclick=()=>{playing=false;acc=0;for(let i=0;i<500&&!finished;i++)if(tick())break;paint()};
+$('drop').onclick=()=>{if(air.length)drop(air[0])};
+$('tool').onchange=()=>{for(const p of air)p.el.title=p.name+' · '+$('tool').selectedOptions[0].textContent};
+$('delay').oninput=()=>{$('ms').textContent=+$('delay').value/10+' s'};
+$('delay').onchange=$('win').onchange=()=>init(mode,false);
+$('theme').onclick=()=>{
+ const root=document.documentElement;
+ root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+ try{localStorage.setItem('learning-notes-theme',root.dataset.theme)}catch{}
+};
+let last=0;
+function animate(t){
+ if(playing){
+  acc+=Math.min(100,t-last)*+$('speed').value/100;
+  while(playing&&acc>=1){acc--;tick();paint()}
+  for(const p of air){
+   const f=(now-p.start+acc)/(p.end-p.start),x=p.from?1-f:f;
+   p.el.style.left='calc('+x*100+'% + '+(58-116*x)+'px)';
+  }
+ }
+ last=t;requestAnimationFrame(animate);
+}
+selectView(0);requestAnimationFrame(animate);
+</script>
+</body>
+</html>

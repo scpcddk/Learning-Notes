@@ -492,7 +492,23 @@ def java_thread_pool():
     return "".join(art)
 
 
+def tcp_transport():
+    art = [label(320, 56, "TCP / THREE-WAY HANDSHAKE")]
+    for x, title in ((125, "CLIENT"), (515, "SERVER")):
+        art.extend((box(x - 66, 80, 132, 46, "chip"), label(x, 109, title),
+                    trace(f"M{x} 126V330", "bus"), dot(x, 330, 5, "active-pin")))
+    for i, text in enumerate(("SYN   Seq 100", "SYN + ACK   Ack 101", "ACK   Ack 501")):
+        x, end, direction = (515, 125, 1) if i == 1 else (125, 515, -1)
+        y = 157 + i * 64
+        art.extend((signal(f"M{x} {y}L{end} {y+32}", "data"),
+                    trace(f"M{end+direction*12} {y+24}L{end} {y+32}l{direction*12} 6", "trunk"),
+                    label(320, y + 1, text, "node")))
+    art.append(label(320, 351, "ESTABLISHED"))
+    return "".join(art)
+
+
 LAB_ART = {
+    "tcp_reliable_transport": tcp_transport,
     "mysql_bplus_tree": mysql_bplus_tree,
     "java_thread_pool": java_thread_pool,
     "docker_network": docker_network,
