@@ -738,11 +738,11 @@ Prompt 通过提示词提出格式要求。JSON Mode 主要约束 JSON 语法。
 * [x] OpenAI Python SDK 基础使用
 * [x] DeepSeek 兼容 OpenAI SDK 接口
 * [x] SDK 中的 messages / model / temperature
-* [ ] SDK 中的 Streaming
-* [ ] SDK 中的 Structured Output（response_format + Pydantic）
-* [ ] SDK 异常处理（APIError / RateLimitError / AuthenticationError）
-* [ ] SDK 超时配置、自动重试及其与业务重试的关系（合并考虑总请求次数）
-* [ ] 区分 SDK 提供的功能与具体模型实际支持的能力
+* [x] SDK 中的 Streaming
+* [x] SDK 中的 Structured Output（response_format + Pydantic）
+* [x] SDK 异常处理（APIError / RateLimitError / AuthenticationError）
+* [x] SDK 超时配置、自动重试及其与业务重试的关系（合并考虑总请求次数）
+* [x] 区分 SDK 提供的功能与具体模型实际支持的能力
 
 重点：
 
@@ -780,8 +780,8 @@ Prompt 通过提示词提出格式要求。JSON Mode 主要约束 JSON 语法。
 阶段完成标准：
 
 * [x] 能使用 Pydantic 定义结构化输出 Schema
-* [ ] 能使用官方 SDK 完成 API 调用和结构化输出
-* [ ] 能让模型按照指定 Schema 返回数据
+* [x] 能使用官方 SDK 完成 API 调用和结构化输出
+* [x] 能让模型按照指定 Schema 返回数据
 * [ ] 能让 Python 程序读取和校验结果
 * [ ] 能处理结构化输出错误和 API 异常
 * [ ] 能写出相对稳定的 Prompt，并用基础回归用例验证修改效果

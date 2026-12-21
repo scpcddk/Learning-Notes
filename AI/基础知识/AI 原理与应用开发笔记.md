@@ -27,7 +27,7 @@ markmap:
 | **训练和推理分别改变什么** | [第 3.1 节](#31-训练与推理的展开流程) | [第 13.0 节](#130-温度候选概率与采样边界) · [第 93 节](#93-模型推理解码与-kv-cache) |
 | **有密钥仍报 401 或 403** | [第 19.1.1 节](#1911-状态码与排查方向) | [第 19.1.2 节](#1912-安全排查-http-401) · [第 19.2 节](#192-环境变量与密钥排查) |
 | **读不到模型正文** | [见 18.3.5](#1835-dictget-不是类型校验) | [见 18.4](#184-httpx-响应与模型输出的两层-json) · [见 26.1](#261-从-sse-事件读取正文增量) |
-| **从 HTTPX 切换到 SDK** | [见 22.2](#222-sdk-与手写-httpx-的对应关系) | [见 22.3](#223-客户端初始化与-openai-兼容接口) · [见 22.4](#224-用-sdk-发起非流式调用) |
+| **从 HTTPX 切换到 SDK** | [见 22.2](#222-sdk-与手写-httpx-的对应关系) | [见 22.3](#223-客户端初始化与-openai-兼容接口) · [见 22.4](#224-用-sdk-发起非流式调用) · [见 22.5](#225-用-sdk-做流式输出) · [见 22.6](#226-sdk-异常速览按类分支的决策树) |
 | **流已经关闭，能否保存回答** | [见 26.2](#262-http-响应状态与应用完成) | [见 27.3](#273-流式失败后显示历史与下一轮分别处理) · [见 24.2](#242-浅拷贝到底复制了什么) |
 | **请求失败，是否要再发一次** | [见 29.2](#292-哪些值得重试) | [见 29.4](#294-重试次数分类提示与流式输出如何衔接) · [见 36.2](#362-何时重试或重新生成) · [见 52.1](#521-写操作超时后的幂等与结果查询) |
 | **输出能解析，业务仍报错** | [见 31.2](#312-生成约束与程序校验) | [见 33.13](#3313-与-json-schema-的对应关系与能力边界) · [见 36.0](#360-业务校验与事实核验) · [见 36.1](#361-按失败阶段定位) |
@@ -2409,6 +2409,325 @@ print(resp.usage.total_tokens)              # 另有 prompt_tokens / completion_
 
 ---
 
+### 22.5 用 SDK 做流式输出
+
+以前用 `httpx` 写流式，要自己 `iter_lines()` 逐行读、剥掉 `data: ` 前缀、判断 `[DONE]`、再逐块 `json.loads()`。SDK 把这些解析封装掉：只要在 `create(...)` 里加 **`stream=True`**，返回值就从完整响应对象变成一个**可迭代的流对象**，用 `for chunk in stream:` 逐块消费。协议细节与完整性判断仍见[第 26 节](#26-sse先组装事件再解析-json)。
+
+| **对比项** | 非流式（`stream=False`） | 流式（`stream=True`） |
+|---|---|---|
+| **返回类型** | 单个完整响应对象 `resp` | 可迭代流对象，每次吐出一个 `chunk` |
+| **取文本路径** | `resp.choices[0].message.content` | `chunk.choices[0].delta.content`（是 `delta`，不是 `message`） |
+| **Token 用量** | 默认带在 `resp.usage` | 默认不返回；传 `stream_options={"include_usage": True}` 后由**最后一个 chunk** 带回 |
+
+**两种方式的时序差异如图**：
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "darkMode": false,
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "primaryColor": "#ffe2cc",
+    "primaryTextColor": "#382820",
+    "primaryBorderColor": "#bd7f5d",
+    "lineColor": "#755d50",
+    "edgeLabelBackground": "#fff8f2",
+    "clusterBkg": "#fffaf5",
+    "clusterBorder": "#d5b49d",
+    "actorBkg": "#e7eac6",
+    "actorBorder": "#838b50",
+    "actorTextColor": "#382820",
+    "signalColor": "#755d50",
+    "signalTextColor": "#382820",
+    "noteBkg": "#f5ddea",
+    "noteBorderColor": "#af7897",
+    "noteTextColor": "#382820"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "diagramPadding": 16,
+    "nodeSpacing": 28,
+    "rankSpacing": 36,
+    "padding": 16,
+    "wrappingWidth": 680
+  },
+  "themeCSS": "background-color:#ffffff; .node rect { filter:drop-shadow(0 2px 2px #00000018); }",
+  "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif"
+}}%%
+sequenceDiagram
+    participant C as 客户端（SDK）
+    participant S as 模型服务端
+    rect rgb(255, 244, 233)
+        Note over C,S: 非流式 stream=False
+        C->>S: POST /chat/completions
+        Note right of S: 整段生成完才回包
+        S-->>C: 一次性返回完整 JSON
+        Note left of C: response.choices[0].message.content
+    end
+    rect rgb(231, 234, 198)
+        Note over C,S: 流式 stream=True
+        C->>S: POST /chat/completions
+        S-->>C: data 首块：只带 role
+        S-->>C: data 后续块：delta.content
+        S-->>C: data 末块：choices[0].finish_reason
+        opt 开启 include_usage
+            S-->>C: data：choices 为空，带 usage
+        end
+        S-->>C: data: [DONE] 收尾
+    end
+```
+
+> [!bug] 三个必查点
+> - **`delta.content` 可能为 `None`**：首包通常只带 `role`，尾包只带 `finish_reason`，不判空直接拼接会报 `TypeError`。
+> - **`chunk.choices` 可能是空列表 `[]`**：带 `usage` 的最后一个 chunk 就是这样，不先判断 `if chunk.choices:` 就写 `[0]` 会报 `IndexError`。
+> - **实时刷新要写 `print(content, end="", flush=True)`**：`end=""` 避免逐字换行，`flush=True` 立刻写到屏幕，否则会被输出缓冲攒住。
+
+**结束原因的位置**：`finish_reason` 挂在 `chunk.choices[0]` 上，与非流式的 `resp.choices[0].finish_reason` 同层级，不在最外层 `chunk`；读取时必须放在 `if chunk.choices:` 内部，否则最后一个 `choices` 为空的包会报 `AttributeError`。
+
+### 22.5.1 chunk 与 resp 的逐层对照
+
+`chunk` 不是新结构：外壳与非流式 `resp` 一致，只是把装完整回复的 `message` 换成装文字碎片的 `delta`。从外到里共 4 层：
+
+| 层级 | 非流式（`resp`） | 流式（`chunk`） | 装着什么 |
+|---|---|---|---|
+| 第 1 层（最外层） | `resp` | `chunk` | 整次请求的元信息：`id`、`model`、`choices`、`usage` |
+| 第 2 层（候选列表） | `resp.choices[0]` | `chunk.choices[0]` | 第 1 条候选：`index`、`finish_reason`、内容容器 |
+| 第 3 层（内容容器） | `...choices[0].message` | `...choices[0].delta` | **唯一改名处**：完整消息叫 `message`，增量碎片叫 `delta` |
+| 第 4 层（文本） | `...message.content` | `...delta.content` | 文本字符串（流式中可能是 `None` 或 `""`） |
+
+`finish_reason` 在 `choices[0]`、`usage` 在最外层的原因：`choices` 是候选列表，每条候选何时停、为何停各自独立；Token 账单按整次请求统一结算，不属于任何一条候选。
+
+按时间顺序会收到三类 chunk：
+
+```text
+1. 吐字包（绝大多数）
+{"choices": [{"delta": {"content": "流式输出"}, "finish_reason": None}], "usage": None}
+
+2. 结束包（不再吐字，填结束原因）
+{"choices": [{"delta": {"content": ""}, "finish_reason": "stop"}], "usage": None}
+
+3. 账单包（仅 include_usage=True 时多发；choices 为空列表）
+{"choices": [], "usage": {"prompt_tokens": 15, "completion_tokens": 82, "total_tokens": 97}}
+```
+
+想看服务端真实发包，可在循环里临时加 `print(chunk.model_dump())`。这里不需要自己写模型类：SDK 内部就用 Pydantic 定义了响应模型（流式是 `class ChatCompletionChunk(BaseModel)`，非流式对应 `ChatCompletion`，见第 22.2 节），返回的 `chunk` 本身就是 Pydantic 实例，所以能直接调 `model_dump()`。
+
+完整最小示例：
+
+```python
+stream = client.chat.completions.create(
+    model="deepseek-chat",
+    messages=[{"role": "user", "content": "用一句话介绍流式输出。"}],
+    stream=True,
+    stream_options={"include_usage": True},
+)
+
+full_text = []
+usage = None
+
+for chunk in stream:
+    # 1. 先判断 choices 非空，再读取增量文本
+    if chunk.choices:
+        delta = chunk.choices[0].delta.content
+        if delta:
+            print(delta, end="", flush=True)
+            full_text.append(delta)
+    # 2. 最后一个 chunk 会带回 usage（此时 choices 通常为空）
+    if chunk.usage:
+        usage = chunk.usage
+
+print()  # 补一个换行
+print("完整长度：", len("".join(full_text)))
+if usage:
+    print("总 Token：", usage.total_tokens)
+```
+
+> [!tip] 片段先收集再拼接
+> 循环里 `text += delta` 每次都会创建新字符串；用 `full_text.append(delta)` 收集、结束后 `"".join(full_text)` 是 Python 的标准写法。
+
+流中断后的显示、历史提交与重试仍按手写版本处理，见[第 27.3 节](#273-流式失败后显示历史与下一轮分别处理)与第 29 节。
+
+### 22.6 SDK 异常速览：按类分支的决策树
+
+SDK 把 HTTP 层的结果转成异常类，捕获时按类分支处理，而不是拿到结果再猜含义——与[第 28 节](#28-错误处理按层定位不把失败都叫api-错误)“按层定位”是同一件事的 SDK 版。哪些类值得重试，与[第 29.2 节](#292-哪些值得重试)的判断一致：429、部分 5xx 与可恢复的超时进入有限重试循环；400 / 401 属于参数与凭证问题，重试只会重复失败，先修配置。
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "darkMode": false,
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "primaryColor": "#ffe2cc",
+    "primaryTextColor": "#382820",
+    "primaryBorderColor": "#bd7f5d",
+    "lineColor": "#755d50",
+    "edgeLabelBackground": "#fff8f2"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "diagramPadding": 16,
+    "nodeSpacing": 28,
+    "rankSpacing": 36,
+    "padding": 16,
+    "wrappingWidth": 680
+  },
+  "themeCSS": "background-color:#ffffff; .node rect { filter:drop-shadow(0 2px 2px #00000018); }"
+}}%%
+flowchart TD
+    start("<b>API 调用失败</b>")
+    type{"按异常类型分支"}
+
+    auth["AuthenticationError<br/>401 · 核对 API Key"]
+    rate["RateLimitError<br/>429 · 等待后重试"]
+    bad["BadRequestError<br/>400 · 修参数，不重试"]
+    server["InternalServerError<br/>部分 5xx · 退避重试"]
+    timeout["APITimeoutError<br/>加大超时或重试"]
+    conn["APIConnectionError<br/>查本机网络与连接"]
+
+    retry{"重试次数未超上限？"}
+    backoff["指数退避后再试"]
+    alert["记录日志 · 告警或转人工"]
+
+    start --> type
+    type -->|401| auth
+    type -->|429| rate
+    type -->|400| bad
+    type -->|5xx| server
+    type -->|超时| timeout
+    type -->|网络| conn
+    rate --> retry
+    server --> retry
+    timeout --> retry
+    retry -->|否| backoff
+    retry -->|是| alert
+
+    classDef cream fill:#fff4e9,stroke:#d5a58b,color:#382820,stroke-width:1px;
+    classDef peach fill:#ffe2cc,stroke:#bd7f5d,color:#382820,stroke-width:1px;
+    classDef olive fill:#e7eac6,stroke:#838b50,color:#382820,stroke-width:1px;
+    classDef rose fill:#f5ddea,stroke:#af7897,color:#382820,stroke-width:1px;
+    classDef teal fill:#d7ece8,stroke:#4f8f86,color:#1f3a36,stroke-width:1px;
+    class start cream;
+    class type,retry peach;
+    class rate,server,timeout olive;
+    class auth,bad,conn rose;
+    class backoff teal;
+    class alert rose;
+```
+
+> [!note] 类名以 SDK 为准
+> 网络分支在 openai SDK 里的实际类名是 `APIConnectionError`（对照图上写的 `ConnectionError` 不是 SDK 类名）；`APITimeoutError` 是它的子类，图中单列是因为处理策略不同——加大超时或重试。5xx 对应 `InternalServerError`，重试前先确认属于可恢复的那一类（第 29.2 节）。
+
+#### 22.6.1 异常类继承关系与分工
+
+手写 httpx 时，400 / 401 / 429 / 500 统统只抛一个 `httpx.HTTPStatusError`，要自己读 `e.response.status_code` 写 `if/elif`，超时还要另捕 `httpx.TimeoutException`；SDK 把状态码与网络故障直接映射成**语义化的异常类**，捕获时按类分支。
+
+`APIError` 继承自 `OpenAIError`。处理请求失败时，先区分以下两类常见异常。
+
+- **传输失败**（`APIConnectionError`）包括连接失败和超时。要单独处理超时，先捕获其子类 `APITimeoutError`。
+- **HTTP 错误响应**（`APIStatusError`）由服务端返回的错误状态触发。例如 HTTP 404 对应 `NotFoundError`，HTTP 429 对应 `RateLimitError`。
+
+两类异常互为兄弟类，捕获其中一类不会捕获另一类。需要统一兜底时，把 `except APIError` 放在最后。
+
+> [!note] 客户端超时与 HTTP 408
+> 客户端等待读取数据超时，可能已经收到了响应头。服务端明确返回 HTTP 408 则属于状态码错误。仅凭有没有状态码也无法涵盖 [SDK 的全部异常](https://github.com/openai/openai-python/blob/v2.8.1/src/openai/_exceptions.py)，例如响应校验异常 `APIResponseValidationError` 也可以携带状态码。
+
+| 异常类（均从 `openai` 导入） | 对应状态码 / 原因 | 常见触发场景 | 适合重试吗 |
+|---|---|---|---|
+| `AuthenticationError` | HTTP 401 | API Key 填错、过期或无权限 | **否**（修 Key） |
+| `BadRequestError` | HTTP 400 | 参数非法、模型名格式错、DeepSeek 拒收 `json_schema` | **否**（改代码 / 参数） |
+| `NotFoundError` | HTTP 404 | 请求路径或模型不存在 | **否**（改 URL / 模型名） |
+| `RateLimitError` | HTTP 429 | 请求频率超限，或账户余额 / 额度用完 | **视原因**（限流可重试，欠费需充值） |
+| `InternalServerError` | HTTP 5xx | 上游暂时不可用或内部故障 | 仅在故障可恢复且可安全重复时 |
+| `APITimeoutError` | 客户端超时 | 建连或读写等待超时 | 先确认操作能否安全重复 |
+| `APIConnectionError` | 传输失败 | 断网、DNS 失败、代理 / TLS 握手失败 | **视情况**（偶发抖动可重试，持续失败查网络） |
+| `APIError` | 所有 API 异常的总父类 | 兜底捕获未单独列出的其他 API 异常 | 视具体子类而定 |
+
+#### 22.6.2 捕获顺序：子类在前，父类兜底
+
+Python 匹配 `except` 是**从上到下**找的，命中一个就不再往下看。`AuthenticationError`、`RateLimitError`、`APITimeoutError` 全都继承自 `APIError`，父类写在前面会把子类的专属处理全部吞掉——这与[第 28.4 节](#284-requesterror-与-httpstatuserror分支和模拟)「`TimeoutException`、`ConnectError` 写在 `RequestError` 前」是同一条规则在两个库里的体现。
+
+```python
+from openai import (
+    APIError,
+    APITimeoutError,
+    AuthenticationError,
+    RateLimitError,
+)
+
+try:
+    resp = client.chat.completions.create(...)
+except AuthenticationError as e:
+    print("认证失败，请检查 API Key：", e)
+except RateLimitError as e:
+    print("触发限流或额度不足：", e)
+except APITimeoutError as e:
+    print("请求超时：", e)
+except APIError as e:
+    print("其他 API 异常：", e)
+```
+
+### 22.7 超时配置、SDK 自动重试与乘法陷阱
+
+#### 22.7.1 客户端默认值与单次覆盖
+
+以下配置以 [openai-python v2.8.1 的默认值](https://github.com/openai/openai-python/blob/v2.8.1/src/openai/_constants.py)为例。默认建连超时为 5 秒，读取、写入和等待连接池的超时各为 600 秒。
+
+```python
+client = OpenAI(timeout=30.0)
+resp = client.chat.completions.create(
+    model=model, messages=messages, timeout=10.0,
+)
+```
+
+本次调用用 10 秒覆盖客户端的 30 秒。传入单个数字会统一设置各阶段的超时，连默认的建连超时也会改变。需要分别控制时可传入 `httpx.Timeout(30.0, connect=5.0)`，详见[第 29.1 节](#291-超时不是一个数字包办所有问题)。
+
+> [!warning] 读取超时限制的是等待下一块数据的时间
+> 按 [HTTPX 的超时定义](https://www.python-httpx.org/advanced/timeouts/)，只要每次等待下一块数据都短于 10 秒，响应就可能持续超过 10 秒。要限制用户的总等待时间，需在外层设置截止时间，覆盖所有尝试和退避等待，并能取消仍在执行的请求。
+
+#### 22.7.2 自动重试与尝试次数
+
+`max_retries` 默认是 2，表示首次尝试失败后最多再试 2 次。连接失败、超时、HTTP 408、409、429 和 5xx 默认可触发重试。400、401、404 通常应先修正请求、凭证或资源路径。
+
+[该版本的重试实现](https://github.com/openai/openai-python/blob/v2.8.1/src/openai/_base_client.py#L637-L718)会优先检查响应头 `x-should-retry` 的明确指示。决定重试后，若服务端建议的等待时间大于 0 且不超过 60 秒，就采用该值，否则使用带随机抖动的指数退避。
+
+```text
+最多尝试次数 = 外层总尝试次数 × (1 + max_retries)
+外层共尝试 3 次 × SDK 每次最多尝试 3 次 = 最多 9 次
+```
+
+外层“共尝试 3 次”包含首次调用，“失败后再重试 3 次”则共尝试 4 次。假设 9 次尝试都恰好等了 10 秒才超时，90 秒仅是这些等待的合计，另有退避和其他阶段的耗时。单凭 `timeout=10.0` 无法推算总耗时上限。
+
+#### 22.7.3 网络重试与内容重新生成
+
+HTTP 200 表示接口层请求成功。假设 `.create()` 已返回，模型生成的 JSON 缺少必填字段，随后调用 `Task.model_validate_json(content)` 才抛出 `ValidationError`。此时 SDK 的请求循环已经结束，`max_retries` 不会触发重新生成。
+
+即使用 `.parse()` 让 SDK 帮忙解析，校验失败也不会自动变成网络重试。先检查是否拒答、截断或约束不匹配，再按[第 36.2 节](#362-何时重试或重新生成)决定是否调整输入后重新生成。
+
+| 需求 | 分工 |
+|---|---|
+| 只处理暂时性网络或服务故障 | 配置 SDK 的 `timeout` 和 `max_retries`，外层不重复重试相同故障 |
+| 外层统一控制退避、限时和切换模型 | 用 `OpenAI(max_retries=0)` 关闭 SDK 自动重试，外层按具体异常判断 |
+| 还需修正生成内容 | SDK 处理传输和状态码错误，外层仅对可修正的内容问题发起新调用 |
+
+> [!important] 同一类故障只交给一层重试
+> 每次重新生成都会再次调用 SDK。即使两层处理不同问题，也要按乘法核算最大尝试次数，并共享[第 107.1 节](#1071-重试治理全景先门禁再预算最后才回退)的总预算。
+
+---|---|
+| 只需网络 / 429 / 5xx 容错 | 交给 SDK：配好 `timeout` 与 `max_retries`，外层不再包网络重试 |
+| 外层统一管重试（定制日志 / 退避 / 降级切模型） | 初始化时显式 `OpenAI(..., max_retries=0)`，外层当唯一重试所有者 |
+| 网络容错 + 结构化输出内容重试都要 | 明确分工：SDK 控网络层（如 `max_retries=1`），外层只捕 `ValidationError` 重试、绝不捕 `APIError` 重复重试，并按乘法公式算清最坏总次数与总耗时 |
+
+> [!important] 全链路只留一个重试所有者
+> 无论选哪种分工，同一链路上 SDK 自动重试与业务重试只允许存在一层，重试预算（尝试次数与总时限）严格卡死；完整门禁链见[第 107.1 节](#1071-重试治理全景先门禁再预算最后才回退)。
+
+---
+
 # 第四篇 多轮对话、Streaming 与 CLI 项目
 
 历史快照 → 构造请求 → 读取事件 → 验收结果 → 提交本轮。失败时保留已经确认的历史。
@@ -2579,7 +2898,7 @@ def fit_history(system, turns, question, counter, context_limit,
 普通请求等待完整响应；流式请求持续读取事件并展示增量。它主要改善用户看到**第一段内容的等待时间**，不保证缩短**整段生成总耗时**。
 
 > [!question] 为什么流式“看起来更快”？
-> 它缩短的是第一段内容出现前的等待，整段生成的总耗时不一定减少，网络分块和逐事件解析还可能带来额外开销。是否使用取决于用户是否需要尽早看到输出。
+> 它缩短的是第一段内容出现前的等待（TTFT），整段生成的总耗时不一定减少，网络分块和逐事件解析还可能带来额外开销。价值在于体感：首字很快出现，用户能边读边等，发现答偏还可以随时中止、少花 Token；非流式的长回答要等全文生成完才返回，等待期间也更容易撞上读超时。是否使用取决于用户是否需要尽早看到输出。
 
 | **概念** | 所在层次 | 不能默认什么 |
 |---|---|---|
@@ -3073,7 +3392,11 @@ def ask_ai(client, messages):
 
 例如，收到 `429` 和 `Retry-After: 5` 时，即使本地退避算出 2 秒，也应**至少等 5 秒**再发请求。重试次数已经用完时，直接退出。
 
-**等待上限与随机抖动**：可在等待时间上加入少量随机变化，避免大量客户端同时重试；还应设置最大次数、最大等待和总预算。如果 `Retry-After` 超出预算，应退出或排队，不能为了快速重试而缩短服务器要求的等待。
+**指数退避**逐次拉长等待间隔。假设一批客户端同时失败，都依次等待 1、2、4 秒，忽略请求耗时，它们仍会在第 1、3、7 秒集中重试。
+
+**随机抖动（Jitter）**让每个客户端独立随机调整等待时间。例如第二轮各自在 1.5～2.5 秒之间取值，就能把同一时刻的请求分散开。此区间仅作示例，具体算法由客户端决定。
+
+仍需限制尝试次数、单次等待和总耗时。若 `Retry-After` 超出剩余预算，应退出或排队，避免提前重试。
 
 ```python
 # 接续示例：与 聊天客户端.py 同目录；只为普通文本生成提供有限重试。
@@ -3732,6 +4055,8 @@ Schema 定义规则，**规则何时生效取决于使用它的工具**。
 
 - **模型生成阶段**。API 支持相应的 Schema 约束时，应用显式启用该模式并传入 Schema，服务端在生成期间约束输出。配置前核对服务商支持的关键字。
 - **程序校验阶段**。应用拿到模型返回的 JSON 文本后，通常先用 `json.loads()` 解码，再把解码后的数据交给校验器。有些工具把这两步封装在同一个方法里。
+
+**生成阶段的“约束”是怎么发生的**：支持 `json_schema` 的服务端（如 OpenAI）在模型输出**每一个 Token 时**按 Schema 与当前位置套一层 **Token Mask**——轮到布尔字段的值时只放行 `true` / `false`，屏蔽其他词；值结束后只放行 `,` 或换行 `\n`，屏蔽 `.` 等非法字符。这叫**约束解码**：合法结构在解码时被硬约束出来，不是生成完再过滤。`json_object`（JSON Mode）没有这一层，只要求最终文本是合法 JSON，字段名与值的类型完全不受控。
 
 ```mermaid
 %%{init: {
@@ -4787,6 +5112,35 @@ except ValidationError as e:
 - **Responses API** 的 `text.format.type` 支持 `json_object` 和 `json_schema`。使用 `json_schema` 时还要提供 `name` 与 `schema`。[Responses API 文档](https://api-docs.deepseek.com/zh-cn/api/create-response/)
 
 启用本例的 JSON Mode 时，在 Prompt 中写明 `json` 并提供一个输出样例，同时**留足输出 Token**。DeepSeek 的 `content` **可能只含空格**，即使 `finish_reason` 是 `stop` 也要检查正文。[DeepSeek JSON Output 指南](https://api-docs.deepseek.com/zh-cn/guides/json_mode/#注意事项)
+
+> [!note] OpenAI SDK 的 parse()：封装好看，边界在服务端（2026-12-21 实测）
+> OpenAI SDK 提供 `client.chat.completions.parse(response_format=PydanticModel)`：SDK 把 Pydantic 模型转成严格模式的 `json_schema`，以 `response_format: {"type": "json_schema", ...}` 发给服务端，响应回来后自动校验，`choices[0].message.parsed` 直接是模型实例——省掉手写 Schema 字典和手动 `model_validate_json()` 两步。若因截断或内容过滤提前结束，SDK 会分别抛 `LengthFinishReasonError` / `ContentFilterFinishReasonError`，而不是返回残缺实例（此保护仅 `parse()` 有，`create()` 没有）。
+> 但它是 **SDK 侧封装，能否使用取决于服务端是否支持 `json_schema` 约束**。2026-12-21 实测 DeepSeek：`parse(..., response_format=Task)` 直接被拒，HTTP 400，SDK 抛 `BadRequestError`，报错信息为 `This response_format type is unavailable now`——与 2026-12-02 文档核对（Chat Completions 只列出 `text` 与 `json_object`）一致。DeepSeek 下的等价做法：`json_object` + Prompt 写明 `json` 与示例 + 留足 `max_tokens` + 本地 `model_validate_json()`。[Structured Outputs 指南](https://platform.openai.com/docs/guides/structured-outputs)
+
+两条链路放在一起对照：
+
+```python
+# 写法 A：OpenAI SDK 原生 Structured Output；发给 DeepSeek 报 HTTP 400（见上）
+resp = client.chat.completions.parse(
+    model="deepseek-chat",
+    messages=[...],
+    response_format=Task,  # SDK 在本地转成 type: "json_schema" 发出；本地签名检查不拦
+)
+task = resp.choices[0].message.parsed  # 服务端支持时，SDK 自动校验好的实例放这里
+```
+
+```python
+# 写法 B：DeepSeek 实际可用写法；与 structured_output.py 同构，只是请求改由 SDK 发送
+resp = client.chat.completions.create(
+    model="deepseek-chat",
+    messages=[...],  # Prompt 里写明要 JSON 和字段结构
+    response_format={"type": "json_object"},
+    max_tokens=300,
+)
+task = Task.model_validate_json(resp.choices[0].message.content)
+```
+
+写法 A 本地不报错的原因：`response_format=Task` 符合 SDK 函数签名，签名只能拦参数名与漏填，拦不住「服务端是否支持这个能力」——这正是第 22.4 节拦截时机与第 15 节 tip 的同一原则落到能力维度。转成 JSON Schema 的工作由**本地 SDK** 完成，DeepSeek 返回 400 单纯是因为服务端不支持 `json_schema` 模式。写法 B 被截断时（`max_tokens` 过小、`finish_reason` 为 `length`），HTTP 状态码仍是 200，`create()` 本身不报错，正常把半截字符串返回；报错的是下一行 `Task.model_validate_json()`，残缺发生在正文层面，`json_invalid` 见[第 33.12.3 节](#33123-读取错误详情)。工程习惯：解析前先判断 `resp.choices[0].finish_reason == "length"`，第一时间分清「被字数截断」还是「模型格式写错」。
 
 > [!note] 运行前准备
 > 1. 把第 33 节的 Task、StudyPlan 保存到 `schemas.py`。
@@ -8326,6 +8680,82 @@ Langfuse 是可用于 LLM 应用追踪、Prompt 管理和评价的第三方平�
 
 **基础容灾**：备份主数据与索引生成配置，明确恢复流程、依赖故障处理、回滚策略与恢复时间目标。数据库、向量库和模型服务分别故障时，用户体验应有清楚状态。
 
+### 107.1 重试治理全景：先门禁，再预算，最后才回退
+
+把第 29 节的重试、第 52.1 / 57.4 节的幂等与本节的熔断、Fallback 放到一条链路上看：重试风暴的避免不是单一参数，而是**层层门禁的顺序**——先确认可安全重复，再限尝试预算，退避与熔断管节奏，兼容回退是最后一步且要过校验。
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "htmlLabels": true,
+  "themeVariables": {
+    "darkMode": false,
+    "fontFamily": "Microsoft YaHei, PingFang SC, Arial, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "primaryColor": "#ffe2cc",
+    "primaryTextColor": "#382820",
+    "primaryBorderColor": "#bd7f5d",
+    "lineColor": "#755d50",
+    "edgeLabelBackground": "#fff8f2"
+  },
+  "flowchart": {
+    "curve": "linear",
+    "diagramPadding": 16,
+    "nodeSpacing": 28,
+    "rankSpacing": 36,
+    "padding": 16,
+    "wrappingWidth": 680
+  },
+  "themeCSS": "background-color:#ffffff; .node rect { filter:drop-shadow(0 2px 2px #00000018); }"
+}}%%
+flowchart LR
+    root("<b>根请求</b><br/>携带绝对期限")
+    idem{"<b>幂等门禁</b><br/>可安全重复才重试"}
+    budget("<b>重试预算</b><br/>限尝试数与时限")
+    bo("<b>退避与熔断</b><br/>指数退避加抖动")
+    up("<b>上游主路由</b><br/>主模型一次尝试")
+
+    stop["停止并核对<br/>不自动重放副作用"]
+    bstop["预算耗尽即停<br/>返回可解释失败"]
+    compat{"<b>兼容门禁</b><br/>工具 · 结构化输出 · 上下文"}
+    backup["备用上游<br/>独立计量与预算"]
+
+    root --> idem
+    idem --> budget
+    budget --> bo
+    bo --> up
+    up -.->|"失败 · 可重试且预算未耗尽"| bo
+
+    idem -->|"不可重复 · 未知状态"| stop
+    budget -->|"尝试数或时限用尽"| bstop
+    bo -->|"熔断 Open"| compat
+    compat -->|"校验通过才切"| backup
+    compat -->|"能力不匹配"| bstop
+
+    classDef cream fill:#fff4e9,stroke:#d5a58b,color:#382820,stroke-width:1px;
+    classDef peach fill:#ffe2cc,stroke:#bd7f5d,color:#382820,stroke-width:1px;
+    classDef rose fill:#f5ddea,stroke:#af7897,color:#382820,stroke-width:1px;
+    classDef teal fill:#d7ece8,stroke:#4f8f86,color:#1f3a36,stroke-width:1px;
+    class root,budget,bo,up cream;
+    class idem,compat peach;
+    class stop,bstop rose;
+    class backup teal;
+```
+
+沿图判断下一次请求能否发出：
+
+1. **确认可重复**。写操作结果未知时，先按[第 52.1 节](#521-写操作超时后的幂等与结果查询)核对结果。切换上游同样可能重复执行。
+2. **重试主路由**。遇到临时限流或可恢复的服务故障，按退避策略等待。发出请求前重新检查剩余次数和时间，预算耗尽就停止。
+3. **检查熔断状态**。当持续失败达到设定阈值，熔断器进入 Open 状态，暂时跳过主路由。图中的策略此时才评估备用上游。
+4. **核对备用能力**。检查工具调用、结构化输出和上下文容量。若任务要求严格遵守 `json_schema`，仅支持 `json_object` 的模型只能约束 JSON 格式，无法提供相同保证。没有符合要求的备用路径时，明确返回失败或转人工。
+
+> [!important] 三条全局原则
+> - **同一类故障只交给一层重试**。不同原因触发的新请求也计入总预算，次数计算见[第 22.7 节](#227-超时配置sdk-自动重试与乘法陷阱)。
+
+> - **`Retry-After` 有效时优先**：服务端明确给出等待时间时，按它等待，而不是套自己的退避公式。
+> - **主备尝试都独立计量**：主备分别设置超时和尝试上限，分别统计 Token 与费用。切换后仍受原请求的总时限和费用上限约束。
+
 ---
 
 ## 108. AI 应用安全：威胁模型到红队用例
@@ -8626,6 +9056,7 @@ Nginx 可负责 **TLS、反向代理与路由**。若实现了 SSE 路由，需�
 | **SDK 写法和手写请求结果不一致、新参数不生效** | SDK 只封装请求，能力由服务端决定 | 15、[22.2](#222-sdk-与手写-httpx-的对应关系) |
 | **SDK 报认证失败或 404** | `api_key` 的默认环境变量名、`base_url` 是否重复拼路径 | 19、[22.3](#223-客户端初始化与-openai-兼容接口) |
 | **参数拼错导致不生效或本地 `TypeError`** | 字典键不受签名约束，关键字参数由函数签名拦截；`messages` 内部仍是字典 | 28、[22.4](#224-用-sdk-发起非流式调用) |
+| **SDK 流式报 `IndexError` 或拼接时报 `TypeError`** | `chunk.choices` 可能为空列表、`delta.content` 可能为 `None` | [见 22.5](#225-用-sdk-做流式输出) |
 | **`JSONDecodeError`** | 普通 JSON/SSE 混用、内容截断 | [见 18](#18-jsonpython-对象与嵌套提取)、[第 26 节](#26-sse先组装事件再解析-json)～[28](#28-错误处理按层定位不把失败都叫api-错误)、[第 36 节](#36-结构化输出的业务验收失败处理与项目练习) |
 | **`AttributeError: get`** | None 或其他错误类型 | [见 28](#28-错误处理按层定位不把失败都叫api-错误) |
 | **空列表访问 `[0]`** | choices 长度与类型 | [见 22](#22-聊天客户端与-openai-python-sdk)、[第 28 节](#28-错误处理按层定位不把失败都叫api-错误) |
@@ -8635,6 +9066,11 @@ Nginx 可负责 **TLS、反向代理与路由**。若实现了 SSE 路由，需�
 | **改 backup 发现旧内容也变** | 浅拷贝共享嵌套对象 | [见 24](#24-历史裁剪摘要与浅拷贝) |
 | **温度设置没效果** | 模型/模式支持与接口参数 | [见 13](#13-logits概率temperature-与-next-token-prediction)、[第 21 节](#21-常用参数与接口兼容边界) |
 | **JSON 合法但字段乱** | Schema 与业务校验 | [见 31](#31-为什么自然语言回答还不够)～[36](#36-结构化输出的业务验收失败处理与项目练习) |
+| **json_schema 与 json_object 差在哪** | 约束解码（Token Mask）硬约束 vs 仅保证合法 JSON | [见 31.2](#312-生成约束与程序校验) |
+| **SDK 有 parse() 但服务端拒绝 json_schema** | SDK 封装 ≠ 服务端支持，核对 response_format 可用值 | [见 34](#34-完整结构化输出练习学习计划分析器) |
+| **SDK 调用抛异常，不知道按类怎么分** | 按异常类分支：认证/参数类先修配置，限流/5xx/超时进有限重试 | [见 22.6](#226-sdk-异常速览按类分支的决策树)、[见 29.2](#292-哪些值得重试) |
+| **子类异常被父类 except 吞掉** | 子类在前、父类兜底，Python 顺序匹配命中即停 | [见 22.6.2](#2262-捕获顺序子类在前父类兜底)、[见 28.4](#284-requesterror-与-httpstatuserror分支和模拟) |
+| **重试越滚越多（重试风暴）** | 幂等门禁 → 预算 → 退避熔断 → 校验后才回退；同类故障只由一层重试 | [见 107.1](#1071-重试治理全景先门禁再预算最后才回退)、[见 29.4](#294-重试次数分类提示与流式输出如何衔接) |
 | **搜索结果语义不对** | 模型、空间、度量、切分与语料 | [见 37](#37-从-token-embedding-到-text-embedding)～[47](#47-query-rewritemulti-queryhyde-与复杂检索) |
 | **句向量受补齐位置影响** | Pooling 是否排除 Padding | [见 37.1](#371-pooling多个-token-向量怎样汇成文本向量) |
 | **RAG 引用正确 ID 仍答错** | 来源是否真的支持结论、上下文是否缺条件 | [见 48](#48-context-构造引用与拒绝回答)～[49](#49-个人知识库-ai最小端到端实现与评估) |
