@@ -382,7 +382,7 @@
     const destinations = [...masthead.querySelectorAll('.home-nav a[href^="#"]')]
       .map(link => ({link, section: document.getElementById(link.hash.slice(1))}))
       .filter(({section}) => section);
-    const catalog = masthead.closest('.catalog-page');
+    const catalog = masthead.closest('.catalog-page, .project-page') || document.body;
     let observer;
     let line = 0;
     let pending = false;

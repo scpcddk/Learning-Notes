@@ -147,7 +147,7 @@ def optimize_site_covers(output, *, pages=None):
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
             paths = []
             with Image.open(source) as original:
-                image = original.convert('RGB')
+                image = original.convert('RGBA') if 'A' in original.getbands() else original.convert('RGB')
                 for width in widths:
                     target = source.with_name(f'{source.stem}-{digest}-{width}.webp')
                     if not target.exists():

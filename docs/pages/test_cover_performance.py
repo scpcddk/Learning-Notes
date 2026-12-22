@@ -72,6 +72,19 @@ class CoverPerformanceTests(unittest.TestCase):
             build_site.optimize_site_covers(output)
             self.assertEqual(page.read_text(encoding='utf-8'), result)
 
+    def test_transparent_rgba_cover_preserves_alpha_in_responsive_variants(self):
+        with tempfile.TemporaryDirectory(prefix="covers-") as temporary:
+            output = Path(temporary).resolve()
+            original = output / 'subject-hero.webp'
+            Image.new('RGBA', (1536, 1024), (37, 99, 75, 0)).save(original, lossless=True)
+            page = output / 'index.html'
+            page.write_text('<style data-design-system></style><img src="subject-hero.webp">', encoding='utf-8')
+            build_site.optimize_site_covers(output)
+            for width in (480, 960, 1440):
+                with Image.open(next(output.glob(f'subject-hero-*-{width}.webp'))) as variant:
+                    self.assertIn('A', variant.getbands())
+                    self.assertEqual(variant.getpixel((0, 0))[3], 0)
+
     def test_validator_rejects_missing_responsive_variant(self):
         with tempfile.TemporaryDirectory(prefix="covers-") as temporary:
             output = Path(temporary).resolve()

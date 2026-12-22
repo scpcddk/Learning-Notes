@@ -67,7 +67,74 @@ def note_project_panel(prefix, projects, labs):
             '<span>相关项目与实验</span>' + "".join(links) + '</nav>')
 
 
-def project_page(project, detail, notes, labs, screenshot, assets):
+def project_nav_label(project):
+    return project.get("short_title") or {
+        "student-course": "学生选课系统",
+        "heat-station": "换热站监控",
+        "review-planner": "ReviewPlanner",
+    }.get(project["slug"], project["title"])
+
+
+def project_masthead(projects, current_index, github):
+    pills = ['<a class="project-nav-all" href="../../#projects"><span class="home-nav-label">← 全部项目</span></a>']
+    for index, item in enumerate(projects, 1):
+        current = ' aria-current="page"' if index - 1 == current_index else ""
+        href = "./" if index - 1 == current_index else f"../{quote(item['slug'])}/"
+        pills.append(
+            f'<a href="{href}"{current}>'
+            f'<span class="home-nav-label">{escape(project_nav_label(item))}</span>'
+            f'<span class="home-nav-count" aria-hidden="true">{index:02d}</span></a>'
+        )
+    repo_url = escape(github, quote=True)
+    return f"""  <div class="home-masthead">
+  <header>
+    <a class="brand" href="../../"><img class="site-mark" src="../../favicon.png" width="42" height="42" alt=""><span>学习笔记<small>LEARNING NOTES</small></span></a>
+    <nav class="home-nav project-nav" aria-label="代表项目导航">{"".join(pills)}</nav>
+    <div class="catalog-actions">
+      <button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><span class="ln-search-glyph" aria-hidden="true"></span><span class="ln-search-title">搜索</span> <kbd>Ctrl+K</kbd></button>
+      <button class="catalog-theme" type="button" aria-label="切换深色模式" aria-pressed="false">深色</button>
+      <button class="ln-contact-nav" type="button" data-contact-trigger aria-haspopup="dialog">联系作者</button>
+      <a class="repo" href="{repo_url}" aria-label="在 GitHub 查看"><span class="ln-repo-word">在 </span>GitHub<span class="ln-repo-word"> 查看</span> ↗</a>
+    </div>
+  </header>
+  </div>"""
+
+
+def project_pager(projects, current_index):
+    if current_index > 0:
+        prev_project = projects[current_index - 1]
+        prev_html = (
+            f'<a class="project-pager-link project-pager-prev" href="../{quote(prev_project["slug"])}/">'
+            '<span class="project-pager-dir"><span aria-hidden="true">←</span> 上一个项目</span>'
+            f'<strong>{escape(prev_project["title"])}</strong>'
+            f'<small>{escape(prev_project["field"])}</small></a>'
+        )
+    else:
+        prev_html = (
+            '<a class="project-pager-link project-pager-prev" href="../../#projects">'
+            '<span class="project-pager-dir"><span aria-hidden="true">←</span> 返回首页</span>'
+            '<strong>查看全部代表项目</strong>'
+            '<small>返回项目总览与交互实验</small></a>'
+        )
+    if current_index + 1 < len(projects):
+        next_project = projects[current_index + 1]
+        next_html = (
+            f'<a class="project-pager-link project-pager-next" href="../{quote(next_project["slug"])}/">'
+            '<span class="project-pager-dir">下一个项目 <span aria-hidden="true">→</span></span>'
+            f'<strong>{escape(next_project["title"])}</strong>'
+            f'<small>{escape(next_project["field"])}</small></a>'
+        )
+    else:
+        next_html = (
+            '<a class="project-pager-link project-pager-next" href="../../#projects">'
+            '<span class="project-pager-dir">项目总览 <span aria-hidden="true">→</span></span>'
+            '<strong>查看全部代表项目</strong>'
+            '<small>回到首页继续浏览实验与复盘</small></a>'
+        )
+    return f'<nav class="project-pager" aria-label="切换代表项目">{prev_html}{next_html}</nav>'
+
+
+def project_page(project, projects, current_index, detail, notes, labs, screenshot, assets, github):
     title = escape(project["title"])
     contributions = "".join(f"<li>{escape(item)}</li>" for item in project["contributions"])
     boundary = f'<p class="project-boundary">{escape(project["boundary"])}</p>' if "boundary" in project else ""
@@ -94,6 +161,8 @@ def project_page(project, detail, notes, labs, screenshot, assets):
     if source := project.get("source"):
         resources += f'<li>{project_link(source, "ReviewPlanner 源码仓库（Gitee）")}</li>'
     materials_title = f"项目笔记 · {len(notes)} 篇" if project.get("archive") else "项目笔记与证据"
+    cover_src = f'../../shared/project-covers/{quote(project["slug"])}.webp'
+    project_no = f"PROJECT {current_index + 1:02d}"
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -108,22 +177,26 @@ def project_page(project, detail, notes, labs, screenshot, assets):
   {assets}
 </head>
 <body class="project-page">
+{project_masthead(projects, current_index, github)}
   <div class="lab-layout">
-    <header class="lab-nav">
-      <a class="project-home" href="../../#projects">← 全部代表项目</a>
-      <div class="actions" aria-label="页面工具"><button type="button" class="catalog-theme">切换主题</button></div>
-    </header>
     <main>
       <section class="project-hero" aria-labelledby="project-title">
-        <span class="portfolio-field">{escape(project["field"])}</span>
-        <h1 id="project-title">{title}</h1>
-        <p>{escape(project["description"])}</p>
-        <div class="project-meta"><span>{escape(project["status"])}</span>{project_tags(project)}</div>
-        <nav class="portfolio-actions" aria-label="项目内容">
-          <a class="portfolio-primary" href="#evidence">查看工程验证</a>
-          {'<a href="#experiments">体验关联实验</a>' if labs else ''}
-          <a href="#materials">阅读项目笔记</a>
-        </nav>
+        <div class="project-hero-copy">
+          <span class="portfolio-field">{escape(project["field"])}</span>
+          <h1 id="project-title">{title}</h1>
+          <p>{escape(project["description"])}</p>
+          <div class="project-meta"><span>{escape(project["status"])}</span>{project_tags(project)}</div>
+          <nav class="portfolio-actions" aria-label="项目内容">
+            <a class="portfolio-primary" href="#evidence">查看工程验证</a>
+            {'<a href="#experiments">体验关联实验</a>' if labs else ''}
+            <a href="#materials">阅读项目笔记</a>
+          </nav>
+        </div>
+        <figure class="project-hero-cover">
+          <div class="portfolio-cover" data-project-no="{project_no}">
+            <img src="{cover_src}" width="1536" height="1024" alt="{title} 项目视觉封面" fetchpriority="high" decoding="async">
+          </div>
+        </figure>
       </section>
       <section class="project-section project-contribution" aria-labelledby="contribution-title">
         <div><h2 id="contribution-title">我的工作</h2><ul>{contributions}</ul>{boundary}</div>
@@ -139,6 +212,7 @@ def project_page(project, detail, notes, labs, screenshot, assets):
         <h2 id="materials-title">{materials_title}</h2>
         <ul class="project-resources">{resources}</ul>
       </section>
+      {project_pager(projects, current_index)}
     </main>
     <footer class="ln-colophon">
       <div class="ln-colophon-meta"><span>Learning Notes · 代表项目</span></div>
@@ -150,7 +224,8 @@ def project_page(project, detail, notes, labs, screenshot, assets):
 """
 
 
-def build_project_pages(output, repo, projects, note_routes, section_routes, practice_groups, labs, assets, frame):
+def build_project_pages(output, repo, projects, note_routes, section_routes, practice_groups, labs, assets, frame,
+                        github="https://github.com/scpcddk/Learning-Notes"):
     search_records = []
 
     def note_url(item):
@@ -159,7 +234,7 @@ def build_project_pages(output, repo, projects, note_routes, section_routes, pra
             return "../../" + section_routes[path][heading]
         return "../../" + note_routes[path]
 
-    for project in projects:
+    for current_index, project in enumerate(projects):
         route = project_url(project)
         directory = output / route
         directory.mkdir(parents=True, exist_ok=True)
@@ -179,7 +254,7 @@ def build_project_pages(output, repo, projects, note_routes, section_routes, pra
                           f'<img src="{quote(name)}" alt="{escape(image["alt"], quote=True)}" '
                           f'width="{width}" height="{height}"></a><figcaption>{escape(image["caption"])}</figcaption></figure>')
         related_labs = [(labs[item["id"]], item["context"]) for item in project.get("labs", ())]
-        html = project_page(project, detail, notes, related_labs, screenshot, assets)
+        html = project_page(project, projects, current_index, detail, notes, related_labs, screenshot, assets, github)
         (directory / "index.html").write_text(frame(html), encoding="utf-8", newline="\n")
         search_records.append(dict(
             title=project["title"], subject="代表项目", url=route,

@@ -421,7 +421,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     featured_labs = home_lab_picks(labs)
     index.extend(build_project_pages(output, repo, projects, routes | article_start_routes, section_routes, practices,
                                      labs_by_id, assets("../../shared"),
-                                     lambda page: with_ornament(page, "../../shared")))
+                                     lambda page: with_ornament(page, "../../shared"), github))
     collections, product = home_collections(features, routes | article_start_routes, featured_labs, labs,
                                             practices, by_source, product_articles, product_sections)
     markup = markup.replace("<!--HOME_NAV-->", home_nav(len(projects), practice_count, len(labs), board_count, len(product_articles)))

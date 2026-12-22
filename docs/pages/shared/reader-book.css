@@ -85,12 +85,16 @@ details:not([open]) .rail-label svg {transform:rotate(-90deg)}
 :is(#note-body, #main-content article.prose) blockquote,.environment {border:0;border-left:3px solid var(--line);padding:6px 16px;background:none}
 .environment {background:#be983610;border-color:var(--gold);font-size:14px;padding:12px 18px}
 :is(#note-body, #main-content article.prose)::after {content:'—  ❦  —';display:block;color:var(--gold);text-align:center;margin:36px auto;font-size:21px}
+body.focused {--focus-measure:min(100%,42em)}
 body.focused #sidebar,body.focused :is(#rail,#reading-rail),body.focused .page-ornament,body.focused #outline,body.focused #menu,body.focused #menu-btn {display:none}
 body.focused::before,body.focused::after,body.focused > .ln-page-light {display:none}
 body.focused :is(.workspace,.page-shell) {margin:0}
-body.focused .workspace > main,body.focused #layout {max-width:1400px;padding-inline:clamp(20px,7vw,86px)}
-body.focused #document .article-main,body.focused #main-content {max-width:1200px;margin-inline:auto}
-body.focused :is(#note-body, #main-content article.prose) :is(p,ul,ol) {max-width:none}
+body.focused .workspace > main,body.focused #layout {max-width:1280px;padding-inline:clamp(20px,6vw,76px)}
+body.focused #document .article-main,body.focused #main-content {max-width:1080px;margin-inline:auto}
+body.focused :is(.document-head,.chapter-header,.document-pager,.chapter-footer,.note-project-panel,.book-info) {max-width:var(--focus-measure);margin-inline:auto}
+body.focused :is(#note-body,#main-content article.prose) > :not(.table-scroll,.code-block,.diagram-block,.mermaid-diagram,.drawing,.reference,.math-display,.interactive-lab,#chapter-lab,figure) {max-width:var(--focus-measure);margin-inline:auto}
+body.focused :is(#note-body,#main-content article.prose) :is(p,ul,ol) {max-width:100%}
+body.focused :is(#note-body,#main-content article.prose) :is(.table-scroll,.code-block,.diagram-block,.mermaid-diagram,.drawing,.reference,.math-display,.interactive-lab,#chapter-lab,figure) {margin-inline:auto}
 @media (min-width:841px) {
   body.focused :is(#note-body, #main-content article.prose),body.focused #document .lead {font-size:clamp(18px,1.35vw,20px)}
   body.focused :is(#note-body, #main-content article.prose) h2 {font-size:29px}
