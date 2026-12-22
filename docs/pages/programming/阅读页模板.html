@@ -294,6 +294,8 @@
       mermaid.initialize({startOnLoad:false,securityLevel:'strict',suppressErrorRendering:true,theme:dark?'dark':'base',fontFamily:'system-ui, "Microsoft YaHei", sans-serif',themeVariables:dark?{}:{primaryColor:'#e3eddf',primaryTextColor:'#173d2d',primaryBorderColor:'#829e88',lineColor:'#52755f'}});
       const diagrams=[...$('note-body').querySelectorAll('.mermaid-diagram')];
       for(const [index,container] of diagrams.entries()){
+        // Yield between Mermaid renders so long articles can paint and handle navigation.
+        await new Promise(resolve=>setTimeout(resolve,0));
         if(version!==renderVersion)return;
         const source=container.parentElement.querySelector('code').textContent;
         try{
