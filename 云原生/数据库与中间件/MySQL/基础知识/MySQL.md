@@ -3239,16 +3239,19 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 
 幻读
 ↓
-同一个范围
-前后两次查询，记录数量/集合发生变化
+同条件查询，其他事务提交了 INSERT（新增匹配行）
+导致结果集里凭空多出/少了原本不存在的行
 ```
+
+> [!tip] 不可重复读 vs 幻读的核心边界
+> **不可重复读**针对"同一条记录的值变了"，根因是其他事务提交了 `UPDATE` / `DELETE`；**幻读**针对"结果集行数/集合变了"，根因是其他事务提交了 `INSERT`。两者不是一回事。
 
 > [!question] RR 级别下如何解决幻读？
 >
 > - **快照读（普通 SELECT）**：
 >
 >   通过 MVCC 的 ReadView 解决，事务内读取一致。
-> - **当前读（`SELECT ... FOR UPDATE` / `UPDATE` / `DELETE`）**：
+> - **当前读（`SELECT ... FOR UPDATE` / `UPDATE` / `DELETE` / `INSERT` / `SELECT ... FOR SHARE`）**：
 >
 >   通过 Next-Key Lock 解决，锁住记录及间隙，阻止插入。
 
@@ -3298,6 +3301,11 @@ MySQL Master → Binlog dump → Canal Server（伪装从库）→ 解析 Binlog
 行记录 → Undo1 (trx=100) → Undo2 (trx=90) → ...
 ```
 
+> [!summary] Undo Log 与 Read View 的分工
+> **Undo Log 是"历史仓库"**：只负责把每次修改前的旧版本通过 `roll_pointer` 串成版本链存起来，每个节点记录 `row_trx_id`（哪个事务改出的这一版），它本身**不决定**把哪版给用户。
+>
+> **Read View 是"安检规则"**：记录生成那一刻活跃的事务集合（`m_ids` 等），拿着这套规则顺着 Undo Log 版本链从新往旧逐个比对 `trx_id`，筛出对当前事务可见的那一版。
+
 ---
 
 ### 13.2 ReadView 结构
@@ -3324,26 +3332,29 @@ ReadView {
 
 **隔离级别差异**：
 
-- RC：每次快照读生成新 ReadView。  
-- RR：第一次快照读生成 ReadView，事务内复用。
+- RC：**每次执行普通 `SELECT`（快照读）时**重新生成一份新 ReadView，所以别的事务一提交就能看到新值。
+- RR：事务内**第一次执行普通 `SELECT`（快照读）时**才生成 ReadView，之后整个事务复用这一份——**不是在 `BEGIN` / `START TRANSACTION` 时就生成**，这是面试高频坑。
+
+> [!important] 特例：`START TRANSACTION WITH CONSISTENT SNAPSHOT;` 会在开启事务的那一刻立刻生成 ReadView，之后行为和普通 RR 一样复用。
 
 ---
 
 ### 13.3 一致性读与当前读
 
 - **一致性读（快照读）**：
-
-  RC/RR 下普通 SELECT 通常使用 **MVCC 快照，不加行锁**，但仍涉及元数据锁；SERIALIZABLE 等场景另论。
+  普通 `SELECT` 不加行锁（但仍涉及元数据锁），读取**符合当前事务 Read View 的历史一致性版本**——不一定是此刻最新已提交的数据，而是顺着 Undo Log 版本链挑出来的、对本事务可见的那个版本。RC 每次生成新 ReadView，RR 事务内复用第一次的 ReadView。
 - **当前读**：
-
-  `SELECT ... FOR UPDATE`、`UPDATE`、`DELETE`，读取**最新版本并加锁**。  
+  `SELECT ... FOR UPDATE`（加 X 锁）、`SELECT ... FOR SHARE`（加 S 锁）、`UPDATE`、`DELETE`、`INSERT`，读取**最新已提交版本并加锁**，防止其他事务在当前事务结束前修改/删除/插入匹配行。
 - 两者可以混用，但需明确快照视图与当前版本不同，并考虑本事务自身修改的可见性。
 
 ---
 
 ### 13.4 RC vs RR 的 MVCC 差异
 
-**RC 每次快照读生成新 ReadView**，能看到已提交的修改；**RR 事务内 ReadView 固定**，保证可重复读。
+**RC 每次快照读生成新 ReadView**，能看到已提交的修改；**RR 事务内 ReadView 固定**，保证可重复读。但要注意：RR 的 ReadView 是**第一次快照读时才生成**，不是 `BEGIN` 时就有。
+
+> [!example] 收口场景题
+> RR 下，事务 A `BEGIN` 后还没执行任何查询，事务 B 把一行从 80 改成 90 并 COMMIT，A 这时才执行第一条 SELECT——A 查到的是 **90**。因为 A 第一次生成 ReadView 时 B 早已提交（B 的 trx_id 不在活跃列表里且小于 max_trx_id），ReadView 会判定 B 的版本对 A 可见。
 
 ---
 
