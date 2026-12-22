@@ -37,6 +37,17 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 - **工程实战**可按换热站项目、后端与数据库、AI 工程、基础设施筛选。首页精选依次展示 ReviewPlanner 的 AI 判分、人工改判与复习排期、学生选课系统面试复盘、换热站 Nginx 502 排查，以及换热站平台从校园网迁移到阿里云。[查看首页精选](https://scpcddk.github.io/Learning-Notes/#cases) · [浏览全部实战](https://scpcddk.github.io/Learning-Notes/practice/) · [阅读 ReviewPlanner 复盘](https://scpcddk.github.io/Learning-Notes/ai/#note-05ca9ac9dfc8)
 - **交互式实验室**分为计算机组成原理、AI 工程实战、数据库工程实战和云原生运维实战。通过预设、逐步播放或分支选择观察状态变化。[查看实验目录](https://scpcddk.github.io/Learning-Notes/labs/) · [CPU 设计](https://scpcddk.github.io/Learning-Notes/labs/07_cpu_design.html) · [流式 LLM 回滚与重试](https://scpcddk.github.io/Learning-Notes/labs/llm_stream_recovery.html) · [MySQL 事务并发](https://scpcddk.github.io/Learning-Notes/labs/mysql_mvcc_concurrency.html) · [Nginx 502 排查](https://scpcddk.github.io/Learning-Notes/labs/nginx_502_troubleshooting.html) · [ReviewPlanner 复习结算与备份验证](https://scpcddk.github.io/Learning-Notes/labs/review_planner_simulation.html)
 
+### 新增阅读笔记
+
+把 UTF-8 编码的 `.md` 文件放入已收录的笔记目录，例如 `云原生/Docker/`、`AI/基础知识/`、`编程语言/Python/`。产品与商业思考放在产品分析、商业模式分析或现象分析目录下。推送到 `main` 后，GitHub Actions 自动生成阅读页、更新搜索索引并检查页面。检查通过后发布到 Pages。请直接修改源笔记，`docs/site/` 是构建产物。
+
+- 用 `#` 写篇名，`##` 和 `###` 会生成章节目录。章节编号可以省略。
+- 可在文首引用块中分行写 `> 摘要：…` 和 `> 标签：Docker、GHCR`。省略这些字段也能正常阅读。
+- 代码围栏标明语言。比如 `bash` 使用终端样式，`python`、`yaml` 和 `text` 使用阅读主题。普通引用和未识别的标注保留原文。
+- 右上角可切换专注阅读。桌面端折叠目录会保留正文宽度，窄屏目录浮在正文上方。
+
+按固定章节选编的课程仍按各自的章节配置收录。新建顶层学科、上传 PDF 或 Word 附件不会自动生成 Markdown 文章。
+
 ## 目录结构
 
 目录树从仓库根目录开始，列出学习目录、笔记、练习与源码，文件夹以 `/` 结尾。「空」表示本地文件夹内没有文件或子目录，Git 不单独收录这类目录。「计划补充」表示笔记文件已存在，正文尚为空。课件、图片和第三方组件只列代表项；网站构建与测试程序、模板资源、Git 元数据、临时截图、构建产物和阅读预览缓存不展开。

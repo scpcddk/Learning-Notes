@@ -132,7 +132,7 @@
       $('catalog').setAttribute('aria-label','文章目录');
       $('document').setAttribute('aria-label','当前文章');
     }
-    let active='overview', filter='all', mode=get('mode')||'full', currentPage=null, currentSection=null, currentTopic=null, tocNodes=[], pendingQuery='', renderVersion=0;
+    let active='overview', filter='all', mode='full', currentPage=null, currentSection=null, currentTopic=null, tocNodes=[], pendingQuery='', renderVersion=0;
     if(!['guide','full'].includes(mode))mode='full';
     const groups=[...new Set(pages.map(p=>p.group))];
     const sections=config.sections||[], topics=sections.flatMap(section=>section.topics||[]);
@@ -316,7 +316,7 @@
       const selectedTopic=topics.find(topic=>topic.id===hash);
       const page=pages.find(p=>p.id===hash||p.headings.some(h=>h.id===hash));
       if(page?.labUrl){location.replace(page.labUrl);return}
-      if(event?.type==='hashchange'&&config.sidebarMode==='all'&&page&&page===currentPage&&mode==='full'&&page.headings.some(heading=>heading.id===hash)){
+      if(event?.type==='hashchange'&&page&&page===currentPage&&mode==='full'&&page.headings.some(heading=>heading.id===hash)){
         catalog();menu(false);renderReady.then(()=>{if(page===currentPage&&location.hash.slice(1)===hash){anchor(hash);progress()}});return;
       }
       const version=++renderVersion;
@@ -348,6 +348,8 @@
       const isNote=['note','practice'].includes(page.kind), headingTarget=page.headings.some(h=>h.id===hash);
       if(headingTarget)mode='full';
       save('last',page.id);$('doc-title').textContent=page.title;$('doc-group').textContent=page.group;
+      $('doc-group').dataset.subject=config.label;
+      $('document').classList.toggle('reading-note-page',isNote);
       $('document-back').hidden=!currentSection;
       if(currentSection){const parent=currentTopic||currentSection;$('document-back').href='#'+parent.id;$('document-back').textContent='← 返回 '+parent.title}
       $('doc-meta').innerHTML='<span>'+labels[page.kind]+'</span>'+(!isNote||page.format!=='MD'?'<span>'+escape(page.format)+'</span>':'')+(page.pending?'<span>内容待补充</span>':page.status?'<span>'+escape(page.status)+'</span>':'')+(page.tasks?.total?'<span>原文勾选记录 '+page.tasks.done+' / '+page.tasks.total+' 项</span>':'');
@@ -419,7 +421,7 @@
     document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.mode;save('mode',mode);if(currentPage)history.replaceState(null,'','#'+currentPage.id);render()}));
     document.addEventListener('click',event=>{const full=event.target.closest('[data-full]');if(full){event.preventDefault();mode='full';save('mode',mode);render()}const link=event.target.closest('a[href^="#"]');if(link&&(link.hash==='#overview'||sections.some(section=>link.hash==='#'+section.id)||topics.some(topic=>link.hash==='#'+topic.id))){$('search').value='';filter='all';pendingQuery=''}});
     document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(matchMedia('(max-width:840px)').matches)menu(true);$('search').focus()}if(event.key==='Escape'&&document.body.classList.contains('nav-open')){menu(false);$('menu').focus()}});
-    $('note-body').addEventListener('click',async event=>{const button=event.target.closest('.copy-code');if(!button)return;const text=button.closest('.code-block').querySelector('code').textContent;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const field=document.createElement('textarea');field.value=text;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('copy failed')}button.textContent='已复制'}catch{button.textContent='请选择代码复制'}setTimeout(()=>button.textContent='复制代码',1800)});
+    $('note-body').addEventListener('click',async event=>{const button=event.target.closest('.copy-code');if(!button)return;const block=button.closest('.code-block');const text=block.dataset.reference||block.querySelector('code').textContent;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const field=document.createElement('textarea');field.value=text;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('copy failed')}button.textContent='已复制'}catch{button.textContent='请选择代码复制'}setTimeout(()=>button.textContent='复制代码',1800)});
     function themeButton(){const dark=document.documentElement.dataset.theme==='dark';$('theme').textContent=dark?'浅色':'深色';$('theme').setAttribute('aria-pressed',String(dark));$('theme').setAttribute('aria-label',dark?'切换浅色模式':'切换深色模式')}
     $('theme').addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('<!--THEME_KEY-->',theme)}catch{}themeButton()});
     let printState=[],printGuide=false;

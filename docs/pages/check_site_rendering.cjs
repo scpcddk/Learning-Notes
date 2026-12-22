@@ -228,6 +228,32 @@ async function audit() {
         !body.querySelector('blockquote').textContent.includes('**');
     })()`), true, 'Homepage review link should open the full article at its title with valid emphasis');
 
+    // Run against the real article rather than a fixed-width mock.
+    assert.equal(await evaluate(`(() => {
+      const article = document.getElementById('note-body');
+      const details = document.querySelector('#rail details');
+      const focus = document.getElementById('focus');
+      const width = article.clientWidth;
+      details.open = false;
+      const stable = article.clientWidth === width;
+      details.open = true;
+      focus.click();
+      const wider = article.clientWidth > width && !document.getElementById('sidebar').offsetWidth;
+      focus.click();
+      return stable && wider && article.clientWidth === width && !!article.querySelector('h2[data-no]');
+    })()`), true, 'Reader width should only change when focus mode is explicitly toggled');
+    await viewport(390, 844);
+    assert.equal(await evaluate(`(() => {
+      const rail = document.getElementById('rail');
+      const toggle = document.getElementById('outline');
+      const width = document.getElementById('note-body').clientWidth;
+      toggle.click();
+      const opened = rail.offsetWidth > 0 && document.getElementById('note-body').clientWidth === width;
+      toggle.click();
+      return opened && !rail.offsetWidth;
+    })()`), true, 'Mobile contents should open and close without resizing the article');
+    await viewport(1440, 1000);
+
     for (const query of ['技术决策与工程实践', '为什么校内二手交易平台难以成功']) {
       const article = entries.find(entry => entry.title === query);
       assert.ok(article, 'Missing article in search index: ' + query);
