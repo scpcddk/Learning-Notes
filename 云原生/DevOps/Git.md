@@ -290,7 +290,7 @@ Git 还可读取 XDG 配置目录中的 `git/config`，也可通过 `GIT_CONFIG_
 >
 > 在 WSL 默认挂载下，`D:\LearningNotes` 和 `/mnt/d/LearningNotes` 指向同一个目录。如果两边操作的是同一个工作树，就共用工作区文件、暂存区、提交历史和仓库级配置（普通仓库中的 `.git/config`）。[WSL 文件系统](https://learn.microsoft.com/en-us/windows/wsl/filesystems) · [Git 仓库结构](https://git-scm.com/docs/gitrepository-layout)
 >
-> 仓库级的 `user.name` 或 `user.email` 会覆盖对应的全局值。如果两端的全局值不同，且没有更高优先级配置或作者身份覆盖，提交里就可能记录不同的作者信息。[Git config](https://git-scm.com/docs/git-config)
+> 同一工作树若已设置仓库级 `user.email`，且没有更高优先级的设置或身份覆盖，两端提交时都会使用这个邮箱。只有回退到各自的全局配置时，两端全局邮箱的差异才会影响提交身份。[Git config](https://git-scm.com/docs/git-config)
 
 只读核对时，在 PowerShell 用 `Get-Command git`，在 WSL Ubuntu 的 Bash 用 `command -v git`，先确认各自调用的 Git。随后在两个终端进入同一个工作树，分别查询两端全局范围内的用户名、邮箱及来源。
 
@@ -662,6 +662,7 @@ git show --stat HEAD              # 只读查看当前提交的信息和文件�
 | `M□` | 修改已暂存。 |
 | `□M` | 修改尚未暂存。 |
 | `MM` | 有已暂存的修改，工作区还有后续修改。 |
+| `MD` | 修改已暂存，随后在工作区删除了文件。此时直接提交仍会保留修改后的文件。 |
 | `A□` | 新文件已暂存。 |
 | `AM` | 新文件已暂存，工作区还有后续修改。 |
 | `□D` | 工作区文件已删除，删除尚未暂存。 |
@@ -771,7 +772,27 @@ index 0000000..7a60b85
 
 ### 2.3 实现、选择性暂存和审查
 
-每次提交围绕一个能说明原因、能独立审查的改动。可以用 `git add -p` 选择同一文件中的部分改动。对自己和 Agent 的修改都先检查差异，运行相关测试，再暂存提交。
+每次提交围绕一个能独立审查的改动。同一文件混有多个任务的修改时，可以用 `git add -p` 逐块选择。
+
+#### 2.3.1 核对 Agent 动手前后的改动
+
+**动手前**，用 `git status -sb -uall` 确认当前分支，记下已有的暂存、未暂存和未跟踪文件。如果 Agent 要改的文件已有修改，先保留两份差异输出，方便事后逐块对照。仅凭文件名和状态码无法区分同一文件里谁改了哪几行。
+
+**动手后**，在暂存或提交前按下表复查。即使第一份差异为空，也要检查其余两项。
+
+| 命令 | 审查重点 |
+|---|---|
+| `git diff` | 工作区还有哪些未暂存的修改或删除？ |
+| `git diff --staged` | 哪些内容已进入索引？原先暂存的改动是否还在？ |
+| `git status -sb -uall` | 有无任务范围外的路径？`-uall` 会逐个列出未忽略的未跟踪文件，需另行打开检查内容。 |
+
+> [!tip] 两份差异都为空，也可能有新文件
+>
+> 例如，Agent 新建了未被忽略的 `tests/test_api.py`，尚未暂存。两条 `diff` 都不会展示它，简略状态会显示 `?? tests/test_api.py`。[Git status](https://git-scm.com/docs/git-status) · [差异输出](#2221-差异输出)
+
+#### 2.3.2 选择性暂存与提交
+
+确认改动符合预期并运行相关测试后，选择要提交的部分。示例中的 `--cached` 与 `--staged` 等价。
 
 ```bash
 git status --short
@@ -971,18 +992,121 @@ git push -u origin feature/chat-retry
 
 #### 3.3.1 选择获取或整合
 
-`git pull` **先用 `git fetch` 获取远程更新，再整合到当前分支**。整合方式由命令参数和 Git 配置决定。
+`git pull` **先获取远程更新，再尝试整合到当前分支**。当前 [Git pull 文档](https://git-scm.com/docs/git-pull) 将仅快进列为默认行为。双方已分叉时，仅快进会停止。`pull.rebase`、`pull.ff` 等配置和命令行选项会影响整合方式。
+
+![采用合并策略时，git pull 先获取远程提交，再合入当前分支](./image/git-fetch-merge.png)
+
+图中红色箭头展示 **`git pull --no-rebase` 的两个步骤**。先用 `fetch` 将远程提交取到本地仓库，再用 `merge` 将获取的提交合入当前分支。指向工作区的箭头表示合并结果会反映到文件中，合并过程也会更新暂存区。
 
 例如，在 `feature/chat-retry` 上执行 `git pull origin main`，会从远程 `origin` 获取 `main` 分支，并尝试整合到**当前的 `feature/chat-retry` 分支**。
 
-| 命令 | 适用情形与效果 |
-|---|---|
-| `git fetch origin` | 按远程配置更新对应的远程跟踪引用，**保留当前分支和工作区**。先看变化，再选整合方式。 |
-| `git pull --ff-only` | **只允许快进**。适用于本地 `main` 只跟随上游、双方尚未分叉的情况。 |
-| `git pull --no-rebase` | 获取后**以合并方式整合**，可能快进，也可能创建合并提交。 |
-| `git pull --rebase` | 获取后**将本地独有提交重放到上游**。适合可重写的个人提交。 |
+##### 3.3.1.1 获取后判断是否分叉
 
-在团队中先同步，再根据分支约定整合。`git diff HEAD origin/main` 比较两个提交的快照，`git log --left-right --oneline HEAD...origin/main` 查看双方各自独有的提交。
+只想查看更新时，先用 `git fetch origin`。它按远程配置更新远程跟踪引用，保留当前分支、索引和工作区。以下示例假设当前分支与 `origin/main` 有共同历史。
+
+```bash
+git fetch origin
+git log --left-right --oneline HEAD...origin/main
+```
+
+`<` 表示只有当前分支可达的提交，`>` 表示只有 `origin/main` 可达的提交。以下判断以两条命令都成功为前提。
+
+| 日志输出 | 分支关系 | 整合判断 |
+|---|---|---|
+| 无输出 | 两端指向同一提交 | 无需更新 |
+| 只有 `<` | 本地领先 | 没有需要拉取的新提交 |
+| 只有 `>` | 本地落后 | 通常可直接快进，无需创建新提交 |
+| 同时有 `<` 和 `>` | 双方已分叉 | 无法快进，按协作约定选择合并或变基 |
+
+`git diff HEAD origin/main` 比较两个快照的内容。即使文件内容完全相同，两条提交历史也可能已经分叉。
+
+##### 3.3.1.2 选择拉取策略与核对配置
+
+**`pull.rebase` 选择合并或变基，`pull.ff` 控制快进策略**。两者都是配置键，写入配置文件后持续生效。单独执行 `git pull` 时，先判断[双方是否分叉](#3311-获取后判断是否分叉)，再按下表查结果。
+
+下表按 [Git 的拉取实现](https://github.com/git/git/blob/master/builtin/pull.c#L1084-L1125) 整理，假设只拉取一个上游，未传策略参数，没有分支专用配置、`merge.ff` 等其他设置干预，且整合过程无冲突。**可快进**指本地严格落后于上游。
+
+| `pull.ff` | `pull.rebase` | 可快进 | 已分叉 |
+|---|---|---|---|
+| 未设置 | 未设置 | 快进 | 停止，要求指定整合方式 |
+| 未设置 | `false` | 快进 | 创建合并提交 |
+| 未设置 | `true` | 快进 | 变基 |
+| `true` | 未设置或 `false` | 快进 | 创建合并提交 |
+| `true` | `true` | 快进 | 变基 |
+| `false` | 未设置或 `false` | 创建合并提交 | 创建合并提交 |
+| `false` | `true` | 快进 | 变基 |
+| `only` | 未设置、`false` 或 `true` | 快进 | 停止，拒绝非快进整合 |
+
+> [!tip] 两组容易混淆的配置
+>
+> - **`pull.ff = false` 只在合并时强制创建合并提交**。若选择变基且本地没有独有提交，Git 会直接快进。
+> - **`pull.ff = only` 限制整合结果**。即使配置了变基，分叉时也会停止。当前分支不动，获取阶段仍可能已更新 `origin/main`。
+
+**按写法区分配置键与命令行选项**
+
+- **配置键里的 `.` 分隔各部分**。`pull.rebase` 是 `[pull]` 节中的 `rebase` 项，适用于拉取操作。`branch.main.rebase` 是 `[branch "main"]` 节中的同名项，只在当前分支为 `main` 时优先于通用设置。
+- **长选项以 `--` 开头**。`git pull` 后的 `--rebase` 和 `--no-rebase` 分别为本次拉取开启和关闭变基，优先于分支设置，不改写配置文件。
+
+例如，希望当前仓库平时用变基，偶尔用合并。假设没有其他策略限制，两次操作的区别如下。
+
+| 操作 | 示例命令 | 生效范围 |
+|---|---|---|
+| 保存默认值 | `git config --local pull.rebase true` | 写入当前仓库的 `.git/config`，==影响后续拉取==。该命令本身不拉取代码。 |
+| 临时改用合并 | `git pull --no-rebase` | ==只影响本次拉取==。下次直接执行 `git pull` 仍按配置选择变基。 |
+
+> [!tip] 点号本身不决定设置是否持久
+>
+> `git -c pull.rebase=true pull` 也使用带点的配置键，但 `-c` 只为本次调用提供配置。另一个常见写法 `git add -- .` 中，独立的 `--` 分隔选项与路径，`.` 表示当前目录。
+
+**其他拉取选项**见 [Git pull](https://git-scm.com/docs/git-pull) 和 [Git config](https://git-scm.com/docs/git-config)。
+
+- `pull.ff` 的 `true`、`false`、`only` 分别对应 `--ff`、`--no-ff`、`--ff-only`。其中 `--ff` 允许快进，也允许分叉后继续整合。
+- 若变基时需要尝试重建本地合并结构，可用 `pull.rebase = merges`，单次写法为 `git pull --rebase=merges`。
+
+##### 3.3.1.3 判读多行配置与仅快进报错
+
+在 Bash 或 PowerShell 中可只读列出相关配置及来源。示例同时检查各分支的变基设置。
+
+```bash
+git branch --show-current
+git config --show-scope --show-origin --get-regexp '^(pull\.|branch\..*\.rebase$)'
+```
+
+示例输出（路径简写）：
+
+```text
+system  file:/etc/gitconfig          pull.rebase false
+global  file:/home/user/.gitconfig   pull.ff only
+```
+
+**先看键名，再看作用域**。`--get-regexp` 列出匹配的记录。同一个单值键出现多次时，按[配置范围与覆盖顺序](#1131-配置范围与覆盖顺序)判断。这里两个键不同，各自控制一个条件。
+
+- `pull.rebase = false` 选择合并方式。
+- `pull.ff = only` 限制整合只能快进。本地落后时直接快进，双方分叉时停止，不创建合并提交。即使将配置中的 `pull.rebase` 改为 `true`，仅快进限制仍然有效。
+
+以上假设没有其他覆盖项。若输出包含多个分支的设置，只核对当前分支对应的 `branch.<name>.rebase`。无匹配记录时，还需结合 Git 版本和本次参数判断。
+
+> [!important] 区分配置中的 `only` 与命令行的 `--ff-only`
+>
+> 按 [Git 拉取选项的处理逻辑](https://github.com/git/git/blob/master/builtin/pull.c)，若仅快进限制来自配置，单次 `git pull --rebase` 或 `git pull --no-rebase` 可覆盖该限制，无需修改配置文件。若命令行同时显式指定 `--ff-only`，分叉时仍会停止。
+
+例如，平时配置了 `pull.ff = only`，本次想显式放开限制时，可按需选择一条命令。先确认当前分支和上游正确，变基前还要确认本地独有提交可以重写。
+
+```bash
+git pull --ff --no-rebase   # 能快进就快进，分叉时合并
+git pull --ff --rebase      # 能快进就快进，分叉时变基
+```
+
+遇到 `Not possible to fast-forward, aborting.` 时，先[核对双方独有的提交](#3311-获取后判断是否分叉)。若确定要整合，可拆开操作。以下示例假设已确认当前分支和要整合的 `origin/main`，并已妥善保存未提交改动。
+
+```bash
+git fetch origin
+# 以下两条按需选一条
+git merge origin/main    # 保留双方历史
+git rebase origin/main   # 仅在允许重写本地提交时选择
+```
+
+单独执行 `git merge` 不读取 `pull.ff`，但仍受 `merge.ff` 等合并设置影响。[Git 合并配置](https://git-scm.com/docs/git-config)
 
 临时收起改动后，可在确认更新成功时用 `git stash apply` 恢复并检查。[Git pull](https://git-scm.com/docs/git-pull) · [Git diff](https://git-scm.com/docs/git-diff) · [Git log](https://git-scm.com/docs/git-log)
 
@@ -1027,6 +1151,35 @@ flowchart LR
 >
 > 变基通常要求索引和工作区干净。拉取前先用 `git status` 检查，必要时[暂存工作现场](#26-暂存工作现场stash)。[Git rebase](https://git-scm.com/docs/git-rebase)
 
+#### 3.3.3 合并与变基后的分支指向
+
+图中，`main` 和 `feature` 从 B 分叉。中图和底图**分别从顶部的初始状态出发**。连接提交的实线箭头从旧提交指向新提交，分支名旁的虚线箭头标出分支位置。
+
+![Git 合并与变基对比（据 ByteByteGo 原图中文改绘）](./image/git-merge-rebase-zh.png)
+
+| 对比项 | 中图：合并 | 底图：变基 |
+|---|---|---|
+| 操作 | 在 `main` 上执行 `git merge feature` | 在 `feature` 上执行 `git rebase main` |
+| 提交历史 | 以 B 为共同祖先，合并 D 和 G，生成双父提交 M。原提交 ID 不变。 | 将 E、F、G 的改动依次重放到 D 之后，生成 E′、F′、G′。 |
+| 分支指向 | `main` 指向 M，`feature` 仍指向 G。 | `feature` 指向 G′，`main` 仍指向 D。 |
+| 冲突处理 | 通常集中解决本次合并的冲突，再完成合并。 | 每次重放都可能暂停，需逐次[解决冲突并验证](#35-解决冲突并验证)。 |
+
+**为什么改动相同，提交 ID 却变了？** 提交对象记录了父提交。E 的父提交是 B，E′ 的父提交是 D。即使重放的是同一处修改，父提交的变化也会产生新的 ID，后续重放的 F′、G′ 同理。
+
+**比较最终文件内容时，应看 M 和 G′**。两边改动互不干扰时，两条路径通常得到相同的文件快照。若冲突解决方式不同，最终内容也可能不同。[Pro Git：变基](https://git-scm.com/book/en/v2/Git-Branching-Rebasing)
+
+底图保留旧的 E、F、G 供对照。**变基只更新了任务分支**。若要让 `main` 也前进到 G′，在图示状态下可切回 `main`，再执行 `git merge --ff-only feature`。
+
+> [!tip] 用这张图理解拉取方向
+>
+> 假设获取后 `origin/main` 指向 D，当前本地分支指向 G。两种拉取都更新**当前本地分支**。选择合并时，它指向新提交 M（第一父提交为 G，第二父提交为 D，与中图的合并方向相反）。选择变基时，它指向 G′。两种情况下 `origin/main` 都留在 D。
+
+> [!tip] 如何选择
+>
+> - **个人任务分支**尚未共享，想跟上主分支并保持线性历史时，可用变基。需要整理零碎提交时，见[重写个人分支历史](#361-重写个人分支历史)。
+> - **已有队友基于旧提交开发**，优先合并。若重写并重新发布该分支，队友的提交仍接在旧历史上，后续同步可能需要重新整合。本地独有只表示当前上游没有这些提交，不能据此判断是否已共享。
+> - **需要保留功能合入边界**时，选择合并提交。以后可相对指定的主线父提交[撤销整次合入](#55-撤销已推送到远程的提交)。
+
 ---
 
 ### 3.4 PR/MR 审查与合入
@@ -1056,6 +1209,8 @@ flowchart LR
 
 ### 3.5 解决冲突并验证
 
+**两个本地分支合并时也可能发生冲突**。Git 对照共同祖先比较双方的改动。同一文件中互不重叠的文本修改通常能自动合并。双方对同一区域作出不兼容的修改，或一方删除文件、另一方修改它时，通常需要人工决定结果。
+
 > [!example] 选课人数上限冲突
 >
 > `数据库设计.md` 的选课人数上限在共同祖先 C 中为 50 人。本地提交 E 将它改为 40 人，`origin/main` 指向的提交 D 将它改为 60 人。
@@ -1070,11 +1225,17 @@ flowchart LR
 > >>>>>>> origin/main
 > ```
 >
-> **`<<<<<<< HEAD` 与 `=======` 之间是当前分支的内容，`=======` 与 `>>>>>>> origin/main` 之间是待合入分支的内容。**
+> 普通合并的默认标记以 `=======` 为界。**上半块来自当前分支**（`HEAD`，40 人），**下半块来自待合入的一方**（`origin/main`，60 人）。
 >
 > **最终内容以业务需求为准**。如果核对后确认上限应为 50 人，就将包含冲突标记的整段替换为 `学生选课最大人数：50人`，再暂存解决后的文件。
 
-1. 用 `git status` 确认当前在 merge、rebase 或 cherry-pick 的哪个阶段。`Unmerged paths` 列出尚未解决的路径，`both modified` 表示双方都修改了该路径。
+若在 `main` 上执行 `git merge issue3`，两个分支都在本地。发生同类冲突时，上半块来自 `main`，下半块来自 `issue3`，结束标记为 `>>>>>>> issue3`。[Git 合并冲突标记](https://git-scm.com/docs/git-merge#_how_conflicts_are_presented)
+
+1. **先用 `git status` 盘点冲突文件**。它会显示当前操作及所处阶段，`Unmerged paths` 列出尚未解决的路径，`both modified` 表示双方都修改了该路径。
+
+   普通 `git diff` 适合查看具体差异。只要未解决的文件清单时，用 `git diff --name-only --diff-filter=U`，其中 `U` 表示未合并。[Git diff](https://git-scm.com/docs/git-diff)
+
+   一方删除、另一方修改时，文件中可能没有文本标记。判断冲突是否解决，应以索引记录的状态为准。
 
 2. 阅读双方改动，编辑成预期结果，处理新增、删除、重命名等路径冲突。文本冲突需要清理 `<<<<<<<`、`=======`、`>>>>>>>`。
 
@@ -1225,7 +1386,12 @@ git diff --cached -- main.py
 
 取消暂存后，`git status` 会把这处改动重新归到 `Changes not staged for commit`。`git diff --cached -- main.py` 为空，`git diff -- main.py` 仍显示注释。
 
-若直接对已暂存的文件执行默认 `restore`，索引里的注释仍会出现在工作区。只想让改动暂时退出下次提交时，做到取消暂存那一步即可。
+> [!warning] 同一文件有两批改动时，先确认要保留哪一批
+>
+> 假设 `main.py` 已暂存异常处理，随后又在工作区添加了调试日志。此时[简略状态](#2224-简略状态的文件列)为 `MM`。以下两种操作都从这一状态出发，`□` 代表空格。
+>
+> - **只舍弃日志**。确认未暂存的只有日志后，执行 `git restore -- main.py`，状态变为 `M□`，异常处理仍已暂存。
+> - **取消暂存**。执行 `git restore --staged -- main.py`，状态变为 `□M`。工作区仍有异常处理和日志，两者都未暂存。此时再执行普通的 `git restore -- main.py` 会把两批改动一起舍弃。
 
 ```bash
 git restore --staged -- .gitignore
@@ -1286,7 +1452,9 @@ git commit --amend -m "新的提交信息"
 
 > [!important] 撤销合并提交前确认主线
 >
-> 撤销合并提交要用 `-m` 指定应保留的主线父节点，先确认父节点顺序与合入方向。[Git revert](https://git-scm.com/docs/git-revert)
+> 以[合并与变基对比图](#333-合并与变基后的分支指向)的中图为例，M 的第一父提交是 D，第二父提交是 G。确认父提交顺序后，`git revert -m 1 <M的提交ID>` 会创建反向提交，撤销 M 相对于 D 引入的改动。
+>
+> 原合并记录仍在历史中。以后再次合并同一分支时，Git 不会自动重新引入已撤销的旧改动。[Git revert](https://git-scm.com/docs/git-revert)
 
 ---
 
@@ -1333,6 +1501,8 @@ Reflog 记录的是本地引用变化，会过期，能恢复的是仍可访问�
 | `Permission denied`、认证失败或仓库找不到 | 用 `git remote -v` 核对 URL、平台账户和读写权限，再检查 SSH 或 HTTPS 凭证。 |
 | 推送被拒绝，提示 `non-fast-forward` | 先 `fetch`，比较双方独有提交，再按约定 merge 或 rebase。 |
 | 分支保护拒绝推送或合并 | 看目标分支规则、审批和必需的 CI 状态。 |
+| `You have divergent branches` 或 `Need to specify how to reconcile divergent branches` | 双方各有独有提交，Git 要求指定整合方式。先[查看双方提交](#3311-获取后判断是否分叉)，再[选择拉取策略](#3312-选择拉取策略与核对配置)。 |
+| `Not possible to fast-forward, aborting.` | 当前操作要求快进，但无法直接推进分支。检查命令行的 `--ff-only` 和[仅快进配置](#3313-判读多行配置与仅快进报错)。 |
 | Pull 提示历史无共同祖先 | 确认远程是否选错，或两边是否分别初始化。先判断要保留哪份历史，再设计迁移。 |
 | `dubious ownership` | 核对仓库及上级目录的所有权。确实可信且须共享时，只为对应的具体路径配置例外。 |
 

@@ -180,7 +180,7 @@
 - [ ] 理解设置 upstream 后直接使用 `git push`、`git pull` 的常见行为。
 - [ ] 使用 `git branch -vv` 查看分支跟踪关系。
 - [ ] 理解 `origin/main` 等远程跟踪分支。
-- [ ] 使用 `git pull --ff-only` 仅在能快进时更新。
+- [x] 使用 `git pull --ff-only` 仅在能快进时更新。
 - [x] 理解推送前检查工作状态、测试结果和远程更新的重要性。
 - [ ] 理解 non-fast-forward 推送被拒绝的原因。
 - [ ] 了解 `git push origin --delete <分支>` 删除远程分支。
@@ -271,7 +271,7 @@
 - [ ] 解决 `src refspec ... does not match any`。
 - [ ] 排查 non-fast-forward 推送拒绝。
 - [ ] 解决 `no upstream branch`。
-- [ ] 理解并处理 `You have divergent branches`。
+- [x] 理解并处理 `You have divergent branches`。
 - [ ] 解决 `MERGE_HEAD exists` 等未完成合并问题。
 - [ ] 识别和处理 detached HEAD 状态。
 - [ ] 排查 CRLF/LF、文件权限、大小写、大文件导致的异常变更。
@@ -284,7 +284,7 @@
 ## 18. Git 高级操作与开发效率【进阶选修】
 
 - [ ] 使用 `git cherry-pick` 移植指定提交。
-- [ ] 理解 `git rebase` 和 `git merge` 的主要区别。
+- [x] 理解 `git rebase` 和 `git merge` 的主要区别。
 - [ ] 使用 `git rebase -i` 整理自己尚未共享的提交。
 - [ ] 理解 rebase 发生冲突后的 `--continue`、`--abort`。
 - [ ] 理解 `git push --force-with-lease` 的使用边界和风险。
