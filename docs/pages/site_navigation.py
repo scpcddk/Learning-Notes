@@ -264,7 +264,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     shared = output / "shared"
     copytree(templates / "shared/project-covers", shared / "project-covers", dirs_exist_ok=True)
     for name in ("home-book-chip.webp", "about-bird.webp", "lab-index-art.webp", "case-index-map-light.webp", "case-index-map-dark.webp", "product-index-art.webp",
-                 "catalog-medieval-vine.webp"):
+                 "catalog-medieval-vine.webp", "grain.webp", "draft.svg", "traces.svg", "margin.svg"):
         (shared / name).write_bytes((templates / "shared" / name).read_bytes())
     with Image.open(templates / "shared/catalog-corner.webp") as corner:
         corner.thumbnail((336, 336), Image.Resampling.LANCZOS)

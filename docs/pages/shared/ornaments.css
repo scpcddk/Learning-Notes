@@ -75,3 +75,139 @@ body:has(> .page-ornament) { position: relative; }
 @media print, (forced-colors: active) {
   .page-ornament { display: none; }
 }
+
+/* The stationary grid and the lens share a viewport origin. */
+@media screen and (forced-colors: none) {
+  body:has(> .page-ornament:not(.lab-ornament)) {
+    isolation: isolate;
+    --ruling: 49 91 73;
+    --edge: #c0984910;
+    --metal: #a58139;
+    --wire: #537766;
+    --grid: linear-gradient(90deg, currentColor 1px, transparent 1px) 0 0 / 32px 32px,
+            linear-gradient(currentColor 1px, transparent 1px) 0 0 / 32px 32px;
+  }
+  :root[data-theme="dark"] body:has(> .page-ornament:not(.lab-ornament)) {
+    --ruling: 170 212 191;
+    --edge: #06291f66;
+    --metal: #e6c780;
+    --wire: #7fceaf;
+    --page-light-tint: #38bc91;
+  }
+  body:has(> .page-ornament:not(.lab-ornament))::before,
+  body:has(> .page-ornament:not(.lab-ornament))::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+  }
+  body:has(> .page-ornament:not(.lab-ornament))::before {
+    background: url(grain.webp);
+    opacity: .032;
+  }
+  body:has(> .page-ornament:not(.lab-ornament))::after {
+    color: rgb(var(--ruling) / .025);
+    background: url(draft.svg), var(--grid),
+      linear-gradient(90deg, rgb(var(--ruling) / .04) 1px, transparent 1px) 0 0 / 160px 160px,
+      linear-gradient(rgb(var(--ruling) / .04) 1px, transparent 1px) 0 0 / 160px 160px,
+      radial-gradient(ellipse, transparent 30%, var(--edge));
+    mask-image: linear-gradient(90deg, black, #0003 26%, #0002 44%, #0009 68%, black);
+  }
+  .reader-page:has(> .page-ornament)::after { opacity: .52; }
+  .page-ornament:not(.lab-ornament)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: url(margin.svg) left 80px repeat-y, url(margin.svg) right -260px repeat-y;
+    opacity: .12;
+    mask-image: linear-gradient(90deg, black, transparent 130px, transparent calc(100% - 130px), black);
+  }
+  body:has(> .page-ornament:not(.lab-ornament)) > .ln-page-light {
+    width: 384px;
+    height: 384px;
+    overflow: hidden;
+    mask-image: radial-gradient(closest-side, black 15%, transparent);
+    transition-duration: .8s;
+  }
+  body:has(> .page-ornament:not(.lab-ornament)) > .ln-page-light[data-active] { transition-duration: .16s; }
+  .ln-page-light > span {
+    position: absolute;
+    inset: 0 -480px -320px 0;
+    color: rgb(var(--ruling) / .32);
+    background: url(traces.svg), var(--grid);
+    background-position: 192px 192px;
+    opacity: .72;
+  }
+  :root[data-theme="dark"] .ln-page-light > span { filter: brightness(1.65); }
+
+  .home-intro .intro-copy, .home-intro .portfolio-actions, .home-intro, .home-opening { position: relative; }
+  .home-intro .intro-copy::before, .home-intro::before, .home-intro .portfolio-actions::after,
+  .home-opening::after, body:has(.home-intro) footer::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    background: var(--wire);
+    opacity: .19;
+  }
+  .home-intro .intro-copy::before {
+    left: -16px; top: -15px; width: 116px; height: 62px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='62'%3E%3Cpath fill='none' stroke='black' d='M4 62V1L1 5m3-4 3 4M0 10h114l-4-3m4 3-4 3M20 10V6m8 4V7m8 3V7m8 3V7m8 3V4m8 6V7m8 3V7m8 3V7m8 3V6'/%3E%3C/svg%3E");
+  }
+  .home-intro::before {
+    left: calc(50% - 92px); top: 6%; width: 196px; height: 216px;
+    background: var(--metal);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='196' height='216' fill='none' stroke='black'%3E%3Cpath d='M12 168A148 148 0 0 1 160 20M58 168A102 102 0 0 1 160 66M154 168h12m-6-6v12'/%3E%3Cpath stroke-dasharray='4 5' d='M0 168H196M160 0V216M160 168 32 40M24 168A136 136 0 0 1 160 32'/%3E%3Ccircle cx='64' cy='72' r='4'/%3E%3C/svg%3E");
+  }
+  .home-intro .portfolio-actions::after {
+    right: 0; bottom: -14px; width: 224px; height: 58px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='58' fill='none' stroke='black'%3E%3Cpath d='M0 38h80l32-32h80M24 46h60l20-20h56l16 16h40M100 50h52'/%3E%3Ccircle cx='196' cy='6' r='4'/%3E%3Ccircle cx='219' cy='42' r='3'/%3E%3Ccircle cx='155' cy='50' r='3'/%3E%3C/svg%3E");
+  }
+  .home-opening::after {
+    width: 32%; height: 6px; left: 34%; bottom: 0;
+    background: repeating-linear-gradient(90deg,var(--metal) 0 1px,transparent 1px 8px);
+    mask-image: linear-gradient(90deg,transparent,black,transparent);
+  }
+  body:has(.home-intro) footer::before {
+    inset: auto 0 0; height: 230px;
+    background: repeating-radial-gradient(circle at 72% 150%, transparent 0 31px, var(--wire) 31px 32px);
+    mask-image: linear-gradient(transparent, black);
+    opacity: .1;
+  }
+  @media (max-width: 900px) {
+    .home-intro::before, .home-intro .portfolio-actions::after { display: none; }
+    .page-ornament:not(.lab-ornament)::after { opacity: .06; }
+  }
+  @media (min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .home-intro::after, .home-intro .portfolio-actions::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      pointer-events: none;
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--metal);
+      box-shadow: 0 0 6px var(--metal);
+      top: calc(6% + 69.5px); left: calc(50% - 30.5px);
+      animation: paper-pulse 7s ease-in-out infinite;
+    }
+    .home-intro .portfolio-actions::before {
+      inset: auto 221.5px 3.5px auto;
+      animation: paper-signal 12s linear infinite;
+    }
+    [data-paper-paused] .home-intro::after, [data-paper-paused] .home-intro .portfolio-actions::before {
+      animation-play-state: paused;
+    }
+  }
+}
+@keyframes paper-pulse { 0%,100% { opacity: .08; } 50% { opacity: .58; } }
+@keyframes paper-signal {
+  0%,25%,100% { opacity: 0; }
+  0% { transform: translate(0,0); }
+  4%,20% { opacity: .8; }
+  10% { transform: translateX(80px); }
+  15% { transform: translate(112px,-32px); }
+  25%,100% { transform: translate(196px,-32px); }
+}

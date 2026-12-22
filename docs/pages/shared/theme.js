@@ -21,16 +21,20 @@
 
   function setupPageLight() {
     const body = document.body;
-    const motion = matchMedia('screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)');
+    const motion = matchMedia('screen and (min-width: 769px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)');
     const light = document.createElement('div');
     light.className = 'ln-page-light';
     light.setAttribute('aria-hidden', 'true');
     let frame = 0;
     let x, y;
     let active = false;
+    let idle;
+    const drafting = body.querySelector(':scope > .page-ornament:not(.lab-ornament)');
+    if (drafting) light.append(document.createElement('span'));
     let supported = null;
 
     function fade() {
+      clearTimeout(idle);
       cancelAnimationFrame(frame);
       frame = 0;
       if (active) {
@@ -69,6 +73,12 @@
       if (!frame) frame = requestAnimationFrame(() => {
         frame = 0;
         light.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        if (drafting) {
+          // Counter-translate the repeating artwork so it stays on the grid.
+          light.firstElementChild.style.transform = `translate3d(${-(x % 480)}px, ${-(y % 320)}px, 0)`;
+          clearTimeout(idle);
+          idle = setTimeout(fade, 140);
+        }
         if (!active) {
           active = true;
           light.setAttribute('data-active', '');
@@ -80,6 +90,14 @@
     window.addEventListener('blur', fade);
     window.addEventListener('pagehide', fade);
     motion.addEventListener('change', update);
+    if (drafting) {
+      const visibility = () => {
+        body.toggleAttribute('data-paper-paused', document.hidden);
+        if (document.hidden) fade();
+      };
+      document.addEventListener('visibilitychange', visibility);
+      visibility();
+    }
     return update;
   }
 
