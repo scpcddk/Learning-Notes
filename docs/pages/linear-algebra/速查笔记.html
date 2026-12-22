@@ -71,7 +71,7 @@
     }
 
     root.addEventListener('pointermove', event => {
-      if (event.pointerType === 'touch' || !ensureReady()) return;
+      if (event.pointerType === 'touch' || body.classList.contains('focused') || !ensureReady()) return;
       x = event.clientX;
       y = event.clientY;
       if (!frame) frame = requestAnimationFrame(() => {

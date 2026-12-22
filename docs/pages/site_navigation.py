@@ -270,18 +270,22 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
         corner.thumbnail((336, 336), Image.Resampling.LANCZOS)
         corner.save(shared / "catalog-corner-336.webp", quality=86, method=6)
     asset_paths = {}
-    for name in ("reader-tools.js", "reader-tools.css", "navigation.css", "portfolio.css", "about.css", "practice-filter.js", "ornaments.css",
+    for name in ("reader-book.css", "reader-book.js", "reader-tools.js", "reader-tools.css", "navigation.css", "portfolio.css", "about.css", "practice-filter.js", "ornaments.css",
                  "contact.js", "contact.css"):
         data = (templates / "shared" / name).read_bytes()
         (shared / name).write_bytes(data)
         asset_paths[name] = f"{name}?v={sha256(data).hexdigest()[:12]}"
 
-    def assets(prefix):
+    def assets(prefix, *, reader=False):
+        book = ""
+        if reader:
+            book = (f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-book.css"]}">'
+                    f'<script defer src="{prefix}/{asset_paths["reader-book.js"]}"></script>')
         return (f'<link rel="stylesheet" href="{prefix}/{asset_paths["navigation.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["portfolio.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["contact.css"]}">'
-                f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>'
+                f'{book}<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>'
                 f'<script defer data-repository="{escape(github, quote=True)}" '
                 f'src="{prefix}/{asset_paths["contact.js"]}"></script>')
 
@@ -375,7 +379,8 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
         else:
             index.append(dict(title=title, subject="站点导航", url=base or "./", text=title))
         prefix = relative(shared, page.parent)
-        text = text.replace("</head>", assets(prefix) + "</head>", 1)
+        links = assets(prefix, reader='<body class="reader-page' in text)
+        text = text.replace("</head>", links + "</head>", 1)
         if page != output / "index.html":
             for marker in ("PROJECTS", "COLLECTIONS", "PRODUCT", "ABOUT"):
                 text = text.replace(f"<!--HOME_{marker}-->", "")
