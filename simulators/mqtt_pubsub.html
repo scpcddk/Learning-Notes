@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../云原生/运维与服务部署/换热站项目/部署与运维手册/EMQX 物联网中间件部署与验证实录.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="发布订阅,通配符路由,WS与TCP监听,连接异常">
+<meta name="lab-summary" content="在 3D EMQX Broker 机箱上实时模拟 MQTT 发布订阅、通配符路由、监听器缺失、WS Path 400 与 ClientID 顶号异常。">
+<title>MQTT 消息收发与 EMQX 路由 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E4D3B'/%3E%3Cpath d='M6 22a16 16 0 0 1 16-16M6 22a10 10 0 0 1 10-10M9 22a3 3 0 1 1-3-3' fill='none' stroke='%23E8D29B' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: clamp(1220px, 147vh, 1920px);
+  --page: #F7F5F0; --paper: #fff; --stone: #EFECE4; --stone-edge: #d9d2c1;
+  --ink: #273b32; --muted: #54685d; --forest: #1E4D3B; --wire: #397758; --edge: #d3ddd2;
+  --glass: #f2f5ed; --green-pale: #e4eee4; --gold: #826329; --gold-pale: #f7efd9;
+  --alarm: #C84B31; --fault: #a13b29; --fault-pale: #faede6;
+  --terminal: #f1f3eb; --metal: #a48953;
+  --shadow: 0 8px 26px #29392c14;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --sans: system-ui, "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #18241e; --paper: #222f27; --stone: #2b382e; --stone-edge: #566154;
+  --ink: #ebf3e8; --muted: #b8cabe; --forest: #bbdec8; --wire: #85c6a7; --edge: #45594b;
+  --glass: #293e32; --green-pale: #294a39; --gold: #e6c581; --gold-pale: #423620;
+  --alarm: #ff9c80; --fault: #ffbaa4; --fault-pale: #482e27;
+  --terminal: #1b2a23; --metal: #c2aa70;
+  --shadow: 0 8px 26px #101d1690;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.55 var(--sans); }
+h1, h2, h3, p, pre { margin: 0; }
+a { color: inherit; }
+button, select, input { font: inherit; color: inherit; }
+button, select, input[type="text"] { border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); padding: 5px 9px; }
+button { cursor: pointer; }
+button:not(:disabled):hover { border-color: var(--wire); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid var(--wire); outline-offset: 2px; }
+code, pre { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--edge); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--forest); font: 700 .92rem var(--serif); text-decoration: none; }
+.brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; color: #e8d29b; background: #1E4D3B; }
+#theme { font-size: .79rem; color: var(--forest); }
+.hero { padding: 13px 0 10px; }
+.eyebrow { display: block; color: var(--forest); font: 720 .68rem/1.35 var(--mono); letter-spacing: .085em; }
+h1 { margin: 4px 0; font: 700 clamp(1.55rem, 3vw, 2.55rem)/1.2 var(--serif); }
+.hero p { color: var(--muted); font-size: .85rem; }
+
+.panel { min-width: 0; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+.controls { padding: 9px; margin-bottom: 9px; }
+.presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.preset { padding: 6px 8px; text-align: left; min-width: 0; }
+.preset strong, .preset small { display: block; }
+.preset strong { font-size: .82rem; }
+.preset small { font: .68rem/1.35 var(--mono); color: var(--muted); margin-top: 2px; }
+.preset[aria-pressed="true"] { background: var(--green-pale); border-color: var(--wire); color: var(--forest); }
+.preset.warn[aria-pressed="true"] { background: var(--fault-pale); border-color: var(--alarm); color: var(--fault); }
+.pub-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.pub-bar label { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: var(--muted); }
+.pub-bar input[type="text"] { font: 700 .79rem var(--mono); color: var(--forest); width: 155px; }
+.btn-primary { background: #1E4D3B; border-color: #1E4D3B; color: #fff; font-weight: 650; }
+.btn-fix { background: var(--gold-pale); border-color: var(--gold); color: var(--gold); font-weight: 700; }
+
+.stage { overflow: hidden; margin-bottom: 9px; border-color: var(--stone-edge); background: var(--stone); }
+.stage-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px;
+  padding: 7px 12px; min-height: 34px; color: #f4f6ec; background: linear-gradient(96deg,#1e4d3b,#2e604c);
+}
+.stage-header h2 { font: 700 .98rem/1.35 var(--serif); }
+.stage-header p { font: .74rem/1.35 var(--mono); color: #e1efdf; }
+.stage-header p[data-tone="fault"] { color: #ffcfbf; font-weight: 700; }
+.stage-scroll { overflow: auto; contain: layout paint; }
+#mqtt-svg { display: block; width: 100%; min-width: 1080px; height: auto; }
+#mqtt-svg text { font-family: var(--sans); pointer-events: none; }
+.hw-title { fill: #f6f8ed; font: 700 13.5px var(--sans); }
+.hw-screen { fill: #a7ffca; font: 700 11px var(--mono); }
+.hw-sub { fill: #bed9c9; font: 500 10px var(--mono); }
+.hw-err { fill: #ff9c80; font: 700 11px var(--mono); }
+.rail-bed { fill: none; stroke: #276348; stroke-width: 7; opacity: .18; stroke-linecap: round; stroke-linejoin: round; }
+.rail { fill: none; stroke: #6a8a78; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.rail.lit { stroke: #00b879; stroke-width: 4.5; stroke-dasharray: 14 7; animation: dash 1s linear infinite; }
+.rail.gold { stroke: #d59b23; }
+.rail.fault { stroke: #ef4825; stroke-width: 4.2; stroke-dasharray: 6 6; }
+@keyframes dash { to { stroke-dashoffset: -42; } }
+.turbine { transform-box: fill-box; transform-origin: center; animation: spin 1.6s linear infinite; }
+.turbine.stopped { animation-play-state: paused; opacity: .35; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.led { fill: #7eff6b; animation: blink 1.6s infinite; }
+.led.off { fill: #62756a; animation: none; }
+.led.fault { fill: #ff4e2a; animation: blink .55s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.pkt rect { stroke: #fffdf5; stroke-width: 1.5; }
+.pkt text { fill: #fffdf5; font: 700 10px var(--mono); text-anchor: middle; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+.five-steps {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px;
+  padding: 8px 12px; border-top: 1px solid var(--stone-edge); background: var(--paper);
+}
+.step-lamp { padding: 6px 8px; border-radius: 7px; border: 1px solid var(--edge); background: var(--terminal); font-size: .75rem; }
+.step-lamp strong { display: block; font: 700 .78rem var(--mono); color: var(--forest); }
+.step-lamp span { color: var(--muted); font-size: .72rem; }
+.step-lamp[data-tone="ok"] { background: var(--green-pale); border-color: var(--wire); }
+.step-lamp[data-tone="fault"] { background: var(--fault-pale); border-color: var(--alarm); }
+.step-lamp[data-tone="fault"] strong { color: var(--fault); }
+.step-lamp[data-tone="wait"] { background: var(--gold-pale); border-color: var(--gold); }
+.step-lamp[data-tone="wait"] strong { color: var(--gold); }
+
+.evidence { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 9px; margin-bottom: 12px; }
+.column { padding: 11px; }
+.column-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--edge); }
+.column h2 { font: 700 1.04rem var(--serif); color: var(--forest); }
+.pill { padding: 2px 7px; border-radius: 4px; background: var(--glass); color: var(--muted); font: 700 .71rem var(--mono); }
+.pill[data-tone="ok"] { background: var(--green-pale); color: var(--forest); }
+.pill[data-tone="fault"] { background: var(--fault-pale); color: var(--fault); }
+.route-table { width: 100%; border-collapse: collapse; font: .76rem/1.5 var(--mono); }
+.route-table th, .route-table td { padding: 6px; text-align: left; border-bottom: 1px solid var(--edge); }
+.route-table th { color: var(--muted); background: var(--terminal); font-family: var(--sans); }
+.route-table tr.hit { background: var(--green-pale); font-weight: 700; }
+.log-list { max-height: 195px; overflow: auto; display: grid; gap: 4px; font: .74rem/1.5 var(--mono); }
+.log-list div { padding: 4px 7px; border-radius: 5px; background: var(--terminal); border-left: 3px solid var(--wire); overflow-wrap: anywhere; }
+.log-list div.fault { background: var(--fault-pale); border-left-color: var(--alarm); color: var(--fault); }
+.log-list div.warn { background: var(--gold-pale); border-left-color: var(--gold); color: var(--gold); }
+.triage { font-size: .8rem; color: var(--muted); display: grid; gap: 7px; }
+.triage p { padding: 7px 9px; border-radius: 7px; background: var(--terminal); border-left: 3px solid var(--metal); }
+footer { padding: 2px 0 18px; color: var(--muted); font-size: .78rem; }
+
+@media (max-width: 1020px) { .presets { grid-template-columns: repeat(2, 1fr); } .evidence { grid-template-columns: 1fr; } .five-steps { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .layout { width: calc(100% - 20px); } .presets { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .rail.lit, .turbine, .led { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19a15 15 0 0 1 15-15M4 19a9 9 0 0 1 9-9M6 19a2 2 0 1 1-2-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    <span>学习笔记 / 云原生运维实战</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="hero">
+    <span class="eyebrow">EMQX BROKER · MQTT PUBLISH / WILDCARD ROUTING / LISTENERS &amp; HANDSHAKE FAULTS</span>
+    <h1>MQTT 消息收发与 EMQX 路由</h1>
+    <p>还原换热站 EMQX 实录：自定义 Topic 观察 `+` / `#` 通配符多路广播与 QoS 1 PUBACK 确认，一键复现并修复「监听器为空」「Web 明文 WS 拦截」「WSS Path 400」和「同 ClientID 顶号」。</p>
+  </section>
+
+  <section class="panel controls" aria-label="场景与发包控制">
+    <div class="presets" id="scene-list" role="group">
+      <button type="button" class="preset" data-sc="normal" aria-pressed="true"><strong>1. TCP :1883 发布订阅</strong><small>通配符路由 + QoS 1</small></button>
+      <button type="button" class="preset warn" data-sc="nolistener" aria-pressed="false"><strong>2. 监听器列表为空</strong><small>TCP 1883 连接拒绝</small></button>
+      <button type="button" class="preset warn" data-sc="ws_blocked" aria-pressed="false"><strong>3. Web 明文 WS 拦截</strong><small>HTTPS 拒连 ws://8083</small></button>
+      <button type="button" class="preset warn" data-sc="path400" aria-pressed="false"><strong>4. WSS Path 错配 400</strong><small>客户端 /mqtt vs 监听 /</small></button>
+      <button type="button" class="preset warn" data-sc="kick" aria-pressed="false"><strong>5. 同 ClientID 顶号</strong><small>认证与重复 ID 互踢</small></button>
+    </div>
+
+    <div class="pub-bar">
+      <label>Topic <input type="text" id="pub-topic" value="station/1/data" aria-label="发布主题"></label>
+      <label>Payload <input type="text" id="pub-payload" value='{"temp":55.2}' style="width:140px" aria-label="消息内容"></label>
+      <label>QoS
+        <select id="pub-qos" aria-label="QoS等级"><option value="0">QoS 0 (至多一次)</option><option value="1" selected>QoS 1 (PUBACK 确认)</option></select>
+      </label>
+      <label><input type="checkbox" id="pub-retain"> Retain 保留消息</label>
+      <button type="button" id="send-btn" class="btn-primary">▶ 发送 MQTT 消息</button>
+      <button type="button" id="fix-btn" class="btn-fix" hidden>🔧 一键修复当前配置</button>
+    </div>
+  </section>
+
+  <section class="panel stage">
+    <div class="stage-header">
+      <h2 id="stage-title">EMQX Broker 3D 监听器与通配符消息路由台</h2>
+      <p id="stage-banner">LISTENER :1883 ACTIVE · AUTH: built-in DB (jetson)</p>
+    </div>
+    <div class="stage-scroll">
+      <svg id="mqtt-svg" viewBox="0 0 1160 415" role="img" aria-label="EMQX MQTT 发布订阅与通配符路由 3D 架构图">
+        <defs>
+          <pattern id="mq-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--metal)" stroke-opacity=".22" stroke-width=".75"/><circle r="1.2" fill="var(--metal)" opacity=".4"/></pattern>
+          <linearGradient id="mq-case" x2="0" y2="1"><stop stop-color="#3f6e52"/><stop offset=".5" stop-color="#1e4a38"/><stop offset="1" stop-color="#0d2c20"/></linearGradient>
+          <linearGradient id="mq-hot" x2="0" y2="1"><stop stop-color="#9c3c28"/><stop offset=".5" stop-color="#6b2416"/><stop offset="1" stop-color="#3d120a"/></linearGradient>
+          <g id="mq-fan" stroke="#b3c99e" fill="#0d271e">
+            <circle r="21"/><circle r="17"/>
+            <g id="broker-turbine" class="turbine" stroke="none" fill="#639175">
+              <path id="mq-b" d="M0 0Q-12 -6 -4 -16L2 -16Q-3 -9 0 0"/>
+              <use href="#mq-b" transform="rotate(60)"/><use href="#mq-b" transform="rotate(120)"/><use href="#mq-b" transform="rotate(180)"/><use href="#mq-b" transform="rotate(240)"/><use href="#mq-b" transform="rotate(300)"/>
+            </g>
+            <circle r="4.5"/>
+          </g>
+        </defs>
+
+        <rect width="1160" height="415" fill="var(--stone)"/>
+        <rect width="1160" height="415" fill="url(#mq-grid)"/>
+        <path fill="none" stroke="var(--metal)" stroke-width="1.4" d="M12 30V12H30 M1130 12H1148V30 M12 385V403H30 M1130 403H1148V385"/>
+
+        <!-- Rails -->
+        <path class="rail-bed" d="M276 112 H356 V164 H406 M276 296 H356 V250 H406 M756 154 H814 V90 H872 M756 208 H872 M756 262 H814 V328 H872"/>
+        <path id="r-pub1" class="rail" d="M276 112 H356 V164 H406"/>
+        <path id="r-pub2" class="rail" d="M276 296 H356 V250 H406"/>
+        <path id="r-sub1" class="rail" d="M756 154 H814 V90 H872"/>
+        <path id="r-sub2" class="rail" d="M756 208 H872"/>
+        <path id="r-sub3" class="rail" d="M756 262 H814 V328 H872"/>
+
+        <!-- Left Publishers -->
+        <g transform="translate(28 42)">
+          <path d="M0 14 L18 2 H230 L248 14 Z" fill="#95b598" stroke="#112e20" stroke-width="1.5"/>
+          <rect id="pub1-box" y="14" width="248" height="122" rx="8" fill="url(#mq-case)" stroke="#112e20" stroke-width="1.8"/>
+          <circle id="pub1-led" class="led" cx="230" cy="30" r="4.5"/>
+          <text class="hw-title" x="14" y="36">Jetson / MQTTX 桌面端</text>
+          <rect x="12" y="46" width="224" height="76" rx="5" fill="#072219" stroke="#53856b"/>
+          <text class="hw-screen" id="pub1-proto" x="20" y="65">mqtt://192.0.2.10:1883</text>
+          <text class="hw-sub" id="pub1-id" x="20" y="84">clientId: jetson-01 · auth: jetson</text>
+          <text class="hw-screen" id="pub1-stat" x="20" y="106">CONNACK: 0x00 已连接</text>
+        </g>
+
+        <g transform="translate(28 228)">
+          <path d="M0 14 L18 2 H230 L248 14 Z" fill="#d8cca2" stroke="#112e20" stroke-width="1.5"/>
+          <rect id="pub2-box" y="14" width="248" height="122" rx="8" fill="url(#mq-case)" stroke="#112e20" stroke-width="1.8"/>
+          <circle id="pub2-led" class="led off" cx="230" cy="30" r="4.5"/>
+          <text class="hw-title" x="14" y="36">浏览器 Web 客户端 / 克隆端</text>
+          <rect x="12" y="46" width="224" height="76" rx="5" fill="#072219" stroke="#53856b"/>
+          <text class="hw-screen" id="pub2-proto" x="20" y="65">wss://192.0.2.10:8084/</text>
+          <text class="hw-sub" id="pub2-id" x="20" y="84">clientId: web-debug-02</text>
+          <text class="hw-sub" id="pub2-stat" x="20" y="106">待机（可切换场景测试）</text>
+        </g>
+
+        <!-- Center 3D EMQX Broker Rack -->
+        <g transform="translate(406 62)">
+          <path d="M0 16 L24 2 H326 L350 16 Z" fill="#9ab89c" stroke="#112e20" stroke-width="1.6"/>
+          <rect id="broker-box" y="16" width="350" height="278" rx="9" fill="url(#mq-case)" stroke="#112e20" stroke-width="2"/>
+          <use href="#mq-fan" x="314" y="54"/>
+          <circle id="broker-led" class="led" cx="22" cy="34" r="5"/>
+          <text class="hw-title" x="36" y="40" style="font-size:15.5px">EMQX 5 Broker · 192.0.2.10</text>
+          <text class="hw-sub" x="36" y="58">Dashboard :18083 · Built-in Auth DB</text>
+
+          <!-- Listener Bays -->
+          <rect x="14" y="76" width="322" height="68" rx="6" fill="#08241a" stroke="#53856b"/>
+          <text class="hw-sub" x="24" y="93">LISTENERS 监听端口槽位</text>
+          <g id="port-1883" transform="translate(24 102)"><rect width="94" height="32" rx="4" fill="#175239" stroke="#71f5a8"/><text x="47" y="15" text-anchor="middle" class="hw-screen">TCP :1883</text><text x="47" y="27" text-anchor="middle" class="hw-sub">ON</text></g>
+          <g id="port-8083" transform="translate(128 102)"><rect width="94" height="32" rx="4" fill="#4f3d1d" stroke="#f0c86e"/><text x="47" y="15" text-anchor="middle" style="fill:#ffdf91;font:700 10.5px var(--mono)">WS :8083</text><text x="47" y="27" text-anchor="middle" class="hw-sub">明文弃用</text></g>
+          <g id="port-8084" transform="translate(232 102)"><rect width="94" height="32" rx="4" fill="#175239" stroke="#71f5a8"/><text x="47" y="15" text-anchor="middle" class="hw-screen">WSS :8084</text><text id="port-8084-sub" x="47" y="27" text-anchor="middle" class="hw-sub">Path: /</text></g>
+
+          <!-- Routing Engine Display -->
+          <rect x="14" y="156" width="322" height="122" rx="6" fill="#08241a" stroke="#53856b"/>
+          <text class="hw-sub" x="24" y="174">TOPIC ROUTING ENGINE · 实时匹配引擎</text>
+          <text class="hw-screen" id="broker-route-topic" x="24" y="198">Topic: station/1/data</text>
+          <text class="hw-sub" id="broker-route-match" x="24" y="218">匹配规则：station/+/data ✓ · station/# ✓</text>
+          <text class="hw-sub" id="broker-retain" x="24" y="238">Retain 保留缓存：无</text>
+          <rect x="24" y="248" width="302" height="22" rx="4" fill="#13392a" stroke="#5d9477"/>
+          <text id="broker-banner" x="175" y="263" text-anchor="middle" style="fill:#e8f8ed;font:700 10.5px var(--mono)">READY · 等待 PUBLISH 帧</text>
+        </g>
+
+        <!-- Right Subscribers -->
+        <g transform="translate(872 34)">
+          <rect id="sub1-box" width="258" height="104" rx="8" fill="url(#mq-case)" stroke="#112e20" stroke-width="1.8"/>
+          <circle id="sub1-led" class="led" cx="240" cy="18" r="4"/>
+          <text class="hw-title" x="14" y="24">Spring Boot 后端订阅者</text>
+          <rect x="12" y="34" width="234" height="58" rx="5" fill="#072219" stroke="#53856b"/>
+          <text class="hw-screen" x="20" y="52">SUB: station/+/data</text>
+          <text class="hw-sub" id="sub1-msg" x="20" y="72">单层通配符 + · 收到 0 条</text>
+        </g>
+
+        <g transform="translate(872 156)">
+          <rect id="sub2-box" width="258" height="104" rx="8" fill="url(#mq-case)" stroke="#112e20" stroke-width="1.8"/>
+          <circle id="sub2-led" class="led" cx="240" cy="18" r="4"/>
+          <text class="hw-title" x="14" y="24">告警审计全量订阅者</text>
+          <rect x="12" y="34" width="234" height="58" rx="5" fill="#072219" stroke="#53856b"/>
+          <text class="hw-screen" x="20" y="52">SUB: station/#</text>
+          <text class="hw-sub" id="sub2-msg" x="20" y="72">多层通配符 # · 收到 0 条</text>
+        </g>
+
+        <g transform="translate(872 278)">
+          <rect id="sub3-box" width="258" height="104" rx="8" fill="url(#mq-case)" stroke="#112e20" stroke-width="1.8"/>
+          <circle id="sub3-led" class="led" cx="240" cy="18" r="4"/>
+          <text class="hw-title" x="14" y="24">隔离测试端 (MQTTX)</text>
+          <rect x="12" y="34" width="234" height="58" rx="5" fill="#072219" stroke="#53856b"/>
+          <text class="hw-screen" x="20" y="52">SUB: test/hello</text>
+          <text class="hw-sub" id="sub3-msg" x="20" y="72">精确主题 · 收到 0 条</text>
+        </g>
+
+        <g id="pkt-layer"></g>
+      </svg>
+    </div>
+
+    <div class="five-steps" aria-label="五步连通性验证">
+      <div class="step-lamp" id="s1" data-tone="ok"><strong>1. 传输层 TCP/WS</strong><span>1883 端口可达</span></div>
+      <div class="step-lamp" id="s2" data-tone="ok"><strong>2. 登录 CONNACK</strong><span>Built-in Auth 通过</span></div>
+      <div class="step-lamp" id="s3" data-tone="ok"><strong>3. 订阅 SUBACK</strong><span>3 组订阅表生效</span></div>
+      <div class="step-lamp" id="s4" data-tone="ok"><strong>4. 发布 PUBLISH</strong><span>待发送</span></div>
+      <div class="step-lamp" id="s5" data-tone="ok"><strong>5. 业务投递</strong><span>精确匹配路由</span></div>
+    </div>
+  </section>
+
+  <section class="evidence">
+    <section class="panel column">
+      <div class="column-head"><h2>EMQX 订阅路由匹配表</h2><span class="pill" id="match-pill" data-tone="ok">通配符解析</span></div>
+      <table class="route-table">
+        <thead><tr><th>订阅端</th><th>过滤器</th><th>本条是否命中</th><th>累计收到</th></tr></thead>
+        <tbody id="route-tbody"></tbody>
+      </table>
+    </section>
+    <section class="panel column">
+      <div class="column-head"><h2>MQTT 协议帧与握手抓包</h2><span class="pill" id="log-pill" data-tone="ok">LIVE</span></div>
+      <div class="log-list" id="log-list" aria-live="polite"></div>
+    </section>
+    <section class="panel column">
+      <div class="column-head"><h2>自下而上排查指南</h2><span class="pill" id="diag-pill" data-tone="ok">正常</span></div>
+      <div class="triage" id="triage-box"></div>
+    </section>
+  </section>
+  <footer>说明：还原《EMQX 物联网中间件部署与验证实录》五步连通验证、TCP/WS/WSS 协议差异与 Path 纠错经验。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const SUBS = [
+    { id: 'sub1', name: 'Spring Boot', filter: 'station/+/data', rail: 'r-sub1', count: 0 },
+    { id: 'sub2', name: '告警审计', filter: 'station/#', rail: 'r-sub2', count: 0 },
+    { id: 'sub3', name: '测试端 MQTTX', filter: 'test/hello', rail: 'r-sub3', count: 0 }
+  ];
+  const state = { sc: 'normal', fixed: false, retainTopic: null, retainPayload: null };
+
+  function mqttMatch(filter, topic) {
+    const f = filter.split('/'), t = topic.split('/');
+    for (let i = 0; i < f.length; i++) {
+      if (f[i] === '#') return true;
+      if (i >= t.length) return false;
+      if (f[i] !== '+' && f[i] !== t[i]) return false;
+    }
+    return f.length === t.length;
+  }
+
+  function addLog(msg, cls = '') {
+    const d = document.createElement('div'); if (cls) d.className = cls;
+    d.textContent = `[${new Date().toTimeString().slice(0, 8)}] ${msg}`;
+    $('log-list').prepend(d);
+    while ($('log-list').children.length > 26) $('log-list').lastChild.remove();
+  }
+
+  const pathLens = {};
+  const activeRafs = new Set();
+  let inView = true;
+  const syncIdle = () => {
+    const idle = !inView || document.hidden;
+    document.documentElement.classList.toggle('lab-idle', idle);
+    if (idle) { activeRafs.forEach(id => cancelAnimationFrame(id)); activeRafs.clear(); $('pkt-layer').innerHTML = ''; }
+  };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.stage'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+
+  function fly(railId, label, color, reverse = false, cb) {
+    const p = $(railId); if (!p) return;
+    if (document.hidden || !inView) { cb?.(); return; }
+    const len = pathLens[railId] || (pathLens[railId] = Math.max(1, p.getTotalLength()));
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'pkt');
+    const w = Math.max(58, label.length * 7 + 16);
+    g.innerHTML = `<rect x="${-w/2}" y="-11" width="${w}" height="22" rx="6" fill="${color}"/><text y="4">${label}</text>`;
+    $('pkt-layer').append(g);
+    const t0 = performance.now(), dur = 680;
+    let last = 0, id = 0;
+    const step = now => {
+      activeRafs.delete(id);
+      const k = Math.min(1, (now - t0) / dur);
+      if (k >= 1) { g.remove(); cb?.(); return; }
+      if (now - last >= 28) {
+        last = now;
+        const pt = p.getPointAtLength((reverse ? 1 - k : k) * len);
+        g.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
+      }
+      id = requestAnimationFrame(step); activeRafs.add(id);
+    };
+    id = requestAnimationFrame(step); activeRafs.add(id);
+  }
+
+  function setStep(i, tone, text) {
+    const el = $('s' + i);
+    el.dataset.tone = tone;
+    el.querySelector('span').textContent = text;
+  }
+
+  function renderTable(topic) {
+    $('route-tbody').innerHTML = SUBS.map(s => {
+      const hit = mqttMatch(s.filter, topic);
+      return `<tr class="${hit ? 'hit' : ''}"><td>${s.name}</td><td><code>${s.filter}</code></td><td>${hit ? '✓ 命中' : '— 跳过'}</td><td>${s.count}</td></tr>`;
+    }).join('');
+  }
+
+  function updateVisuals() {
+    const sc = state.sc, fixed = state.fixed;
+    document.querySelectorAll('#mqtt-svg .rail').forEach(r => r.setAttribute('class', 'rail'));
+    const fixBtn = $('fix-btn');
+    fixBtn.hidden = sc === 'normal' || fixed;
+    $('broker-turbine').classList.toggle('stopped', sc === 'nolistener' && !fixed);
+
+    if (sc === 'normal' || fixed) {
+      $('broker-box').setAttribute('fill', 'url(#mq-case)');
+      $('broker-led').setAttribute('class', 'led');
+      $('pub1-led').setAttribute('class', 'led');
+      $('pub2-led').setAttribute('class', sc === 'path400' || sc === 'ws_blocked' ? 'led' : 'led off');
+      $('port-1883').querySelector('rect').setAttribute('fill', '#175239');
+      $('port-1883').querySelectorAll('text')[1].textContent = 'ON';
+      $('port-8084-sub').textContent = 'Path: / ✓';
+      $('pub1-proto').textContent = 'mqtt://192.0.2.10:1883';
+      $('pub1-stat').textContent = 'CONNACK: 0x00 已连接 ✓';
+      $('pub2-proto').textContent = sc === 'path400' ? 'wss://192.0.2.10:8084/' : 'mqtt://192.0.2.10:1883';
+      $('pub2-stat').textContent = fixed ? '配置已修复 · 握手成功 ✓' : '待机 / 可切换异常场景';
+      $('stage-banner').dataset.tone = 'ok';
+      $('stage-banner').textContent = 'STATUS: LISTENERS READY · 1883 TCP + 8084 WSS (Path: /)';
+      $('diag-pill').dataset.tone = 'ok'; $('diag-pill').textContent = '链路健康';
+      $('triage-box').innerHTML = '<p><strong>验证顺序：</strong>先 TCP 端口可达 → 再看 MQTT CONNACK 登录成功 → SUBACK 订阅成功 → 实测 PUBLISH 端到端送达。</p><p><strong>通配符提示：</strong><code>+</code> 匹配单层（如 <code>station/1/data</code>），<code>#</code> 匹配任意多层（如 <code>station/2/alarm</code>）。</p>';
+      setStep(1, 'ok', 'TCP/WSS 可达'); setStep(2, 'ok', 'CONNACK 0x00'); setStep(3, 'ok', 'SUBACK 生效');
+    } else if (sc === 'nolistener') {
+      $('broker-box').setAttribute('fill', 'url(#mq-hot)');
+      $('broker-led').setAttribute('class', 'led fault');
+      $('port-1883').querySelector('rect').setAttribute('fill', '#591e12');
+      $('port-1883').querySelectorAll('text')[1].textContent = 'EMPTY!';
+      $('pub1-stat').textContent = '✕ ECONNREFUSED (:1883)';
+      $('stage-banner').dataset.tone = 'fault';
+      $('stage-banner').textContent = 'FAULT: EMQX Settings → Listeners 为空，1883 未监听！';
+      $('diag-pill').dataset.tone = 'fault'; $('diag-pill').textContent = '传输层失败';
+      $('triage-box').innerHTML = '<p><strong>实录根因：</strong>EMQX 容器虽在运行，但 Dashboard <code>Listeners</code> 列表为空，<code>Test-NetConnection 1883</code> 失败。</p><p><strong>修复动作：</strong>点击上方「一键修复」手动创建 0.0.0.0:1883 TCP 监听器。</p>';
+      setStep(1, 'fault', '1883 无监听'); setStep(2, 'wait', '未到达'); setStep(3, 'wait', '未到达'); setStep(4, 'wait', '阻断'); setStep(5, 'wait', '阻断');
+    } else if (sc === 'ws_blocked') {
+      $('pub2-led').setAttribute('class', 'led fault');
+      $('pub2-proto').textContent = 'ws://192.0.2.10:8083 (明文)';
+      $('pub2-stat').textContent = '✕ 浏览器拦截明文 WS!';
+      $('stage-banner').dataset.tone = 'fault';
+      $('stage-banner').textContent = 'BLOCKED: HTTPS 网页禁止发起明文 ws:// 连接（混合内容安全策略）';
+      $('diag-pill').dataset.tone = 'fault'; $('diag-pill').textContent = '浏览器策略拦截';
+      $('triage-box').innerHTML = '<p><strong>实录踩坑：</strong>浏览器沙箱不能直连 TCP 1883，且 HTTPS 页面的 MQTTX Web 拒绝明文 <code>ws://8083</code>。</p><p><strong>工程决策：</strong>联调期切换 <strong>MQTTX 桌面版直连 1883</strong>，或为生产网页入口配置 TLS/WSS 8084。</p>';
+      setStep(1, 'fault', '浏览器拦截 ws://'); setStep(2, 'wait', '未握手'); setStep(3, 'wait', '未订阅'); setStep(4, 'wait', '阻断'); setStep(5, 'wait', '阻断');
+    } else if (sc === 'path400') {
+      $('pub2-led').setAttribute('class', 'led fault');
+      $('pub2-proto').textContent = 'wss://192.0.2.10:8084/mqtt';
+      $('port-8084-sub').textContent = 'Path: / (不匹配!)';
+      $('pub2-stat').textContent = '✕ HTTP 400 BAD_REQUEST';
+      $('stage-banner').dataset.tone = 'fault';
+      $('stage-banner').textContent = 'FAULT: 客户端请求 /mqtt，但 EMQX 监听器 Path 配置为 / → 返回 400！';
+      $('diag-pill').dataset.tone = 'fault'; $('diag-pill').textContent = 'WS 路径错配';
+      $('triage-box').innerHTML = '<p><strong>实录根因：</strong>TCP 8084 虽然通了，但 WebSocket 升级握手路径 <code>/mqtt</code> ≠ Broker 监听路径 <code>/</code>，返回 400。</p><p><strong>修复动作：</strong>点击「一键修复」将客户端 Path 置空/设为 <code>/</code> 后重发。</p>';
+      setStep(1, 'fault', 'HTTP 400 路径错'); setStep(2, 'wait', '未升级 101'); setStep(3, 'wait', '未订阅'); setStep(4, 'wait', '阻断'); setStep(5, 'wait', '阻断');
+    } else if (sc === 'kick') {
+      $('pub1-led').setAttribute('class', 'led fault');
+      $('pub2-led').setAttribute('class', 'led');
+      $('pub2-id').textContent = 'clientId: jetson-01 (重复!)';
+      $('pub1-stat').textContent = '⚠ 被同名 ClientID 顶号断开!';
+      $('pub2-stat').textContent = '抢占 jetson-01 → 循环互踢';
+      $('stage-banner').dataset.tone = 'fault';
+      $('stage-banner').textContent = 'WARN: 两个终端复用相同 clientId=jetson-01，触发 Broker 踢下线重连风暴！';
+      $('diag-pill').dataset.tone = 'fault'; $('diag-pill').textContent = 'ClientID 冲突';
+      $('triage-box').innerHTML = '<p><strong>实录警示：</strong>测试端切勿借用真实设备的 <code>Client ID</code>，否则新连接会立刻踢掉现场 Jetson，导致双方反复断连重连。</p><p><strong>修复动作：</strong>为测试客户端分配独立 <code>clientId=debug-02</code>。</p>';
+      setStep(1, 'ok', 'TCP 正常'); setStep(2, 'fault', 'Session Taken Over'); setStep(3, 'wait', '连接抖动'); setStep(4, 'wait', '易丢包'); setStep(5, 'wait', '不稳定');
+    }
+    renderTable($('pub-topic').value.trim() || 'station/1/data');
+  }
+
+  function sendPublish() {
+    const topic = $('pub-topic').value.trim() || 'station/1/data';
+    const payload = $('pub-payload').value.trim() || '{"temp":55.2}';
+    const qos = $('pub-qos').value;
+    const retain = $('pub-retain').checked;
+
+    if (state.sc !== 'normal' && !state.fixed) {
+      const rail = (state.sc === 'ws_blocked' || state.sc === 'path400' || state.sc === 'kick') ? 'r-pub2' : 'r-pub1';
+      $(rail).setAttribute('class', 'rail fault');
+      const errTag = state.sc === 'nolistener' ? 'ECONNREFUSED' : state.sc === 'ws_blocked' ? 'WS BLOCKED' : state.sc === 'path400' ? 'HTTP 400' : 'KICKED!';
+      fly(rail, errTag, '#c84b31', false, () => {
+        $('broker-banner').textContent = `✕ 异常阻断：${errTag}（点击上方一键修复）`;
+        addLog(`发送失败 [${errTag}] → 请检查监听器 / 协议 / Path / ClientID`, 'fault');
+      });
+      return;
+    }
+
+    const pubRail = state.sc === 'path400' ? 'r-pub2' : 'r-pub1';
+    $(pubRail).setAttribute('class', 'rail lit');
+    $('broker-route-topic').textContent = `Topic: ${topic}`;
+    $('broker-banner').textContent = `收到 PUBLISH (QoS ${qos}) → 正在匹配订阅树…`;
+    setStep(4, 'ok', `PUBLISH QoS ${qos}`);
+    addLog(`PUBLISH topic="${topic}" qos=${qos} retain=${retain} payload=${payload}`);
+
+    fly(pubRail, `PUB QoS${qos}`, '#0d8a5c', false, () => {
+      if (qos === '1') {
+        fly(pubRail, 'PUBACK ✓', '#826329', true);
+        addLog(`EMQX → PUBACK (相邻一跳确认已收到 "${topic}")`, 'warn');
+      }
+      if (retain) {
+        state.retainTopic = topic; state.retainPayload = payload;
+        $('broker-retain').textContent = `Retain 已缓存: ${topic}`;
+      }
+      const matched = SUBS.filter(s => mqttMatch(s.filter, topic));
+      $('broker-route-match').textContent = matched.length ? `命中订阅者: ${matched.map(m => m.filter).join(' · ')}` : '无订阅者匹配该主题 (0 投递)';
+      if (!matched.length) {
+        $('broker-banner').textContent = 'Broker 已接收，但当前无匹配订阅者';
+        setStep(5, 'wait', '0 订阅者命中');
+        addLog(`路由结束：没有任何订阅过滤器匹配 "${topic}"`, 'warn');
+        renderTable(topic);
+        return;
+      }
+      $('broker-banner').textContent = `✓ 扇出投递给 ${matched.length} 个订阅端`;
+      setStep(5, 'ok', `送达 ${matched.length} 个订阅端`);
+      matched.forEach(s => {
+        $(s.rail).setAttribute('class', 'rail lit');
+        const pktLbl = topic.length > 16 ? topic.slice(0, 15) + '…' : topic;
+        fly(s.rail, pktLbl, '#1e4d3b', false, () => {
+          s.count++;
+          $(s.id + '-msg').textContent = `最新: ${payload.slice(0, 16)} (共 ${s.count} 条)`;
+          renderTable(topic);
+          addLog(`→ 投递至 [${s.name}] (${s.filter}) 成功`);
+        });
+      });
+    });
+  }
+
+  $('scene-list').addEventListener('click', e => {
+    const b = e.target.closest('.preset'); if (!b) return;
+    state.sc = b.dataset.sc; state.fixed = false;
+    document.querySelectorAll('#scene-list .preset').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    if (state.sc === 'normal') $('pub-topic').value = 'station/1/data';
+    updateVisuals();
+    sendPublish();
+  });
+  $('fix-btn').onclick = () => {
+    state.fixed = true;
+    addLog('✓ 配置已修复！重新握手并发送验证消息…');
+    updateVisuals();
+    sendPublish();
+  };
+  $('send-btn').onclick = sendPublish;
+  $('pub-topic').oninput = () => renderTable($('pub-topic').value.trim());
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+
+  updateVisuals();
+  sendPublish();
+})();
+</script>
+</body>
+</html>

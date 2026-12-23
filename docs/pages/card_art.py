@@ -507,11 +507,186 @@ def tcp_transport():
     return "".join(art)
 
 
+def heat_station_dataflow():
+    art = [label(320, 56, "EDGE-CLOUD / 4 PIPELINES"),
+           box(58, 126, 124, 140, "plate"), label(120, 160, "JETSON", "node"),
+           box(74, 178, 92, 30, "chip", 4), label(120, 198, "PLC / CAM", "small"),
+           box(74, 218, 92, 30, "chip", 4), label(120, 238, "MQTT+RTMP", "small"),
+           signal("M182 162h54V128h30", "data"), signal("M182 232h54V268h30", "data"),
+           box(266, 94, 128, 70, "region"), label(330, 124, "EMQX", "node"), label(330, 146, "1883 MQTT", "small"),
+           box(266, 234, 128, 70, "region"), label(330, 264, "SRS", "node"), label(330, 286, "RTMP -> HLS", "small"),
+           signal("M394 128h48v42h24", "data"), signal("M394 268h48v-42h24", "data"),
+           box(466, 118, 118, 162, "plate"), label(525, 152, "CLOUD", "node"),
+           box(482, 170, 86, 28, "chip", 4), label(525, 189, "MySQL", "small"),
+           box(482, 206, 86, 28, "chip", 4), label(525, 225, "MinIO", "small"),
+           box(482, 242, 86, 28, "chip", 4), label(525, 261, "Nginx", "small"),
+           dot(182, 162, 4, "active-pin"), dot(182, 232, 4, "gold"), dot(466, 170, 4, "active-pin")]
+    return "".join(art)
+
+
+def docker_storage():
+    art = [label(320, 56, "DOCKER / OVERLAYFS & VOLUMES"),
+           box(72, 92, 138, 56, "region"), label(141, 125, "web1 RW", "node"),
+           box(242, 92, 138, 56, "plate"), label(311, 125, "web2 RW", "node"),
+           signal("M141 214V148", "data"), trace("M311 214V148", "bus"),
+           label(196, 188, "COPY-UP", "small"),
+           box(72, 214, 308, 48, "chip", 6), label(226, 243, "APP.JAR LAYER (RO)", "small"),
+           box(72, 272, 308, 48, "chip", 6), label(226, 301, "JRE ALPINE BASE (RO)", "small"),
+           signal("M380 120h76", "data"),
+           box(456, 92, 124, 228, "region"), label(518, 134, "VOLUME", "node"),
+           box(474, 156, 88, 34, "chip", 4), label(518, 178, "mysql-data", "small"),
+           box(474, 206, 88, 34, "chip", 4), label(518, 228, "bind :ro", "small"),
+           box(474, 256, 88, 34, "chip", 4), label(518, 278, "PERSIST", "small"),
+           dot(141, 214, 4, "gold"), dot(456, 120, 4, "active-pin")]
+    return "".join(art)
+
+
+def student_course_transactions():
+    art = [label(320, 56, "COURSE TX / LOCK & ROLLBACK"),
+           box(64, 108, 136, 70, "plate"), label(132, 138, "TX A · PAUSE", "small"), label(132, 162, "X-LOCK", "node"),
+           box(64, 224, 136, 70, "region"), label(132, 254, "TX B · INSERT", "small"), label(132, 278, "WAIT -> 400", "small"),
+           signal("M200 143h56", "data"), signal("M200 259h56v-76", "fault"),
+           box(256, 98, 164, 104, "chip", 8), label(338, 132, "major #101", "node"),
+           label(338, 164, "FOR UPDATE", "small"), dot(338, 186, 4, "gold"),
+           box(256, 224, 164, 78, "plate-alert"), label(338, 256, "UNDO ROLLBACK", "fault-note"),
+           label(338, 282, "FK ERR -> 0 ROW", "small"),
+           signal("M338 224v-22", "fault"),
+           box(460, 128, 120, 140, "region"), label(520, 172, "DB CHECK", "node"),
+           label(520, 206, "student = 1", "small"), label(520, 236, "audit = 0", "small"),
+           signal("M420 150h40", "data")]
+    return "".join(art)
+
+
+def spring_boot_heartbeat_events():
+    art = [label(320, 56, "SPRING BOOT / HEARTBEAT & ALARM"),
+           box(58, 102, 136, 66, "region"), label(126, 132, "HEARTBEAT", "node"), label(126, 154, "EDGE-001", "small"),
+           box(58, 212, 136, 66, "plate"), label(126, 242, "SCHEDULER", "node"), label(126, 264, "A9 / B10", "small"),
+           signal("M194 135h58v45h22", "data"), signal("M194 245h58v-45h22", "fault"),
+           box(274, 118, 142, 146, "chip", 8), label(345, 160, "SERVICE", "node"),
+           label(345, 192, "IDEMPOTENT", "small"), label(345, 222, "createAlarm", "small"),
+           signal("M416 156h50", "data"), signal("M416 226h50", "fault"),
+           box(466, 112, 118, 72, "region"), label(525, 144, "DEVICE", "node"), label(525, 166, "ONLINE", "small"),
+           box(466, 206, 118, 78, "plate-alert"), label(525, 238, "ALARM", "fault-note"), label(525, 262, "NO DUP ✓", "small")]
+    return "".join(art)
+
+
+def mybatis_performance():
+    art = [label(320, 56, "MYBATIS / N+1 VS JOIN & BATCH"),
+           box(64, 108, 136, 168, "plate"), label(132, 152, "MYBATIS", "node"),
+           label(132, 186, "Mapper", "small"), label(132, 216, "Executor", "small"),
+           signal("M200 132h240", "fault"), signal("M200 154h240", "fault"), signal("M200 176h240", "fault"),
+           label(320, 124, "N+1: 81 SQL", "fault-note"),
+           signal("M200 242h240", "data"),
+           label(320, 232, "JOIN / IN: 1-2 SQL", "small"),
+           box(440, 108, 136, 168, "region"), label(508, 152, "MYSQL", "node"),
+           box(458, 174, 100, 32, "chip", 4), label(508, 195, "student", "small"),
+           box(458, 220, 100, 32, "chip", 4), label(508, 241, "clazz", "small"),
+           dot(200, 242, 4, "active-pin"), dot(440, 242, 4, "active-pin")]
+    return "".join(art)
+
+
+def mqtt_pubsub():
+    art = [label(320, 56, "EMQX / MQTT PUB-SUB ROUTING"),
+           box(58, 124, 122, 134, "plate"), label(119, 166, "JETSON", "node"), label(119, 198, "PUB :1883", "small"),
+           signal("M180 191h58", "data"),
+           box(238, 98, 164, 186, "region"), label(320, 140, "EMQX BROKER", "node"),
+           box(258, 160, 124, 30, "chip", 4), label(320, 180, "station/+/data", "small"),
+           box(258, 200, 124, 30, "chip", 4), label(320, 220, "station/#", "small"),
+           signal("M402 152h58", "data"), signal("M402 224h58", "data"),
+           box(460, 118, 122, 68, "plate"), label(521, 158, "SUB · API", "small"),
+           box(460, 198, 122, 68, "plate"), label(521, 238, "SUB · ALARM", "small")]
+    return "".join(art)
+
+
+def cloud_migration():
+    art = [label(320, 56, "CAMPUS -> ALIYUN ECS MIGRATION"),
+           box(58, 108, 146, 178, "plate"), label(131, 146, "CAMPUS", "node"), label(131, 174, "192.0.2.10", "small"),
+           box(76, 196, 110, 28, "chip", 4), label(131, 215, "MySQL + API", "small"),
+           box(76, 234, 110, 28, "chip", 4), label(131, 253, "EMQX + SRS", "small"),
+           signal("M204 176h232", "data"), signal("M204 222h232", "data"),
+           box(262, 136, 116, 30, "legend", 5), label(320, 156, "SCP / LOAD", "small"),
+           box(436, 108, 146, 178, "region"), label(509, 146, "ALIYUN ECS", "node"), label(509, 174, "198.51.100.20", "small"),
+           box(454, 196, 110, 28, "chip", 4), label(509, 215, "SG 80/1883", "small"),
+           box(454, 234, 110, 28, "chip", 4), label(509, 253, "6/6 VERIFIED", "small")]
+    return "".join(art)
+
+
+def algo_dp_combination_permutation():
+    art = [label(320, 56, "DP / COMBINATION VS PERMUTATION")]
+    for i in range(4):
+        x = 76 + i * 124
+        art.extend((box(x, 128, 106, 62, "region" if i == 3 else "plate"),
+                    label(x + 53, 152, f"dp[{i}]", "small"),
+                    label(x + 53, 178, str([1, 1, 2, 2][i]), "node"),
+                    box(x, 242, 106, 62, "region" if i == 3 else "plate"),
+                    label(x + 53, 266, f"dp[{i}]", "small"),
+                    label(x + 53, 292, str([1, 1, 2, 3][i]), "node")))
+    art.extend((signal("M253 128Q377 78 501 128", "data"),
+                signal("M253 242Q377 196 501 242", "fault"),
+                label(320, 110, "COMB = 2 (1+2)", "small"),
+                label(320, 226, "PERM = 3 (1+2, 2+1)", "fault-note")))
+    return "".join(art)
+
+
+def algo_kmp_matching():
+    art = [label(320, 56, "KMP / ZERO-BACKTRACK & NEXTVAL")]
+    for i, ch in enumerate("ABABAABC"):
+        x = 74 + i * 62
+        art.extend((box(x, 102, 54, 54, "region" if i == 5 else "plate"),
+                    label(x + 27, 136, ch, "node")))
+    for i, ch in enumerate("ABAAB"):
+        x = 136 + i * 62
+        art.extend((box(x, 198, 54, 54, "plate-alert" if i == 4 else "chip"),
+                    label(x + 27, 232, ch, "node")))
+    art.extend((signal("M411 252Q318 324 225 252", "fault"),
+                box(212, 308, 216, 30, "legend", 5),
+                label(320, 328, "j -> nextval[j]", "small")))
+    return "".join(art)
+
+
+def algo_floyd_shortest_path():
+    art = [label(320, 56, "FLOYD / GRAPH & DISTANCE MATRIX"),
+           trace("M110 132L240 132L240 272L110 272Z", "bus"),
+           signal("M110 132L240 132L240 272", "data"),
+           signal("M110 132L240 272", "fault")]
+    for idx, (x, y) in enumerate(((110, 132), (240, 132), (240, 272), (110, 272)), 1):
+        art.extend((dot(x, y, 20, "gold" if idx == 2 else "active-pin"), label(x, y + 6, str(idx), "node")))
+    art.append(box(322, 108, 250, 190, "region"))
+    for r in range(3):
+        for c in range(3):
+            art.extend((box(340 + c * 74, 126 + r * 54, 62, 42, "plate-alert" if (r == 0 and c == 2) else "chip", 4),
+                        label(371 + c * 74, 152 + r * 54, "0" if r == c else "2" if (r == 0 and c == 2) else "1", "small")))
+    return "".join(art)
+
+
+def agent_four_group_experiment():
+    art = [label(320, 56, "AGENT BENCHMARK / 4-GROUP RUN")]
+    for i, (name, score, alert) in enumerate((("CODEX", "100", False), ("PI", "96", True), ("DSH", "100*", True), ("TRAE", "100", False))):
+        y = 92 + i * 64
+        art.extend((box(64, y, 126, 46, "plate"), label(127, y + 29, name, "small"),
+                    box(210, y, 270, 46, "region"),
+                    signal(f"M222 {y+23}h{218 if not alert else 192}", "fault" if alert else "data"),
+                    box(498, y, 78, 46, "plate-alert" if alert else "chip"),
+                    label(537, y + 29, score, "fault-note" if alert else "node")))
+    return "".join(art)
+
+
 LAB_ART = {
     "tcp_reliable_transport": tcp_transport,
     "mysql_bplus_tree": mysql_bplus_tree,
     "java_thread_pool": java_thread_pool,
     "docker_network": docker_network,
+    "heat_station_dataflow": heat_station_dataflow,
+    "docker_storage": docker_storage,
+    "student_course_transactions": student_course_transactions,
+    "spring_boot_heartbeat_events": spring_boot_heartbeat_events,
+    "mybatis_performance": mybatis_performance,
+    "mqtt_pubsub": mqtt_pubsub,
+    "cloud_migration": cloud_migration,
+    "algo_dp_combination_permutation": algo_dp_combination_permutation,
+    "algo_kmp_matching": algo_kmp_matching,
+    "algo_floyd_shortest_path": algo_floyd_shortest_path,
+    "agent_four_group_experiment": agent_four_group_experiment,
     1: cmos, 2: karnaugh, 3: clock_fsm, 5: prefix_tree, 6: mips, 7: pipeline, 8: cache,
     "llm_stream_recovery": stream_recovery,
     "review_planner_simulation": review_planner,

@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../云原生/Docker/Docker.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="镜像分层,写时复制,数据卷挂载,容器生命周期">
+<meta name="lab-summary" content="3D 等轴测集装箱与镜像层透视 OverlayFS 构建缓存、copy-up 写时复制，以及 Volume 与 Bind Mount 持久化边界。">
+<title>Docker 镜像与容器存储 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E4D3B'/%3E%3Cpath d='M6 12l10-5 10 5-10 5zm0 6l10 5 10-5M6 23l10 5 10-5' fill='none' stroke='%23E8D29B' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: clamp(1220px, 147vh, 1920px);
+  --page: #F7F5F0; --paper: #fff; --stone: #EFECE4; --stone-edge: #d9d2c1;
+  --ink: #273b32; --muted: #54685d; --forest: #1E4D3B; --wire: #397758; --edge: #d3ddd2;
+  --glass: #f2f5ed; --green-pale: #e4eee4; --gold: #826329; --gold-pale: #f7efd9;
+  --alarm: #C84B31; --fault: #a13b29; --fault-pale: #faede6;
+  --terminal: #f1f3eb; --grid: #8d9e8a42; --metal: #a48953;
+  --shadow: 0 6px 20px #29392c0f;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --sans: system-ui, "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #18241e; --paper: #222f27; --stone: #2b382e; --stone-edge: #566154;
+  --ink: #ebf3e8; --muted: #b8cabe; --forest: #bbdec8; --wire: #85c6a7; --edge: #45594b;
+  --glass: #293e32; --green-pale: #294a39; --gold: #e6c581; --gold-pale: #423620;
+  --alarm: #ff9c80; --fault: #ffbaa4; --fault-pale: #482e27;
+  --terminal: #1b2a23; --grid: #92ae9528; --metal: #c2aa70;
+  --shadow: 0 8px 26px #101d1690;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font: 14px/1.55 var(--sans); background: var(--page); }
+h1, h2, h3, p, pre { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); padding: 6px 10px; }
+button:not(:disabled):hover { border-color: var(--wire); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid var(--wire); outline-offset: 2px; }
+code, pre { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--edge); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--forest); font: 700 .92rem var(--serif); text-decoration: none; }
+.brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; color: #e8d29b; background: #1E4D3B; }
+#theme { padding: 4px 9px; color: var(--forest); font-size: .79rem; }
+.hero { padding: 13px 0 10px; }
+.eyebrow { display: block; color: var(--forest); font: 720 .68rem/1.35 var(--mono); letter-spacing: .085em; }
+h1 { margin: 4px 0; font: 700 clamp(1.55rem, 3vw, 2.55rem)/1.2 var(--serif); }
+.hero p { color: var(--muted); font-size: .85rem; }
+
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.preset { padding: 7px 8px; border: 1px solid var(--edge); background: var(--paper); text-align: center; font-weight: 700; color: var(--ink); border-radius: 8px; }
+.preset i { font: 700 17px/1 Georgia, serif; vertical-align: middle; margin-right: 6px; font-style: normal; color: var(--forest); }
+.preset[aria-pressed="true"] { background: var(--green-pale); border-color: var(--wire); color: var(--forest); }
+
+.panel { min-width: 0; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); padding: 12px; margin-bottom: 10px; }
+.head, .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.head { justify-content: space-between; margin-bottom: 9px; }
+h2 { font: 700 1.12rem var(--serif); color: var(--forest); }
+.primary { background: #1e4d3b; color: #fff; border-color: #1e4d3b; }
+.danger { background: var(--fault-pale); color: var(--fault); border-color: var(--alarm); }
+.status-chip { padding: 4px 10px; border-radius: 6px; background: var(--green-pale); color: var(--forest); font: 700 .79rem var(--mono); }
+.status-chip.warn { background: var(--gold-pale); color: var(--gold); }
+.status-chip.bad { background: var(--fault-pale); color: var(--fault); }
+
+.board-wrap {
+  overflow: auto; border-radius: 10px; border: 1px solid var(--stone-edge); contain: layout paint;
+  background-color: var(--stone);
+  background-image: linear-gradient(90deg, var(--grid) 1px, transparent 1px), linear-gradient(var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+#stage-svg { display: block; width: 100%; min-width: 1020px; height: auto; user-select: none; }
+#stage-svg text { fill: var(--ink); font-family: var(--mono); }
+#stage-svg .title { font: 700 14.5px var(--sans); fill: var(--forest); }
+#stage-svg .light { fill: #fff6db; font-weight: 700; }
+#stage-svg .fine { font: 500 11.5px var(--sans); fill: var(--muted); }
+#stage-svg .cable { fill: none; stroke: #0d2b1e; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+#stage-svg .core { fill: none; stroke: #63b584; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+#stage-svg .live { fill: none; stroke: #3dff9e; stroke-width: 5; stroke-dasharray: 12 7; animation: flow .85s linear infinite; }
+#stage-svg .live.gold { stroke: #ffc847; }
+#stage-svg .live.fault { stroke: #ff5c3b; }
+@keyframes flow { to { stroke-dashoffset: -38; } }
+@keyframes pulse { 50% { opacity: .28; } }
+.blink { animation: pulse 1.6s infinite; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+.cols { display: grid; grid-template-columns: 1.05fr 1.1fr 1fr; gap: 10px; }
+.cols h2 { margin: 2px 0 9px; padding-bottom: 7px; border-bottom: 1px solid var(--edge); }
+.cmd-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--glass); padding: 9px 10px; border-radius: 7px; border-left: 3px solid var(--wire); font-size: .78rem; margin: 6px 0; }
+.file-table { width: 100%; border-collapse: collapse; font: .77rem/1.55 var(--mono); }
+.file-table th, .file-table td { padding: 6px 7px; text-align: left; border-bottom: 1px solid var(--edge); }
+.file-table th { color: var(--forest); background: var(--glass); font-family: var(--sans); }
+.badge-val { display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--green-pale); color: var(--forest); font-weight: 700; }
+.badge-val.changed { background: var(--gold-pale); color: var(--gold); }
+.badge-val.gone { background: var(--fault-pale); color: var(--fault); }
+.trace-log { max-height: 190px; overflow: auto; display: grid; gap: 5px; font: .76rem/1.5 var(--mono); }
+.trace-log div { padding: 5px 7px; border-radius: 5px; background: var(--glass); border-left: 3px solid var(--wire); }
+.trace-log div.warn { background: var(--gold-pale); border-left-color: var(--gold); color: var(--gold); }
+.trace-log div.bad { background: var(--fault-pale); border-left-color: var(--alarm); color: var(--fault); }
+.size-bar { margin-top: 8px; display: grid; gap: 6px; font-size: .78rem; }
+.bar-track { height: 10px; background: var(--stone); border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--wire); transition: width .45s ease; }
+.bar-fill.heavy { background: var(--alarm); }
+footer { padding: 4px 0 22px; color: var(--muted); font-size: .78rem; }
+
+@media (max-width: 960px) { .cols { grid-template-columns: 1fr 1fr; } .cols > section:last-child { grid-column: 1 / -1; } }
+@media (max-width: 660px) { .presets { grid-template-columns: 1fr 1fr; } .cols { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { #stage-svg .live, .blink { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8-4 8 4-8 4zm0 5l8 4 8-4M4 19l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    <span>学习笔记 / 云原生运维实战</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="hero">
+    <span class="eyebrow">DOCKER STORAGE · 3D ISOMETRIC CONTAINERS / OVERLAYFS COPY-UP / VOLUMES</span>
+    <h1>Docker 镜像与容器存储</h1>
+    <p>用与 Docker 网络实验同款的 3D 集装箱与分层板结构，直观演练镜像构建缓存、OverlayFS 写时复制（copy-up）、Volume/Bind Mount 挂载与容器删除后的持久化边界。</p>
+  </section>
+
+  <nav class="presets" id="scene-nav" aria-label="存储演练场景">
+    <button type="button" class="preset" data-scene="layers" aria-pressed="true"><i>Ⅰ</i>镜像分层与缓存</button>
+    <button type="button" class="preset" data-scene="cow" aria-pressed="false"><i>Ⅱ</i>写时复制 copy-up</button>
+    <button type="button" class="preset" data-scene="mounts" aria-pressed="false"><i>Ⅲ</i>数据卷与绑定挂载</button>
+    <button type="button" class="preset" data-scene="lifecycle" aria-pressed="false"><i>Ⅳ</i>启停删除持久化</button>
+  </nav>
+
+  <section class="panel">
+    <div class="head">
+      <div class="row" id="action-bar"></div>
+      <span class="status-chip" id="scene-status">就绪：点击动作观察 3D 存储层变化</span>
+    </div>
+    <div class="board-wrap">
+      <svg id="stage-svg" viewBox="0 0 1160 465" role="img" aria-label="Docker 3D 等轴测镜像层与容器存储动画"></svg>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="panel"><h2>等价 Docker 命令与配置</h2><pre class="cmd-pre" id="cmd-view"></pre><div id="extra-widget"></div></section>
+    <section class="panel"><h2>文件系统实时视图对照</h2><table class="file-table"><thead><tr><th>观察位置</th><th>路径</th><th>当前内容 / 状态</th></tr></thead><tbody id="view-tbody"></tbody></table></section>
+    <section class="panel"><h2>内核存储操作追踪</h2><div class="trace-log" id="trace-log" aria-live="polite"></div></section>
+  </div>
+  <footer>说明：结合《Docker 学习笔记》§3.5 同镜像多容器 copy-up、§5.2 镜像分层与多阶段构建、§7.1 Volume 与 Bind Mount 编写。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const svg = $('stage-svg');
+  const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+
+  const DEFS = `<defs>
+    <linearGradient id="dk-steel" x2="0" y2="1"><stop stop-color="#4e7960"/><stop offset=".5" stop-color="#224936"/><stop offset="1" stop-color="#0b281e"/></linearGradient>
+    <linearGradient id="dk-gold" x2="0" y2="1"><stop stop-color="#f2cd72"/><stop offset=".55" stop-color="#c48a2c"/><stop offset="1" stop-color="#7c5215"/></linearGradient>
+    <linearGradient id="dk-cyl" x2="1" y2="0"><stop stop-color="#8f631c"/><stop offset=".35" stop-color="#f2cf78"/><stop offset=".72" stop-color="#b57d24"/><stop offset="1" stop-color="#614010"/></linearGradient>
+    <pattern id="dk-hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#7d6f45" opacity=".36"/></pattern>
+    <g id="dk-whale" fill="currentColor" stroke="none">
+      <path d="M-20 0H12Q11 -6 14 -8L17 -3L22 -4Q20 1 15 2Q11 12 -4 12Q-18 12 -20 0"/>
+      ${repeat(8, i => `<rect x="${[-17,-11,-5,1,7,-11,-5,1][i]}" y="${i<5?-6:-12}" width="5" height="5"/>`)}
+    </g>
+    <g id="dk-lamp"><circle r="4.5" fill="#071f15"/><circle r="2.6" class="blink" fill="#8fff62"/></g>
+  </defs>`;
+
+  function isoBox(x, y, w, h, d, topC, frontC, sideC, label, sub, badge, badgeC, opacity = 1) {
+    return `<g transform="translate(${x} ${y})" opacity="${opacity}" stroke="#123220" stroke-width="1.8" stroke-linejoin="round">
+      <path fill="url(#dk-hatch)" stroke="none" d="M8 ${h+10} H${w+18} L${w+d+14} ${h-d+10} H${d+8} Z"/>
+      <path fill="${topC}" d="M0 0 L${d} ${-d} H${w+d} L${w} 0 Z"/>
+      <path fill="${sideC}" d="M${w} 0 L${w+d} ${-d} V${h-d} L${w} ${h} Z"/>
+      <rect width="${w}" height="${h}" rx="4" fill="${frontC}"/>
+      <path d="M10 6 H${w-10}" stroke="#ffffff55" stroke-width="1.2"/>
+      <text x="16" y="${h/2 - 2}" style="fill:#fff8e6;font:700 13.5px var(--mono)" stroke="none">${label}</text>
+      <text x="16" y="${h/2 + 16}" style="fill:#d4ead9;font:500 11px var(--sans)" stroke="none">${sub}</text>
+      ${badge ? `<rect x="${w - 106}" y="${h/2 - 14}" width="94" height="26" rx="5" fill="${badgeC}" stroke="#fffdf5" stroke-width="1"/>
+        <text x="${w - 59}" y="${h/2 + 3}" text-anchor="middle" style="fill:#fff;font:700 11px var(--mono)" stroke="none">${badge}</text>` : ''}
+    </g>`;
+  }
+
+  function isoContainer(cx, cy, name, statusTxt, palette, up = true) {
+    const [body, side, top, ink] = palette;
+    return `<g transform="translate(${cx} ${cy})" opacity="${up ? 1 : .42}" stroke="#12341f" stroke-width="2" stroke-linejoin="round">
+      <path d="M-112 96 L28 64 L96 86 L-30 122 Z" stroke="none" fill="url(#dk-hatch)"/>
+      <path fill="${top}" d="M-92 22 L28 0 L92 16 L-28 42 Z"/>
+      <path fill="${side}" d="M-92 22 L-28 42 V114 L-92 94 Z"/>
+      <path fill="${body}" d="M-28 42 L92 16 V88 L-28 114 Z"/>
+      ${repeat(9, j => `<path d="M${-20 + j*12} ${43 - j*2.5} v64" stroke="${side}" stroke-width="4"/>
+        <path d="M${-17 + j*12} ${43 - j*2.5} v64" stroke="${top}" stroke-width="1"/>`)}
+      <path d="M-88 28 L-32 46 V108 L-88 90 Z M-60 37 V99" fill="none" stroke="#102a1d"/>
+      <g transform="translate(32 66) skewY(-12)" stroke="none" color="${ink}">
+        <use href="#dk-whale" y="-10"/>
+        <text text-anchor="middle" y="23" style="font:700 20px Georgia;fill:currentColor">${name}</text>
+      </g>
+      <rect x="-78" y="114" width="156" height="24" rx="12" fill="${up ? '#144930' : '#7b2c1d'}" stroke="#487559"/>
+      <circle cx="-62" cy="126" r="4" fill="${up ? '#6dff9b' : '#ff7b59'}" stroke="none"/>
+      <text x="6" y="130" text-anchor="middle" style="fill:#fff8e6;font:700 11px var(--mono)" stroke="none">${statusTxt}</text>
+    </g>`;
+  }
+
+  function isoCylinder(x, y, w, h, title, lines, lockRo = false) {
+    return `<g transform="translate(${x} ${y})" stroke="#2a1f0b" stroke-width="1.8">
+      <ellipse cx="${w/2 + 8}" cy="${h + 12}" rx="${w/2}" ry="16" fill="url(#dk-hatch)" stroke="none"/>
+      <path d="M0 22 C0 4 ${w} 4 ${w} 22 V${h} C${w} ${h+22} 0 ${h+22} 0 ${h} Z" fill="url(#dk-cyl)"/>
+      <ellipse cx="${w/2}" cy="22" rx="${w/2}" ry="18" fill="#fae2a2"/>
+      <text x="${w/2}" y="27" text-anchor="middle" style="fill:#2d1f06;font:700 12.5px var(--mono)" stroke="none">${title}</text>
+      ${lines.map((ln, i) => `
+        <rect x="16" y="${54 + i*34}" width="${w - 32}" height="26" rx="5" fill="#173828" stroke="#e9ce8c" stroke-width="1.1"/>
+        <text x="26" y="${71 + i*34}" style="fill:#f6f9ef;font:700 11px var(--mono)" stroke="none">📄 ${ln}</text>`).join('')}
+      ${lockRo ? `<g transform="translate(${w - 34} 22)">
+        <circle r="16" fill="#c84b31" stroke="#fff"/><text y="5" text-anchor="middle" style="fill:#fff;font:700 11px var(--mono)" stroke="none">:ro</text>
+      </g>` : ''}
+    </g>`;
+  }
+
+  const state = {
+    scene: 'layers', dockerfileMode: 'optimized', changedFile: 'none', buildAnimStep: 4,
+    web1Config: 'hello', web1Copied: false, web1Deleted: false, cowFlow: null,
+    mountType: 'volume', mountMode: 'rw', emptyInit: false,
+    volFiles: ['ibdata1 (MySQL 原始库)', 'school.ibd'], bindFiles: ['nginx.conf (宿主机)', 'index.html'], mountPulse: null,
+    cStatus: 'running', cName: 'web1', rwData: 'temp_upload.log (12 KB)', volData: 'orders.ibd (3,420 行)', bindData: 'app.yml (port=8080)'
+  };
+
+  function addLog(msg, cls = '') {
+    const box = $('trace-log');
+    const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg;
+    box.prepend(d); while (box.children.length > 14) box.lastChild.remove();
+  }
+  function setStatus(text, tone = '') { const el = $('scene-status'); el.textContent = text; el.className = 'status-chip' + (tone ? ' ' + tone : ''); }
+
+  let buildTimer = null;
+  function triggerBuild(change) {
+    state.changedFile = change; state.buildAnimStep = 0; clearInterval(buildTimer);
+    addLog(`$ docker build (${state.dockerfileMode}) · 变动：${change === 'src' ? 'src/App.java' : 'pom.xml'}`, change === 'pom' ? 'warn' : '');
+    render();
+    buildTimer = setInterval(() => {
+      state.buildAnimStep++; render();
+      if (state.buildAnimStep >= 5) {
+        clearInterval(buildTimer);
+        if (state.dockerfileMode === 'naive') setStatus('缓存全失！改一行源码也重下全部 Maven 依赖（~45s）', 'bad');
+        else if (state.dockerfileMode === 'multistage' && change === 'src') setStatus('依赖层 CACHED 命中 + 多阶段瘦身 620MB → 188MB！');
+        else if (change === 'src') setStatus('依赖层 CACHED 命中！仅重建代码层（~4s）');
+        else setStatus('pom.xml 变动引发 L2 及后继层缓存级联失效', 'warn');
+      }
+    }, 420);
+  }
+
+  function renderActions() {
+    const bar = $('action-bar'); bar.innerHTML = '';
+    const mk = (label, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = fn; bar.append(b); };
+    if (state.scene === 'layers') {
+      mk('优化前 (COPY . .)', () => { state.dockerfileMode = 'naive'; triggerBuild('src'); }, state.dockerfileMode === 'naive' ? 'primary' : '');
+      mk('优化后 (先 COPY pom.xml)', () => { state.dockerfileMode = 'optimized'; triggerBuild('src'); }, state.dockerfileMode === 'optimized' ? 'primary' : '');
+      mk('多阶段瘦身 (620→188MB)', () => { state.dockerfileMode = 'multistage'; triggerBuild('src'); }, state.dockerfileMode === 'multistage' ? 'primary' : '');
+      mk('仅改 src/App.java', () => triggerBuild('src'));
+      mk('修改 pom.xml', () => triggerBuild('pom'));
+    } else if (state.scene === 'cow') {
+      mk('web1 读取 config.txt', () => { state.cowFlow = 'read-ro'; setStatus(state.web1Copied ? 'web1 读取自身可写层 "world"' : 'web1 穿透读取共享只读层 "hello"'); addLog('[web1] read /app/config.txt → ' + (state.web1Copied ? '"world" (UpperDir)' : '"hello" (LowerDir)')); render(); });
+      mk('web1 改写 world (触发 copy-up)', () => { state.web1Deleted = false; state.web1Copied = true; state.web1Config = 'world'; state.cowFlow = 'copy-up'; setStatus('OverlayFS 触发 copy-up：将文件提升到 web1 集装箱可写层！', 'warn'); addLog('[OverlayFS] copy-up /app/config.txt → web1 UpperDir 改写为 "world"；镜像与 web2 仍为 "hello"', 'warn'); render(); }, 'primary');
+      mk('web2 读取 config.txt', () => { state.cowFlow = 'read-web2'; setStatus('web2 集装箱仍从共享只读层读到 "hello"，完全隔离'); addLog('[web2] read /app/config.txt → "hello" (共享只读层不受 web1 影响)'); render(); });
+      mk('web1 删除 (whiteout 遮蔽)', () => { state.web1Deleted = true; state.web1Copied = true; state.cowFlow = 'whiteout'; setStatus('只读层不可删！web1 在可写层写入 whiteout 遮蔽标记', 'bad'); addLog('[OverlayFS] unlink → 在 web1 UpperDir 写 whiteout，底层镜像完好无损', 'bad'); render(); });
+      mk('重置', () => { state.web1Config = 'hello'; state.web1Copied = false; state.web1Deleted = false; state.cowFlow = null; setStatus('已重置双集装箱可写层'); render(); });
+    } else if (state.scene === 'mounts') {
+      mk('Volume 命名卷', () => { state.mountType = 'volume'; state.mountPulse = null; setStatus('Volume：Docker 托管数据卷（MySQL / MinIO 首选）'); render(); }, state.mountType === 'volume' ? 'primary' : '');
+      mk('Bind Mount 宿主机目录', () => { state.mountType = 'bind'; state.mountPulse = null; setStatus('Bind Mount：宿主机直控目录（配置与热调试首选）'); render(); }, state.mountType === 'bind' ? 'primary' : '');
+      mk(`权限模式: :${state.mountMode}`, () => { state.mountMode = state.mountMode === 'rw' ? 'ro' : 'rw'; state.mountPulse = null; setStatus(state.mountMode === 'ro' ? '切换 :ro 只读挂载，拦截容器写入' : '切换 :rw 允许读写'); render(); });
+      mk('容器内写入文件', () => {
+        if (state.mountMode === 'ro') { state.mountPulse = 'ro-block'; setStatus('写入被内核拦截：EROFS (Read-only file system)', 'bad'); addLog('[Mount :ro] 拦截写入，保护宿主机配置不被容器篡改', 'bad'); }
+        else {
+          state.mountPulse = 'write-ok';
+          const ts = new Date().toTimeString().slice(3, 8);
+          if (state.mountType === 'volume') state.volFiles = [...state.volFiles.slice(0, 2), `binlog_${ts}.log`];
+          else state.bindFiles = [...state.bindFiles.slice(0, 2), `patch_${ts}.html`];
+          setStatus('写入绕过可写层，经粗线缆直通外部存储！');
+          addLog(`[${state.mountType}] 写入直达底层持久化存储`);
+        }
+        render();
+      }, 'primary');
+      mk('对比空挂载初始化', () => { state.emptyInit = !state.emptyInit; state.mountPulse = 'empty-init'; setStatus(state.mountType === 'volume' ? '空 Volume：自动复制镜像原文件进卷 ✓' : '空 Bind Mount：遮蔽镜像原目录（容器看到空目录）⚠', state.mountType === 'volume' ? 'warn' : 'bad'); render(); });
+    } else {
+      mk('1. docker stop web1', () => { if (state.cStatus === 'removed') return; state.cStatus = 'stopped'; setStatus('stop 仅停止进程，3D 可写层与数据卷全部保留'); addLog('$ docker stop web1 → 可写层与 Volume 均保留'); render(); });
+      mk('2. docker start web1', () => { if (state.cStatus === 'removed') { setStatus('web1 已删除，请点 docker run 新建 web2', 'bad'); return; } state.cStatus = 'running'; setStatus('start 复用原容器及其可写层'); addLog('$ docker start web1 → 恢复进程'); render(); });
+      mk('3. docker rm -f web1', () => { state.cStatus = 'removed'; state.rwData = '✕ 随容器一起销毁'; setStatus('web1 与可写层销毁！但右侧金色 Volume 完好留存', 'bad'); addLog('$ docker rm -f web1 → 销毁可写层；mysql-data 命名卷完好保留！', 'bad'); render(); }, 'danger');
+      mk('4. docker run web2 挂回原卷', () => { state.cStatus = 'recreated'; state.cName = 'web2'; state.rwData = '全新空白可写层'; setStatus('新集装箱 web2 接管原 Volume，3,420 行数据瞬间回归！'); addLog('$ docker run --name web2 -v mysql-data:/var/lib/mysql → 业务数据零丢失'); render(); }, 'primary');
+      mk('重置', () => { state.cStatus = 'running'; state.cName = 'web1'; state.rwData = 'temp_upload.log (12 KB)'; setStatus('已重置 web1'); render(); });
+    }
+  }
+
+  function render() {
+    renderActions();
+    if (state.scene === 'layers') {
+      const isNaive = state.dockerfileMode === 'naive', isMulti = state.dockerfileMode === 'multistage';
+      const layers = isNaive ? [
+        { id: 'L1', name: 'FROM maven:3.9-temurin-21', sub: '基础 JDK + Maven (480 MB)', hit: true },
+        { id: 'L2', name: 'WORKDIR /app', sub: '元数据目录层 (0 B)', hit: true },
+        { id: 'L3', name: 'COPY . . (pom 与源码混拷)', sub: '任何代码改动都触发失效 (12 MB)', hit: state.changedFile === 'none' },
+        { id: 'L4', name: 'RUN mvn clean package', sub: '被迫全量重下依赖 (128 MB)', hit: state.changedFile === 'none' }
+      ] : [
+        { id: 'L1', name: isMulti ? 'FROM maven:3.9 AS builder' : 'FROM maven:3.9-temurin-21', sub: '构建基础层 (480 MB)', hit: true },
+        { id: 'L2', name: 'COPY pom.xml & go-offline', sub: '低频变化依赖层 (96 MB)', hit: state.changedFile !== 'pom' },
+        { id: 'L3', name: 'COPY src ./src', sub: '高频源码层 (2 MB)', hit: state.changedFile === 'none' },
+        { id: 'L4', name: 'RUN mvn package -DskipTests', sub: '快速增量编译 (42 MB)', hit: state.changedFile === 'none' }
+      ];
+      let out = DEFS + `<text class="title" x="30" y="34">构建阶段 · 3D 镜像只读层堆叠（自下而上构建，失效向后级联）</text>`;
+      layers.forEach((l, i) => {
+        const y = 342 - i * 82;
+        const done = state.buildAnimStep > i;
+        const front = !done ? '#2d4d3d' : (l.hit ? '#1a5c3e' : '#963421');
+        const top = !done ? '#8aa892' : (l.hit ? '#7ac998' : '#e8937d');
+        const side = !done ? '#142d20' : (l.hit ? '#0d3623' : '#5e1d10');
+        out += isoBox(40, y, 520, 56, 20, top, front, side, `${l.id} · ${l.name}`, l.sub, !done ? 'WAIT' : l.hit ? 'CACHED ✓' : 'REBUILD ↻', !done ? '#4e6357' : l.hit ? '#117549' : '#c84b31');
+      });
+
+      if (isMulti) {
+        out += `<path class="cable" d="M580 124 H680 V188 H716"/><path class="live gold" d="M580 124 H680 V188 H716"/>
+          <rect x="590" y="92" width="150" height="24" rx="5" fill="#826329"/>
+          <text x="665" y="108" text-anchor="middle" style="fill:#fff;font:700 11px var(--mono)">COPY --from=builder</text>
+          <text class="title" x="724" y="140">第二阶段运行镜像（瘦身 70%）</text>
+          ${isoBox(724, 172, 386, 62, 20, '#96dbb0', '#1a6b47', '#0d3b26', 'app.jar 运行产物层', '仅 42 MB · 不含 Maven 与源码', 'SLIM ✓', '#117549')}
+          ${isoBox(724, 260, 386, 62, 20, '#8db49b', '#224a38', '#0e281d', 'eclipse-temurin:21-jre-alpine', '精简 JRE 基础层 · 146 MB', '188 MB', '#1e4d3b')}`;
+      } else {
+        out += `<path class="cable" d="M580 124 H716"/><path class="live ${isNaive ? 'fault' : ''}" d="M580 124 H716"/>`
+          + isoContainer(920, 145, 'app:v1', isNaive ? '620 MB · 重建 45s' : '620 MB · 缓存 4s', isNaive ? ['#a63e2a','#632013','#e8927c','#fff5e6'] : ['#147442','#07422c','#78b67b','#fff5cc'], true);
+      }
+      svg.innerHTML = out;
+      $('cmd-view').textContent = isNaive ? '# ❌ 优化前\nCOPY . .\nRUN mvn clean package -DskipTests'
+        : isMulti ? '# ✅ 多阶段构建\nFROM maven:3.9-temurin-21-alpine AS builder\nCOPY pom.xml .\nRUN mvn dependency:go-offline -B\nCOPY src ./src && RUN mvn package\nFROM eclipse-temurin:21-jre-alpine\nCOPY --from=builder /build/target/*.jar app.jar'
+        : '# ✅ 优化后：依赖层与代码层拆分\nCOPY pom.xml .\nRUN mvn dependency:go-offline -B\nCOPY src ./src\nRUN mvn clean package -DskipTests -B';
+      const totalSize = isMulti ? 188 : 620, buildSec = isNaive ? 45 : (state.changedFile === 'pom' ? 45 : 4);
+      $('extra-widget').innerHTML = `<div class="size-bar"><div>镜像体积：<strong>${totalSize} MB</strong> / 620 MB</div><div class="bar-track"><div class="bar-fill ${isMulti ? '' : 'heavy'}" style="width:${Math.round(totalSize/620*100)}%"></div></div><div>重建耗时：<strong>${buildSec} s</strong></div><div class="bar-track"><div class="bar-fill ${buildSec>10?'heavy':''}" style="width:${Math.round(buildSec/45*100)}%"></div></div></div>`;
+      $('view-tbody').innerHTML = layers.map(l => `<tr><td>${l.id}</td><td><code>${l.name.split(' ')[0]}</code></td><td><span class="badge-val ${l.hit?'':'gone'}">${l.hit?'CACHED':'REBUILD'}</span></td></tr>`).join('');
+    } else if (state.scene === 'cow') {
+      const f = state.cowFlow;
+      const w1Pal = state.web1Deleted ? ['#9c3b28','#5e1d10','#e8927d','#fff5e6'] : state.web1Copied ? ['#d1972a','#875c13','#fce08b','#231906'] : ['#147442','#07422c','#78b67b','#fff5cc'];
+      const w1Txt = state.web1Deleted ? 'whiteout (已删)' : state.web1Copied ? 'UpperDir: "world"' : '读只读层 "hello"';
+      let out = DEFS
+        + `<text class="title" x="34" y="34">同镜像双 3D 集装箱（独立 UpperDir 可写层）+ 共享只读镜像层（LowerDir）</text>`
+        + isoBox(120, 326, 900, 86, 24, '#8cb89b', '#1b4735', '#0c291d', '共享只读镜像层 (LowerDir) · /app/config.txt = "hello"', '无论 web1 如何修改或删除，底层只读镜像板始终保持 "hello" 不可变', 'READ-ONLY', '#103d28')
+        + isoContainer(310, 72, 'web1', w1Txt, w1Pal, true)
+        + isoContainer(820, 72, 'web2', '只读: "hello"', ['#63b387','#2e704c','#b6edd0','#0f3321'], true);
+
+      if (f === 'copy-up') {
+        out += `<path class="cable" d="M120 364 H56 V146 H204"/><path class="live gold" d="M120 364 H56 V146 H204"/>
+          <rect x="64" y="252" width="224" height="28" rx="6" fill="#8f6116" stroke="#fff"/>
+          <text x="176" y="270" text-anchor="middle" style="fill:#fff;font:700 12px var(--mono)">▲ COPY-UP 提升至 web1</text>`;
+      } else if (f === 'whiteout') {
+        out += `<path class="cable" d="M120 364 H56 V146 H204"/><path class="live fault" d="M120 364 H56 V146 H204"/>
+          <rect x="64" y="252" width="224" height="28" rx="6" fill="#a83520" stroke="#fff"/>
+          <text x="176" y="270" text-anchor="middle" style="fill:#fff;font:700 12px var(--mono)">✕ WHITEOUT 遮蔽标记</text>`;
+      } else if (f === 'read-ro') {
+        out += `<path class="cable" d="M310 326 V222"/><path class="live" d="M310 326 V222"/>`;
+      } else if (f === 'read-web2') {
+        out += `<path class="cable" d="M820 326 V222"/><path class="live" d="M820 326 V222"/>
+          <rect x="720" y="256" width="200" height="26" rx="6" fill="#144930" stroke="#fff"/>
+          <text x="820" y="273" text-anchor="middle" style="fill:#fff;font:700 11.5px var(--mono)">▲ 独立读取 "hello"</text>`;
+      } else {
+        out += `<path class="cable" d="M310 326 V222 M820 326 V222"/><path class="core" d="M310 326 V222 M820 326 V222"/>`;
+      }
+      svg.innerHTML = out;
+      $('cmd-view').textContent = state.web1Deleted ? 'docker exec web1 rm /app/config.txt  # 仅写 whiteout' : state.web1Copied ? 'docker exec web1 sh -c "echo world > /app/config.txt"  # copy-up' : 'docker exec web1 cat /app/config.txt  # 穿透读只读层';
+      $('extra-widget').innerHTML = '<p style="font-size:.79rem;color:var(--muted)">按需复制：修改瞬间仅复制单个目标文件，绝不复制整份镜像。</p>';
+      $('view-tbody').innerHTML = `
+        <tr><td>镜像只读层</td><td><code>LowerDir/config.txt</code></td><td><span class="badge-val">"hello" (永不变)</span></td></tr>
+        <tr><td>web1 视图</td><td><code>Merged/config.txt</code></td><td><span class="badge-val ${state.web1Deleted?'gone':state.web1Copied?'changed':''}">${state.web1Deleted?'ENOENT (遮蔽)':'"'+state.web1Config+'"'}</span></td></tr>
+        <tr><td>web2 视图</td><td><code>Merged/config.txt</code></td><td><span class="badge-val">"hello" (隔离)</span></td></tr>`;
+    } else if (state.scene === 'mounts') {
+      const isVol = state.mountType === 'volume', isRo = state.mountMode === 'ro';
+      const files = isVol ? state.volFiles : state.bindFiles;
+      const flowCls = state.mountPulse === 'ro-block' ? 'live fault' : 'live gold';
+      svg.innerHTML = DEFS
+        + `<text class="title" x="34" y="34">容器直通挂载存储：数据绕过可写层，直接读写外部持久化介质</text>`
+        + isoContainer(240, 88, isVol ? 'mysql-8' : 'nginx', isRo ? '挂载点 :ro 只读' : '挂载点 :rw 读写', ['#147442','#07422c','#78b67b','#fff5cc'], true)
+        + isoBox(74, 304, 320, 74, 18, '#95b29a', '#244736', '#10291d', '容器可写层 (UpperDir)', '已被挂载点绕过 · 删容器不丢挂载数据', 'BYPASSED', '#4f6d5c')
+        + `<path class="cable" d="M350 156 H694"/><path class="${flowCls}" d="M350 156 H694"/>
+           <rect x="442" y="114" width="166" height="28" rx="6" fill="${isRo ? '#b8351e' : '#8a621c'}" stroke="#fff"/>
+           <text x="525" y="132" text-anchor="middle" style="fill:#fff;font:700 11.5px var(--mono)">${isRo ? '✕ :ro 只读拦截' : '⇄ 同一底层 inode 直通'}</text>`
+        + (isVol
+          ? isoCylinder(696, 84, 376, 286, 'DOCKER VOLUME · mysql-data', files, isRo)
+          : isoBox(696, 114, 376, 256, 22, '#f5d98c', '#855f1d', '#543a0c', '宿主机目录 · /home/user/site', state.emptyInit ? '⚠ 空 Bind Mount 会遮蔽镜像原目录' : '宿主机 IDE 与容器实时共享同一目录', isRo ? ':ro 保护' : 'BIND :rw', isRo ? '#c84b31' : '#1e4d3b')
+            + files.map((f, i) => `<rect x="716" y="${262 + i*34}" width="336" height="26" rx="5" fill="#173828" stroke="#f0d28b"/><text x="728" y="${279 + i*34}" style="fill:#fff;font:700 11px var(--mono)">📄 ${f}</text>`).join(''));
+      $('cmd-view').textContent = isVol ? `docker run -d --name db -v mysql-data:/var/lib/mysql${isRo?':ro':''} mysql:8` : `docker run -d --name web -v /home/user/site:/usr/share/nginx/html${isRo?':ro':''} nginx`;
+      $('extra-widget').innerHTML = `<p style="font-size:.79rem;color:var(--muted)">数据库与 MinIO 用 <strong>Volume</strong>；配置文件与前端开发热更新用 <strong>Bind Mount</strong>。</p>`;
+      $('view-tbody').innerHTML = `<tr><td>类型</td><td><code>${isVol?'Volume':'Bind Mount'}</code></td><td><span class="badge-val">${isVol?'Docker 托管':'宿主机路径'}</span></td></tr><tr><td>权限</td><td><code>:${state.mountMode}</code></td><td><span class="badge-val ${isRo?'gone':''}">${isRo?'只读保护':'可读写'}</span></td></tr><tr><td>文件数</td><td><code>${files.length} 个</code></td><td><span class="badge-val">独立于可写层</span></td></tr>`;
+    } else {
+      const dead = state.cStatus === 'removed', stopped = state.cStatus === 'stopped', rec = state.cStatus === 'recreated';
+      const pal = dead ? ['#913926','#541d11','#db8b79','#fff5e6'] : rec ? ['#147442','#07422c','#78b67b','#fff5cc'] : ['#63b387','#2e704c','#b6edd0','#0f3321'];
+      svg.innerHTML = DEFS
+        + `<text class="title" x="34" y="34">容器生命周期演练：stop / start 保留可写层，rm 销毁可写层但 Volume 永存</text>`
+        + isoContainer(250, 74, state.cName, dead ? '已删除 (可写层销毁)' : stopped ? 'Exited (可写层保留)' : 'Running', pal, !dead && !stopped)
+        + isoBox(74, 294, 348, 86, 18, dead ? '#db8b79' : '#8cb89b', dead ? '#7a2b1b' : '#1d4c38', '#0d291d', '容器可写层 · /tmp/temp_upload.log', state.rwData, dead ? 'DESTROYED' : 'ALIVE', dead ? '#c84b31' : '#147442', dead ? .55 : 1)
+        + `<path class="cable" d="M358 144 H690"/>`
+        + (dead ? `<text x="524" y="132" text-anchor="middle" style="fill:var(--fault);font:700 12px var(--mono)">✕ 连接断开 · Volume 独立存活</text>`
+          : `<path class="live gold" d="M358 144 H690"/><text x="524" y="132" text-anchor="middle" style="fill:var(--forest);font:700 12px var(--mono)">${rec ? '✓ web2 无缝接管原卷数据！' : '⇄ 持久化挂载连接中'}</text>`)
+        + isoCylinder(694, 82, 386, 294, 'PERSISTENT VOLUME · mysql-data', [state.volData, state.bindData, '删除容器后 100% 完好留存'], false);
+      $('cmd-view').textContent = dead ? 'docker rm -f web1  # 销毁容器与可写层，保留命名卷' : rec ? 'docker run -d --name web2 -v mysql-data:/var/lib/mysql app:1.0' : stopped ? 'docker stop web1  # 仅停进程，不删可写层' : 'docker run -d --name web1 -v mysql-data:/var/lib/mysql app:1.0';
+      $('extra-widget').innerHTML = '<p style="font-size:.79rem;color:var(--muted)"><code>docker rm</code> 删除容器与可写层，绝不会自动删除命名卷和宿主机目录。</p>';
+      $('view-tbody').innerHTML = `<tr><td>容器可写层</td><td><code>/tmp/temp_upload.log</code></td><td><span class="badge-val ${dead?'gone':rec?'changed':''}">${state.rwData}</span></td></tr><tr><td>命名卷</td><td><code>mysql-data/orders.ibd</code></td><td><span class="badge-val">3,420 行完好 ✓</span></td></tr>`;
+    }
+  }
+
+  $('scene-nav').addEventListener('click', e => {
+    const btn = e.target.closest('.preset'); if (!btn) return;
+    state.scene = btn.dataset.scene;
+    document.querySelectorAll('#scene-nav .preset').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    setStatus('切换场景：' + btn.textContent.slice(1));
+    render();
+  });
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+  let inView = true;
+  const syncIdle = () => document.documentElement.classList.toggle('lab-idle', !inView || document.hidden);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.board-wrap'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+  addLog('3D 存储工作台就绪：可切换 4 个场景观察集装箱与镜像分层动画。');
+  render();
+})();
+</script>
+</body>
+</html>

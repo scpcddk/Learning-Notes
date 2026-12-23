@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../编程语言/JAVA/实战日志/心跳与事件接口测试复盘.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="设备离线检测,定时扫描幂等,重复告警,createAlarm">
+<meta name="lab-summary" content="仪器化实时示波演练 Spring Boot 设备心跳超时、OfflineAlarmScheduler 定时扫描重复告警（A9）与 createAlarm=false 缺陷（B10）。">
+<title>Spring Boot 心跳与事件接口回归 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e4d3b'/%3E%3Cpath d='M7 10l9-5 9 5-9 5zm0 6 9 5 9-5M7 22l9 5 9-5' fill='none' stroke='%23dfc68d' stroke-width='1.5'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: 1360px;
+  --ground: #f6f3eb; --porcelain: #fff; --tray: #f4f5ee; --text: #26382f; --muted-text: #54665c;
+  --forest: #1e4d3b; --active: #28734e; --soft-green: #e3f0e7; --border: #d5dcd0;
+  --edge: #779681; --metal: #9a7d43; --brass: #7c5b19; --sand: #f7ecd3;
+  --alert: #a13723; --signal-alert: #c84b31; --rose: #faeae3;
+  --board: #f9f7f0; --grid: #738e7438;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #152119; --porcelain: #203027; --tray: #263b30; --text: #edf5e9; --muted-text: #bad0bf;
+  --forest: #bce1c9; --active: #8fd6ac; --soft-green: #2b4939; --border: #43594b;
+  --edge: #749a85; --metal: #bc9b60; --brass: #f2cf82; --sand: #423821;
+  --alert: #ffb49c; --signal-alert: #ff967a; --rose: #482f28;
+  --board: #192a22; --grid: #94b39a35;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--ground); color: var(--text);
+  font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+  background-image: radial-gradient(ellipse at top left, #67977716, transparent 48%);
+  min-height: 100vh;
+}
+h1, h2, h3, p, pre { margin: 0; }
+button, select { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--porcelain); border-radius: 6px; padding: 6px 10px; }
+button:not(:disabled):hover { border-color: var(--active); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+code, pre { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 9px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--forest); font-family: var(--serif); font-weight: 700; text-decoration: none; }
+.brand svg { background: #1e4d3b; color: #e6ce96; border-radius: 7px; padding: 5px; width: 27px; height: 27px; }
+#theme { font-size: .78rem; padding: 4px 9px; }
+.intro { padding: 14px 0 11px; }
+.eyebrow { display: block; color: var(--forest); font: 700 .68rem/1.3 var(--mono); letter-spacing: .1em; }
+h1 { font: 700 clamp(1.7rem, 3vw, 2.55rem)/1.2 var(--serif); margin: 4px 0; }
+.intro p { font-size: .85rem; color: var(--muted-text); }
+
+.box { min-width: 0; border: 1px solid var(--border); background: var(--porcelain); border-radius: 12px; padding: 12px; margin-bottom: 11px; box-shadow: 0 6px 18px #233c2812; }
+.head, .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.head { justify-content: space-between; margin-bottom: 9px; }
+h2 { font: 700 1.12rem var(--serif); color: var(--forest); }
+.primary, button[aria-pressed="true"] { background: #1e4d3b; color: #fff; border-color: #1e4d3b; }
+button.bug-btn[aria-pressed="true"] { background: var(--signal-alert); border-color: var(--signal-alert); color: #fff; }
+.case-bar { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--border); }
+.case-bar button { font-size: .8rem; padding: 5px 9px; }
+.case-bar .case-fail { border-color: var(--signal-alert); color: var(--alert); background: var(--rose); font-weight: 650; }
+
+.board { position: relative; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--board); contain: layout paint; }
+.board svg { display: block; width: 100%; min-width: 1040px; height: auto; font: 13px var(--mono); }
+svg text { fill: var(--text); }
+svg .hw-hd { font: 700 13.5px var(--serif); fill: #f5f9ef; }
+svg .hw-sub { font: 500 10.5px var(--mono); fill: #bdd9c7; }
+svg .screen { font: 700 11.5px var(--mono); fill: #7effad; }
+svg .screen-warn { font: 700 11.5px var(--mono); fill: #ffd070; }
+svg .screen-err { font: 700 11.5px var(--mono); fill: #ff8e70; }
+svg .rail-bed { fill: none; stroke: var(--edge); stroke-width: 7; opacity: .16; stroke-linecap: round; stroke-linejoin: round; }
+svg .wire { stroke: var(--edge); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+svg .lit { stroke: #12a86b; stroke-width: 4; stroke-dasharray: 11 6; animation: travel 1s linear infinite; }
+svg .lit.warn { stroke: #d49622; }
+svg .lit.fault { stroke: #e3482b; }
+@keyframes travel { to { stroke-dashoffset: -34; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spinRev { to { transform: rotate(-360deg); } }
+@keyframes ecgMove { to { stroke-dashoffset: -120; } }
+.ecg-live { stroke-dasharray: 90 30; animation: ecgMove 2.2s linear infinite; }
+.gear-cw { transform-box: fill-box; transform-origin: center; }
+.gear-ccw { transform-box: fill-box; transform-origin: center; }
+.spinning .gear-cw { animation: spin 3.2s linear infinite; }
+.spinning .gear-ccw { animation: spinRev 2.2s linear infinite; }
+.ring-progress { transition: stroke-dashoffset .28s linear, stroke .25s; }
+.pkt rect { stroke: #fff; stroke-width: 1.5; }
+.pkt text { fill: #fff; font: 700 10.5px var(--mono); text-anchor: middle; }
+@keyframes ledBlink { 50% { opacity: .25; } }
+.led-g { fill: #71ff98; animation: ledBlink 1.6s infinite; }
+.led-r { fill: #ff5b3a; animation: ledBlink .65s infinite; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+.metrics div { background: var(--tray); border-radius: 7px; padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; border: 1px solid var(--border); }
+.metrics b { font: 700 18px var(--mono); color: var(--forest); }
+.metrics div.fault { background: var(--rose); border-color: var(--signal-alert); }
+.metrics div.fault b { color: var(--alert); }
+.metrics div.warn { background: var(--sand); border-color: var(--brass); }
+.metrics div.warn b { color: var(--brass); }
+
+.grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+.grid h2 { margin: 2px 0 9px; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+.scroll { overflow: auto; max-height: 235px; }
+table { width: 100%; border-collapse: collapse; font: 12.5px/1.55 var(--mono); }
+td, th { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--forest); background: var(--tray); position: sticky; top: 0; }
+tr.row-dup { background: var(--rose); color: var(--alert); font-weight: 700; }
+tr.row-closed { color: var(--muted-text); }
+.resp-pre { background: var(--tray); border: 1px solid var(--border); border-left: 3px solid var(--active); border-radius: 7px; padding: 8px 10px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 8px; }
+.resp-pre.fault { border-left-color: var(--signal-alert); background: var(--rose); color: var(--alert); }
+.log-list { max-height: 150px; overflow: auto; font: 12.5px/1.55 var(--mono); }
+.log-list div { padding: 4px 6px; border-bottom: 1px dashed var(--border); }
+.log-list div.fault { color: var(--alert); background: var(--rose); }
+.log-list div.ok { color: var(--forest); }
+footer { padding: 2px 0 20px; color: var(--muted-text); font-size: .78rem; }
+
+@media (max-width: 920px) { .grid { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .layout { width: calc(100% - 20px); } }
+@media (prefers-reduced-motion: reduce) { svg .lit, .ecg-live, .gear-cw, .gear-ccw, .led-g, .led-r { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zm0 5 9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>学习笔记 / Java 后端实战</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="intro">
+    <span class="eyebrow">SPRING BOOT + H2 · LIVE ECG HEARTBEAT / CLOCKWORK SCHEDULER / ALARM PILE-UP</span>
+    <h1>Spring Boot 心跳与事件接口回归</h1>
+    <p>带实时心电示波器、联动齿轮定时扫描器与 3D H2 告警柱状堆叠的回归测试台：一键切换「缺陷复现版」与「回归修复版」，直击 A9 重复离线告警与 B10 参数覆盖缺陷。</p>
+  </section>
+
+  <section class="box">
+    <div class="head">
+      <div class="row" role="group" aria-label="代码版本对比">
+        <button type="button" id="ver-bug" class="bug-btn" aria-pressed="true">🐛 缺陷复现版（A9/B10 未修复）</button>
+        <button type="button" id="ver-fix" aria-pressed="false">✅ 回归修复版（幂等 + 参数优先）</button>
+        <label style="font-size:13px;display:inline-flex;align-items:center;gap:5px">Token:
+          <select id="token-sel" aria-label="JWT Token 状态">
+            <option value="valid" selected>有效 JWT (admin)</option>
+            <option value="none">无 Token (A4)</option>
+            <option value="bad">无效乱码 Token (A5)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <button type="button" id="clock-btn" class="primary">▶ 开启自动时钟（看断联与定时扫描）</button>
+        <button type="button" id="reset-btn">清空 H2 重置</button>
+      </div>
+    </div>
+
+    <div class="case-bar" role="group" aria-label="一键回归用例">
+      <button type="button" id="btn-a1">A1/A6 发送正常心跳</button>
+      <button type="button" id="btn-drop">⚡ 断开设备心跳（看 ECG 变平超时）</button>
+      <button type="button" id="btn-a7">A7 执行 1 次离线扫描</button>
+      <button type="button" id="btn-a9" class="case-fail">A9 连续触发 4 次定时扫描</button>
+      <button type="button" id="btn-a8">A8 恢复在线心跳</button>
+      <button type="button" id="btn-b1">B1 上报越界事件</button>
+      <button type="button" id="btn-b2">B2 重复事件幂等</button>
+      <button type="button" id="btn-b10" class="case-fail">B10 createAlarm=false</button>
+    </div>
+
+    <div class="board" style="margin-top:10px">
+      <svg id="flow-svg" viewBox="0 0 1120 395" role="img" aria-label="Spring Boot 心跳与事件回归硬件仪表图">
+        <defs>
+          <pattern id="sb-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="var(--grid)" stroke-width=".75"/><circle r="1.1" fill="var(--grid)"/></pattern>
+          <linearGradient id="sb-case" x2="0" y2="1"><stop stop-color="#3c6a52"/><stop offset=".55" stop-color="#1e4937"/><stop offset="1" stop-color="#0f2b20"/></linearGradient>
+          <linearGradient id="sb-hot" x2="0" y2="1"><stop stop-color="#9e3d28"/><stop offset=".55" stop-color="#6d2618"/><stop offset="1" stop-color="#3f140c"/></linearGradient>
+          <linearGradient id="sb-cyl" x2="1" y2="0"><stop stop-color="#28533f"/><stop offset=".38" stop-color="#487d63"/><stop offset=".8" stop-color="#1a4030"/><stop offset="1" stop-color="#0e261c"/></linearGradient>
+        </defs>
+
+        <rect width="1120" height="395" fill="var(--board)"/>
+        <rect width="1120" height="395" fill="url(#sb-grid)"/>
+        <path fill="none" stroke="var(--metal)" stroke-width="1.4" d="M12 30V12H30 M1090 12H1108V30 M12 365V383H30 M1090 383H1108V365"/>
+
+        <!-- Rails -->
+        <path class="rail-bed" d="M276 86 H328 V174 H352 M276 306 H328 V212 H352 M482 192 H528 M276 196 H312 V50 H634 V106 M740 154 H798 V74 H824 M740 192 H824 M740 230 H798 V302 H824"/>
+        <path id="w-hb-sec" class="wire" d="M276 86 H328 V174 H352"/>
+        <path id="w-ev-sec" class="wire" d="M276 306 H328 V212 H352"/>
+        <path id="w-sec-svc" class="wire" d="M482 192 H528"/>
+        <path id="w-sch-svc" class="wire" d="M276 196 H312 V50 H634 V106"/>
+        <path id="w-svc-dev" class="wire" d="M740 154 H798 V74 H824"/>
+        <path id="w-svc-ev" class="wire" d="M740 192 H824"/>
+        <path id="w-svc-alm" class="wire" d="M740 230 H798 V302 H824"/>
+
+        <!-- 1. Edge Device with LIVE ECG Heartbeat Monitor -->
+        <g transform="translate(24 22)">
+          <rect id="c-dev" width="252" height="128" rx="10" fill="url(#sb-case)" stroke="#112f22" stroke-width="1.8"/>
+          <circle id="dev-led" class="led-g" cx="234" cy="18" r="4.5"/>
+          <text class="hw-hd" x="14" y="23">边缘设备 EDGE-LAB-001</text>
+          <!-- ECG Monitor -->
+          <rect x="12" y="34" width="164" height="54" rx="5" fill="#061e16" stroke="#4d8267"/>
+          <path id="ecg-line" class="ecg-live" d="M18 62 H48 L56 44 L64 78 L72 52 L78 62 H112 L120 44 L128 78 L136 52 L142 62 H170" fill="none" stroke="#5dff9a" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- Countdown Ring -->
+          <circle cx="212" cy="62" r="22" fill="#08241b" stroke="#365c49" stroke-width="4"/>
+          <circle id="ttl-ring" class="ring-progress" cx="212" cy="62" r="22" fill="none" stroke="#5dff9a" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="0" transform="rotate(-90 212 62)"/>
+          <text id="ring-txt" x="212" y="66" text-anchor="middle" style="fill:#e8f8ed;font:700 11px var(--mono)">10s</text>
+          <text class="screen" id="svg-dev-status" x="14" y="106">ONLINE · ST-LAB-001</text>
+          <text class="hw-sub" id="svg-last-seen" x="14" y="121">lastSeenAt: 16:30:00</text>
+        </g>
+
+        <!-- 2. Clockwork OfflineAlarmScheduler -->
+        <g id="sch-group" transform="translate(24 162)">
+          <rect width="252" height="72" rx="10" fill="url(#sb-case)" stroke="#112f22" stroke-width="1.8"/>
+          <g transform="translate(30 36)">
+            <circle class="gear-cw" r="16" fill="#0b281d" stroke="#e6c882" stroke-width="3" stroke-dasharray="5 3"/>
+            <circle r="5" fill="#e6c882"/>
+          </g>
+          <g transform="translate(56 26)">
+            <circle class="gear-ccw" r="10" fill="#0b281d" stroke="#8ad4ab" stroke-width="2.5" stroke-dasharray="4 2.5"/>
+            <circle r="3" fill="#8ad4ab"/>
+          </g>
+          <text class="hw-hd" x="76" y="30" style="font-size:12.5px">OfflineAlarmScheduler</text>
+          <text class="hw-sub" id="svg-sch-stat" x="76" y="50">定时扫描: 待机 (已扫 0 次)</text>
+        </g>
+
+        <!-- 3. Swagger Event Console -->
+        <g transform="translate(24 248)">
+          <rect width="252" height="114" rx="10" fill="url(#sb-case)" stroke="#112f22" stroke-width="1.8"/>
+          <text class="hw-hd" x="14" y="24">Swagger UI · 事件上报</text>
+          <rect x="12" y="34" width="228" height="66" rx="5" fill="#072219" stroke="#508269"/>
+          <text class="screen" x="20" y="52">POST /api/events</text>
+          <text class="screen-warn" x="20" y="70">eventType: BOUNDARY_BREACH</text>
+          <text class="hw-sub" x="20" y="88">规则库 autoCreateAlarm = true</text>
+        </g>
+
+        <!-- 4. Spring Security Shield Gate -->
+        <g transform="translate(352 118)">
+          <rect id="c-sec" width="130" height="150" rx="10" fill="url(#sb-case)" stroke="#112f22" stroke-width="1.8"/>
+          <path id="sec-shield" d="M65 20 L102 32 V68 C102 92 84 106 65 114 C46 106 28 92 28 68 V32 Z" fill="#174d36" stroke="#e6c882" stroke-width="2.2"/>
+          <text x="65" y="64" text-anchor="middle" style="fill:#fff8e0;font:700 13px var(--mono)">JWT</text>
+          <text id="svg-sec-res" x="65" y="85" text-anchor="middle" style="fill:#7effad;font:700 11.5px var(--mono)">PASS 200</text>
+          <text class="hw-sub" x="65" y="136" text-anchor="middle">SecurityFilterChain</text>
+        </g>
+
+        <!-- 5. Spring Boot Service + Physical Toggle Switches for A9 / B10 -->
+        <g transform="translate(528 106)">
+          <rect id="c-svc" width="212" height="174" rx="10" fill="url(#sb-case)" stroke="#112f22" stroke-width="1.8"/>
+          <text class="hw-hd" x="106" y="26" text-anchor="middle">Service &amp; 策略电路板</text>
+          <text class="hw-sub" x="106" y="44" text-anchor="middle">Heartbeat / Event / Policy</text>
+          <!-- Switch A9 -->
+          <rect id="sw-a9-bg" x="14" y="58" width="184" height="48" rx="7" fill="#4f1c12" stroke="#ff8b70" stroke-width="1.4"/>
+          <text x="24" y="76" style="fill:#fff;font:700 11px var(--mono)">A9 离线判重开关</text>
+          <text id="svg-a9-rule" x="24" y="95" style="fill:#ffb39c;font:700 10.5px var(--mono)">OFF · 每次直接 INSERT!</text>
+          <!-- Switch B10 -->
+          <rect id="sw-b10-bg" x="14" y="114" width="184" height="48" rx="7" fill="#4f1c12" stroke="#ff8b70" stroke-width="1.4"/>
+          <text x="24" y="132" style="fill:#fff;font:700 11px var(--mono)">B10 createAlarm 优先级</text>
+          <text id="svg-b10-rule" x="24" y="151" style="fill:#ffb39c;font:700 10.5px var(--mono)">OFF · 规则覆盖 false!</text>
+        </g>
+
+        <!-- 6. 3D H2 Database Cylinders (DEVICE / EVENT / ALARM with Visual Stack Bars!) -->
+        <g transform="translate(824 22)">
+          <path d="M0 16 C0 4 270 4 270 16 V86 C270 98 0 98 0 86 Z" fill="url(#sb-cyl)" stroke="#112f22" stroke-width="1.8"/>
+          <ellipse cx="135" cy="16" rx="135" ry="12" fill="#a8c9ad" stroke="#112f22" stroke-width="1.5"/>
+          <text x="135" y="20" text-anchor="middle" style="fill:#102d20;font:700 11.5px var(--mono)">H2 · DEVICE 表</text>
+          <rect x="14" y="34" width="242" height="48" rx="5" fill="#072219" stroke="#51846b"/>
+          <text class="screen" id="svg-db-dev" x="22" y="54">ID=1 | EDGE-LAB-001 | ONLINE</text>
+          <text class="hw-sub" id="svg-db-seen" x="22" y="72">last_seen_at = 16:30:00</text>
+        </g>
+
+        <g transform="translate(824 132)">
+          <path d="M0 16 C0 4 270 4 270 16 V82 C270 94 0 94 0 82 Z" fill="url(#sb-cyl)" stroke="#112f22" stroke-width="1.8"/>
+          <ellipse cx="135" cy="16" rx="135" ry="12" fill="#a8c9ad" stroke="#112f22" stroke-width="1.5"/>
+          <text x="135" y="20" text-anchor="middle" style="fill:#102d20;font:700 11.5px var(--mono)">H2 · EVENT_RECORD 表</text>
+          <rect x="14" y="34" width="242" height="44" rx="5" fill="#072219" stroke="#51846b"/>
+          <text class="screen" id="svg-db-ev" x="22" y="53">已去重事件数: 0 条</text>
+          <text class="hw-sub" x="22" y="70">eventId 唯一幂等保护 (B2/B3)</text>
+        </g>
+
+        <g transform="translate(824 238)">
+          <path id="alm-cyl-body" d="M0 16 C0 4 270 4 270 16 V118 C270 130 0 130 0 118 Z" fill="url(#sb-cyl)" stroke="#112f22" stroke-width="1.8"/>
+          <ellipse id="alm-cyl-top" cx="135" cy="16" rx="135" ry="12" fill="#e6ce96" stroke="#112f22" stroke-width="1.5"/>
+          <text x="135" y="20" text-anchor="middle" style="fill:#2a1d06;font:700 11.5px var(--mono)">H2 · ALARM 告警堆叠监控</text>
+          <rect x="14" y="34" width="242" height="82" rx="5" fill="#072219" stroke="#51846b"/>
+          <text class="screen" id="svg-db-alm" x="22" y="52">ACTIVE 离线告警: 0 条</text>
+          <!-- Visual Alarm Pile Bars -->
+          <g id="alarm-bars"></g>
+          <text class="hw-sub" id="svg-db-alm-warn" x="22" y="108">重复告警监测: 正常</text>
+        </g>
+
+        <g id="pkt-layer"></g>
+      </svg>
+    </div>
+
+    <div class="metrics">
+      <div id="m-dev"><span>设备状态</span><b>ONLINE</b></div>
+      <div id="m-scan"><span>扫描执行次数</span><b>0</b></div>
+      <div id="m-active"><span>ACTIVE 离线告警</span><b>0</b></div>
+      <div id="m-total"><span>ALARM 总行数</span><b>0</b></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="box">
+      <h2>H2 数据库 ALARM 告警表实时快照</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>ID</th><th>类型</th><th>状态</th><th>触发来源</th><th>时间</th></tr></thead>
+          <tbody id="alarm-tbody"><tr><td colspan="5" style="color:var(--muted-text)">暂无告警记录</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="box">
+      <h2>Swagger 响应体与回归日志</h2>
+      <pre class="resp-pre" id="resp-box">// 点击上方回归用例或开启自动时钟查看响应体与 H2 落库结果</pre>
+      <div class="log-list" id="log-list" aria-live="polite"></div>
+    </section>
+  </div>
+  <footer>说明：还原《心跳与事件接口测试复盘》中 A1–A9（心跳/定时扫描重复告警）与 B1–B10（事件幂等与 createAlarm 参数优先级）完整回归过程。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const state = {
+    fixed: false, deviceOnline: true, hbDropping: false, elapsed: 0, threshold: 10,
+    scanClock: 0, clockRunning: false, scans: 0, lastSeen: '16:30:00',
+    events: new Map(), alarms: [], nextAlarmId: 1
+  };
+  const nowStr = () => new Date().toTimeString().slice(0, 8);
+
+  function addLog(text, cls = '') {
+    const d = document.createElement('div'); if (cls) d.className = cls;
+    d.textContent = `[${nowStr()}] ${text}`; $('log-list').prepend(d);
+    while ($('log-list').children.length > 24) $('log-list').lastChild.remove();
+  }
+  function showResp(obj, isFault = false) {
+    const box = $('resp-box'); box.textContent = JSON.stringify(obj, null, 2);
+    box.className = 'resp-pre' + (isFault ? ' fault' : '');
+  }
+
+  const pathLens = {};
+  const activeRafs = new Set();
+  let inView = true;
+  function syncIdle() {
+    const idle = !inView || document.hidden;
+    document.documentElement.classList.toggle('lab-idle', idle);
+    if (idle) {
+      activeRafs.forEach(id => cancelAnimationFrame(id)); activeRafs.clear();
+      $('pkt-layer').innerHTML = '';
+      if (state.clockRunning && document.hidden) toggleClock();
+    }
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.board'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+
+  function animatePath(pathIds, label, color) {
+    document.querySelectorAll('#flow-svg .wire').forEach(w => w.classList.remove('lit', 'warn', 'fault'));
+    const toneCls = color === '#c84b31' ? 'fault' : color === '#8a621c' ? 'warn' : '';
+    pathIds.forEach(id => { const el = $(id); if (el) { el.classList.add('lit'); if (toneCls) el.classList.add(toneCls); } });
+    if (document.hidden || !inView) return;
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'pkt');
+    const w = Math.max(58, label.length * 7.2 + 16);
+    g.innerHTML = `<rect x="${-w/2}" y="-11" width="${w}" height="22" rx="6" fill="${color}"/><text y="4">${label}</text>`;
+    $('pkt-layer').append(g);
+    let seg = 0, t = 0, last = 0, rid = 0;
+    const step = now => {
+      activeRafs.delete(rid);
+      if (now - last >= 28) {
+        last = now;
+        t += 0.11;
+        if (t >= 1) { seg++; t = 0; if (seg >= pathIds.length) { g.remove(); return; } }
+        const pid = pathIds[seg], cur = $(pid);
+        if (!cur) { g.remove(); return; }
+        const len = pathLens[pid] || (pathLens[pid] = Math.max(1, cur.getTotalLength()));
+        const pt = cur.getPointAtLength(Math.min(1, t) * len);
+        g.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
+      }
+      rid = requestAnimationFrame(step); activeRafs.add(rid);
+    };
+    rid = requestAnimationFrame(step); activeRafs.add(rid);
+  }
+
+  function checkToken(caseName) {
+    const tk = $('token-sel').value;
+    if (tk !== 'valid') {
+      animatePath(['w-hb-sec'], '403 拦截', '#c84b31');
+      $('sec-shield').setAttribute('fill', '#872416');
+      $('svg-sec-res').textContent = '403 BLOCK';
+      $('svg-sec-res').style.fill = '#ff9c80';
+      showResp({ status: 403, error: 'Forbidden', case: tk === 'none' ? 'A4 无Token' : 'A5 无效JWT' }, true);
+      addLog(`[${caseName}] Token=${tk} → Security 盾牌拦截返回 403`, 'fault');
+      return false;
+    }
+    $('sec-shield').setAttribute('fill', '#174d36');
+    $('svg-sec-res').textContent = 'PASS 200';
+    $('svg-sec-res').style.fill = '#7effad';
+    return true;
+  }
+
+  function sendHeartbeat(isRecovery) {
+    if (!checkToken(isRecovery ? 'A8' : 'A1')) return;
+    state.hbDropping = false; state.elapsed = 0;
+    const wasOffline = !state.deviceOnline;
+    state.deviceOnline = true; state.lastSeen = nowStr();
+    animatePath(wasOffline ? ['w-hb-sec', 'w-sec-svc', 'w-svc-dev', 'w-svc-alm'] : ['w-hb-sec', 'w-sec-svc', 'w-svc-dev'], wasOffline ? 'RECOVERY' : 'HEARTBEAT', '#127a51');
+    if (wasOffline) {
+      state.alarms.forEach(a => { if (a.type === 'OFFLINE' && a.status === 'ACTIVE') a.status = 'CLOSED'; });
+      state.alarms.unshift({ id: state.nextAlarmId++, type: 'RECOVERY', status: 'CLOSED', src: 'A8 心跳恢复在线', time: state.lastSeen, dup: false });
+      showResp({ status: 200, deviceId: 'EDGE-LAB-001', deviceStatus: 'ONLINE', recoveryAlarm: 'CLOSED', serverTime: state.lastSeen });
+      addLog('[A8] 恢复心跳 → DEVICE=ONLINE，关闭离线告警并写入 RECOVERY(CLOSED)', 'ok');
+    } else {
+      showResp({ status: 200, deviceId: 'EDGE-LAB-001', status: 'ONLINE', serverTime: state.lastSeen });
+      addLog(`[A1/A6] 正常心跳 → last_seen_at 更新为 ${state.lastSeen}`, 'ok');
+    }
+    render();
+  }
+
+  function runOfflineScan(src = 'A7 离线扫描') {
+    state.scans++; state.deviceOnline = false;
+    const hasActive = state.alarms.some(a => a.type === 'OFFLINE' && a.status === 'ACTIVE');
+    if (state.fixed && hasActive) {
+      animatePath(['w-sch-svc'], 'SKIP 幂等', '#127a51');
+      showResp({ status: 200, message: 'active offline alarm already exists (SKIPPED)', activeOfflineCount: 1, idempotent: true });
+      addLog(`[${src} · 修复版] existsActiveOfflineAlarm=true → 幂等跳过`, 'ok');
+    } else {
+      const isDup = hasActive;
+      animatePath(['w-sch-svc', 'w-svc-dev', 'w-svc-alm'], isDup ? 'DUP INSERT!' : 'OFFLINE', isDup ? '#c84b31' : '#8a621c');
+      state.alarms.unshift({ id: state.nextAlarmId++, type: 'OFFLINE', status: 'ACTIVE', src, time: nowStr(), dup: isDup });
+      const activeCnt = state.alarms.filter(a => a.type === 'OFFLINE' && a.status === 'ACTIVE').length;
+      showResp({ status: 200, message: 'offline alarm created', activeOfflineAlarms: activeCnt, warning: isDup ? 'BUG A9: 重复 INSERT 离线告警！' : '首次离线告警已写入' }, isDup);
+      addLog(isDup ? `[${src} · 缺陷 A9] 再次扫描仍执行 INSERT！ACTIVE 增至 ${activeCnt} 条` : `[${src}] 设备标记 OFFLINE，创建第 1 条 ACTIVE 离线告警`, isDup ? 'fault' : '');
+    }
+    render();
+  }
+
+  function sendEvent(kind) {
+    if (!checkToken(kind)) return;
+    if (kind === 'B1') {
+      const id = 'EVENT-B1-' + (state.events.size + 1);
+      state.events.set(id, true);
+      state.alarms.unshift({ id: state.nextAlarmId++, type: 'BOUNDARY_BREACH', status: 'ACTIVE', src: `B1 (${id})`, time: nowStr(), dup: false });
+      animatePath(['w-ev-sec', 'w-sec-svc', 'w-svc-ev', 'w-svc-alm'], 'B1+ALARM', '#127a51');
+      showResp({ status: 200, eventId: id, duplicate: false, alarmId: 'ALM-' + (state.nextAlarmId - 1) });
+      addLog(`[B1] 上报事件 ${id} → 写入 EVENT_RECORD 并生成关联告警`, 'ok');
+    } else if (kind === 'B2') {
+      const id = [...state.events.keys()][0] || 'EVENT-B1-1';
+      if (!state.events.has(id)) {
+        state.events.set(id, true);
+        state.alarms.unshift({ id: state.nextAlarmId++, type: 'BOUNDARY_BREACH', status: 'ACTIVE', src: `B2 首次(${id})`, time: nowStr(), dup: false });
+      }
+      animatePath(['w-ev-sec', 'w-sec-svc', 'w-svc-ev'], 'DUP=true', '#8a621c');
+      showResp({ status: 200, eventId: id, duplicate: true, message: '事件幂等拦截，不重复入库与告警' });
+      addLog(`[B2/B3] 重复事件 ${id} → duplicate: true，数据库无新增`, 'ok');
+    } else {
+      const id = 'EVENT-B10-' + (state.events.size + 1);
+      state.events.set(id, true);
+      if (state.fixed) {
+        animatePath(['w-ev-sec', 'w-sec-svc', 'w-svc-ev'], 'alarmId:null', '#127a51');
+        showResp({ status: 200, eventId: id, createAlarm: false, alarmId: null, note: '请求体 false 优先生效，未建告警' });
+        addLog(`[B10 · 修复版] createAlarm=false 生效 → 仅写事件表，返回 alarmId: null`, 'ok');
+      } else {
+        animatePath(['w-ev-sec', 'w-sec-svc', 'w-svc-ev', 'w-svc-alm'], 'BUG B10!', '#c84b31');
+        state.alarms.unshift({ id: state.nextAlarmId++, type: 'BOUNDARY_BREACH', status: 'ACTIVE', src: `B10 误建(${id})`, time: nowStr(), dup: true });
+        showResp({ status: 200, eventId: id, createAlarm: false, alarmId: id, bug: 'B10: 规则表 autoCreateAlarm=true 覆盖了请求体 false！' }, true);
+        addLog(`[B10 · 缺陷] createAlarm=false 被规则覆盖，ALARM 表误增告警！`, 'fault');
+      }
+    }
+    render();
+  }
+
+  function render() {
+    const activeOffline = state.alarms.filter(a => a.type === 'OFFLINE' && a.status === 'ACTIVE').length;
+    const dupCount = state.alarms.filter(a => a.dup).length;
+
+    $('c-dev').setAttribute('fill', state.deviceOnline ? 'url(#sb-case)' : 'url(#sb-hot)');
+    $('dev-led').setAttribute('class', state.deviceOnline ? 'led-g' : 'led-r');
+    $('ecg-line').setAttribute('d', state.deviceOnline
+      ? 'M18 62 H48 L56 44 L64 78 L72 52 L78 62 H112 L120 44 L128 78 L136 52 L142 62 H170'
+      : 'M18 62 H170');
+    $('ecg-line').setAttribute('stroke', state.deviceOnline ? '#5dff9a' : '#ff6847');
+    $('ecg-line').setAttribute('class', state.deviceOnline ? 'ecg-live' : '');
+
+    const remain = Math.max(0, state.threshold - state.elapsed);
+    $('ttl-ring').setAttribute('stroke-dashoffset', String((1 - remain / state.threshold) * 138.2));
+    $('ttl-ring').setAttribute('stroke', remain === 0 ? '#ff6847' : remain <= 3 ? '#ffd070' : '#5dff9a');
+    $('ring-txt').textContent = state.deviceOnline ? `${remain}s` : 'OFF';
+    $('svg-dev-status').textContent = `${state.deviceOnline ? 'ONLINE' : 'OFFLINE ⚠'} · ST-LAB-001`;
+    $('svg-dev-status').setAttribute('class', state.deviceOnline ? 'screen' : 'screen-err');
+    $('svg-last-seen').textContent = `lastSeenAt: ${state.lastSeen}`;
+
+    $('sch-group').classList.toggle('spinning', state.clockRunning);
+    $('svg-sch-stat').textContent = state.clockRunning ? `定时扫描运行中 (已扫 ${state.scans} 次)` : `定时扫描: 待机 (已扫 ${state.scans} 次)`;
+
+    $('sw-a9-bg').setAttribute('fill', state.fixed ? '#144732' : '#4f1c12');
+    $('sw-a9-bg').setAttribute('stroke', state.fixed ? '#6ff5a8' : '#ff8b70');
+    $('svg-a9-rule').textContent = state.fixed ? 'ON · existsActiveOfflineAlarm ✓' : 'OFF · 每次直接 INSERT!';
+    $('svg-a9-rule').style.fill = state.fixed ? '#7effad' : '#ffb39c';
+
+    $('sw-b10-bg').setAttribute('fill', state.fixed ? '#144732' : '#4f1c12');
+    $('sw-b10-bg').setAttribute('stroke', state.fixed ? '#6ff5a8' : '#ff8b70');
+    $('svg-b10-rule').textContent = state.fixed ? 'ON · request.createAlarm 优先 ✓' : 'OFF · 规则覆盖 false!';
+    $('svg-b10-rule').style.fill = state.fixed ? '#7effad' : '#ffb39c';
+
+    $('svg-db-dev').textContent = `ID=1 | EDGE-LAB-001 | ${state.deviceOnline ? 'ONLINE' : 'OFFLINE'}`;
+    $('svg-db-seen').textContent = `last_seen_at = ${state.lastSeen}`;
+    $('svg-db-ev').textContent = `已去重事件数: ${state.events.size} 条`;
+    $('svg-db-alm').textContent = `ACTIVE 离线告警: ${activeOffline} 条 (总 ${state.alarms.length})`;
+    $('svg-db-alm').setAttribute('class', dupCount ? 'screen-err' : 'screen');
+    $('svg-db-alm-warn').textContent = dupCount ? `⚠ 异常堆叠：${dupCount} 条重复/误建告警！` : '重复告警监测: 正常';
+
+    // Draw physical alarm bars inside ALARM cylinder
+    const bars = state.alarms.slice(0, 10).map((a, i) => {
+      const bx = 22 + i * 22;
+      const fill = a.dup ? '#ff5c3b' : a.status === 'CLOSED' ? '#4a7060' : '#f2bd4e';
+      return `<rect x="${bx}" y="62" width="16" height="30" rx="3" fill="${fill}" stroke="#fff" stroke-width=".8"/>`
+        + `<text x="${bx+8}" y="81" text-anchor="middle" style="fill:#102218;font:700 9px var(--mono)">#${a.id}</text>`;
+    }).join('');
+    $('alarm-bars').innerHTML = bars || '<text x="22" y="82" class="hw-sub">（空槽：等待告警写入）</text>';
+
+    $('m-dev').className = state.deviceOnline ? '' : 'fault'; $('m-dev').querySelector('b').textContent = state.deviceOnline ? 'ONLINE' : 'OFFLINE';
+    $('m-scan').querySelector('b').textContent = state.scans;
+    $('m-active').className = activeOffline > 1 ? 'fault' : activeOffline === 1 ? 'warn' : ''; $('m-active').querySelector('b').textContent = activeOffline;
+    $('m-total').className = dupCount ? 'fault' : ''; $('m-total').querySelector('b').textContent = state.alarms.length;
+
+    const tb = $('alarm-tbody');
+    tb.innerHTML = state.alarms.length
+      ? state.alarms.map(a => `<tr class="${a.dup ? 'row-dup' : a.status === 'CLOSED' ? 'row-closed' : ''}"><td>#${a.id}</td><td>${a.type}</td><td>${a.status}</td><td>${a.src}${a.dup ? ' ⚠' : ''}</td><td>${a.time}</td></tr>`).join('')
+      : '<tr><td colspan="5" style="color:var(--muted-text)">暂无告警记录</td></tr>';
+  }
+
+  let clockTimer = null;
+  function toggleClock() {
+    state.clockRunning = !state.clockRunning;
+    $('clock-btn').textContent = state.clockRunning ? '⏸ 暂停自动时钟' : '▶ 开启自动时钟（看断联与定时扫描）';
+    if (state.clockRunning) {
+      clockTimer = setInterval(() => {
+        state.scanClock++;
+        if (state.hbDropping || !state.deviceOnline) {
+          state.elapsed = Math.min(state.threshold, state.elapsed + 1);
+          if (state.elapsed >= state.threshold && state.scanClock % 4 === 0) runOfflineScan('定时任务自动扫描');
+        } else {
+          state.elapsed = (state.elapsed + 1) % 4;
+          if (state.elapsed === 0) sendHeartbeat(false);
+        }
+        render();
+      }, 1000);
+    } else clearInterval(clockTimer);
+    render();
+  }
+
+  $('ver-bug').onclick = () => { state.fixed = false; $('ver-bug').setAttribute('aria-pressed', 'true'); $('ver-fix').setAttribute('aria-pressed', 'false'); addLog('切换至【缺陷复现版】：A9/B10 策略开关断开', 'fault'); render(); };
+  $('ver-fix').onclick = () => { state.fixed = true; $('ver-bug').setAttribute('aria-pressed', 'false'); $('ver-fix').setAttribute('aria-pressed', 'true'); addLog('切换至【回归修复版】：A9 判重与 B10 参数优先开关合闸', 'ok'); render(); };
+  $('clock-btn').onclick = toggleClock;
+  $('btn-a1').onclick = () => sendHeartbeat(false);
+  $('btn-drop').onclick = () => { state.hbDropping = true; state.elapsed = 7; if (!state.clockRunning) toggleClock(); addLog('模拟断网：3 秒后 ECG 心电拉直并进入每 4 秒定时扫描！', 'fault'); render(); };
+  $('btn-a7').onclick = () => runOfflineScan('A7 手动扫描');
+  $('btn-a9').onclick = () => { let n = 0; const b = setInterval(() => { n++; runOfflineScan(`A9 重复扫描 #${n}`); if (n >= 4) clearInterval(b); }, 520); };
+  $('btn-a8').onclick = () => sendHeartbeat(true);
+  $('btn-b1').onclick = () => sendEvent('B1');
+  $('btn-b2').onclick = () => sendEvent('B2');
+  $('btn-b10').onclick = () => sendEvent('B10');
+  $('reset-btn').onclick = () => {
+    if (state.clockRunning) toggleClock();
+    state.deviceOnline = true; state.hbDropping = false; state.elapsed = 0; state.scans = 0;
+    state.events.clear(); state.alarms = []; state.nextAlarmId = 1;
+    $('log-list').innerHTML = ''; showResp({ status: 'H2_CLEAN', message: 'H2 内存库已重置' }); render();
+  };
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+
+  addLog('回归测试台就绪：推荐点击「A9 连续触发 4 次定时扫描」观察右侧 H2 告警柱状堆叠，再切换「回归修复版」对比！', 'ok');
+  render();
+})();
+</script>
+</body>
+</html>

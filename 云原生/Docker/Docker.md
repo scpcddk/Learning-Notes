@@ -1861,82 +1861,54 @@ docker run --rm -it alpine:latest sh
 
 #### 4.2.8 主进程决定容器的存活
 
-容器的运行状态与主进程绑定：主进程是容器启动时执行的第一个进程，在容器自己的 PID Namespace 中编号固定为 `1`；主进程运行，容器为 `Up`，主进程结束，容器随即变为 `Exited`。一次性任务（如 `echo`、跑完即结束的脚本）执行完主进程退出，容器立即 `Exited (0)`；长期服务持续监听端口不结束，容器保持 `Up`。`docker exec` 启动的只是附加进程，它退出不影响容器；主进程结束时容器关闭，内核回收该容器的 PID Namespace，其中的附加进程也随之结束。容器没有自己的 init 系统来维持一组后台服务，主进程必须一直保持运行。
+在默认的独立 PID Namespace 中，容器的主进程是 PID 1。主进程退出，本次运行结束。通过 `docker exec` 启动的附加进程无法让容器继续运行，单独退出这些附加进程通常也不会停止容器。
 
 ##### 4.2.8.1 `-d` 只管宿主机这一侧
 
-`-d`（`--detach`）让 Docker 客户端在容器启动后立即把终端还给用户，容器在宿主机后台继续运行，用户可以接着敲其他命令。它不改变容器内进程的运行方式：下面命令里的 `sleep 60` 仍然是容器的 PID 1，在前台运行。
+[`docker run -d`](https://docs.docker.com/reference/cli/docker/container/run/)（`--detach`）让客户端在启动容器后返回容器 ID，终端可继续使用。它不会改变容器内的启动命令，也不会延长主进程的寿命。
+
+> [!IMPORTANT]
+> **[`docker ps`](https://docs.docker.com/reference/cli/docker/container/ls/) 默认按运行状态列出容器，前台和后台启动的容器都能看到。** 如果刚拿到容器 ID 就查不到它，先用 `docker ps -a` 确认是否已退出，再用 `docker logs 容器名` 查看主进程的输出。
+
+示例（Bash / PowerShell），启动后立即执行两条查询命令，约 60 秒后只重复最后两条，预期结果如下。
 
 ```bash
-docker run -d --name life-lab alpine sleep 60
+docker run -d --name timer alpine sleep 60
+docker ps --filter name=timer
+docker ps -a --filter name=timer
 ```
 
-- 不加 `-d`：容器输出直接打印在当前终端，窗口被占用。
-- 加 `-d`：容器与终端解绑，只打印容器 ID，终端立即可用。
-
-`-d` 不为主进程续命，也不把一次性命令变成常驻服务。主进程执行完毕、报错，或因读不到输入而退出时，容器照样立即 `Exited`。
-
-| 启动命令 | 加 `-d` 后的结果 | 原因（PID 1 的行为） |
+| 查询时机 | `docker ps` | `docker ps -a` |
 | :--- | :--- | :--- |
-| `docker run -d alpine echo "hello"` | 立即 `Exited (0)` | PID 1 是 `echo`，打印完立即退出 |
-| `docker run -d alpine sh` | 立即 `Exited (0)` | PID 1 是 `sh`，未配 `-it` 时读不到输入（EOF），立即退出 |
-| `docker run -d nginx` | 持续 `Up` | PID 1 是 `nginx -g 'daemon off;'`，在前台监听端口 |
+| `sleep` 正在运行 | `Up` | `Up` |
+| 约 60 秒后，`sleep` 正常结束 | 无该容器 | `Exited (0)` |
 
-> [!TIP]
-> 加了 `-d` 的容器在 `docker ps` 中查不到时，先用 `docker ps -a` 查看状态与退出码，再用 `docker logs` 看主进程的退出原因，不要默认 `-d` 会让容器一直运行。`-d` 的作用范围见 [§4.2.5](#425--i保持标准输入打开)。
+示例使用默认重启策略，未加 `--rm`。若启用 [`--rm`](#427---rm容器退出后自动删除)，退出后容器会被自动删除，`docker ps -a` 也查不到它。
 
 ##### 4.2.8.2 容器内的主进程必须在前台
 
-Linux 命令末尾的 `&` 表示把程序放到后台执行，当前 Shell 不等待它、继续往下执行。以 `sh -c "java -jar app.jar &"` 为例：
+**`-d` 让 Docker 客户端不再等待容器，`&` 让容器里的 Shell 不再等待子进程。** 假设启动命令是 `sh -c "java -jar app.jar &"`，且 `sh` 是 PID 1。
 
-1. 容器的 PID 1 是 `sh`。
-2. `sh` 把 `java` 作为子进程放到后台启动，这一行命令随即执行完毕。
-3. `sh`（PID 1）正常退出；Docker 只监控 PID 1，判定任务结束并销毁容器，内核回收 PID Namespace，后台的 `java` 一并结束。
+1. `sh` 在后台启动 `java` 子进程，随后执行到命令末尾，没有等待 Java 服务结束。
+2. `sh` 退出，容器随之停止。内核会终止该 PID Namespace 中仍在运行的 Java 进程。
+3. 默认情况下容器仍保留。即使看到 `Exited (0)`，也只能说明 `sh` 正常退出，不能证明 Java 服务启动成功。
 
-对比两种写法：
-
-| 启动命令 | 容器内发生什么 | 结果 |
-| :--- | :--- | :--- |
-| `sh -c "echo 'app started'; sleep 60"` | `sleep 60` 在前台运行 | 容器存活约 60 秒 |
-| `sh -c "sleep 60 &"` | `sleep 60` 转入后台，`sh` 立即退出 | 容器立即 `Exited` |
-
-「死守」不是忙等：主进程只是持续运行、等待请求并处理信号，不需要循环空转。容器启动命令中也不要加 `&`：不占用终端的作用已由 `-d` 承担，`&` 只会让 PID 1 提前退出。
-
-如果启动命令直接是 `java -jar app.jar`，`java` 本身就是 PID 1，进程不退出，容器保持 `Up`。官方 Nginx 镜像默认会 daemonize 到后台，因此启动命令写成 `nginx -g 'daemon off;'`，让 Nginx 留在前台；自定义程序作为主进程时同样不能启动后自行退到后台。
-
-**两种「后台」的区别**：
-
-| 概念 | 谁在后台 | 容器内 PID 1 的状态 | 结果 |
-| :--- | :--- | :--- | :--- |
-| 容器内后台（加 `&` 或服务自带守护模式） | 业务程序成为子进程 | 执行完并退出 | 容器立即 `Exited` |
-| 宿主机后台（`docker run -d`） | 整个容器脱离当前终端 | 仍在前台运行 | 容器持续运行 |
-
-**常见说法的对应关系**：
-
-| 说法 | 含义 |
-| :--- | :--- |
-| `docker run -d` | Docker 客户端不阻塞，容器在宿主机后台运行 |
-| 主进程在前台运行 | 容器内 PID 1 必须持续运行，不能退出 |
-| 主进程「死守」 | 持续运行、等待请求与信号，不是忙等 |
-| 主进程退出 | 容器停止 |
-
-一句话：**外面可以 detach，里面不能 daemonize 后退出。**
+长期服务应让应用持续在前台运行。可直接启动 `java -jar app.jar`，需要 Shell 展开变量时可用 `sh -c 'exec java $JAVA_OPTS -jar app.jar'` 让 Java 取代 Shell，直接接收停止信号。
 
 #### 4.2.9 `docker stop` 的信号与 PID 1
 
-`docker stop` 只向容器内的 PID 1 发送 `SIGTERM`，等待 10 秒仍未退出时再补发 `SIGKILL` 强制终止；`docker kill` 则直接发送 `SIGKILL`。
+在 Linux 容器中，[`docker stop`](https://docs.docker.com/reference/cli/docker/container/stop/) 默认先向主进程（PID 1）发送 `SIGTERM`，给应用留出清理资源的时间。超时仍未退出时，Docker 再发送 `SIGKILL`。默认等待 10 秒，可用 `docker stop --timeout 30 app` 将本次等待延长到 30 秒。
 
-容器进程就是运行在宿主机内核上的普通进程，`docker stop` 与 `docker kill` 底层发出的信号，与在 Linux 中执行 `kill` 命令完全相同：`docker stop` 对应 `kill -15`（`SIGTERM`），`docker kill` 对应 `kill -9`（`SIGKILL`）。`kill` 名为「杀」，本质是向进程发送信号。Linux 共有 60 多种信号，后端开发与容器排障通常只需记住 `SIGTERM` 与 `SIGKILL` 两个，排查宿主机进程与容器进程通用。
+[`docker kill`](https://docs.docker.com/reference/cli/docker/container/kill/) 默认直接发送 `SIGKILL`，应用无法捕获该信号做清理。两条命令都可用 `--signal` 指定信号，镜像也可用 `STOPSIGNAL` 修改默认停止信号。
 
-| 启动方式 | PID 1 | `SIGTERM` 由谁处理 | 结果 |
-| :--- | :--- | :--- | :--- |
-| `java -jar app.jar` | `java` | 应用自身 | 可执行优雅停机，正常退出 |
-| `sh -c "java -jar app.jar"` | `sh` | `sh` 默认不转发给子进程 | `java` 收不到通知，10 秒后被 `SIGKILL` 终止，退出码 `137` |
+**为什么停机时会等满超时时间？**
 
-PID 1 对采用默认动作的信号有特殊处理：进程没有为 `SIGTERM` 注册处理函数时，该信号不会按默认动作终止它。因此用 `alpine sleep 60` 这类普通程序作 PID 1 时，`docker stop` 会等满 10 秒再以 `SIGKILL` 结束进程。正常响应 `SIGTERM` 退出时退出码为 `143`（128+15），被 `SIGKILL` 终止时为 `137`（128+9）。
+以 `sh -c "java -jar app.jar"` 为例，如果 `sh` 保留为 PID 1，且没有向子进程转发 `SIGTERM`，Java 就收不到停机通知。此时若 `sh` 也一直没有退出，Docker 会等到超时再强制终止容器。
+
+Linux 对 PID 1 的信号处理有特殊规则，不能假定未注册处理函数的 PID 1 会因 `SIGTERM` 退出。应用收到信号后清理耗时过长也会导致超时，应结合进程关系和停机日志判断。
 
 > [!IMPORTANT]
-> 用 Shell 包裹启动命令时，`exec` 能让应用取代 Shell 成为 PID 1，`SIGTERM` 才会到达应用。本笔记的 Spring Boot 模板已使用 `ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]`，见 [§5.5](#34--实战模板spring-boot-生产级-dockerfile已修复优雅停机)。退出码 `137` 的其他可能见 [§9.4](#210--排障三板斧容器起不来时别慌)。
+> 用 Shell 启动应用时，显式使用 `exec` 可让应用取代 Shell 成为 PID 1，直接接收停止信号。本笔记的 Spring Boot 模板已使用 `ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]`，见 [§5.5](#34--实战模板spring-boot-生产级-dockerfile已修复优雅停机)。退出码 `137` 的其他可能见 [§9.4](#210--排障三板斧容器起不来时别慌)。
 
 ---
 
@@ -1952,7 +1924,7 @@ PID 1 对采用默认动作的信号有特殊处理：进程没有为 `SIGTERM` 
 
 | 配置 | 开发环境 | 生产环境 |
 | :--- | :--- | :--- |
-| 数据库地址 | `localhost` | `mysql-server` |
+| 数据库地址（同一自定义网络中的数据库容器名） | `mysql-dev` | `mysql-prod` |
 | 数据库用户名 | `dev` | `app` |
 | 应用端口 | `8080` | `9090` |
 
@@ -1970,15 +1942,20 @@ PID 1 对采用默认动作的信号有特殊处理：进程没有为 `SIGTERM` 
 
 #### 4.3.2 基本语法与示例
 
-```text
--e 变量名称=变量值
-```
+容器默认不会继承运行 Docker CLI 的终端里的全部环境变量。以 `DB_HOST` 为例，下面两种写法的取值来源不同。
+
+| 写法 | 容器中的值 |
+| :--- | :--- |
+| `-e DB_HOST=mysql` | 明确指定为 `mysql` |
+| `-e DB_HOST` | Docker CLI 从自身环境中读取同名变量。若未设置，容器中也不设置该变量 |
+
+**Linux 容器中的环境变量名区分大小写**，通常约定使用大写字母和下划线。示例（PowerShell / Bash）：
 
 ```powershell
-docker run --rm -e APP_ENV=dev alpine:latest printenv APP_ENV
+docker run --rm -e APP_ENV=prod -e app_env=dev alpine printenv APP_ENV app_env
 ```
 
-命令中的 `printenv APP_ENV` 读取并输出指定环境变量；`--rm` 让容器退出后自动删除（见 [§4.2.7](#427---rm容器退出后自动删除)）。预期输出 `dev`。
+预期按查询顺序分两行输出 `prod` 和 `dev`。两个名称可以同时存在，互不覆盖。
 
 #### 4.3.3 一次传入多个变量
 
@@ -1993,50 +1970,111 @@ docker run -d \
 
 #### 4.3.4 在程序中读取
 
-Python 的 `os.getenv()` 按名称读取当前程序的环境变量：
+##### 4.3.4.1 Spring Boot 配置绑定与占位符
+
+**直接覆盖属性**。Spring Boot 支持松散绑定，`SERVER_PORT` 对应 `server.port`，`SPRING_DATASOURCE_URL` 对应 `spring.datasource.url`，无需在 YAML 中预留占位符。
+
+对同一个属性，以下三种配置来源的默认优先级从高到低为 **应用命令行参数**（如 `--server.port=7070`）> **环境变量** > **`application.yml`**。
+
+示例（PowerShell / Bash），假设镜像内的应用默认监听 `8080`，希望容器内改用 `9090`，宿主机仍用 `8080` 访问。
+
+```bash
+docker run -d -e SERVER_PORT=9090 -p 127.0.0.1:8080:9090 myapp:1.0
+```
+
+`SERVER_PORT` 决定应用监听哪个端口。`-p` 将宿主机的 `127.0.0.1:8080` 转发到容器的 `9090`，右侧端口要与实际监听端口一致。
+
+**用占位符拼接配置**。只想替换连接地址中的主机名或端口时，可在 `application.yml` 中写 `${属性名:默认值}`。
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/app
+```
+
+**先替换占位符，再读连接串。** 若两个属性都未设置，Spring Boot 解析后得到 `jdbc:mysql://mysql:3306/app`。这里的主机名 `mysql` 需要能在容器网络中解析。
+
+| 位置 | 作用 |
+| :--- | :--- |
+| `url:` | YAML 用冒号分隔配置键和配置值 |
+| `jdbc:mysql://` | [MySQL JDBC URL](https://dev.mysql.com/doc/connector-j/en/connector-j-reference-jdbc-url-format.html) 的常用前缀，`//` 后接主机地址 |
+| `${DB_HOST:mysql}` 内的 `:` | 分隔属性名和默认值。若未设置 `DB_HOST`，整个占位符替换为 `mysql` |
+| `${...}:${...}` 中间的 `:` | 分隔主机名和端口，替换后仍保留在 `mysql:3306` 中 |
+
+> [!TIP]
+> 如果同时传入 `DB_HOST` 和 `SPRING_DATASOURCE_URL`，后者会覆盖 YAML 中的整条 URL。此时修改 `DB_HOST` 不会改变连接地址，因为应用没有使用包含该占位符的模板。
+
+[Spring Boot 外部化配置与属性优先级](https://docs.spring.io/spring-boot/reference/features/external-config.html)
+
+##### 4.3.4.2 Python 读取环境变量
+
+[`os.environ`](https://docs.python.org/3/library/os.html#os.environ) 是表示当前 Python 进程环境变量的映射对象，用法类似字典。**缺少键时是否报错，取决于取值方式。**
+
+| 写法 | 未设置 `DB_HOST` | 已设置 `DB_HOST=` |
+| :--- | :--- | :--- |
+| `os.environ["DB_HOST"]` | 抛出 `KeyError` | `""` |
+| `os.environ.get("DB_HOST", "mysql")` | 返回 `"mysql"` | `""` |
+| `os.getenv("DB_HOST", "mysql")` | 返回 `"mysql"` | `""` |
+
+后两种写法在读取环境变量时等效，省略默认值时，缺少键会返回 `None`。[CPython 3.13 的实现](https://github.com/python/cpython/blob/3.13/Lib/os.py#L752)中，`os.getenv(key, default)` 直接调用 `environ.get(key, default)`。
 
 ```python
 import os
 
-db_host = os.getenv("DB_HOST")
-print(db_host)
+db_host = os.getenv("DB_HOST", "mysql")
+db_port = int(os.getenv("DB_PORT", "3306"))
+api_key = os.environ["API_KEY"]
 ```
 
-| 写法 | 含义 |
-| :--- | :--- |
-| `db_host` | Python 变量名，可以自行命名。 |
-| `"DB_HOST"` | 要查找的环境变量名，必须与传入的名称匹配。 |
-| 返回 `None` | 未找到对应名称，且没有指定默认值。 |
+环境变量的值是字符串。端口需要整数时用 `int()` 转换，空字符串或 `abc` 会引发 `ValueError`。
 
-#### 4.3.5 在运行中的容器里检查
+> [!WARNING]
+> **必填还要检查是否为空。** 启动时用 `os.environ["API_KEY"]` 可以及时发现漏配，但传入 `-e API_KEY=` 时键仍存在。若要求非空，还需显式校验读取到的值。
+
+<a id="435-在运行中的容器里检查"></a>
+
+#### 4.3.5 排查环境变量未生效
+
+**第一步，按容器状态确认变量是否传入。** 以下示例仅查询 `DB_HOST`，避免输出其他变量中的凭证。
+
+容器正在运行且镜像提供 `printenv` 时（PowerShell / Bash）：
 
 ```bash
-# 查看所有环境变量
-docker exec backend printenv
-
-# 只查看 DB_HOST
 docker exec backend printenv DB_HOST
 ```
 
-没有设置指定变量时，`printenv` 通常不输出内容。
+容器已退出、反复重启或缺少 `printenv` 时，可从宿主机读取已有容器的 `.Config.Env` 数组（PowerShell）：
+
+```powershell
+docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' backend |
+    Select-String -CaseSensitive '^DB_HOST='
+```
+
+命令成功时，`DB_HOST=mysql` 表示已配置，只有 `DB_HOST=` 表示值为空，没有匹配行表示未设置该名称。`-CaseSensitive` 可避免误匹配 `db_host`。
+
+**第二步，检查 Docker 参数位置。** [`docker run`](https://docs.docker.com/reference/cli/docker/container/run/) 的语法是 `docker run [OPTIONS] IMAGE [COMMAND] [ARG...]`。`-e` 和 `--env-file` 要放在镜像名前。写成 `docker run myapp:1.0 -e DB_HOST=mysql` 时，镜像名后的内容会被当作启动命令或参数。
+
+**第三步，核对应用实际读取的配置。** 直接按名称读取时，检查拼写和大小写。使用 Spring Boot 时，还要核对属性映射和优先级。例如，`SERVER_PORT` 已传入但监听端口未变，可检查启动参数中是否另有 `--server.port`，再对照启动日志确认。
+
+> [!NOTE]
+> [`docker inspect`](https://docs.docker.com/reference/cli/docker/inspect/) 的 `.Config.Env` 记录容器创建时的环境配置，[`docker exec`](https://docs.docker.com/reference/cli/docker/container/exec/) 中的 `printenv` 显示新进程继承的环境。两者都不能单独证明应用最终采用了哪个值。
 
 #### 4.3.6 批量传入：`--env-file`
 
 环境变量较多时，逐个 `-e` 会让命令变得很长。把配置写进文件，再用 `--env-file` 一次读取：
 
 ```text
-# docker-lab.env
-APP_ENV=production
-APP_NAME=docker-lab
-APP_PORT=8080
+# app.env
+DB_HOST=mysql
+DB_PORT=3306
 ```
 
 ```powershell
-docker run --rm --env-file docker-lab.env alpine:latest printenv
+docker run --rm --env-file ./app.env -e DB_PORT=3307 alpine printenv DB_HOST DB_PORT
 ```
 
 > [!NOTE]
-> `--env-file` **不会把文件复制或挂载到容器内部**，而是读取文件中的配置，为新建的容器设置环境变量。
+> 预期分两行输出 `mysql` 和 `3307`。同名变量以显式传入的 `-e DB_PORT=3307` 为准，文件中的其他变量仍然有效。
 
 | 对比项 | `-e` | `--env-file` |
 | :--- | :--- | :--- |
@@ -2045,7 +2083,7 @@ docker run --rm --env-file docker-lab.env alpine:latest printenv
 | 适用场景 | 少量配置、临时测试 | 大量配置、项目部署 |
 | 是否修改镜像 | 否 | 否 |
 
-两者可以同时使用：同一个变量在文件和 `-e` 中都出现时，显式 `-e` 覆盖文件中的值。
+`--env-file` 在创建容器时读取文件，不会将它挂载进容器。修改文件后，`docker restart` 仍沿用原配置，需要用更新后的文件重新创建容器。
 
 > [!WARNING]
 > 环境变量文件不是加密文件。包含真实密码时注意文件访问权限，不要提交到 Git 仓库。
@@ -2347,51 +2385,51 @@ docker image inspect '替换为删除前记录的完整镜像ID'
 
 ### 4.8 `--restart`：自动重启策略
 
-长期运行的服务（Spring Boot、MySQL、Nginx 等）可能因程序异常、Docker Engine 重启或服务器重启而停止。`--restart` 让容器**在符合条件时自动恢复运行**，不必每次手动 `docker start`。
+#### 4.8.1 按退出原因选择策略
 
-**语法**：
+先区分**主进程自行退出**和**手动停止容器**。执行 `docker stop` 后，四种策略都不会立即拉起容器。若之后重启 Docker 守护进程，是否恢复运行取决于策略和停止前的操作。
 
-```text
---restart 策略名称
+| 策略 | 自行退出 `0` | 自行退出非 `0` | 运行中遇到守护进程重启后 | 手动停止后再重启守护进程 |
+| :--- | :--- | :--- | :--- | :--- |
+| `no`（默认） | 不重启 | 不重启 | 不启动 | 保持停止 |
+| `on-failure[:N]` | 不重启 | 重试，可限次数 | 不因守护进程重启而启动 | 保持停止 |
+| `always` | 重启 | 重启 | 启动 | 启动 |
+| `unless-stopped` | 重启 | 重启 | 启动 | 保持停止 |
+
+- **一次性任务**通常用 `no`。失败后可安全重试的批处理任务可用 `on-failure:2`。若每次都失败，首次执行加上最多 2 次自动重试，共执行 3 次。中途返回 `0` 就结束。
+- **长期服务**若要保留维护时的手动停止决定，选 `unless-stopped`。若明确要求守护进程下次启动时连手动停掉的服务也恢复，选 `always`。
+
+示例（Bash / PowerShell），创建时指定策略，或修改已有容器的策略。
+
+```bash
+docker run -d --name web --restart=unless-stopped nginx
+docker update --restart=always web
 ```
 
-| 策略 | 作用 |
-| :--- | :--- |
-| `no` | **不自动重启**，默认策略 |
-| `on-failure` | 主进程以**非零退出码退出时自动重启**；可加次数，如 `on-failure:3` |
-| `always` | **容器退出后自动重启，但手动停止时保持停止** |
-| `unless-stopped` | **类似 `always`**，且**手动停止的容器在 Docker Engine 重启后也保持停止** |
+[Docker 重启策略](https://docs.docker.com/engine/containers/start-containers-automatically/) · [修改已有容器的策略](https://docs.docker.com/reference/cli/docker/container/update/)
 
-> [!note] **修改已有容器**：
-> `docker update --restart unless-stopped 容器名` 可**在容器创建后更新重启策略。** [`docker update` 选项](https://docs.docker.com/reference/cli/docker/container/update/)
+#### 4.8.2 排查重启循环
 
-> [!note] **`on-failure:3` 与退出码**：
-> - `on-failure:3` 表示最多自动重试 3 次
-> - 退出码 `0` 表示程序正常结束，不重启
-> - 非 `0` 表示异常退出，才触发重启
-> - `on-failure` 不会仅因 Docker Engine 重启而自动启动容器。
+应用启动后因配置错误反复退出时，`always` 和 `unless-stopped` 都可能陷入重启循环。两者都不限制重试次数。若只想在非零退出时有限重试，可用 `on-failure:N`（`N` 为正整数）。
 
-**`always` 与 `unless-stopped` 的区别**：
+Docker 会逐步延长重试间隔。容器可能在 `Up` 和 `Restarting` 之间切换，单次看到 `Up` 也可能只是恰好处于启动阶段。
 
-| 场景 | `always` | `unless-stopped` |
-| :--- | :--- | :--- |
-| 主进程异常退出 | 自动重启 | 自动重启 |
-| 主进程正常退出 | 自动重启 | 自动重启 |
-| 手动 `docker stop` | 保持停止 | 保持停止 |
-| 运行时 Docker Engine 重启 | 自动启动 | 自动启动 |
-| 手动停止后 Docker Engine 重启 | 自动启动 | 保持停止 |
+示例（Bash / PowerShell），检查已有容器 `app`。
 
-**选择建议**：
+```bash
+docker ps -a --filter "name=app"
+docker logs --tail 50 app
+docker inspect -f 'restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' app
+```
 
-| 场景 | 推荐策略 |
-| :--- | :--- |
-| 临时实验、一次性任务 | `no` 或 `on-failure:3` |
-| 批处理脚本等「完成即退出」的任务 | `on-failure` |
-| Spring Boot、MySQL、Nginx、Redis、MinIO 等长期服务 | `unless-stopped` |
-| 必须始终保持运行的基础组件 | `always` |
+1. **确认是否反复重启**。间隔一段时间重复查看 `RestartCount`。计数持续增加说明仍在重启，单次非零只说明此前重启过。
+2. **定位退出原因**。对照多次启动日志中重复出现的错误。优先在 `Restarting` 或 `Exited` 时查看退出码和 OOM 标记，重新运行后状态可能已更新。判读见 [§9.4](#210--排障三板斧容器起不来时别慌)。
+3. **暂停重试**。需要保留现场时，执行 `docker stop app`，保留容器供检查。修正外部配置后可用 `docker start app` 验证。若需更换镜像或修改创建时传入的环境变量，则按新配置重建容器。
 
 > [!WARNING]
-> **自动重启不是自动修复。** 配置错误导致应用不断退出时，重启并不能修正问题；程序卡死但主进程仍然存在时，重启策略也不会触发。
+> **重启策略只根据容器退出或守护进程重启等事件生效。** 主进程仍在运行时，即使健康检查显示 `unhealthy`，单靠 `--restart` 也不会重启容器。
+
+[重试间隔与重启计数](https://docs.docker.com/reference/cli/docker/container/run/)
 
 ---
 
@@ -3695,7 +3733,7 @@ docker logs --tail 3 -f alpine-ops
 
 ### 9.4 🚑 **排障三板斧**（容器起不来时别慌）
 
-遇到容器启动失败或崩溃，按这个顺序查，**能解决 95% 的问题**：
+容器启动失败或反复退出时，先从宿主机查看日志和状态。若状态反复显示 `Restarting`，见 [§4.8](#48--restart自动重启策略)。
 
 1. **看日志（第一板斧）**：
    ```bash
@@ -3715,18 +3753,15 @@ docker logs --tail 3 -f alpine-ops
    | :--- | :--- | :--- |
    | `0` | 主进程未报错地结束 | 一次性任务完成；`docker run -d alpine sh` 读到 EOF 也会立即 `Exited (0)` |
    | `1` | 应用内部报错 | 代码异常、配置写错、端口冲突、启动失败，优先看 `docker logs` |
-   | `143` | 收到 `SIGTERM`（信号 15）后退出，`128 + 15` | 正常 `docker stop`，应用响应信号后退出 |
-   | `137` | 收到 `SIGKILL`（信号 9）被强杀，`128 + 9` | `docker kill`；`docker stop` 等满 10 秒超时；内存超限被内核 OOM Killer 杀死 |
-
-   > [!note] Linux 退出码范围为 `0`–`255`：
-   > `0`–`127` 留给程序自己返回，`128` 以上表示进程被外部信号终止，规则固定为 `128 + 信号编号`。看到大于 `128` 的退出码，减去 `128` 即可反推信号编号：`9` 对应 `SIGKILL`（`137`），`15` 对应 `SIGTERM`（`143`）。
+   | `143` | 常见于进程被 `SIGTERM` 终止（`128 + 15`） | 应用也可能捕获停止信号、清理后自行返回 `0` |
+   | `137` | 常见于进程被 `SIGKILL` 终止（`128 + 9`） | 默认的 `docker kill`、`docker stop` 超时或内核因内存不足终止进程 |
 
    > [!WARNING]
-   > - `137` 在生产中最常见的原因是 OOM，而不是 `docker stop` 超时
-   >   - 用 `docker inspect 容器名 --format='{{.State.OOMKilled}}'` 确认是否为内存超限
+   > - **仅凭 `137` 无法确定发生了 OOM。** `128 + 信号编号` 是常见约定，程序也能主动返回相同的退出码。
+   > - 对已退出的容器执行 `docker inspect -f '{{.State.OOMKilled}}' app`。`true` 表示 Docker 记录到了 OOM 事件，需结合内存限制和内核日志判断原因。若为 `false`，可先核对是否有人强制停止容器或停机超时。
    > - `0` 只说明主进程没有抛出错误地结束，不代表服务已按预期工作。停止信号的处理过程见 [§4.2.9](#429-docker-stop-的信号与-pid-1)。
 
-3. **进入容器内部（第三板斧）**：
+3. **仅在容器运行时进入内部（第三板斧）**：
    ```bash
    # 如果是 Alpine 系统（没有 bash），用 sh
    docker exec -it 容器名 sh

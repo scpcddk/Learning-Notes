@@ -44,6 +44,10 @@
     },
     "labs": [
       {
+        "id": "student_course_transactions",
+        "context": "逐拍对照专业并发停招加锁（MAJ-01）、学籍变更外键回滚（STU-07）、草稿班冻结与在线撤权。"
+      },
+      {
         "id": "mysql_mvcc_concurrency",
         "context": "在「正常行锁等待与释放」中观察两个事务竞争同一行，再对照上面的专业停招验证。",
         "from_note": "云原生/运维与服务部署/学生选课系统/技术决策与工程实践.md"
@@ -99,6 +103,9 @@
     ],
     "archive": "heat-station",
     "labs": [
+      {"id": "heat_station_dataflow", "context": "观察换热站 Jetson 边缘节点到 EMQX、SRS、MySQL、MinIO 与浏览器的四条实时数据流，并注入节点故障定位断点。"},
+      {"id": "mqtt_pubsub", "context": "演练 EMQX 监听端口、通配符路由与 WebSocket Path 400 / 同 ClientID 顶号故障排查。"},
+      {"id": "cloud_migration", "context": "拖拽 6 大服务从校园网迁至阿里云 ECS，验证依赖启动顺序、安全组放行与上线验收。"},
       {"id": "nginx_502_troubleshooting", "context": "回放「容器 localhost 陷阱」，观察代理如何发现上游连接失败，以及重载配置后入口如何恢复。"}
     ]
   },

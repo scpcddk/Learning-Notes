@@ -95,11 +95,13 @@ def discover_labs(repo):
                 if len(notes) != 1:
                     raise ValueError(f"{source}: 请用 lab-note 指定关联的 Markdown 笔记。")
                 note = notes[0]
-            if not note.is_relative_to(repo) or note.suffix.lower() != ".md" or not note.is_file():
+            if not note.is_relative_to(repo) or note.suffix.lower() not in {".md", ".c"} or not note.is_file():
                 raise ValueError(f"{source}: 无效的 lab-note 路径 {note}")
             owner = next((s for s, d in SUBJECTS.items() if note.is_relative_to(repo / d)), None)
             if note.is_relative_to(repo / "云原生/Docker"):
                 owner = "云原生"
+            elif note.is_relative_to(repo / "云原生/运维与服务部署/学生选课系统"):
+                owner = "数据库工程"
             if not owner or (subject and subject != owner):
                 raise ValueError(f"{source}: 关联笔记须属于对应学科。")
             title = head.title.partition(" · ")[0].strip()

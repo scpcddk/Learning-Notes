@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../算法/算法竞赛（C与C++）/图论/Floyd/Floyd.md">
+<meta name="lab-order" content="3">
+<meta name="lab-tags" content="Floyd,全源最短路,光学雷达图,热力矩阵同步">
+<meta name="lab-summary" content="在钴蓝光学雷达图与热力矩阵控制台上同步演进 Floyd 三层循环松弛，点击矩阵任意格直接在图上点亮完整最短路径与边权链。">
+<title>Floyd 最短路径与距离矩阵同步 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e2240'/%3E%3Ccircle cx='9' cy='10' r='3' fill='%2338bdf8'/%3E%3Ccircle cx='23' cy='10' r='3' fill='%23fbbf24'/%3E%3Ccircle cx='16' cy='23' r='3' fill='%2334d399'/%3E%3Cpath d='M12 10h8M10.5 12.5 14.5 20.5M21.5 12.5 17.5 20.5' stroke='%2393c5fd' stroke-width='1.8'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: 1380px;
+  --bg: #f6f8fa; --paper: #ffffff; --panel-soft: #eef3f9; --ink: #17273b; --muted: #52667e;
+  --cobalt: #1d4ed8; --cyan: #0284c7; --amber: #d97706; --emerald: #059669; --crimson: #dc2626;
+  --line: #d6e0ec; --shadow: 0 6px 20px #0f24470d;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", serif;
+  --sans: system-ui, "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131c28; --paper: #1a2535; --panel-soft: #213046; --ink: #e7f0fc; --muted: #9fb3cc;
+  --cobalt: #60a5fa; --cyan: #38bdf8; --amber: #fbbf24; --emerald: #34d399; --crimson: #f87171;
+  --line: #2d415d; --shadow: 0 6px 22px #02081266;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+button, select { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); padding: 5px 10px; }
+button:not(:disabled):hover { border-color: var(--cobalt); }
+button:disabled { opacity: .42; cursor: default; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+code { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--cobalt); font: 700 .93rem var(--serif); text-decoration: none; }
+.brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; background: #0e2240; color: #38bdf8; }
+#theme { font-size: .79rem; padding: 4px 10px; color: var(--cobalt); }
+.hero { padding: 12px 0 9px; }
+.eyebrow { display: block; color: var(--cobalt); font: 700 .7rem/1.3 var(--mono); letter-spacing: .12em; }
+h1 { margin: 3px 0; font: 700 clamp(1.55rem, 2.9vw, 2.45rem)/1.2 var(--serif); }
+.hero p { color: var(--muted); font-size: .84rem; }
+
+.card { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 11px; margin-bottom: 10px; box-shadow: var(--shadow); }
+.head, .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.head { justify-content: space-between; margin-bottom: 9px; }
+.primary, button[aria-pressed="true"] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; font-weight: 650; }
+
+/* Unified Dual Blueprint Instrument Stage */
+.stage-grid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .96fr); gap: 10px; align-items: stretch; }
+.blueprint-wrap {
+  overflow: auto; border-radius: 11px; border: 1.5px solid #244778; background: #0b1930;
+  display: flex; align-items: center; justify-content: center; contain: layout paint;
+}
+#graph-svg { display: block; width: 100%; min-width: 500px; height: auto; }
+@keyframes relaxFlow { to { stroke-dashoffset: -30; } }
+@keyframes radarSpin { to { transform: rotate(360deg); } }
+.relax-arc { stroke-dasharray: 10 5; animation: relaxFlow 1s linear infinite; }
+.radar-ring { transform-box: fill-box; transform-origin: center; animation: radarSpin 7s linear infinite; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+/* Matching Cobalt Blueprint Matrix Instrument Panel */
+.matrix-console {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 11px;
+  border: 1.5px solid #244778; background: linear-gradient(180deg, #0d1d36, #0a1629); color: #dbeafe;
+  contain: layout paint;
+}
+.console-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid #1e3b66; }
+.console-title { font: 700 .95rem var(--serif); color: #93c5fd; }
+.k-rail { display: flex; align-items: center; gap: 6px; }
+.k-node {
+  padding: 3px 9px; border-radius: 99px; font: 700 .74rem var(--mono);
+  background: #142a4c; border: 1px solid #2c4e82; color: #8cb2de; cursor: pointer;
+}
+.k-node.done { background: #143d48; border-color: #34d399; color: #6ee7b7; }
+.k-node.active { background: #d97706; border-color: #fde68a; color: #0b1627; }
+
+.matrix-tbl { width: 100%; border-collapse: separate; border-spacing: 6px; font: 700 .92rem var(--mono); text-align: center; }
+.matrix-tbl th { padding: 7px 6px; border-radius: 7px; background: #13284a; color: #7dd3fc; border: 1px solid #224375; }
+.matrix-tbl th.k-head { background: #d97706; color: #0a1526; border-color: #fde68a; }
+.matrix-tbl td {
+  padding: 12px 6px; border-radius: 8px; border: 1.5px solid #213e6b; background: #112442; color: #e2eeff;
+  cursor: pointer; transition: transform .15s, background-color .18s, border-color .18s;
+}
+.matrix-tbl td:hover { border-color: #38bdf8; transform: translateY(-1px); }
+.matrix-tbl td.inf { color: #5b78a3; background: #0d1b33; }
+.matrix-tbl td.zero { color: #60a5fa; background: #0f213d; }
+.matrix-tbl td.k-cross { background: #4a310e88; border-color: #d97706aa; color: #fde68a; }
+.matrix-tbl td.src-ik { background: #0c4a6e; border-color: #38bdf8; color: #e0f2fe; }
+.matrix-tbl td.src-kj { background: #78350f; border-color: #fbbf24; color: #fef3c7; }
+.matrix-tbl td.updated { background: #059669; border-color: #6ee7b7; color: #fff; transform: scale(1.04); }
+.matrix-tbl td.checking { background: #1e3a8a; border-color: #60a5fa; }
+.matrix-tbl td.selected { outline: 2.5px solid #fbbf24; outline-offset: 1px; }
+.matrix-tbl td small { display: block; font-size: .66rem; font-weight: 700; color: #d1fae5; margin-top: 2px; }
+
+/* Visual Comparison Gauge & Path Ribbon */
+.cmp-hud {
+  display: grid; gap: 7px; padding: 9px 11px; border-radius: 9px;
+  background: #091426; border: 1px solid #224272;
+}
+.cmp-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 48px; align-items: center; gap: 8px; font: 700 .76rem var(--mono); }
+.cmp-track { height: 11px; border-radius: 99px; background: #152b4d; overflow: hidden; }
+.cmp-bar { height: 100%; border-radius: 99px; transition: width .35s ease; }
+.cmp-bar.old { background: #64748b; }
+.cmp-bar.win { background: linear-gradient(90deg, #38bdf8, #34d399); }
+.cmp-bar.lose { background: #d97706; }
+
+.path-ribbon {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 10px; border-radius: 9px; background: #0e2240; border: 1px solid #264a7e;
+  font: 700 .79rem var(--mono); color: #bfdbfe; margin-top: auto;
+}
+.hop-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 26px; padding: 0 7px; border-radius: 99px;
+  background: #1d4ed8; color: #fff; border: 1.5px solid #7dd3fc;
+}
+.hop-chip.hub { background: #d97706; border-color: #fde68a; color: #0a1629; }
+.hop-chip.end { background: #059669; border-color: #6ee7b7; }
+.hop-edge { color: #fbbf24; font-size: .74rem; }
+.hop-total { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: #05966933; color: #6ee7b7; border: 1px solid #34d399; }
+
+footer { padding: 2px 0 18px; color: var(--muted); font-size: .77rem; }
+
+@media (max-width: 980px) { .stage-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .layout { width: calc(100% - 20px); } }
+@media (prefers-reduced-motion: reduce) { .relax-arc, .radar-ring { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" fill="currentColor"/><circle cx="18" cy="7" r="2.5" fill="#fbbf24"/><circle cx="12" cy="18" r="2.5" fill="#34d399"/><path d="M8.5 7h7M7.2 9.2l3.6 6.6M16.8 9.2l-3.6 6.6" stroke="currentColor" stroke-width="1.6"/></svg>
+    <span>学习笔记 / 算法可视化实验室</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="hero">
+    <span class="eyebrow">ALGORITHMS ATELIER · FLOYD-WARSHALL OPTICAL RADAR &amp; MATRIX HUD</span>
+    <h1>Floyd 最短路径与距离矩阵同步</h1>
+    <p>按中转枢纽 k = 1..n 逐轮点亮光学中转通道，左图雷达拓扑与右侧热力矩阵实时同步；点击矩阵任意格立即在图上绘制完整路径链。</p>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <div class="row" id="presets">
+        <button type="button" data-g="0" aria-pressed="true">1. 四点环图（笔记原例）</button>
+        <button type="button" data-g="1" aria-pressed="false">2. 重边取小与孤立点 4</button>
+        <button type="button" data-g="2" aria-pressed="false">3. 五点多跳路由网</button>
+      </div>
+      <div class="row">
+        <button type="button" id="prev">← 上一步</button>
+        <button type="button" id="next" class="primary">下一步 →</button>
+        <button type="button" id="next-k">下一中转点 k</button>
+        <button type="button" id="play">▶ 自动播放</button>
+        <button type="button" id="reset">↻ 重置</button>
+        <select id="speed" aria-label="播放速度">
+          <option value="1250">0.5× 慢放</option>
+          <option value="780" selected>1.0× 舒适</option>
+          <option value="340">2.0× 快速</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <div class="blueprint-wrap">
+        <svg id="graph-svg" viewBox="0 0 620 440" role="img" aria-label="Floyd 光学雷达图与中转松弛弧线"></svg>
+      </div>
+
+      <div class="matrix-console">
+        <div class="console-top">
+          <span class="console-title">距离矩阵 dist[i][j] · 点击任意格点亮路径</span>
+          <div class="k-rail" id="k-rail" aria-label="中转点 k 进度"></div>
+        </div>
+        <div style="overflow:auto"><table class="matrix-tbl" id="dist-tbl"></table></div>
+        <div class="cmp-hud" id="cmp-hud"></div>
+        <div class="path-ribbon" id="path-ribbon"></div>
+      </div>
+    </div>
+  </section>
+  <footer>说明：预设 1、2 直接还原《Floyd 算法详解》的 4 点环与重边（3 vs 8 取 3）+ 孤立点 4 实测用例。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const INF = 1e9;
+  const GRAPHS = [
+    {
+      n: 4,
+      pos: [[160, 118], [460, 118], [460, 326], [160, 326]],
+      edges: [[0, 1, 1], [1, 2, 1], [2, 3, 1], [3, 0, 1]],
+      maxW: 4
+    },
+    {
+      n: 4,
+      pos: [[126, 220], [310, 108], [494, 220], [310, 344]],
+      edges: [[0, 1, 3], [0, 1, 8], [1, 2, 4]],
+      maxW: 9
+    },
+    {
+      n: 5,
+      pos: [[112, 210], [250, 96], [430, 108], [520, 248], [285, 344]],
+      edges: [[0, 1, 2], [1, 2, 3], [2, 3, 2], [0, 4, 8], [4, 3, 1], [0, 2, 9], [1, 4, 4]],
+      maxW: 10
+    }
+  ];
+
+  let curG = 0, step = 0, timer = null, frames = [], selPair = null;
+
+  function buildFrames(g) {
+    const n = g.n;
+    const dist = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? 0 : INF));
+    const nxt = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? i : -1));
+    for (const [u, v, w] of g.edges) {
+      if (w < dist[u][v]) { dist[u][v] = w; dist[v][u] = w; nxt[u][v] = v; nxt[v][u] = u; }
+    }
+    const clone = m => m.map(r => [...r]);
+    const list = [{ k: -1, i: -1, j: -1, updated: false, oldVal: null, newVal: null, dIK: null, dKJ: null, dist: clone(dist), nxt: clone(nxt) }];
+
+    for (let k = 0; k < n; k++) {
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          if (i === j || i === k || j === k) continue;
+          if (dist[i][k] >= INF || dist[k][j] >= INF) continue;
+          const dIK = dist[i][k], dKJ = dist[k][j], cand = dIK + dKJ, oldVal = dist[i][j];
+          const upd = cand < oldVal;
+          if (upd) { dist[i][j] = cand; nxt[i][j] = nxt[i][k]; }
+          if (upd || (i < j && j === (k + 1) % n)) {
+            list.push({ k, i, j, updated: upd, oldVal, newVal: cand, dIK, dKJ, dist: clone(dist), nxt: clone(nxt) });
+          }
+        }
+      }
+    }
+    list.push({ k: n - 1, i: -1, j: -1, updated: false, oldVal: null, newVal: null, dIK: null, dKJ: null, dist: clone(dist), nxt: clone(nxt), done: true });
+    return list;
+  }
+
+  function tracePath(nxt, u, v) {
+    if (nxt[u][v] === -1) return null;
+    const p = [u]; let cur = u, guard = 0;
+    while (cur !== v && guard++ < 10) { cur = nxt[cur][v]; p.push(cur); }
+    return p;
+  }
+
+  // Perpendicular offset control point so curved arcs NEVER cut straight through edge pills
+  function curveCtrl(x1, y1, x2, y2, offset) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    return [mx - (dy / len) * offset, my + (dx / len) * offset];
+  }
+
+  function render() {
+    const g = GRAPHS[curG], f = frames[Math.min(step, frames.length - 1)];
+    $('prev').disabled = step === 0; $('next').disabled = step >= frames.length - 1;
+
+    // k milestone stepper
+    $('k-rail').innerHTML = Array.from({ length: g.n }, (_, k) => {
+      const cls = f.k === k && !f.done ? 'active' : (f.k > k || f.done) ? 'done' : '';
+      return `<span class="k-node ${cls}" data-jumpk="${k}">k=${k + 1}</span>`;
+    }).join('');
+
+    // Illuminated Matrix
+    let th = '<tr><th>i \\ j</th>' + Array.from({ length: g.n }, (_, j) => `<th class="${j === f.k && !f.done ? 'k-head' : ''}">${j+1}</th>`).join('') + '</tr>';
+    for (let i = 0; i < g.n; i++) {
+      th += `<tr><th class="${i === f.k && !f.done ? 'k-head' : ''}">${i+1}</th>`;
+      for (let j = 0; j < g.n; j++) {
+        const v = f.dist[i][j];
+        const cls = [];
+        if (v >= INF) cls.push('inf');
+        else if (i === j) cls.push('zero');
+        if (!f.done && (i === f.k || j === f.k)) cls.push('k-cross');
+        if (f.i >= 0 && i === f.i && j === f.k) cls.push('src-ik');
+        if (f.i >= 0 && i === f.k && j === f.j) cls.push('src-kj');
+        if (i === f.i && j === f.j) cls.push(f.updated ? 'updated' : 'checking');
+        if (selPair && selPair[0] === i && selPair[1] === j) cls.push('selected');
+        const sub = (i === f.i && j === f.j && f.updated) ? `<small>${f.oldVal >= INF ? '∞' : f.oldVal}→${v}</small>` : '';
+        th += `<td class="${cls.join(' ')}" data-i="${i}" data-j="${j}">${v >= INF ? '∞' : v}${sub}</td>`;
+      }
+      th += '</tr>';
+    }
+    $('dist-tbl').innerHTML = th;
+
+    // Visual Relaxation Bar Comparator (no prose!)
+    if (f.i >= 0) {
+      const oldPct = f.oldVal >= INF ? 100 : Math.max(12, Math.min(100, Math.round(f.oldVal / g.maxW * 100)));
+      const newPct = Math.max(12, Math.min(100, Math.round(f.newVal / g.maxW * 100)));
+      $('cmp-hud').innerHTML = `
+        <div class="cmp-row">
+          <span style="color:#94a3b8">直达 [${f.i+1}→${f.j+1}]</span>
+          <div class="cmp-track"><div class="cmp-bar old" style="width:${oldPct}%"></div></div>
+          <span style="color:#cbd5e1;text-align:right">${f.oldVal >= INF ? '∞' : f.oldVal}</span>
+        </div>
+        <div class="cmp-row">
+          <span style="color:${f.updated ? '#6ee7b7' : '#fbbf24'}">借道 [${f.i+1}→${f.k+1}→${f.j+1}]</span>
+          <div class="cmp-track"><div class="cmp-bar ${f.updated ? 'win' : 'lose'}" style="width:${newPct}%"></div></div>
+          <span style="color:${f.updated ? '#34d399' : '#fbbf24'};text-align:right">${f.dIK}+${f.dKJ}=${f.newVal}</span>
+        </div>`;
+    } else {
+      $('cmp-hud').innerHTML = `
+        <div class="cmp-row">
+          <span style="color:#38bdf8">${f.done ? '✓ 已收敛' : '初始边权'}</span>
+          <div class="cmp-track"><div class="cmp-bar win" style="width:${f.done ? 100 : 20}%"></div></div>
+          <span style="color:#6ee7b7;text-align:right">${step}/${frames.length - 1}</span>
+        </div>`;
+    }
+
+    // Visual Hop-by-Hop Path Ribbon
+    const activePair = selPair || (f.i >= 0 ? [f.i, f.j] : null);
+    const activePath = activePair ? tracePath(f.nxt, activePair[0], activePair[1]) : null;
+    if (activePair && activePath) {
+      const chips = activePath.map((node, idx) => {
+        const cls = idx === 0 ? '' : idx === activePath.length - 1 ? 'end' : 'hub';
+        const edgeW = idx < activePath.length - 1 ? `<span class="hop-edge">—${f.dist[node][activePath[idx+1]]}→</span>` : '';
+        return `<span class="hop-chip ${cls}">${node + 1}</span>${edgeW}`;
+      }).join('');
+      $('path-ribbon').innerHTML = chips + `<span class="hop-total">最短 = ${f.dist[activePair[0]][activePair[1]]}</span>`;
+    } else if (activePair) {
+      $('path-ribbon').innerHTML = `<span class="hop-chip">${activePair[0]+1}</span><span class="hop-edge">✕ 不可达</span><span class="hop-chip end">${activePair[1]+1}</span><span class="hop-total" style="color:#fca5a5;border-color:#ef4444;background:#ef444422">INF</span>`;
+    } else {
+      $('path-ribbon').innerHTML = `<span style="color:#7dd3fc">点击上方矩阵任意单元格，在左侧雷达图点亮完整最短路径链</span>`;
+    }
+
+    // Left Optical Radar SVG
+    let svg = `<defs>
+      <pattern id="fl-g" width="22" height="22" patternUnits="userSpaceOnUse">
+        <path d="M22 0H0V22" fill="none" stroke="#38bdf8" stroke-opacity=".1" stroke-width=".75"/>
+      </pattern>
+      <radialGradient id="node-k" cx="35%" cy="30%"><stop stop-color="#fde68a"/><stop offset=".55" stop-color="#d97706"/><stop offset="1" stop-color="#78350f"/></radialGradient>
+      <radialGradient id="node-i" cx="35%" cy="30%"><stop stop-color="#7dd3fc"/><stop offset=".55" stop-color="#0284c7"/><stop offset="1" stop-color="#0c4a6e"/></radialGradient>
+      <radialGradient id="node-j" cx="35%" cy="30%"><stop stop-color="#6ee7b7"/><stop offset=".55" stop-color="#059669"/><stop offset="1" stop-color="#064e3b"/></radialGradient>
+      <radialGradient id="node-n" cx="35%" cy="30%"><stop stop-color="#60a5fa"/><stop offset=".55" stop-color="#1e40af"/><stop offset="1" stop-color="#0f2557"/></radialGradient>
+    </defs>
+    <rect width="620" height="440" fill="#0b1930"/>
+    <rect width="620" height="440" fill="url(#fl-g)"/>
+    <!-- Radar Concentric Compass Rings -->
+    <g stroke="#38bdf8" stroke-opacity=".12" fill="none">
+      <circle cx="310" cy="220" r="80"/><circle cx="310" cy="220" r="155"/><circle cx="310" cy="220" r="225" stroke-dasharray="6 6"/>
+      <path d="M310 18 V422 M36 220 H584"/>
+    </g>
+    <path fill="none" stroke="#fbbf24" stroke-width="1.5" opacity=".82" d="M14 32V14H32 M588 14H606V32 M14 408V426H32 M588 426H606V408"/>
+    <text x="28" y="34" style="fill:#7dd3fc;font:700 11px var(--mono)">OPTICAL RELAY GRAPH · ${f.k < 0 ? 'INIT' : 'HUB k=' + (f.k + 1)}</text>`;
+
+    // Deduplicate undirected base edges
+    const edgeMap = new Map();
+    for (const [u, v, w] of g.edges) {
+      const key = u < v ? `${u}-${v}` : `${v}-${u}`;
+      const prev = edgeMap.get(key);
+      edgeMap.set(key, prev ? { u, v, w: Math.min(prev.w, w), dup: true, maxW: Math.max(prev.w, w) } : { u, v, w, dup: false });
+    }
+
+    // Layer 1: Base edges
+    const pills = [];
+    for (const e of edgeMap.values()) {
+      const [x1, y1] = g.pos[e.u], [x2, y2] = g.pos[e.v];
+      let onSel = false;
+      if (activePath) {
+        for (let t = 0; t < activePath.length - 1; t++) {
+          if ((activePath[t] === e.u && activePath[t+1] === e.v) || (activePath[t] === e.v && activePath[t+1] === e.u)) onSel = true;
+        }
+      }
+      if (e.dup) {
+        const [cx, cy] = curveCtrl(x1, y1, x2, y2, -40);
+        svg += `<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 4" opacity=".55"/>`;
+        pills.push(`<rect x="${cx-24}" y="${cy-10}" width="48" height="19" rx="9" fill="#1e293b" stroke="#64748b"/><text x="${cx}" y="${cy+3}" text-anchor="middle" style="fill:#94a3b8;font:600 9.5px var(--mono)">弃 ${e.maxW}</text>`);
+      }
+      svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${onSel ? '#34d399' : '#2e558a'}" stroke-width="${onSel ? 5.5 : 2.8}" stroke-linecap="round"/>`;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      pills.push(`<rect x="${mx - 19}" y="${my - 12}" width="38" height="23" rx="11" fill="${onSel ? '#064e3b' : '#102444'}" stroke="${onSel ? '#34d399' : '#60a5fa'}" stroke-width="1.5"/>
+        <text x="${mx}" y="${my + 3.5}" text-anchor="middle" style="fill:#fff;font:700 11.5px var(--mono)">${e.w}</text>`);
+    }
+
+    // Layer 2: Curved Relay Arcs (offset cleanly away from straight edge lines!)
+    if (f.k >= 0 && f.i >= 0 && f.j >= 0) {
+      const [xi, yi] = g.pos[f.i], [xk, yk] = g.pos[f.k], [xj, yj] = g.pos[f.j];
+      const [c1x, c1y] = curveCtrl(xi, yi, xk, yk, 34);
+      const [c2x, c2y] = curveCtrl(xk, yk, xj, yj, 34);
+      svg += `<path class="relax-arc" d="M${xi} ${yi} Q${c1x} ${c1y} ${xk} ${yk}" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>`;
+      svg += `<path class="relax-arc" d="M${xk} ${yk} Q${c2x} ${c2y} ${xj} ${yj}" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`;
+      if (f.updated) {
+        const [csx, csy] = curveCtrl(xi, yi, xj, yj, -42);
+        svg += `<path class="relax-arc" d="M${xi} ${yi} Q${csx} ${csy} ${xj} ${yj}" fill="none" stroke="#34d399" stroke-width="4.5" stroke-linecap="round"/>`;
+        const lx = 0.25 * xi + 0.5 * csx + 0.25 * xj, ly = 0.25 * yi + 0.5 * csy + 0.25 * yj;
+        pills.push(`<rect x="${lx - 34}" y="${ly - 13}" width="68" height="24" rx="12" fill="#059669" stroke="#d1fae5" stroke-width="1.4"/>
+          <text x="${lx}" y="${ly + 3}" text-anchor="middle" style="fill:#fff;font:700 11px var(--mono)">${f.oldVal >= INF ? '∞' : f.oldVal} → ${f.newVal}</text>`);
+      }
+    }
+
+    // Layer 3: Edge weight & delta pills ON TOP of lines so nothing cuts through them
+    svg += pills.join('');
+
+    // Layer 4: 3D Radar Nodes ON TOP
+    for (let u = 0; u < g.n; u++) {
+      const [x, y] = g.pos[u];
+      const isK = u === f.k && !f.done, isI = u === f.i, isJ = u === f.j;
+      const fill = isK ? 'url(#node-k)' : isI ? 'url(#node-i)' : isJ ? 'url(#node-j)' : 'url(#node-n)';
+      const stroke = isK ? '#fef08a' : isI ? '#bae6fd' : isJ ? '#a7f3d0' : '#93c5fd';
+      svg += `<g transform="translate(${x} ${y})">
+        ${isK ? '<circle class="radar-ring" r="36" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="8 6"/>' : ''}
+        <circle r="26" fill="#071224" cy="4"/>
+        <circle r="25" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+        <circle r="20" fill="none" stroke="#ffffff44" stroke-width="1"/>
+        <text y="6" text-anchor="middle" style="fill:#fff;font:700 19px var(--serif)">${u + 1}</text>
+        ${isK ? '<rect x="-28" y="-56" width="56" height="18" rx="9" fill="#d97706"/><text y="-44" text-anchor="middle" style="fill:#0b1627;font:700 10px var(--mono)">中转 k</text>' : ''}
+        ${isI ? '<rect x="-28" y="32" width="56" height="18" rx="9" fill="#0284c7"/><text y="44" text-anchor="middle" style="fill:#fff;font:700 10px var(--mono)">起点 i</text>' : ''}
+        ${isJ ? '<rect x="-28" y="32" width="56" height="18" rx="9" fill="#059669"/><text y="44" text-anchor="middle" style="fill:#fff;font:700 10px var(--mono)">终点 j</text>' : ''}
+      </g>`;
+    }
+
+    // Legend strip inside bottom of radar SVG
+    svg += `<g transform="translate(26 410)" style="font:600 10.5px var(--mono)">
+      <circle cx="6" cy="0" r="4.5" fill="#0284c7"/><text x="16" y="3.5" fill="#93c5fd">i→k 第一跳</text>
+      <circle cx="108" cy="0" r="4.5" fill="#fbbf24"/><text x="118" y="3.5" fill="#fde68a">k→j 第二跳</text>
+      <circle cx="210" cy="0" r="4.5" fill="#34d399"/><text x="220" y="3.5" fill="#6ee7b7">松弛新捷径 / 选中路径</text>
+    </g>`;
+
+    $('graph-svg').innerHTML = svg;
+  }
+
+  function loadGraph(idx) {
+    clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放';
+    curG = idx; selPair = null;
+    document.querySelectorAll('#presets button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === idx)));
+    frames = buildFrames(GRAPHS[idx]); step = 0;
+    render();
+  }
+
+  $('presets').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (b) loadGraph(Number(b.dataset.g)); });
+  $('dist-tbl').addEventListener('click', e => {
+    const td = e.target.closest('td[data-i]'); if (!td) return;
+    selPair = [Number(td.dataset.i), Number(td.dataset.j)];
+    render();
+  });
+  $('k-rail').addEventListener('click', e => {
+    const kn = e.target.closest('[data-jumpk]'); if (!kn) return;
+    clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放';
+    const targetK = Number(kn.dataset.jumpk);
+    const idx = frames.findIndex(fr => fr.k === targetK);
+    if (idx >= 0) { step = idx; render(); }
+  });
+  $('prev').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; if (step > 0) { step--; render(); } };
+  $('next').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; if (step < frames.length - 1) { step++; render(); } };
+  $('next-k').onclick = () => {
+    clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放';
+    const curK = frames[step].k;
+    const nextIdx = frames.findIndex((fr, idx) => idx > step && fr.k > curK);
+    step = nextIdx >= 0 ? nextIdx : frames.length - 1;
+    render();
+  };
+  $('reset').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; step = 0; selPair = null; render(); };
+  $('play').onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; return; }
+    if (step >= frames.length - 1) step = 0;
+    $('play').textContent = '⏸ 暂停';
+    timer = setInterval(() => {
+      if (step < frames.length - 1) { step++; render(); }
+      else { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; }
+    }, Number($('speed').value));
+  };
+  $('speed').onchange = () => { if (timer) { $('play').click(); $('play').click(); } };
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+
+  let inView = true;
+  const syncIdle = () => {
+    const idle = !inView || document.hidden;
+    document.documentElement.classList.toggle('lab-idle', idle);
+    if (idle && timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; }
+  };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.stage-grid'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+  loadGraph(0);
+})();
+</script>
+</body>
+</html>

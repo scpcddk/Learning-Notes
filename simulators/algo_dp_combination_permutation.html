@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../算法/算法竞赛（C与C++）/动态规划/分析组合数与排列数.md">
+<meta name="lab-order" content="1">
+<meta name="lab-tags" content="组合数,排列数,DP 循环顺序,纸币跃迁可视化">
+<meta name="lab-summary" content="在钴蓝算法绘图仪上双轨同步推演「先物品后容量（组合数）」与「先容量后物品（排列数）」，直观看到纸币徽章沿转移弧跃迁与方案分岔。">
+<title>动态规划：组合数与排列数 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e2240'/%3E%3Cpath d='M7 22l6-12 6 8 6-10' fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: 1380px;
+  --bg: #f6f8fa; --paper: #ffffff; --panel-soft: #eef3f9; --ink: #17273b; --muted: #52667e;
+  --cobalt: #1d4ed8; --cobalt-deep: #0e2240; --cyan: #0284c7; --amber: #d97706; --emerald: #059669; --crimson: #dc2626;
+  --line: #d6e0ec; --shadow: 0 6px 20px #0f24470d;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", serif;
+  --sans: system-ui, "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131c28; --paper: #1a2535; --panel-soft: #213046; --ink: #e7f0fc; --muted: #9fb3cc;
+  --cobalt: #60a5fa; --cobalt-deep: #0b1627; --cyan: #38bdf8; --amber: #fbbf24; --emerald: #34d399; --crimson: #f87171;
+  --line: #2d415d; --shadow: 0 6px 22px #02081266;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); }
+h1, h2, h3, p, pre { margin: 0; }
+a { color: inherit; }
+button, select { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); padding: 5px 10px; }
+button:not(:disabled):hover, select:hover { border-color: var(--cobalt); }
+button:disabled { opacity: .42; cursor: default; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+code, pre { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--cobalt); font: 700 .93rem var(--serif); text-decoration: none; }
+.brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; background: #0e2240; color: #38bdf8; }
+#theme { font-size: .79rem; padding: 4px 10px; color: var(--cobalt); }
+.hero { padding: 12px 0 9px; }
+.eyebrow { display: block; color: var(--cobalt); font: 700 .7rem/1.3 var(--mono); letter-spacing: .12em; }
+h1 { margin: 3px 0; font: 700 clamp(1.55rem, 2.9vw, 2.45rem)/1.2 var(--serif); }
+.hero p { color: var(--muted); font-size: .84rem; }
+
+.card { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 11px; margin-bottom: 10px; box-shadow: var(--shadow); }
+.head, .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.head { justify-content: space-between; margin-bottom: 8px; }
+.primary, button[aria-pressed="true"] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; font-weight: 650; }
+.pos-wrap { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font: 700 .78rem var(--mono); color: var(--muted); }
+progress { width: 88px; height: 7px; accent-color: #1d4ed8; }
+
+.blueprint-wrap { overflow: auto; border-radius: 11px; border: 1.5px solid #244778; background: #0b1930; contain: layout paint; }
+#dp-svg { display: block; width: 100%; min-width: 1020px; height: auto; }
+@keyframes arcDash { to { stroke-dashoffset: -32; } }
+.arc-live { stroke-dasharray: 10 6; animation: arcDash 1s linear infinite; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.code-card h2 { font: 700 1.02rem var(--serif); color: var(--cobalt); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+.code-lines { background: #0b1930; color: #c7d9f2; border-radius: 9px; padding: 8px 10px; font: .78rem/1.7 var(--mono); overflow: auto; border: 1px solid #244778; }
+.code-lines div { padding: 1px 6px; border-radius: 4px; white-space: pre; }
+.code-lines div.active { background: #1d4ed866; color: #fff; border-left: 3px solid #38bdf8; font-weight: 700; }
+.code-lines div.active-amber { background: #b4530966; color: #fff; border-left: 3px solid #fbbf24; font-weight: 700; }
+.schemes-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.scheme-chip { padding: 3px 9px; border-radius: 99px; font: 700 .75rem var(--mono); background: #1d4ed81a; color: var(--cobalt); border: 1px solid #1d4ed844; }
+.scheme-chip.new { background: #059669; color: #fff; border-color: #059669; }
+.scheme-chip.amber { background: #d977061a; color: var(--amber); border-color: #d9770644; }
+.scheme-chip.amber.new { background: #d97706; color: #fff; }
+footer { padding: 2px 0 18px; color: var(--muted); font-size: .77rem; }
+
+@media (max-width: 920px) { .compare-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .layout { width: calc(100% - 20px); } .pos-wrap { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .arc-live { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-10 5 7 6-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>学习笔记 / 算法可视化实验室</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="hero">
+    <span class="eyebrow">ALGORITHMS ATELIER · DYNAMIC PROGRAMMING / COIN-HOP VISUALIZER</span>
+    <h1>动态规划：组合数与排列数</h1>
+    <p>同步观察纸币徽章沿转移弧跃迁注入 <code>dp[j]</code>：仅仅交换内外层循环，排列轨道何时比组合轨道多出 <code>2+1</code> 一目了然。</p>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <div class="row" id="presets">
+        <button type="button" data-p="0" aria-pressed="true">经典例：纸币 [1, 2] · 目标 3 元</button>
+        <button type="button" data-p="1" aria-pressed="false">进阶例：纸币 [1, 2, 3] · 目标 4 元</button>
+        <button type="button" data-p="2" aria-pressed="false">零钱例：纸币 [1, 2, 5] · 目标 5 元</button>
+      </div>
+      <div class="row">
+        <button type="button" id="prev">← 上一步</button>
+        <button type="button" id="next" class="primary">下一步 →</button>
+        <button type="button" id="play">▶ 自动播放</button>
+        <button type="button" id="reset">↻ 重置</button>
+        <select id="speed" aria-label="播放速度">
+          <option value="1400">0.5× 慢放</option>
+          <option value="850" selected>1.0× 舒适</option>
+          <option value="420">2.0× 快速</option>
+        </select>
+        <span class="pos-wrap"><span id="pos-txt">0 / 0</span><progress id="pos-bar" value="0" max="1"></progress></span>
+      </div>
+    </div>
+
+    <div class="blueprint-wrap">
+      <svg id="dp-svg" viewBox="0 0 1120 462" role="img" aria-label="组合数与排列数双轨纸币跃迁 DP 转移图"></svg>
+    </div>
+  </section>
+
+  <section class="compare-grid">
+    <article class="card code-card">
+      <h2><span>① 组合数（先物品，后容量）</span><code id="comb-res" style="color:var(--cobalt)">dp[3] = 0</code></h2>
+      <div class="code-lines" id="code-comb"></div>
+      <div class="schemes-row" id="comb-schemes"></div>
+    </article>
+
+    <article class="card code-card">
+      <h2 style="color:var(--amber)"><span>② 排列数（先容量，后物品）</span><code id="perm-res" style="color:var(--amber)">dp[3] = 0</code></h2>
+      <div class="code-lines" id="code-perm"></div>
+      <div class="schemes-row" id="perm-schemes"></div>
+    </article>
+  </section>
+  <footer>说明：代码、推演过程与示例完全对应《组合数与排列数问题分析》：先物品锁定纸币顺序（不重），先容量枚举最后一张纸币（计序）。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PRESETS = [
+    { coins: [1, 2], target: 3 },
+    { coins: [1, 2, 3], target: 4 },
+    { coins: [1, 2, 5], target: 5 }
+  ];
+  const COIN_COL = { 1: '#38bdf8', 2: '#fbbf24', 3: '#a78bfa', 5: '#34d399' };
+  const COMB_CODE = [
+    'for (int i = 0; i < n; i++)        // 外层：先枚举纸币种类 a[i]',
+    '  for (int j = a[i]; j <= W; j++)  // 内层：再枚举金额容量 j',
+    '    dp[j] += dp[j - a[i]];         // 固定纸币先后顺序 → 组合数'
+  ];
+  const PERM_CODE = [
+    'for (int j = 1; j <= W; j++)       // 外层：先枚举金额容量 j',
+    '  for (int i = 0; i < n; i++)      // 内层：枚举最后一张纸币 a[i]',
+    '    if (j >= a[i]) dp[j] += dp[j - a[i]]; // 顺序不同算不同 → 排列数'
+  ];
+
+  let curP = 0, step = 0, timer = null, combSteps = [], permSteps = [];
+
+  function simulate(coins, W, mode) {
+    const dp = Array(W + 1).fill(0);
+    const ways = Array.from({ length: W + 1 }, () => []);
+    dp[0] = 1; ways[0] = ['∅'];
+    const frames = [{ dp: [...dp], ways: ways.map(w => [...w]), src: -1, dst: -1, coin: null, added: [] }];
+    if (mode === 'comb') {
+      for (const c of coins) {
+        for (let j = c; j <= W; j++) {
+          dp[j] += dp[j - c];
+          const newly = ways[j - c].map(w => w === '∅' ? String(c) : `${w}+${c}`);
+          ways[j] = [...ways[j], ...newly];
+          frames.push({ dp: [...dp], ways: ways.map(w => [...w]), src: j - c, dst: j, coin: c, added: newly });
+        }
+      }
+    } else {
+      for (let j = 1; j <= W; j++) {
+        for (const c of coins) {
+          if (j < c) continue;
+          dp[j] += dp[j - c];
+          const newly = ways[j - c].map(w => w === '∅' ? String(c) : `${w}+${c}`);
+          ways[j] = [...ways[j], ...newly];
+          frames.push({ dp: [...dp], ways: ways.map(w => [...w]), src: j - c, dst: j, coin: c, added: newly });
+        }
+      }
+    }
+    return frames;
+  }
+
+  function miniBars(waysList, cellW, accent) {
+    const clean = waysList.filter(w => w !== '∅').slice(0, 4);
+    if (!clean.length) return '';
+    return clean.map((w, idx) => {
+      const y = 74 + idx * 11;
+      const parts = w.split('+');
+      const segW = Math.min(22, Math.floor((cellW - 22) / parts.length));
+      const total = parts.length * (segW + 2) - 2;
+      const sx = (cellW - total) / 2;
+      return parts.map((p, pi) => `<rect x="${sx + pi*(segW+2)}" y="${y}" width="${segW}" height="8" rx="3" fill="${COIN_COL[Number(p)] || accent}" opacity=".9"/>`).join('');
+    }).join('');
+  }
+
+  function drawRow(y, title, accent, frame, W) {
+    const cellW = Math.min(156, Math.floor(960 / (W + 1)));
+    const gap = 12;
+    const totalW = (W + 1) * (cellW + gap) - gap;
+    const startX = Math.round((1120 - totalW) / 2);
+
+    let out = `<text x="34" y="${y - 34}" style="fill:${accent};font:700 14px var(--serif)">${title}</text>`;
+    if (frame.coin !== null) {
+      const cc = COIN_COL[frame.coin] || accent;
+      out += `<g transform="translate(866 ${y - 52})">
+        <rect width="218" height="24" rx="12" fill="${accent}22" stroke="${accent}"/>
+        <circle cx="16" cy="12" r="8" fill="${cc}"/><text x="16" y="15.5" text-anchor="middle" style="fill:#08162b;font:700 9.5px var(--mono)">${frame.coin}</text>
+        <text x="122" y="16" text-anchor="middle" style="fill:${accent};font:700 11px var(--mono)">纸币 ¥${frame.coin} → dp[${frame.dst}]</text>
+      </g>`;
+    }
+
+    for (let j = 0; j <= W; j++) {
+      const x = startX + j * (cellW + gap);
+      const isSrc = j === frame.src, isDst = j === frame.dst;
+      const fill = isDst ? `${accent}36` : isSrc ? '#0284c736' : '#13284a';
+      const stroke = isDst ? accent : isSrc ? '#38bdf8' : '#2d4d7c';
+      const val = frame.dp[j];
+      out += `<g transform="translate(${x} ${y})">
+        <rect x="4" y="5" width="${cellW}" height="122" rx="10" fill="#060f1e"/>
+        <rect width="${cellW}" height="122" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${isDst || isSrc ? 2.6 : 1.4}"/>
+        <text x="10" y="19" style="fill:#8bb0db;font:700 10.5px var(--mono)">dp[${j}]</text>
+        <text x="${cellW - 10}" y="19" text-anchor="end" style="fill:#6489b8;font:600 9.5px var(--mono)">¥${j}</text>
+        <text x="${cellW / 2}" y="54" text-anchor="middle" style="fill:#fff;font:700 30px var(--serif)">${val}</text>
+        ${j === 0 ? `<text x="${cellW/2}" y="92" text-anchor="middle" style="fill:#7dd3fc;font:700 10.5px var(--mono)">基准 ∅</text>` : miniBars(frame.ways[j], cellW, accent)}
+      </g>`;
+    }
+
+    if (frame.src >= 0 && frame.dst >= 0) {
+      const sx = startX + frame.src * (cellW + gap) + cellW / 2;
+      const dx = startX + frame.dst * (cellW + gap) + cellW / 2;
+      const midX = (sx + dx) / 2;
+      const arcY = y - 42;
+      const cc = COIN_COL[frame.coin] || accent;
+      out += `<path class="arc-live" d="M${sx} ${y} Q${midX} ${arcY} ${dx} ${y}" fill="none" stroke="${accent}" stroke-width="3.4"/>
+        <circle cx="${sx}" cy="${y}" r="5" fill="#38bdf8"/>
+        <circle cx="${dx}" cy="${y}" r="5" fill="${accent}"/>
+        <rect x="${midX - 56}" y="${arcY - 12}" width="112" height="22" rx="11" fill="${accent}"/>
+        <circle cx="${midX - 42}" cy="${arcY - 1}" r="8" fill="${cc}" stroke="#08162b" stroke-width="1"/>
+        <text x="${midX - 42}" y="${arcY + 2.5}" text-anchor="middle" style="fill:#08162b;font:700 9.5px var(--mono)">${frame.coin}</text>
+        <text x="${midX + 10}" y="${arcY + 3}" text-anchor="middle" style="fill:#08162b;font:700 10.5px var(--mono)">+dp[${frame.src}]=${frame.dp[frame.src]}</text>`;
+    }
+    return out;
+  }
+
+  function render() {
+    const { target: W } = PRESETS[curP];
+    const total = Math.max(combSteps.length, permSteps.length);
+    const cf = combSteps[Math.min(step, combSteps.length - 1)];
+    const pf = permSteps[Math.min(step, permSteps.length - 1)];
+
+    $('pos-txt').textContent = `步骤 ${step} / ${total - 1}`;
+    $('pos-bar').max = total - 1; $('pos-bar').value = step;
+    $('prev').disabled = step === 0; $('next').disabled = step >= total - 1;
+
+    const diverged = cf.dp[W] !== pf.dp[W];
+    const divBadge = diverged
+      ? `<rect x="420" y="218" width="280" height="24" rx="12" fill="#d97706" stroke="#fde68a"/><text x="560" y="234" text-anchor="middle" style="fill:#08162b;font:700 11px var(--mono)">⚡ 分岔出现：组合 ${cf.dp[W]} vs 排列 ${pf.dp[W]}</text>`
+      : `<rect x="460" y="218" width="200" height="24" rx="12" fill="#132b4f" stroke="#38bdf8"/><text x="560" y="234" text-anchor="middle" style="fill:#7dd3fc;font:700 11px var(--mono)">当前目标：组合 ${cf.dp[W]} · 排列 ${pf.dp[W]}</text>`;
+
+    $('dp-svg').innerHTML = `<defs>
+      <pattern id="alg-grid" width="22" height="22" patternUnits="userSpaceOnUse">
+        <path d="M22 0H0V22" fill="none" stroke="#38bdf8" stroke-opacity=".1" stroke-width=".75"/>
+      </pattern>
+    </defs>
+    <rect width="1120" height="462" fill="#0b1930"/>
+    <rect width="1120" height="462" fill="url(#alg-grid)"/>
+    <path fill="none" stroke="#fbbf24" stroke-width="1.5" opacity=".82" d="M14 32V14H32 M1088 14H1106V32 M14 430V448H32 M1088 448H1106V430"/>
+    ${drawRow(74, '① 组合数轨道 · 外层物品 / 内层容量（固定面额顺序）', '#38bdf8', cf, W)}
+    <path d="M36 230 H1084" stroke="#244778" stroke-dasharray="6 5" stroke-width="1.3"/>
+    ${divBadge}
+    ${drawRow(310, '② 排列数轨道 · 外层容量 / 内层物品（允许不同顺序）', '#fbbf24', pf, W)}`;
+
+    $('comb-res').textContent = `dp[${W}] = ${cf.dp[W]} 种组合`;
+    $('perm-res').textContent = `dp[${W}] = ${pf.dp[W]} 种排列`;
+    $('code-comb').innerHTML = COMB_CODE.map((ln, i) => `<div class="${step > 0 && i === 2 ? 'active' : ''}">${ln}</div>`).join('');
+    $('code-perm').innerHTML = PERM_CODE.map((ln, i) => `<div class="${step > 0 && i === 2 ? 'active-amber' : ''}">${ln}</div>`).join('');
+
+    const cWays = cf.ways[W].filter(w => w !== '∅');
+    const pWays = pf.ways[W].filter(w => w !== '∅');
+    $('comb-schemes').innerHTML = '<span style="font-size:.76rem;color:var(--muted)">目标方案：</span>' + (cWays.length ? cWays : ['待凑出']).map(w => `<span class="scheme-chip ${cf.added.includes(w) && cf.dst === W ? 'new' : ''}">${w}</span>`).join('');
+    $('perm-schemes').innerHTML = '<span style="font-size:.76rem;color:var(--muted)">目标方案：</span>' + (pWays.length ? pWays : ['待凑出']).map(w => `<span class="scheme-chip amber ${pf.added.includes(w) && pf.dst === W ? 'new' : ''}">${w}</span>`).join('');
+  }
+
+  function loadPreset(idx) {
+    clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放';
+    curP = idx;
+    document.querySelectorAll('#presets button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === idx)));
+    const { coins, target } = PRESETS[idx];
+    combSteps = simulate(coins, target, 'comb');
+    permSteps = simulate(coins, target, 'perm');
+    step = 0;
+    render();
+  }
+
+  $('presets').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) loadPreset(Number(b.dataset.p)); });
+  $('prev').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; if (step > 0) { step--; render(); } };
+  $('next').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; const max = Math.max(combSteps.length, permSteps.length) - 1; if (step < max) { step++; render(); } };
+  $('reset').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; step = 0; render(); };
+  $('play').onclick = () => {
+    const max = Math.max(combSteps.length, permSteps.length) - 1;
+    if (timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; return; }
+    if (step >= max) step = 0;
+    $('play').textContent = '⏸ 暂停';
+    timer = setInterval(() => {
+      if (step < max) { step++; render(); }
+      else { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; }
+    }, Number($('speed').value));
+  };
+  $('speed').onchange = () => { if (timer) { $('play').click(); $('play').click(); } };
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+
+  let inView = true;
+  const syncIdle = () => {
+    const idle = !inView || document.hidden;
+    document.documentElement.classList.toggle('lab-idle', idle);
+    if (idle && timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; }
+  };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.blueprint-wrap'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

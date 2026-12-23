@@ -831,16 +831,19 @@ location ~* \.(jpg|png|css|js)$ {
 
 **502 Bad Gateway** 表示网关或代理在处理请求时未能从上游获得有效响应。Nginx 正常运行时，上游端口没有进程监听也可能使它返回 `502`。根据该请求的错误日志，再判断该查代理配置、网络还是上游服务。 [HTTP 502 语义](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.3)
 
-**核心排查三步法**：
+> [!TIP]
+> **几十毫秒内返回 `502`，优先查拒连、连接重置或上游提前关闭。** 耗时只能帮助排序。上游也可能直接返回 HTTP `502`，再由 Nginx 转发。对照同一次请求的错误日志、上游地址和后端日志，判断失败发生在哪一段。
+
+#### 13.5.1 从错误日志判断失败阶段
 
 1. **查看 Nginx 错误日志**（第一步）  
    `tail -20 /var/log/nginx/error.log`  
    **关键词**：`connect() failed (111: Connection refused)` 或 `upstream prematurely closed connection`
 
 2. **识别典型错误特征**  
-   - 连接被拒（Connection refused）→ 后端服务未启动、端口错误或防火墙拦截  
-   - 无此文件或目录 → 后端配置路径错误  
-   - 主动断开连接 → 后端进程崩溃或超时断开
+   - **连接被拒**（`Connection refused`）说明目标拒绝了连接。后端可能还没开始监听、端口写错，或网络策略主动拒绝了连接。
+   - **无此文件或目录**（`No such file or directory`）要看操作对象。连接上游 Unix 套接字时找不到套接字文件可导致 `502`。读取本地静态文件时，文件缺失通常返回 `404`，访问被拒通常返回 `403`（见 §13.7）。
+   - **主动断开连接**。若 `Connection reset by peer` 或 `upstream prematurely closed connection` 出现在读取上游响应头阶段，说明已连上但未收到完整响应头。对照同一时刻的后端异常和重启记录，不能仅凭断连认定进程崩溃。
 
    同一条日志出现 `111: Connection refused` 和 `while connecting to upstream` 时，错误发生在建立上游连接的阶段。用该条日志的 `upstream` 字段找到实际连接目标，再按顺序核对。 [Linux `connect(2)`](https://man7.org/linux/man-pages/man2/connect.2.html#ERRORS)
 
@@ -863,14 +866,61 @@ location ~* \.(jpg|png|css|js)$ {
 
 容器场景下，回环地址属于容器自己的网络命名空间，`127.0.0.1:8080` 只在容器内部可达，同一自定义网络中的其他容器同样不能用它访问。需要被其他容器或宿主机访问的进程应监听 `0.0.0.0`：Spring Boot 不设置 `server.address` 时默认监听全部地址，只有显式配成 `127.0.0.1` 才会收窄。
 
-**常见原因与解决方法**：
+#### 13.5.2 Docker 重建后端后快速返回 502
 
-| 可能原因 | 排查方法 | 解决方法 |
-|----------|----------|----------|
-| 后端服务挂了或未启动 | `curl` 或检查容器状态 | 启动后端，修复健康检查 |
-| 后端端口与 Nginx 配置不一致 | 检查 `upstream` 端口 | 修正配置并 `nginx -s reload` |
-| 后端响应头过大或格式错误 | 检查后端日志，确认返回非法 HTTP 头 | 修复后端，或调大 `proxy_buffer_size` |
-| 防火墙/SELinux 拦截 | 检查 iptables、SELinux 日志 | 临时关闭测试或配置放行规则 |
+> [!TIP]
+> **看日志 → 查容器 → 核配置 → 查网络 → 验请求**
+
+示例（Bash）假设代理容器 `gateway` 通过自定义网络直连后端容器 `api`，并原样转发请求路径。若日志未写到标准输出或标准错误，请查看实际日志文件。
+
+##### 13.5.2.1 看日志，定位失败阶段
+
+```bash
+docker logs --tail 50 gateway
+```
+
+按请求时间和路径找到对应记录，记下 `upstream` 中的目标 IP 和端口。`Connection refused` 优先查监听端口，读取响应头时出现 `Connection reset by peer` 优先对照后端异常日志。若看到 `host not found in upstream`，先确认是否为启动或重载时的解析错误（见 §13.6）。
+
+##### 13.5.2.2 查容器，确认后端是否就绪
+
+```bash
+docker ps -a --filter name=api
+docker logs --tail 100 api
+```
+
+若状态为 `Exited` 或 `Restarting`，先从后端日志找启动失败的原因。若为 `Up`，对照启动时间和监听端口，确认请求到达时应用是否已开始接收连接。
+
+##### 13.5.2.3 核配置，确认代理目标
+
+```bash
+docker exec gateway nginx -T
+```
+
+找到请求命中的 `location`，检查 `proxy_pass` 及其引用的 `upstream`。若后端发布端口为 `18080:8080`，同网络直连应使用 `api:8080`。
+
+> [!NOTE]
+> [`nginx -T`](https://nginx.org/en/docs/switches.html) 检查并打印当前配置文件。若修改后未成功重载，运行中的进程仍可能使用旧配置，需对照第一步日志中的实际目标。
+
+##### 13.5.2.4 查网络，核对重建后的 IP
+
+```bash
+docker inspect -f '{{.Name}} {{json .NetworkSettings.Networks}}' gateway api
+```
+
+先找两个容器共有的自定义网络，再将该网络中 `api` 的 `IPAddress` 与第一步日志中的目标 IP 比较。[容器重建后服务名可保持不变，IP 可能变化](https://docs.docker.com/compose/how-tos/networking/)。若请求仍发往旧 IP，检查配置是否写死地址，或 Nginx 是否只在加载配置时解析过服务名。
+
+##### 13.5.2.5 验请求，对比直连与代理结果
+
+若代理容器内有 `curl`，先直连后端，再从宿主机复测入口。示例假设入口发布在本机 `8088` 端口。
+
+```bash
+docker exec gateway curl -i http://api:8080/api/items
+curl -i http://127.0.0.1:8088/api/items
+```
+
+若直连成功但代理仍失败，优先比较两次请求实际使用的地址、端口、路径和请求头。复测保留原请求方法，`curl -I` 发送的是 `HEAD`，可能与原来的 `GET` 走不同处理逻辑。
+
+若地址、端口和监听均正确但连接仍失败，核对防火墙规则和 SELinux 拒绝日志。若日志指向响应头，区分格式错误和首部过大。前者需修复上游响应，后者再评估 `proxy_buffer_size`（见 §13.3）。
 
 ### 13.6 故障排查：504 Gateway Timeout
 

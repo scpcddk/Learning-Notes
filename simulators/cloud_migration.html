@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../云原生/运维与服务部署/换热站项目/部署与运维手册/校园网到阿里云迁移手册.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="3D机柜拖拽迁移,依赖总线,安全组物理闸门,全链路验收">
+<meta name="lab-summary" content="在 3D 机柜画布上直接拖拽 6 大硬件服务从校园网迁至阿里云 ECS，拨动安全组物理闸门与内网 IP 开关，实时观察依赖总线告警与 6 项上线验收。">
+<title>校园网到阿里云完整迁移 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E4D3B'/%3E%3Cpath d='M5 17h16m-5-5 6 5-6 5' fill='none' stroke='%23E8D29B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: clamp(1220px, 147vh, 1920px);
+  --page: #F7F5F0; --paper: #fff; --stone: #EFECE4; --stone-edge: #d9d2c1;
+  --ink: #273b32; --muted: #54685d; --forest: #1E4D3B; --wire: #397758; --edge: #d3ddd2;
+  --glass: #f2f5ed; --green-pale: #e4eee4; --gold: #826329; --gold-pale: #f7efd9;
+  --alarm: #C84B31; --fault: #a13b29; --fault-pale: #faede6;
+  --terminal: #f1f3eb; --grid: #8d9e8a42; --metal: #a48953; --shadow: 0 6px 20px #29392c0f;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --sans: system-ui, "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #18241e; --paper: #222f27; --stone: #2b382e; --stone-edge: #566154;
+  --ink: #ebf3e8; --muted: #b8cabe; --forest: #bbdec8; --wire: #85c6a7; --edge: #45594b;
+  --glass: #293e32; --green-pale: #294a39; --gold: #e6c581; --gold-pale: #423620;
+  --alarm: #ff9c80; --fault: #ffbaa4; --fault-pale: #482e27;
+  --terminal: #1b2a23; --grid: #92ae9528; --metal: #c2aa70; --shadow: 0 6px 22px #101d1680;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font: 14px/1.5 var(--sans); background: var(--page); }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); padding: 5px 10px; }
+button:not(:disabled):hover { border-color: var(--wire); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid var(--wire); outline-offset: 2px; }
+code { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--edge); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--forest); font: 700 .92rem var(--serif); text-decoration: none; }
+.brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; color: #e8d29b; background: #1E4D3B; }
+#theme { padding: 4px 9px; color: var(--forest); font-size: .79rem; }
+.hero { padding: 12px 0 9px; }
+.eyebrow { display: block; color: var(--forest); font: 720 .68rem/1.35 var(--mono); letter-spacing: .085em; }
+h1 { margin: 3px 0; font: 700 clamp(1.5rem, 2.9vw, 2.45rem)/1.2 var(--serif); }
+.hero p { color: var(--muted); font-size: .84rem; }
+
+.stage { overflow: hidden; border: 1px solid var(--stone-edge); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); margin-bottom: 10px; }
+.stage-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 7px;
+  padding: 8px 12px; border-bottom: 1px solid var(--edge); background: var(--paper);
+}
+.row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.primary { background: #1e4d3b; color: #fff; border-color: #1e4d3b; font-weight: 650; }
+.warn-btn { background: var(--fault-pale); color: var(--fault); border-color: var(--alarm); font-weight: 650; }
+.status-chip { padding: 4px 10px; border-radius: 6px; background: var(--green-pale); color: var(--forest); font: 700 .78rem var(--mono); }
+.status-chip.warn { background: var(--gold-pale); color: var(--gold); }
+.status-chip.bad { background: var(--fault-pale); color: var(--fault); }
+
+.svg-scroll { overflow: auto; background: var(--stone); contain: layout paint; }
+#mig-svg { display: block; width: 100%; min-width: 1060px; height: auto; user-select: none; touch-action: none; }
+#mig-svg text { pointer-events: none; font-family: var(--sans); }
+.mod { cursor: grab; }
+.mod:hover rect.mod-body { stroke: #7cf5ad; stroke-width: 2.4; }
+.mod.dragging { cursor: grabbing; opacity: .92; }
+.breaker { cursor: pointer; }
+.breaker:hover rect.bk-frame { stroke: #fbbf24; stroke-width: 2; }
+.pipe-live { fill: none; stroke: #22c58b; stroke-width: 4; stroke-dasharray: 12 7; animation: pipeDash 1.1s linear infinite; }
+.dep-ok { fill: none; stroke: #22c58b; stroke-width: 3; stroke-dasharray: 9 5; animation: pipeDash 1.1s linear infinite; }
+.dep-bad { fill: none; stroke: #ef4825; stroke-width: 3.2; stroke-dasharray: 6 5; animation: pipeDash .8s linear infinite; }
+@keyframes pipeDash { to { stroke-dashoffset: -38; } }
+@keyframes fanSpin { to { transform: rotate(360deg); } }
+.mini-fan { transform-box: fill-box; transform-origin: center; animation: fanSpin 1.8s linear infinite; }
+.mini-fan.off { animation-play-state: paused; opacity: .35; }
+@keyframes ledPulse { 50% { opacity: .28; } }
+.led-ok { fill: #69f093; animation: ledPulse 1.7s infinite; }
+.led-bad { fill: #ff5b3a; animation: ledPulse .6s infinite; }
+.led-warn { fill: #ffd066; animation: ledPulse 1s infinite; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+/* Compact 6-Lamp Acceptance Strip + Single Command Strip */
+.lamp-strip {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px;
+  padding: 9px 12px; border-top: 1px solid var(--edge); background: var(--paper);
+}
+.lamp-item {
+  display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 7px;
+  border: 1px solid var(--edge); background: var(--terminal); font-size: .76rem;
+}
+.lamp-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #8fa196; }
+.lamp-item[data-tone="ok"] { background: var(--green-pale); border-color: var(--wire); }
+.lamp-item[data-tone="ok"] .lamp-dot { background: #1ea86a; }
+.lamp-item[data-tone="fault"] { background: var(--fault-pale); border-color: var(--alarm); color: var(--fault); }
+.lamp-item[data-tone="fault"] .lamp-dot { background: #dc3a24; }
+.lamp-item[data-tone="wait"] { background: var(--gold-pale); border-color: var(--gold); color: var(--gold); }
+.lamp-item[data-tone="wait"] .lamp-dot { background: #d49622; }
+.lamp-item strong { display: block; font: 700 .76rem var(--mono); line-height: 1.25; }
+.lamp-item span { font-size: .7rem; color: var(--muted); display: block; }
+.lamp-item[data-tone="fault"] span { color: var(--fault); }
+
+.cmd-strip {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border: 1px solid var(--edge); border-radius: 10px;
+  background: var(--paper); margin-bottom: 10px; font: .78rem/1.45 var(--mono);
+}
+.cmd-tag { padding: 2px 7px; border-radius: 4px; background: #1e4d3b; color: #f4f9f2; font-weight: 700; flex: none; }
+.cmd-text { color: var(--forest); flex: 1; min-width: 240px; overflow-wrap: anywhere; }
+.cmd-text.fault { color: var(--fault); font-weight: 700; }
+footer { padding: 2px 0 18px; color: var(--muted); font-size: .77rem; }
+
+@media (max-width: 960px) { .lamp-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .lamp-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .layout { width: calc(100% - 20px); } }
+@media (prefers-reduced-motion: reduce) { .pipe-live, .dep-ok, .dep-bad, .mini-fan, .led-ok, .led-bad, .led-warn { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-5-5 6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>学习笔记 / 云原生运维实战</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="hero">
+    <span class="eyebrow">CAMPUS (192.0.2.10) → ALIYUN ECS (198.51.100.20) · 3D RACK MIGRATION</span>
+    <h1>校园网到阿里云完整迁移</h1>
+    <p>在下方 3D 机柜中<strong>直接拖拽或点击</strong>服务模块迁往右侧阿里云 ECS，拨动中央<strong>安全组端口闸门</strong>与 <strong>Swap / 内网 IP 开关</strong>，直观观察依赖总线与 6 项上线验收。</p>
+  </section>
+
+  <section class="stage" aria-label="3D 机柜迁移可视化画布">
+    <div class="stage-bar">
+      <div class="row">
+        <button type="button" id="auto-btn" class="primary">⚡ 按正确依赖顺序自动演练</button>
+        <button type="button" id="wrong-btn" class="warn-btn">🐛 反例：先迁后端/Nginx</button>
+        <button type="button" id="reset-btn">↻ 全部退回校园网</button>
+      </div>
+      <span class="status-chip" id="mig-status">已迁入 0 / 6 · 通过 0 / 6</span>
+    </div>
+
+    <div class="svg-scroll">
+      <svg id="mig-svg" viewBox="0 0 1160 470" role="img" aria-label="校园网到阿里云 3D 机柜拖拽迁移与安全组闸门拓扑图"></svg>
+    </div>
+
+    <div class="lamp-strip" id="lamp-strip" aria-label="6 项云端上线验收灯"></div>
+  </section>
+
+  <div class="cmd-strip" aria-live="polite">
+    <span class="cmd-tag" id="cmd-tag">READY</span>
+    <span class="cmd-text" id="cmd-text">提示：拖拽左侧任意 3D 服务模块至右侧阿里云机柜，或点击中央安全组闸门开关模拟端口拦截。</span>
+  </div>
+  <footer>说明：6 服务依赖拓扑、1.6 GB 离线镜像 SCP 中转、2G Swap、内网 IP（172.27.119.137）与安全组端口（80/1883/1935/9001）均对应《校园网到阿里云迁移手册》。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const SERVICES = [
+    { id: 'mysql',  name: 'MySQL 8.0',   port: ':3306', badge: '27 表',  deps: [],                  sg: null,   bay: 0, kind: 'db',  cmd: 'mysqldump cloud_platform → docker load → mysql < dump.sql' },
+    { id: 'emqx',   name: 'EMQX 5',      port: ':1883', badge: 'MQTT',   deps: [],                  sg: '1883', bay: 1, kind: 'fan', cmd: 'docker run -d --name emqx -p 1883:1883 emqx/emqx' },
+    { id: 'minio',  name: 'MinIO S3',    port: ':9001', badge: 'videos', deps: [],                  sg: '9001', bay: 2, kind: 's3',  cmd: 'docker run -d --name minio -v /opt/minio:/data minio/minio' },
+    { id: 'srs',    name: 'SRS 5 流媒体', port: ':1935', badge: 'HLS',    deps: [],                  sg: '1935', bay: 3, kind: 'vid', cmd: 'docker run -d --name srs -p 1935:1935 -p 8081:8081 ossrs/srs:5' },
+    { id: 'spring', name: 'Spring Boot', port: ':8080', badge: 'API',    deps: ['mysql'],           sg: null,   bay: 4, kind: 'jvm', cmd: 'scp app.jar → systemd 启动（强依赖 MySQL 就绪）' },
+    { id: 'nginx',  name: 'Nginx 入口',   port: ':80',   badge: '反代',   deps: ['spring', 'srs'],   sg: '80',   bay: 5, kind: 'gw',  cmd: 'upstream 改 172.27.119.137 并执行 nginx -s reload' }
+  ];
+
+  // Bay coordinates inside Left Rack (Campus) and Right Rack (Aliyun ECS)
+  const LEFT_BAYS = [
+    [44, 92],  [212, 92],
+    [44, 206], [212, 206],
+    [44, 320], [212, 320]
+  ];
+  const RIGHT_BAYS = [
+    [762, 92],  [954, 92],
+    [762, 206], [954, 206],
+    [762, 320], [954, 320]
+  ];
+  const MOD_W = 152, MOD_H = 92;
+
+  const state = {
+    where: { mysql: 'campus', emqx: 'campus', minio: 'campus', srs: 'campus', spring: 'campus', nginx: 'campus' },
+    ports: { '80': true, '1883': true, '1935': true, '9001': false },
+    swapIp: false,
+    autoTimer: null,
+    drag: null, // { id, x, y, dx, dy, moved, overCloud }
+    pods: []
+  };
+
+  function evalSvc(s) {
+    if (state.where[s.id] !== 'cloud') return { ok: false, tone: 'idle', short: '在校园网' };
+    const miss = s.deps.filter(d => state.where[d] !== 'cloud');
+    if (miss.length) return { ok: false, tone: 'fault', short: `缺 ${miss.map(m => m.toUpperCase()).join('/')}` };
+    if (s.sg && !state.ports[s.sg]) return { ok: false, tone: 'fault', short: `:${s.sg} 被拦截` };
+    if (s.id === 'nginx' && !state.swapIp) return { ok: false, tone: 'wait', short: '需切内网 IP' };
+    return { ok: true, tone: 'ok', short: '云端在线 ✓' };
+  }
+
+  function setCmd(tag, text, isFault = false) {
+    $('cmd-tag').textContent = tag;
+    $('cmd-tag').style.background = isFault ? '#a13b29' : '#1e4d3b';
+    $('cmd-text').textContent = text;
+    $('cmd-text').className = 'cmd-text' + (isFault ? ' fault' : '');
+  }
+
+  function kindIcon(kind, isFault) {
+    const c = isFault ? '#ffb59e' : '#8ef7b7';
+    if (kind === 'db') return `<g transform="translate(14 26)"><ellipse cx="14" cy="6" rx="12" ry="4.5" fill="none" stroke="${c}" stroke-width="1.6"/><path d="M2 6V24C2 28 26 28 26 24V6M2 15C2 19 26 19 26 15" fill="none" stroke="${c}" stroke-width="1.6"/></g>`;
+    if (kind === 'fan') return `<g transform="translate(28 41)"><circle r="13" fill="#082419" stroke="${c}" stroke-width="1.5"/><g class="mini-fan ${isFault ? 'off' : ''}" fill="${c}"><path d="M0 0Q-7-4-2-10L2-10Q-1-5 0 0"/><path d="M0 0Q-7-4-2-10L2-10Q-1-5 0 0" transform="rotate(120)"/><path d="M0 0Q-7-4-2-10L2-10Q-1-5 0 0" transform="rotate(240)"/></g><circle r="2.8" fill="#fff"/></g>`;
+    if (kind === 's3') return `<g transform="translate(14 27)"><path d="M4 6H24L21 26H7Z" fill="none" stroke="#ffd26a" stroke-width="1.7"/><path d="M8 6C8 1 20 1 20 6" fill="none" stroke="#ffd26a" stroke-width="1.5"/><path d="M8 15H20" stroke="#ffd26a" stroke-width="1.4"/></g>`;
+    if (kind === 'vid') return `<g transform="translate(13 28)"><rect width="28" height="20" rx="3" fill="#082419" stroke="${c}" stroke-width="1.5"/><polygon points="11,5 21,10 11,15" fill="${c}"/></g>`;
+    if (kind === 'jvm') return `<g transform="translate(14 26)"><rect x="2" y="4" width="24" height="22" rx="4" fill="#082419" stroke="${c}" stroke-width="1.6"/><path d="M8 15H20M14 9V21" stroke="${c}" stroke-width="1.8"/></g>`;
+    return `<g transform="translate(13 28)"><rect width="28" height="20" rx="4" fill="#082419" stroke="${c}" stroke-width="1.6"/><path d="M6 10H22M17 6L22 10L17 14" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+
+  function renderModule(s, x, y, loc, isDragging = false) {
+    const ev = loc === 'cloud' ? evalSvc(s) : { ok: true, tone: 'campus', short: '拖向右侧 →' };
+    const isFault = ev.tone === 'fault', isWait = ev.tone === 'wait';
+    const topFill = isFault ? '#d98a76' : isWait ? '#e8cc84' : '#8cb89b';
+    const bodyGrad = isFault ? 'url(#m-hot)' : isWait ? 'url(#m-warn)' : 'url(#m-ok)';
+    const ledCls = isFault ? 'led-bad' : isWait ? 'led-warn' : 'led-ok';
+    const statusBg = isFault ? '#6b1c0e' : isWait ? '#5e410d' : '#092419';
+    const statusCol = isFault ? '#ffb59e' : isWait ? '#ffe194' : '#8ef7b7';
+    return `<g class="mod ${isDragging ? 'dragging' : ''}" data-svc="${s.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+      <rect x="4" y="13" width="${MOD_W}" height="${MOD_H - 9}" rx="8" fill="#1024192e"/>
+      <path d="M0 10 L12 1 H${MOD_W - 12} L${MOD_W} 10 Z" fill="${topFill}" stroke="#102c1e" stroke-width="1.3"/>
+      <rect class="mod-body" y="10" width="${MOD_W}" height="${MOD_H - 10}" rx="7" fill="${bodyGrad}" stroke="#102c1e" stroke-width="1.6"/>
+      <circle class="${ledCls}" cx="${MOD_W - 14}" cy="22" r="4"/>
+      ${kindIcon(s.kind, isFault)}
+      <text x="50" y="30" style="fill:#f7fbf4;font:700 12.5px var(--sans)">${s.name}</text>
+      <text x="50" y="47" style="fill:#c3dfce;font:600 10.5px var(--mono)">${s.port} · ${s.badge}</text>
+      <rect x="10" y="60" width="${MOD_W - 20}" height="22" rx="4" fill="${statusBg}" stroke="${isFault ? '#ff8b70' : '#4a8064'}"/>
+      <text x="${MOD_W / 2}" y="75" text-anchor="middle" style="fill:${statusCol};font:700 10px var(--mono)">${ev.short}</text>
+    </g>`;
+  }
+
+  function render() {
+    const cloudCnt = SERVICES.filter(s => state.where[s.id] === 'cloud').length;
+    const passCnt = SERVICES.filter(s => evalSvc(s).ok).length;
+    const allPass = passCnt === 6;
+    const hasFault = SERVICES.some(s => evalSvc(s).tone === 'fault');
+
+    $('mig-status').textContent = `已迁入 ${cloudCnt} / 6 · 验收通过 ${passCnt} / 6`;
+    $('mig-status').className = 'status-chip' + (allPass ? '' : hasFault ? ' bad' : ' warn');
+
+    // Dependency bus lines inside Aliyun ECS cabinet
+    const depMySqlSpring = state.where.spring === 'cloud';
+    const depSpringOk = depMySqlSpring && state.where.mysql === 'cloud';
+    const depNginx = state.where.nginx === 'cloud';
+    const depNgSpringOk = depNginx && state.where.spring === 'cloud';
+    const depNgSrsOk = depNginx && state.where.srs === 'cloud';
+
+    const dropGlow = state.drag && state.drag.overCloud;
+
+    // 4 Firewall Breakers in center gate
+    const portKeys = ['80', '1883', '1935', '9001'];
+    const portLabels = { '80': 'HTTP :80', '1883': 'MQTT :1883', '1935': 'RTMP :1935', '9001': 'MinIO :9001' };
+    const breakersSvg = portKeys.map((pk, idx) => {
+      const on = state.ports[pk];
+      const by = 178 + idx * 44;
+      return `<g class="breaker" data-port="${pk}" transform="translate(454 ${by})">
+        <rect class="bk-frame" width="212" height="36" rx="7" fill="${on ? '#113a28' : '#571c12'}" stroke="${on ? '#49b882' : '#ff7b5c'}" stroke-width="1.5"/>
+        <text x="14" y="22" style="fill:#f4f9f2;font:700 11.5px var(--mono)">${portLabels[pk]}</text>
+        <rect x="136" y="8" width="64" height="20" rx="10" fill="${on ? '#1fa86a' : '#c84b31'}"/>
+        <circle cx="${on ? 189 : 147}" cy="18" r="7" fill="#fffdf5"/>
+        <text x="${on ? 158 : 176}" y="21.5" text-anchor="middle" style="fill:#fff;font:700 9.5px var(--mono)">${on ? '通' : '断'}</text>
+      </g>`;
+    }).join('');
+
+    // Empty bay slots
+    const emptyLeft = SERVICES.map(s => {
+      if (state.where[s.id] === 'campus' && (!state.drag || state.drag.id !== s.id)) return '';
+      const [bx, by] = LEFT_BAYS[s.bay];
+      return `<rect x="${bx}" y="${by + 10}" width="${MOD_W}" height="${MOD_H - 10}" rx="7" fill="#0d261b20" stroke="#7d9685" stroke-dasharray="6 4" stroke-width="1.4"/>
+        <text x="${bx + MOD_W/2}" y="${by + 56}" text-anchor="middle" style="fill:var(--muted);font:600 10.5px var(--mono)">${s.name} (已迁出)</text>`;
+    }).join('');
+
+    const emptyRight = SERVICES.map(s => {
+      if (state.where[s.id] === 'cloud' && (!state.drag || state.drag.id !== s.id)) return '';
+      const [bx, by] = RIGHT_BAYS[s.bay];
+      return `<rect x="${bx}" y="${by + 10}" width="${MOD_W}" height="${MOD_H - 10}" rx="7" fill="${dropGlow ? '#259e6728' : '#0d261b18'}" stroke="${dropGlow ? '#259e67' : '#7d9685'}" stroke-dasharray="6 4" stroke-width="${dropGlow ? 2.2 : 1.4}"/>
+        <text x="${bx + MOD_W/2}" y="${by + 54}" text-anchor="middle" style="fill:var(--muted);font:600 10.5px var(--mono)">空槽位 · ${s.name}</text>`;
+    }).join('');
+
+    // Docked 3D modules
+    const dockedMods = SERVICES.map(s => {
+      if (state.drag && state.drag.id === s.id) return '';
+      const loc = state.where[s.id];
+      const [bx, by] = loc === 'campus' ? LEFT_BAYS[s.bay] : RIGHT_BAYS[s.bay];
+      return renderModule(s, bx, by, loc, false);
+    }).join('');
+
+    const draggedMod = state.drag ? renderModule(SERVICES.find(s => s.id === state.drag.id), state.drag.x, state.drag.y, state.drag.overCloud ? 'cloud' : 'campus', true) : '';
+
+    $('mig-svg').innerHTML = `
+      <defs>
+        <pattern id="mg-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+          <path d="M20 0H0V20" fill="none" stroke="var(--grid)" stroke-width=".75"/>
+          <circle r="1.1" fill="var(--grid)"/>
+        </pattern>
+        <linearGradient id="m-ok" x2="0" y2="1"><stop stop-color="#2f634b"/><stop offset=".6" stop-color="#194230"/><stop offset="1" stop-color="#0d261b"/></linearGradient>
+        <linearGradient id="m-hot" x2="0" y2="1"><stop stop-color="#a13c27"/><stop offset=".6" stop-color="#6e2315"/><stop offset="1" stop-color="#42120a"/></linearGradient>
+        <linearGradient id="m-warn" x2="0" y2="1"><stop stop-color="#9e7220"/><stop offset=".6" stop-color="#6b4b11"/><stop offset="1" stop-color="#3f2b08"/></linearGradient>
+        <linearGradient id="rack-head" x2="1" y2="0"><stop stop-color="#1a4735"/><stop offset="1" stop-color="#2b614b"/></linearGradient>
+      </defs>
+
+      <rect width="1160" height="470" fill="var(--stone)"/>
+      <rect width="1160" height="470" fill="url(#mg-grid)"/>
+      <path fill="none" stroke="var(--metal)" stroke-width="1.4" d="M12 28V12H28 M1132 12H1148V28 M12 442V458H28 M1132 458H1148V442"/>
+
+      <!-- Left 3D Server Cabinet: Campus -->
+      <g>
+        <path d="M24 38 L42 24 H370 L388 38 Z" fill="#9ab89c" stroke="#143527" stroke-width="1.5"/>
+        <rect x="24" y="38" width="364" height="404" rx="10" fill="var(--paper)" stroke="#2f5c47" stroke-width="2"/>
+        <path d="M24 46 Q24 38 32 38 H380 Q388 38 388 46 V76 H24 Z" fill="url(#rack-head)"/>
+        <text x="40" y="62" style="fill:#f6f9f0;font:700 14.5px var(--serif)">🏫 源机柜 · 校园网实验室</text>
+        <text x="372" y="62" text-anchor="end" style="fill:#bfe2cd;font:600 11px var(--mono)">192.0.2.10</text>
+      </g>
+
+      <!-- Right 3D Server Cabinet: Aliyun ECS -->
+      <g id="cloud-drop-zone">
+        <path d="M736 38 L754 24 H1118 L1136 38 Z" fill="${allPass ? '#69d99c' : dropGlow ? '#82e6b0' : '#9ab89c'}" stroke="#143527" stroke-width="1.5"/>
+        <rect x="736" y="38" width="400" height="404" rx="10" fill="var(--paper)" stroke="${dropGlow ? '#1fa86a' : allPass ? '#1fa86a' : '#2f5c47'}" stroke-width="${dropGlow || allPass ? 3 : 2}"/>
+        <path d="M736 46 Q736 38 744 38 H1128 Q1136 38 1136 46 V76 H736 Z" fill="${allPass ? '#156b45' : 'url(#rack-head)'}"/>
+        <text x="752" y="62" style="fill:#f6f9f0;font:700 14.5px var(--serif)">☁ 阿里云 ECS · Ubuntu 22.04</text>
+        <text x="1120" y="62" text-anchor="end" style="fill:#bfe2cd;font:600 11px var(--mono)">${allPass ? '✓ LIVE 6/6' : '198.51.100.20'}</text>
+      </g>
+
+      <!-- Center SCP Fiber Tunnel (Top) -->
+      <g>
+        <path d="M388 94 H736" stroke="#183a2b" stroke-width="16" stroke-linecap="round"/>
+        <path d="M388 94 H736" class="pipe-live"/>
+        <rect x="478" y="62" width="164" height="24" rx="12" fill="#133829" stroke="#75d9a0" stroke-width="1.4"/>
+        <text x="560" y="78" text-anchor="middle" style="fill:#9dffbe;font:700 10.5px var(--mono)">SCP · 1.6GB 离线通道</text>
+        <text x="560" y="116" text-anchor="middle" style="fill:var(--muted);font:600 10px var(--mono)">docker save → scp → load</text>
+      </g>
+
+      <!-- Center Security Group Firewall Panel -->
+      <g>
+        <rect x="438" y="136" width="244" height="222" rx="10" fill="var(--paper)" stroke="var(--stone-edge)" stroke-width="1.6"/>
+        <rect x="438" y="136" width="244" height="32" rx="9" fill="#1d4635"/>
+        <text x="560" y="156" text-anchor="middle" style="fill:#f6f9f0;font:700 12px var(--serif)">🛡 阿里云安全组 · 物理闸门</text>
+        ${breakersSvg}
+      </g>
+
+      <!-- Bottom Physical Switch: 2G Swap + Internal IP -->
+      <g class="breaker" id="swap-switch" transform="translate(438 372)">
+        <rect class="bk-frame" width="244" height="68" rx="10" fill="${state.swapIp ? '#144430' : '#4a3514'}" stroke="${state.swapIp ? '#59d996' : '#e6b85c'}" stroke-width="1.8"/>
+        <text x="14" y="25" style="fill:#fff;font:700 12px var(--sans)">⚙ 2G Swap + 内网 IP 切换</text>
+        <text x="14" y="45" style="fill:#d7ebd9;font:600 10px var(--mono)">${state.swapIp ? 'upstream → 172.27.119.137 ✓' : '点击合闸：防止 OOM / 改内网 IP'}</text>
+        <rect x="184" y="14" width="48" height="24" rx="12" fill="${state.swapIp ? '#22b573' : '#c84b31'}"/>
+        <circle cx="${state.swapIp ? 220 : 196}" cy="26" r="8" fill="#fffdf5"/>
+      </g>
+
+      <!-- Internal Dependency Buses inside Aliyun ECS -->
+      <g id="ecs-buses">
+        <!-- MySQL (bay 0) -> Spring Boot (bay 4) -->
+        <path d="M754 148 H744 V366 H762" class="${depMySqlSpring ? (depSpringOk ? 'dep-ok' : 'dep-bad') : ''}" fill="none" stroke="#9ab0a2" stroke-width="2" stroke-dasharray="4 4"/>
+        <!-- Spring Boot (bay 4) -> Nginx (bay 5) -->
+        <path d="M914 366 H954" class="${depNginx ? (depNgSpringOk ? 'dep-ok' : 'dep-bad') : ''}" fill="none" stroke="#9ab0a2" stroke-width="2" stroke-dasharray="4 4"/>
+        <!-- SRS (bay 3) -> Nginx (bay 5) -->
+        <path d="M1030 298 V320" class="${depNginx ? (depNgSrsOk ? 'dep-ok' : 'dep-bad') : ''}" fill="none" stroke="#9ab0a2" stroke-width="2" stroke-dasharray="4 4"/>
+      </g>
+
+      ${emptyLeft}
+      ${emptyRight}
+      ${dockedMods}
+      <g id="pod-layer"></g>
+      ${draggedMod}
+    `;
+
+    // Render compact 6-lamp acceptance strip
+    $('lamp-strip').innerHTML = SERVICES.map(s => {
+      const ev = evalSvc(s);
+      return `<div class="lamp-item" data-tone="${ev.tone}">
+        <i class="lamp-dot"></i>
+        <div><strong>${s.name}</strong><span>${ev.short}</span></div>
+      </div>`;
+    }).join('');
+  }
+
+  let podRafs = new Set();
+  function launchCargoPod(label, toCloud) {
+    if (document.hidden || !inView) return;
+    const layer = $('pod-layer'); if (!layer) return;
+    const g = document.createElementNS(NS, 'g');
+    g.innerHTML = `<rect x="-36" y="-12" width="72" height="24" rx="6" fill="#0f3d29" stroke="#8ff7b7" stroke-width="1.6"/><text y="4" text-anchor="middle" style="fill:#fff;font:700 9.5px var(--mono)">${label}</text>`;
+    layer.append(g);
+    const t0 = performance.now(), dur = 520;
+    let last = 0, id = 0;
+    const x0 = toCloud ? 396 : 728, x1 = toCloud ? 728 : 396;
+    const tick = now => {
+      podRafs.delete(id);
+      const k = Math.min(1, (now - t0) / dur);
+      if (k >= 1) { g.remove(); return; }
+      if (now - last >= 28) {
+        last = now;
+        const x = x0 + (x1 - x0) * k;
+        g.setAttribute('transform', `translate(${x.toFixed(1)} 94)`);
+      }
+      id = requestAnimationFrame(tick); podRafs.add(id);
+    };
+    id = requestAnimationFrame(tick); podRafs.add(id);
+  }
+
+  function moveService(id, target) {
+    if (state.where[id] === target) return;
+    state.where[id] = target;
+    const s = SERVICES.find(x => x.id === id);
+    const ev = evalSvc(s);
+    if (target === 'cloud') {
+      if (ev.tone === 'fault') setCmd('⚠ 告警', `${s.name} 已迁入但报错：${ev.short}（请先补齐依赖或开启安全组）`, true);
+      else if (ev.tone === 'wait') setCmd('提示', `${s.name} 已迁入：请合闸下方「2G Swap + 内网 IP 切换」开关完成验收`);
+      else setCmd('SCP ✓', `${s.name} → 阿里云：$ ${s.cmd}`);
+    } else {
+      setCmd('退回', `${s.name} 已回退至校园网源机柜 192.0.2.10`);
+    }
+    render();
+    launchCargoPod(s.id + '.tar', target === 'cloud');
+  }
+
+  // Smooth SVG Pointer Drag & Click
+  function svgPt(evt) {
+    const svg = $('mig-svg');
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+
+  $('mig-svg').addEventListener('pointerdown', e => {
+    const bk = e.target.closest('.breaker');
+    if (bk) {
+      if (bk.id === 'swap-switch') {
+        state.swapIp = !state.swapIp;
+        setCmd(state.swapIp ? '合闸 ✓' : '断开', state.swapIp ? '已启用 2G Swap (/swapfile) 并将 upstream 切换至内网 IP 172.27.119.137' : '已断开内网 IP 切换开关');
+        render(); return;
+      }
+      const p = bk.dataset.port;
+      state.ports[p] = !state.ports[p];
+      setCmd(state.ports[p] ? '放行 ✓' : '拦截 ✕', `阿里云安全组 TCP :${p} → ${state.ports[p] ? '已放行入方向流量' : '已拦截外部访问'}`, !state.ports[p]);
+      render(); return;
+    }
+    const mod = e.target.closest('.mod[data-svc]');
+    if (!mod) return;
+    const id = mod.dataset.svc;
+    const s = SERVICES.find(x => x.id === id);
+    const [bx, by] = state.where[id] === 'campus' ? LEFT_BAYS[s.bay] : RIGHT_BAYS[s.bay];
+    const p = svgPt(e);
+    state.drag = { id, x: bx, y: by, dx: p.x - bx, dy: p.y - by, startX: p.x, startY: p.y, moved: false, overCloud: state.where[id] === 'cloud' };
+    $('mig-svg').setPointerCapture(e.pointerId);
+  });
+
+  $('mig-svg').addEventListener('pointermove', e => {
+    if (!state.drag) return;
+    const p = svgPt(e);
+    if (Math.hypot(p.x - state.drag.startX, p.y - state.drag.startY) > 6) state.drag.moved = true;
+    if (!state.drag.moved) return;
+    state.drag.x = Math.max(12, Math.min(1160 - MOD_W - 12, p.x - state.drag.dx));
+    state.drag.y = Math.max(24, Math.min(470 - MOD_H - 12, p.y - state.drag.dy));
+    state.drag.overCloud = (state.drag.x + MOD_W / 2) > 580;
+    render();
+  });
+
+  function endDrag() {
+    if (!state.drag) return;
+    const d = state.drag;
+    state.drag = null;
+    if (!d.moved) {
+      moveService(d.id, state.where[d.id] === 'campus' ? 'cloud' : 'campus');
+    } else {
+      const target = d.overCloud ? 'cloud' : 'campus';
+      if (state.where[d.id] !== target) moveService(d.id, target);
+      else render();
+    }
+  }
+  $('mig-svg').addEventListener('pointerup', endDrag);
+  $('mig-svg').addEventListener('pointercancel', endDrag);
+
+  $('auto-btn').onclick = () => {
+    clearInterval(state.autoTimer);
+    SERVICES.forEach(s => { state.where[s.id] = 'campus'; });
+    state.swapIp = true;
+    Object.keys(state.ports).forEach(k => { state.ports[k] = true; });
+    render();
+    const order = ['mysql', 'emqx', 'minio', 'srs', 'spring', 'nginx'];
+    let i = 0;
+    state.autoTimer = setInterval(() => {
+      moveService(order[i++], 'cloud');
+      if (i >= order.length) clearInterval(state.autoTimer);
+    }, 680);
+  };
+
+  $('wrong-btn').onclick = () => {
+    clearInterval(state.autoTimer);
+    SERVICES.forEach(s => { state.where[s.id] = 'campus'; });
+    state.swapIp = false;
+    state.where.spring = 'cloud';
+    state.where.nginx = 'cloud';
+    setCmd('⚠ 反例', '先迁 Spring Boot 与 Nginx 时，MySQL/SRS 依赖总线红灯报警，且 Nginx 未切内网 IP！', true);
+    render();
+  };
+
+  $('reset-btn').onclick = () => {
+    clearInterval(state.autoTimer);
+    SERVICES.forEach(s => { state.where[s.id] = 'campus'; });
+    state.swapIp = false;
+    state.ports['9001'] = false;
+    setCmd('RESET', '全部 6 个 3D 服务模块已退回校园网源机柜 192.0.2.10');
+    render();
+  };
+
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+
+  let inView = true;
+  const syncIdle = () => {
+    const idle = !inView || document.hidden;
+    document.documentElement.classList.toggle('lab-idle', idle);
+    if (idle) {
+      podRafs.forEach(id => cancelAnimationFrame(id)); podRafs.clear();
+      if (document.hidden && state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
+    }
+  };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.stage'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+
+  render();
+})();
+</script>
+</body>
+</html>

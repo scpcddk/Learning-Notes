@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../算法/算法竞赛（C与C++）/杂项/KMP/KMP.c">
+<meta name="lab-order" content="2">
+<meta name="lab-tags" content="KMP,Nextval 构建,光学扫描头,零回溯匹配">
+<meta name="lab-summary" content="在钴蓝光学纸带绘图仪上演示 Nextval 前后缀镜像弧线与主串零回溯匹配，失配时直接预览虚影滑移落点并与朴素 BF 进行效率柱状赛跑。">
+<title>KMP 字符串匹配与 Nextval 构建 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e2240'/%3E%3Cpath d='M6 12h20M10 20h12M22 12c0 5-6 5-6 8' fill='none' stroke='%2338bdf8' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: 1380px;
+  --bg: #f6f8fa; --paper: #ffffff; --panel-soft: #eef3f9; --ink: #17273b; --muted: #52667e;
+  --cobalt: #1d4ed8; --cyan: #0284c7; --amber: #d97706; --emerald: #059669; --crimson: #dc2626;
+  --line: #d6e0ec; --shadow: 0 6px 20px #0f24470d;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", serif;
+  --sans: system-ui, "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131c28; --paper: #1a2535; --panel-soft: #213046; --ink: #e7f0fc; --muted: #9fb3cc;
+  --cobalt: #60a5fa; --cyan: #38bdf8; --amber: #fbbf24; --emerald: #34d399; --crimson: #f87171;
+  --line: #2d415d; --shadow: 0 6px 22px #02081266;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+button, select, input { font: inherit; color: inherit; }
+button, select, input[type="text"] { border: 1px solid var(--line); border-radius: 7px; background: var(--paper); padding: 5px 10px; }
+button { cursor: pointer; }
+button:not(:disabled):hover { border-color: var(--cobalt); }
+button:disabled { opacity: .42; cursor: default; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+code { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--cobalt); font: 700 .93rem var(--serif); text-decoration: none; }
+.brand svg { flex: none; width: 27px; height: 27px; padding: 4px; border-radius: 7px; background: #0e2240; color: #38bdf8; }
+#theme { font-size: .79rem; padding: 4px 10px; color: var(--cobalt); }
+.hero { padding: 12px 0 9px; }
+.eyebrow { display: block; color: var(--cobalt); font: 700 .7rem/1.3 var(--mono); letter-spacing: .12em; }
+h1 { margin: 3px 0; font: 700 clamp(1.55rem, 2.9vw, 2.45rem)/1.2 var(--serif); }
+.hero p { color: var(--muted); font-size: .84rem; }
+
+.card { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 11px; margin-bottom: 10px; box-shadow: var(--shadow); }
+.head, .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.head { justify-content: space-between; margin-bottom: 8px; }
+.primary, button[aria-pressed="true"] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; font-weight: 650; }
+.input-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding-top: 8px; border-top: 1px solid var(--line); margin-bottom: 9px; }
+.input-bar label { display: inline-flex; align-items: center; gap: 5px; font-size: .81rem; color: var(--muted); }
+.input-bar input { font: 700 .85rem var(--mono); color: var(--cobalt); width: 165px; letter-spacing: .08em; }
+
+.blueprint-wrap { overflow: auto; border-radius: 11px; border: 1.5px solid #244778; background: #0b1930; contain: layout paint; }
+#kmp-svg { display: block; width: 100%; min-width: 1040px; height: auto; }
+@keyframes jumpArc { to { stroke-dashoffset: -28; } }
+.jump-arc { stroke-dasharray: 9 5; animation: jumpArc 1s linear infinite; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+/* Compact Visual Bottom Console: Efficiency Race + Nextval Strip */
+.bottom-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; }
+.race-box { display: grid; gap: 9px; }
+.race-row { display: grid; grid-template-columns: 88px minmax(0, 1fr) 54px; align-items: center; gap: 8px; font: 700 .8rem var(--mono); }
+.race-track { height: 14px; border-radius: 99px; background: var(--panel-soft); overflow: hidden; border: 1px solid var(--line); }
+.race-fill { height: 100%; border-radius: 99px; transition: width .35s ease; }
+.race-fill.kmp { background: linear-gradient(90deg, #0284c7, #059669); }
+.race-fill.bf { background: linear-gradient(90deg, #d97706, #dc2626); }
+.status-pill {
+  padding: 7px 10px; border-radius: 8px; background: var(--panel-soft); border-left: 4px solid var(--cobalt);
+  font: 700 .8rem var(--mono); color: var(--ink);
+}
+.status-pill.fault { border-left-color: var(--crimson); color: var(--crimson); }
+.status-pill.ok { border-left-color: var(--emerald); color: var(--emerald); }
+
+.next-table { width: 100%; border-collapse: collapse; font: .8rem/1.45 var(--mono); text-align: center; }
+.next-table th, .next-table td { padding: 5px 6px; border: 1px solid var(--line); }
+.next-table th { background: var(--panel-soft); color: var(--muted); }
+.next-table td.cur { background: #1d4ed826; color: var(--cobalt); font-weight: 700; }
+.next-table td.opt { background: #d9770626; color: var(--amber); font-weight: 700; }
+footer { padding: 2px 0 18px; color: var(--muted); font-size: .77rem; }
+
+@media (max-width: 920px) { .bottom-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .layout { width: calc(100% - 20px); } }
+@media (prefers-reduced-motion: reduce) { .jump-arc { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M7 16h10M17 9c0 4-5 4-5 7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    <span>学习笔记 / 算法可视化实验室</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="hero">
+    <span class="eyebrow">ALGORITHMS ATELIER · KMP OPTICAL TAPE SCANNER &amp; NEXTVAL MIRROR ARCS</span>
+    <h1>KMP 字符串匹配与 Nextval 构建</h1>
+    <p>对应仓库 <code>KMP.c</code> 实现：光学扫描头锁死主串指针 i 永不回退，失配时同步绘出公共前后缀括号、跳转抛物弧与滑移虚影落点。</p>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <div class="row" id="phase-tabs">
+        <button type="button" data-phase="match" aria-pressed="true">阶段 2 · 主串零回溯匹配</button>
+        <button type="button" data-phase="next" aria-pressed="false">阶段 1 · Nextval 前后缀构建</button>
+      </div>
+      <div class="row">
+        <button type="button" id="prev">← 上一步</button>
+        <button type="button" id="next" class="primary">下一步 →</button>
+        <button type="button" id="play">▶ 自动播放</button>
+        <button type="button" id="reset">↻ 重置</button>
+        <select id="speed" aria-label="播放速度">
+          <option value="1350">0.5× 慢放</option>
+          <option value="820" selected>1.0× 舒适</option>
+          <option value="420">2.0× 快速</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <label>主串 <input type="text" id="in-text" value="ababaabaabcac" maxlength="16"></label>
+      <label>模式串 <input type="text" id="in-pat" value="abaabcac" maxlength="10" style="width:125px"></label>
+      <button type="button" id="apply-btn">应用</button>
+      <button type="button" data-sample="ababaabaabcac|abaabcac">教材经典</button>
+      <button type="button" data-sample="aaaaaaaaab|aaab">最坏暴力对比</button>
+      <button type="button" data-sample="ababaaababaa|abaa">Nextval 压缩</button>
+    </div>
+
+    <div class="blueprint-wrap">
+      <svg id="kmp-svg" viewBox="0 0 1120 390" role="img" aria-label="KMP 光学扫描头、前后缀弧线与失配跳移可视化"></svg>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <section class="card">
+      <div class="head" style="margin-bottom:8px">
+        <h2 style="font:700 1.02rem var(--serif);color:var(--cobalt)">KMP vs 朴素 BF 比较次数赛跑</h2>
+        <code id="speedup-tag" style="color:var(--emerald);font-weight:700">1.0×</code>
+      </div>
+      <div class="race-box">
+        <div class="race-row">
+          <span style="color:var(--emerald)">KMP 零回溯</span>
+          <div class="race-track"><div class="race-fill kmp" id="bar-kmp" style="width:8%"></div></div>
+          <span id="k-cmp" style="color:var(--emerald);text-align:right">0 次</span>
+        </div>
+        <div class="race-row">
+          <span style="color:var(--crimson)">朴素暴力 BF</span>
+          <div class="race-track"><div class="race-fill bf" id="bar-bf" style="width:100%"></div></div>
+          <span id="k-bf" style="color:var(--crimson);text-align:right">0 次</span>
+        </div>
+        <div class="status-pill" id="explain-box">就绪 · i=0, j=0</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head" style="margin-bottom:7px">
+        <h2 style="font:700 1.02rem var(--serif);color:var(--cobalt)">Next / Nextval 跳转表</h2>
+        <span style="font-size:.75rem;color:var(--amber);font-weight:700">■ 橙格 = Nextval 跳过二次必败</span>
+      </div>
+      <div style="overflow:auto"><table class="next-table" id="next-tbl"></table></div>
+    </section>
+  </section>
+  <footer>说明：下标与 <code>nextval[0] = -1</code> 逻辑完全对应仓库 <code>算法竞赛（C与C++）/杂项/KMP/KMP.c</code>。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let phase = 'match', text = 'ababaabaabcac', pat = 'abaabcac', idx = 0, timer = null;
+  let nextArr = [], nextvalArr = [], nextFrames = [], matchFrames = [], bfCount = 0;
+
+  function computeAll(T, P) {
+    const m = P.length, n = T.length;
+    const nxt = Array(m).fill(null), nv = Array(m).fill(null);
+    const nf = [];
+    if (m > 0) {
+      nxt[0] = -1; nv[0] = -1;
+      nf.push({ i: 0, j: -1, nxt: [...nxt], nv: [...nv], opt: false, tone: 'ok', msg: 'INIT · next[0] = nextval[0] = -1' });
+      let i = 0, j = -1;
+      while (i < m - 1) {
+        if (j === -1 || P[i] === P[j]) {
+          i++; j++;
+          nxt[i] = j;
+          let opt = false;
+          if (P[i] === P[j]) { nv[i] = nv[j]; opt = true; }
+          else nv[i] = j;
+          nf.push({
+            i, j, nxt: [...nxt], nv: [...nv], opt, tone: opt ? 'amber' : 'ok',
+            msg: opt
+              ? `⚡ Nextval 压缩：P[${i}]=P[${j}]='${P[i]}' → nextval[${i}] 继承 nextval[${j}] = ${nv[i]}`
+              : `✓ 前后缀长度 = ${j} → next[${i}] = nextval[${i}] = ${nv[i]}`
+          });
+        } else {
+          const oldJ = j;
+          j = nv[j];
+          nf.push({
+            i, j, oldJ, nxt: [...nxt], nv: [...nv], opt: false, tone: 'fault',
+            msg: `↩ 构造失配：P[${i}]≠P[${oldJ}]，前缀指针 j: ${oldJ} → ${j}`
+          });
+        }
+      }
+    }
+    nextArr = nxt; nextvalArr = nv; nextFrames = nf;
+
+    let bf = 0;
+    for (let s = 0; s <= n - m; s++) {
+      let ok = true;
+      for (let k = 0; k < m; k++) { bf++; if (T[s + k] !== P[k]) { ok = false; break; } }
+      if (ok) break;
+    }
+    bfCount = Math.max(1, bf);
+
+    const mf = [];
+    let i = 0, j = 0, cmp = 0;
+    mf.push({ i: 0, j: 0, shift: 0, cmp: 0, kind: 'init', jumpFrom: null, msg: '就绪 · i=0, j=0 准备扫描' });
+    while (i < n && j < m) {
+      if (j === -1) {
+        i++; j = 0;
+        mf.push({ i, j, shift: i - j, cmp, kind: 'advance', jumpFrom: null, msg: `→ j=-1：主串推进至 i=${i}，模式串对齐 shift=${i}` });
+      } else {
+        cmp++;
+        if (T[i] === P[j]) {
+          mf.push({ i, j, shift: i - j, cmp, kind: 'hit', jumpFrom: null, msg: `✓ 命中：T[${i}] == P[${j}] == '${T[i]}'` });
+          i++; j++;
+        } else {
+          const nj = nv[j];
+          mf.push({ i, j, shift: i - j, cmp, kind: 'miss', jumpFrom: j, jumpTo: nj, msg: `✕ 失配：T[${i}]='${T[i]}' ≠ P[${j}]='${P[j]}' · i=${i} 锁定，j: ${j} → ${nj}` });
+          j = nj;
+        }
+      }
+    }
+    if (j === m) mf.push({ i, j, shift: i - m, cmp, kind: 'found', jumpFrom: null, msg: `🎉 匹配成功 pos=${i - m} · 共比较 ${cmp} 次 (BF 需 ${bfCount} 次)` });
+    else mf.push({ i, j, shift: Math.max(0, i - Math.max(0, j)), cmp, kind: 'notfound', jumpFrom: null, msg: `扫描完成（未命中）· 共比较 ${cmp} 次` });
+    matchFrames = mf;
+  }
+
+  function renderTable(activePos = -1) {
+    const m = pat.length;
+    let h = '<tr><th>下标</th>' + Array.from({ length: m }, (_, k) => `<th>${k}</th>`).join('') + '</tr>';
+    h += '<tr><th>模式串</th>' + [...pat].map((c, k) => `<td class="${k === activePos ? 'cur' : ''}">${c}</td>`).join('') + '</tr>';
+    h += '<tr><th>next</th>' + nextArr.map((v, k) => `<td class="${k === activePos ? 'cur' : ''}">${v === null ? '·' : v}</td>`).join('') + '</tr>';
+    h += '<tr><th>nextval</th>' + nextvalArr.map((v, k) => `<td class="${v !== nextArr[k] ? 'opt' : k === activePos ? 'cur' : ''}">${v === null ? '·' : v}</td>`).join('') + '</tr>';
+    $('next-tbl').innerHTML = h;
+  }
+
+  function render() {
+    const frames = phase === 'match' ? matchFrames : nextFrames;
+    const f = frames[Math.min(idx, frames.length - 1)];
+    $('prev').disabled = idx === 0; $('next').disabled = idx >= frames.length - 1;
+    const curCmp = phase === 'match' ? f.cmp : idx;
+    $('k-cmp').textContent = `${curCmp} 次`;
+    $('k-bf').textContent = `${bfCount} 次`;
+    const maxCmp = Math.max(bfCount, curCmp, 1);
+    $('bar-kmp').style.width = `${Math.max(5, Math.round(curCmp / maxCmp * 100))}%`;
+    $('bar-bf').style.width = `${Math.max(10, Math.round(bfCount / maxCmp * 100))}%`;
+    $('speedup-tag').textContent = curCmp > 0 ? `比 BF 少比较 ${Math.max(0, bfCount - curCmp)} 次` : `BF 基准 ${bfCount} 次`;
+
+    const eb = $('explain-box'); eb.textContent = f.msg;
+    eb.className = 'status-pill' + (f.kind === 'miss' || f.tone === 'fault' ? ' fault' : (f.kind === 'found' || f.kind === 'hit') ? ' ok' : '');
+    renderTable(phase === 'next' ? f.i : f.j);
+
+    let body = `<defs>
+      <pattern id="kmp-g" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#38bdf8" stroke-opacity=".1" stroke-width=".75"/></pattern>
+    </defs>
+    <rect width="1120" height="390" fill="#0b1930"/>
+    <rect width="1120" height="390" fill="url(#kmp-g)"/>
+    <path fill="none" stroke="#fbbf24" stroke-width="1.5" opacity=".82" d="M14 32V14H32 M1088 14H1106V32 M14 358V376H32 M1088 376H1106V358"/>`;
+
+    if (phase === 'match') {
+      const n = text.length, m = pat.length;
+      const cell = Math.min(62, Math.floor(960 / Math.max(n, m + 2)));
+      const gap = 6, stepX = cell + gap;
+      const totalW = n * stepX - gap;
+      const baseX = Math.max(46, Math.round((1120 - totalW) / 2));
+
+      // Header badges
+      body += `<text x="${baseX}" y="38" style="fill:#38bdf8;font:700 12.5px var(--mono)">HAYSTACK 主串 · i 永不回退 🔒</text>
+        <rect x="860" y="20" width="214" height="24" rx="12" fill="#132b4f" stroke="#38bdf8"/>
+        <text x="967" y="36" text-anchor="middle" style="fill:#7dd3fc;font:700 11px var(--mono)">i = ${f.i} · j = ${f.j} · shift = ${f.shift}</text>`;
+
+      // Optical Vertical Alignment Beam (behind tiles)
+      if (f.kind !== 'found' && f.kind !== 'notfound' && f.i < n) {
+        const beamX = baseX + f.i * stepX + cell / 2;
+        const beamCol = f.kind === 'hit' ? '#34d399' : f.kind === 'miss' ? '#f87171' : '#38bdf8';
+        body += `<rect x="${beamX - cell/2 - 5}" y="54" width="${cell + 10}" height="236" rx="12" fill="${beamCol}18" stroke="${beamCol}" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+        const sym = f.kind === 'hit' ? '==' : f.kind === 'miss' ? '≠' : '↕';
+        body += `<rect x="${beamX - 24}" y="156" width="48" height="24" rx="12" fill="${beamCol}"/>
+          <text x="${beamX}" y="172.5" text-anchor="middle" style="fill:#08162b;font:700 13px var(--mono)">${sym}</text>`;
+      }
+
+      // Main Haystack Tiles (3D beveled)
+      for (let k = 0; k < n; k++) {
+        const x = baseX + k * stepX;
+        const isI = k === f.i && f.kind !== 'found';
+        const isMatched = (f.kind === 'found' && k >= f.shift && k < f.shift + m) || (k >= f.shift && k < f.i);
+        const fill = isI ? (f.kind === 'miss' ? '#7f1d1d' : f.kind === 'hit' ? '#065f46' : '#1d4ed8') : isMatched ? '#0b3b36' : '#13284a';
+        const stroke = isI ? (f.kind === 'miss' ? '#f87171' : '#34d399') : isMatched ? '#34d399' : '#2f5487';
+        body += `<g transform="translate(${x} 66)">
+          <rect x="3" y="4" width="${cell}" height="68" rx="9" fill="#060f1e"/>
+          <rect width="${cell}" height="68" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${isI ? 2.6 : 1.4}"/>
+          <text x="${cell/2}" y="16" text-anchor="middle" style="fill:#8db2de;font:600 10px var(--mono)">${k}</text>
+          <text x="${cell/2}" y="50" text-anchor="middle" style="fill:#fff;font:700 26px var(--mono)">${text[k]}</text>
+        </g>`;
+      }
+
+      // Matched Window Emerald Bracket (between haystack & needle)
+      if (f.j > 0 && f.kind !== 'found') {
+        const bx1 = baseX + f.shift * stepX + 4;
+        const bx2 = baseX + (f.shift + f.j - 1) * stepX + cell - 4;
+        body += `<path d="M${bx1} 196 V186 H${bx2} V196" fill="none" stroke="#34d399" stroke-width="2.2"/>
+          <text x="${(bx1+bx2)/2}" y="180" text-anchor="middle" style="fill:#6ee7b7;font:700 10.5px var(--mono)">已匹配前缀 (${f.j})</text>`;
+      }
+
+      // Ghost preview of next shifted position on MISMATCH!
+      if (f.kind === 'miss') {
+        const nextShift = f.jumpTo === -1 ? (f.i + 1) : (f.i - f.jumpTo);
+        const gx = baseX + nextShift * stepX;
+        const gw = m * stepX - gap;
+        body += `<rect x="${gx}" y="314" width="${gw}" height="32" rx="7" fill="#fbbf2414" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="${gx + gw/2}" y="334" text-anchor="middle" style="fill:#fde68a;font:700 11px var(--mono)">下一步模式串整体滑移至 shift = ${nextShift} →</text>`;
+      }
+
+      // Pattern Needle Tiles
+      const py = 204;
+      for (let k = 0; k < m; k++) {
+        const x = baseX + (f.shift + k) * stepX;
+        const isJ = k === f.j && f.kind !== 'found';
+        const isOk = f.kind === 'found' || k < f.j;
+        const fill = isJ ? (f.kind === 'miss' ? '#991b1b' : '#b45309') : isOk ? '#065f46' : '#13284a';
+        const stroke = isJ ? (f.kind === 'miss' ? '#f87171' : '#fbbf24') : isOk ? '#34d399' : '#2f5487';
+        body += `<g transform="translate(${x} ${py})">
+          <rect x="3" y="4" width="${cell}" height="74" rx="9" fill="#060f1e"/>
+          <rect width="${cell}" height="74" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${isJ ? 2.6 : 1.4}"/>
+          <text x="${cell/2}" y="16" text-anchor="middle" style="fill:#fde68a;font:700 10px var(--mono)">j=${k}</text>
+          <text x="${cell/2}" y="48" text-anchor="middle" style="fill:#fff;font:700 25px var(--mono)">${pat[k]}</text>
+          <text x="${cell/2}" y="66" text-anchor="middle" style="fill:#9ec5ef;font:600 9.5px var(--mono)">nv:${nextvalArr[k]}</text>
+        </g>`;
+      }
+
+      // Mismatch Parabolic Jump Arc j -> nextval[j]
+      if (f.kind === 'miss' && f.jumpFrom !== null) {
+        const fromX = baseX + (f.shift + f.jumpFrom) * stepX + cell / 2;
+        const toX = f.jumpTo >= 0 ? baseX + (f.shift + f.jumpTo) * stepX + cell / 2 : baseX + f.shift * stepX - 24;
+        const midX = (fromX + toX) / 2;
+        body += `<path class="jump-arc" d="M${fromX} ${py + 78} Q${midX} ${py + 128} ${toX} ${py + 78}" fill="none" stroke="#fbbf24" stroke-width="3.4"/>
+          <circle cx="${fromX}" cy="${py + 78}" r="5" fill="#f87171"/><circle cx="${toX}" cy="${py + 78}" r="5" fill="#fbbf24"/>
+          <rect x="${midX - 66}" y="${py + 96}" width="132" height="22" rx="11" fill="#fbbf24"/>
+          <text x="${midX}" y="${py + 111}" text-anchor="middle" style="fill:#08162b;font:700 11px var(--mono)">j: ${f.jumpFrom} → nv=${f.jumpTo}</text>`;
+      }
+    } else {
+      // Phase 1: Nextval Construction with Visual Prefix/Suffix Mirror Brackets!
+      const m = pat.length;
+      const cell = Math.min(76, Math.floor(880 / Math.max(m, 4)));
+      const gap = 10, stepX = cell + gap;
+      const baseX = Math.max(56, Math.round((1120 - (m * stepX - gap)) / 2));
+
+      body += `<text x="${baseX}" y="40" style="fill:#fbbf24;font:700 13px var(--mono)">阶段 1 · 模式串前后缀镜像扫描（蓝 = 前缀 · 橙 = 后缀）</text>`;
+
+      // Mirror Prefix (top) & Suffix (bottom) brackets when j > 0
+      if (f.j > 0) {
+        const preX1 = baseX + 4, preX2 = baseX + (f.j - 1) * stepX + cell - 4;
+        const sufStart = f.i - f.j + 1;
+        const sufX1 = baseX + sufStart * stepX + 4, sufX2 = baseX + f.i * stepX + cell - 4;
+        body += `<path d="M${preX1} 96 V76 H${preX2} V96" fill="none" stroke="#38bdf8" stroke-width="2.6"/>
+          <text x="${(preX1+preX2)/2}" y="68" text-anchor="middle" style="fill:#38bdf8;font:700 11px var(--mono)">最长前缀 P[0..${f.j-1}]</text>`;
+        if (sufStart >= 0) {
+          body += `<path d="M${sufX1} 230 V248 H${sufX2} V230" fill="none" stroke="#fbbf24" stroke-width="2.6"/>
+            <text x="${(sufX1+sufX2)/2}" y="266" text-anchor="middle" style="fill:#fbbf24;font:700 11px var(--mono)">匹配后缀 P[${sufStart}..${f.i}]</text>`;
+        }
+      }
+
+      for (let k = 0; k < m; k++) {
+        const x = baseX + k * stepX;
+        const isI = k === f.i, isJ = k === f.j;
+        const fill = isI ? '#1d4ed8' : isJ ? '#b45309' : '#13284a';
+        const stroke = isI ? '#38bdf8' : isJ ? '#fbbf24' : '#2f5487';
+        const opt = f.nv[k] !== null && f.nv[k] !== f.nxt[k];
+        body += `<g transform="translate(${x} 106)">
+          <rect x="3" y="4" width="${cell}" height="118" rx="10" fill="#060f1e"/>
+          <rect width="${cell}" height="118" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${isI || isJ ? 2.6 : 1.4}"/>
+          <text x="${cell/2}" y="20" text-anchor="middle" style="fill:#93c5fd;font:700 11px var(--mono)">[${k}]</text>
+          <text x="${cell/2}" y="58" text-anchor="middle" style="fill:#fff;font:700 28px var(--mono)">${pat[k]}</text>
+          <line x1="8" y1="74" x2="${cell - 8}" y2="74" stroke="#ffffff26"/>
+          <text x="${cell/2}" y="92" text-anchor="middle" style="fill:#7dd3fc;font:600 11px var(--mono)">nxt: ${f.nxt[k] === null ? '·' : f.nxt[k]}</text>
+          <text x="${cell/2}" y="110" text-anchor="middle" style="fill:${opt ? '#fbbf24' : '#6ee7b7'};font:700 11.5px var(--mono)">nv: ${f.nv[k] === null ? '·' : f.nv[k]}</text>
+        </g>`;
+      }
+
+      // Compression arc when Nextval optimization triggers!
+      if (f.opt && f.j >= 0) {
+        const sx = baseX + f.j * stepX + cell / 2, dx = baseX + f.i * stepX + cell / 2;
+        const mx = (sx + dx) / 2;
+        body += `<path class="jump-arc" d="M${sx} 290 Q${mx} 348 ${dx} 290" fill="none" stroke="#fbbf24" stroke-width="3.4"/>
+          <rect x="${mx - 88}" y="324" width="176" height="24" rx="12" fill="#fbbf24"/>
+          <text x="${mx}" y="340" text-anchor="middle" style="fill:#08162b;font:700 11px var(--mono)">⚡ nv[${f.i}] ← nv[${f.j}] = ${f.nv[f.i]}</text>`;
+      }
+    }
+    $('kmp-svg').innerHTML = body;
+  }
+
+  function reload(T, P) {
+    clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放';
+    text = (T || 'ababaabaabcac').trim().slice(0, 16);
+    pat = (P || 'abaabcac').trim().slice(0, 10);
+    if (!pat) pat = 'a';
+    $('in-text').value = text; $('in-pat').value = pat;
+    computeAll(text, pat);
+    idx = 0; render();
+  }
+
+  $('phase-tabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-phase]'); if (!b) return;
+    clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放';
+    phase = b.dataset.phase; idx = 0;
+    document.querySelectorAll('#phase-tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  });
+  $('apply-btn').onclick = () => reload($('in-text').value, $('in-pat').value);
+  document.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => { const [t, p] = b.dataset.sample.split('|'); reload(t, p); });
+  $('prev').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; if (idx > 0) { idx--; render(); } };
+  $('next').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; const max = (phase === 'match' ? matchFrames : nextFrames).length - 1; if (idx < max) { idx++; render(); } };
+  $('reset').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; idx = 0; render(); };
+  $('play').onclick = () => {
+    const max = (phase === 'match' ? matchFrames : nextFrames).length - 1;
+    if (timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; return; }
+    if (idx >= max) idx = 0;
+    $('play').textContent = '⏸ 暂停';
+    timer = setInterval(() => {
+      if (idx < max) { idx++; render(); }
+      else { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; }
+    }, Number($('speed').value));
+  };
+  $('speed').onchange = () => { if (timer) { $('play').click(); $('play').click(); } };
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+
+  let inView = true;
+  const syncIdle = () => {
+    const idle = !inView || document.hidden;
+    document.documentElement.classList.toggle('lab-idle', idle);
+    if (idle && timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; }
+  };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.blueprint-wrap'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+  reload(text, pat);
+})();
+</script>
+</body>
+</html>

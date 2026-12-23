@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../云原生/运维与服务部署/学生选课系统/技术决策与工程实践.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="并发停招行锁,审计失败回滚,草稿班冻结,三表撤权">
+<meta name="lab-summary" content="在双会话时间线与 InnoDB 卷宗工作台里逐拍验证并发停招加锁、学籍变更外键回滚、草稿班冻结与在线撤权。">
+<title>学生选课系统事务与并发 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e4d3b'/%3E%3Cpath d='M7 10l9-5 9 5-9 5zm0 6 9 5 9-5M7 22l9 5 9-5' fill='none' stroke='%23dfc68d' stroke-width='1.5'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: 1360px;
+  --ground: #f6f3eb; --porcelain: #fff; --tray: #f4f5ee; --text: #26382f; --muted-text: #54665c;
+  --forest: #1e4d3b; --active: #28734e; --soft-green: #e3f0e7; --border: #d5dcd0;
+  --edge: #779681; --metal: #9a7d43; --brass: #7c5b19; --sand: #f7ecd3;
+  --alert: #a13723; --signal-alert: #c84b31; --rose: #faeae3;
+  --stone: #eee6d4; --glass: #dfebdf; --board: #f9f7f0; --grid: #738e7438;
+  --light: #fffef5; --panel-shadow: #263e2e24;
+  --folio-green: #1e4d3b; --folio-ink: #f3f9ed; --folio-under: #e1ddcb;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #152119; --porcelain: #203027; --tray: #263b30; --text: #edf5e9; --muted-text: #bad0bf;
+  --forest: #bce1c9; --active: #8fd6ac; --soft-green: #2b4939; --border: #43594b;
+  --edge: #749a85; --metal: #bc9b60; --brass: #f2cf82; --sand: #423821;
+  --alert: #ffb49c; --signal-alert: #ff967a; --rose: #482f28;
+  --stone: #293a2e; --glass: #284737; --board: #192a22; --grid: #94b39a35;
+  --light: #3c5544; --panel-shadow: #09160f8a;
+  --folio-green: #1e4d3b; --folio-ink: #e9f6e9; --folio-under: #17241d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+[hidden] { display: none !important; }
+button, select { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--porcelain); border-radius: 6px; padding: 5px 9px; }
+button:not(:disabled):hover { border-color: var(--active); }
+button:disabled { cursor: default; opacity: .42; }
+:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+code, kbd { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 9px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--forest); font-family: var(--serif); font-weight: 700; text-decoration: none; }
+.brand svg { background: #1e4d3b; color: #e6ce96; border-radius: 7px; padding: 5px; width: 27px; height: 27px; }
+#theme { font-size: .78rem; }
+.intro { padding: 14px 0 11px; }
+.eyebrow { display: block; color: var(--forest); font: 700 .68rem/1.3 var(--mono); letter-spacing: .1em; }
+h1 { font: 700 clamp(1.7rem, 3vw, 2.55rem)/1.2 var(--serif); margin: 4px 0; }
+.intro p { font-size: .85rem; color: var(--muted-text); }
+
+.svg-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+.box { min-width: 0; border: 1px solid var(--border); background: var(--porcelain); border-radius: 12px; box-shadow: 0 7px 20px var(--panel-shadow); }
+.controls { padding: 8px 10px; margin-bottom: 10px; }
+.control-top, .toolbar, .transport, .options, .position { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.control-top { justify-content: space-between; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.tabs [aria-selected="true"], .options [aria-pressed="true"] { background: var(--soft-green); border-color: var(--active); color: var(--forest); font-weight: 700; }
+.tabs button { font-size: .86rem; }
+.options button { font-size: .78rem; min-height: 31px; }
+.options button[data-warn="true"][aria-pressed="true"] { background: var(--rose); border-color: var(--signal-alert); color: var(--alert); }
+.toolbar { padding-top: 7px; justify-content: space-between; }
+.transport button { font-size: .81rem; min-height: 32px; }
+.transport #next { color: #fff; background: #1e4d3b; border-color: #1e4d3b; }
+.position { margin-left: auto; font: .78rem var(--mono); color: var(--muted-text); }
+progress { width: 82px; height: 7px; accent-color: var(--forest); }
+
+.workbench { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 2.26fr) minmax(0, .82fr); gap: 10px; align-items: stretch; margin-bottom: 12px; }
+.session { position: relative; padding: 11px; --session-ink: var(--forest); display: flex; flex-direction: column; }
+.session[data-session="B"] { --session-ink: var(--brass); }
+.session-head { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 9px; }
+.session-id { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
+.session-head h2, .board-header h2 { font: 700 1.08rem/1.3 var(--serif); }
+.session-head h2 { color: var(--session-ink); }
+.session .eyebrow { color: var(--session-ink); margin-bottom: 3px; }
+.chip { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 4px; font: 700 .68rem/1.4 var(--mono); color: var(--forest); background: var(--soft-green); }
+.chip[data-tone="wait"] { color: var(--brass); background: var(--sand); }
+.chip[data-tone="fault"] { color: var(--alert); background: var(--rose); }
+.chip[data-tone="neutral"] { color: var(--muted-text); background: var(--tray); }
+.session-meta { color: var(--muted-text); font: .72rem/1.4 var(--mono); margin-top: 4px; }
+
+.commands { position: relative; list-style: none; margin: 0; padding: 0 0 0 15px; display: grid; gap: 6px; counter-reset: cmd; }
+.commands::before { content: ""; position: absolute; left: 3px; top: 12px; bottom: 12px; border-left: 1px solid var(--edge); opacity: .64; }
+.commands li { position: relative; counter-increment: cmd; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--tray); }
+.commands li::before { content: counter(cmd, decimal-leading-zero); font: .65rem/1.6 var(--mono); color: var(--muted-text); }
+.commands li::after { content: ""; position: absolute; z-index: 1; left: -16px; top: 11px; width: 7px; height: 7px; border: 1px solid var(--edge); border-radius: 50%; background: var(--porcelain); }
+.commands code { min-width: 0; overflow-wrap: anywhere; font: .74rem/1.44 var(--mono); }
+.commands li[data-state="done"] { color: var(--muted-text); }
+.commands li[data-state="done"]::after, .commands li[aria-current="step"]::after { background: var(--active); border-color: var(--active); }
+.commands li[aria-current="step"] { border-color: var(--active); background: var(--soft-green); box-shadow: inset 3px 0 var(--active); }
+.commands li[aria-current="step"]::after { box-shadow: 0 0 0 3px var(--soft-green); animation: dotPulse .9s ease-out infinite alternate; }
+.commands li[data-tone="wait"] { border-color: var(--brass); background: var(--sand); box-shadow: inset 3px 0 var(--brass); }
+.commands li[data-tone="wait"]::after { background: var(--brass); border-color: var(--brass); }
+.commands li[data-tone="fault"] { border-color: var(--signal-alert); background: var(--rose); color: var(--alert); box-shadow: inset 3px 0 var(--signal-alert); }
+.commands li[data-tone="fault"]::after { background: var(--signal-alert); border-color: var(--signal-alert); }
+@keyframes dotPulse { to { transform: scale(1.25); } }
+
+.side-card { margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; padding: 8px; background: var(--tray); }
+.side-card h3 { font: 700 .88rem/1.35 var(--serif); color: var(--forest); margin-bottom: 6px; }
+.sensors { display: grid; gap: 5px; }
+.sensors > div { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 5px; font-size: .72rem; }
+.sensors dt { display: flex; align-items: center; gap: 4px; color: var(--muted-text); }
+.sensors svg { width: 13px; height: 13px; color: var(--forest); flex: none; }
+.sensors dd { font: 700 .67rem/1.4 var(--mono); padding: 1px 5px; border-radius: 4px; color: var(--forest); background: var(--soft-green); }
+.sensors dd[data-tone="wait"] { color: var(--brass); background: var(--sand); }
+.sensors dd[data-tone="fault"] { color: var(--alert); background: var(--rose); }
+.sensors dd[data-tone="neutral"] { color: var(--muted-text); background: var(--porcelain); }
+
+.board-panel { padding: 11px; display: flex; flex-direction: column; gap: 9px; }
+.board-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.svg-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 9px; contain: layout paint; }
+#engine-svg { display: block; width: 100%; min-width: 660px; height: auto; }
+#engine-svg text { fill: var(--text); font-family: var(--mono); }
+#engine-svg .engraved { font: 700 10.5px var(--mono); fill: var(--metal); letter-spacing: .1em; }
+#engine-svg .corner { fill: none; stroke: var(--metal); stroke-width: 1.4; }
+#engine-svg .page-name { font: 700 13.5px var(--serif); fill: var(--folio-ink); }
+#engine-svg .reading { font: 700 22px var(--serif); fill: var(--forest); }
+#engine-svg .reading.fault { fill: var(--alert); }
+#engine-svg .reading.wait { fill: var(--brass); }
+#engine-svg .metric { font: 700 13.5px var(--mono); fill: var(--text); }
+#engine-svg .sub { font: 500 10.8px system-ui, "Microsoft YaHei", sans-serif; fill: var(--muted-text); }
+#engine-svg .wire { fill: none; stroke: var(--edge); stroke-width: 2; }
+#engine-svg .flow { fill: none; stroke: var(--active); stroke-width: 3.6; stroke-dasharray: 10 6; animation: dash .9s linear infinite; }
+#engine-svg .flow.brass { stroke: var(--brass); }
+#engine-svg .flow.fault { stroke: var(--signal-alert); }
+#engine-svg .flow.rollback { stroke: var(--signal-alert); stroke-dasharray: 8 5; animation: dashRev .85s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -32; } }
+@keyframes dashRev { to { stroke-dashoffset: 26; } }
+@keyframes hourTurn { 0%, 40% { transform: rotate(0deg); } 55%, 92% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+.hour-spin { transform-box: fill-box; transform-origin: center; animation: hourTurn 2.8s ease-in-out infinite; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+.narration { padding: 9px 11px; border-radius: 8px; background: var(--tray); border-left: 4px solid var(--active); }
+.narration[data-tone="wait"] { background: var(--sand); border-left-color: var(--brass); }
+.narration[data-tone="fault"] { background: var(--rose); border-left-color: var(--signal-alert); }
+.narration strong { display: block; font-size: .88rem; color: var(--forest); margin-bottom: 3px; }
+.narration[data-tone="fault"] strong { color: var(--alert); }
+.narration[data-tone="wait"] strong { color: var(--brass); }
+.narration p { font-size: .8rem; color: var(--text); }
+.verdict-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.verdict-card { padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--tray); }
+.verdict-card span { display: block; font-size: .71rem; color: var(--muted-text); }
+.verdict-card strong { display: block; font: 700 .88rem/1.35 var(--mono); color: var(--forest); margin-top: 2px; }
+.verdict-card[data-tone="fault"] { background: var(--rose); border-color: var(--signal-alert); }
+.verdict-card[data-tone="fault"] strong { color: var(--alert); }
+.verdict-card[data-tone="wait"] { background: var(--sand); border-color: var(--brass); }
+.verdict-card[data-tone="wait"] strong { color: var(--brass); }
+footer { padding: 2px 0 20px; color: var(--muted-text); font-size: .78rem; }
+
+@media (max-width: 1040px) { .workbench { grid-template-columns: 1fr; } .verdict-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .layout { width: calc(100% - 20px); } .position { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { #engine-svg .flow, .hour-spin, .commands li::after { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="stone" x2="1" y2="1"><stop stop-color="var(--board)"/><stop offset="1" stop-color="var(--stone)"/></linearGradient>
+    <linearGradient id="glass" x2=".85" y2="1"><stop stop-color="var(--porcelain)"/><stop offset=".7" stop-color="var(--tray)"/><stop offset="1" stop-color="var(--glass)"/></linearGradient>
+    <radialGradient id="engraving-light" cx=".3" cy=".2" r=".85"><stop stop-color="var(--light)" stop-opacity=".66"/><stop offset="1" stop-color="var(--light)" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" stroke="var(--grid)" stroke-width=".7" fill="none"/><circle r="1" fill="var(--grid)"/></pattern>
+    <pattern id="blocked-band" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="7" height="7" fill="var(--rose)"/><path d="M0 0V7" stroke="var(--signal-alert)" stroke-opacity=".42" stroke-width="2.4"/></pattern>
+    <pattern id="wait-band" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="7" height="7" fill="var(--sand)"/><path d="M0 0V7" stroke="var(--brass)" stroke-opacity=".35" stroke-width="2.2"/></pattern>
+    <symbol id="icon-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 6V18c0 5 16 5 16 0V6M4 11.4c0 5 16 5 16 0M4 15c0 5 16 5 16 0" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><path d="M7 11V7a5 5 0 0110 0v4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><circle cx="12" cy="15.6" r="1.7" fill="var(--board)"/></symbol>
+    <symbol id="icon-open-lock" viewBox="0 0 24 24"><path d="M7 12V7a5 5 0 019.5-2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="11" width="16" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="16.6" r="1.45" fill="currentColor"/></symbol>
+    <symbol id="icon-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 4c0 4.3 2 6.1 5 8-3 1.9-5 3.7-5 8m10-16c0 4.3-2 6.1-5 8 3 1.9 5 3.7 5 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M9 19h6l-3-3.2Z" fill="currentColor"/></symbol>
+    <symbol id="icon-lens" viewBox="0 0 24 24"><path d="M3 7V4h5m8 0h5v3m0 10v3h-5M8 20H3v-3" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="4.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  </defs>
+</svg>
+
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zm0 5 9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>学习笔记 / 数据库工程实战</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="intro">
+    <span class="eyebrow">STUDENT COURSE SYSTEM · INNODB FOLIO ENGINE / ROW LOCKS / UNDO ROLLBACK</span>
+    <h1>学生选课系统事务与并发</h1>
+    <p>沿用 InnoDB 卷宗仪器工作台，逐拍追踪独立 MySQL 测试库中的并发停招行锁、外键审计回滚、草稿班冻结标记与在线撤权实时拦截。</p>
+  </section>
+
+  <section class="box controls" aria-label="剧本与播放控制">
+    <div class="control-top">
+      <div class="tabs" id="scenario-tabs" role="tablist">
+        <button type="button" role="tab" data-sc="major" aria-selected="true">1. 并发停招与新增学生 (MAJ-01)</button>
+        <button type="button" role="tab" data-sc="audit" aria-selected="false">2. 学籍变更与审计回滚 (STU-07)</button>
+        <button type="button" role="tab" data-sc="freeze" aria-selected="false">3. 删除草稿班冻结规则 (CRS-02)</button>
+        <button type="button" role="tab" data-sc="revoke" aria-selected="false">4. 在线撤权与三表审计 (ACC-04)</button>
+      </div>
+      <div class="options" id="variant-bar"></div>
+    </div>
+    <div class="toolbar">
+      <div class="transport">
+        <button type="button" id="prev">← 上一拍</button>
+        <button type="button" id="next">下一拍 →</button>
+        <button type="button" id="play">▶ 自动播放</button>
+        <button type="button" id="reset">重置剧本</button>
+        <label style="font-size:.81rem;display:inline-flex;align-items:center;gap:5px">速度
+          <select id="speed" aria-label="播放速度"><option value="2000">慢速</option><option value="1250" selected>标准</option><option value="700">快速</option></select>
+        </label>
+      </div>
+      <div class="position"><span id="step-text">0 / 0</span><progress id="step-prog" value="0" max="1"></progress></div>
+    </div>
+  </section>
+
+  <section class="workbench" aria-label="双会话与 InnoDB 卷宗工作台">
+    <aside class="box session" data-session="A">
+      <div class="session-head">
+        <span class="eyebrow" id="sa-eyebrow">SESSION A</span>
+        <div class="session-id"><h2 id="sa-title">事务 A</h2><span class="chip" id="sa-chip">READY</span></div>
+        <div class="session-meta" id="sa-meta"></div>
+      </div>
+      <ol class="commands" id="sa-list"></ol>
+      <section class="side-card">
+        <h3>会话 A 状态遥测</h3>
+        <dl class="sensors">
+          <div><dt><svg><use href="#icon-database"/></svg>事务隔离</dt><dd>RR (InnoDB)</dd></div>
+          <div><dt><svg><use href="#icon-lock"/></svg>锁状态</dt><dd id="sa-lock-dd">无锁</dd></div>
+          <div><dt><svg><use href="#icon-lens"/></svg>执行反馈</dt><dd id="sa-http-dd">待执行</dd></div>
+        </dl>
+        <p style="font-size:.72rem;color:var(--muted-text);margin-top:6px" id="sa-note"></p>
+      </section>
+    </aside>
+
+    <section class="box board-panel">
+      <div class="board-header"><h2 id="board-title">InnoDB 行锁与卷宗数据页</h2><span class="chip" id="lock-chip">LOCK: NONE</span></div>
+      <div class="svg-wrap">
+        <svg id="engine-svg" viewBox="0 0 720 432" role="img" aria-label="InnoDB 卷宗页、行锁与 Undo 回滚图"></svg>
+      </div>
+      <div class="narration" id="narration"><strong id="nar-title">准备就绪</strong><p id="nar-desc"></p></div>
+      <div class="verdict-grid" id="verdict-grid"></div>
+    </section>
+
+    <aside class="box session" data-session="B">
+      <div class="session-head">
+        <span class="eyebrow" id="sb-eyebrow">SESSION B</span>
+        <div class="session-id"><h2 id="sb-title">事务 B</h2><span class="chip" id="sb-chip">READY</span></div>
+        <div class="session-meta" id="sb-meta"></div>
+      </div>
+      <ol class="commands" id="sb-list"></ol>
+      <section class="side-card">
+        <h3>会话 B 状态遥测</h3>
+        <dl class="sensors">
+          <div><dt><svg><use href="#icon-database"/></svg>连接目标</dt><dd>course_test</dd></div>
+          <div><dt><svg><use href="#icon-hourglass"/></svg>等待 / 检核</dt><dd id="sb-lock-dd">就绪</dd></div>
+          <div><dt><svg><use href="#icon-lens"/></svg>HTTP / 复查</dt><dd id="sb-http-dd">等待中</dd></div>
+        </dl>
+        <p style="font-size:.72rem;color:var(--muted-text);margin-top:6px" id="sb-note"></p>
+      </section>
+    </aside>
+  </section>
+
+  <footer>说明：场景、规则编号（MAJ-01 / STU-07 / CRS-02 / ACC-04）及实库复查结果对应《学生选课系统技术决策与工程实践》。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  const SCENARIOS = {
+    major: {
+      title: '新增学生与专业并发停招 (MAJ-01)',
+      variants: [
+        { id: 'locked', label: '✅ SELECT ... FOR UPDATE (行锁协调)', warn: false },
+        { id: 'unlocked', label: '❌ 普通 SELECT (快照绕锁反例)', warn: true }
+      ],
+      sa: { eyebrow: 'SESSION A · 教务停招', title: '管理员暂停招生', meta: 'MySQL 事务 · trx_id 401' },
+      sb: { eyebrow: 'SESSION B · HTTP 新增学生', title: 'POST /api/students', meta: 'StudentService · trx_id 402' },
+      build(v) {
+        if (v === 'locked') {
+          return {
+            saCmds: ['BEGIN;', "UPDATE major SET status='PAUSED' WHERE id=101;", '-- 暂缓提交，制造并发重叠窗口', 'COMMIT; -- 释放排他行锁'],
+            sbCmds: ['BEGIN; -- @Transactional', 'SELECT status FROM major WHERE id=101 FOR UPDATE;', '读取最新已提交 status=PAUSED → 拒写', 'ROLLBACK; -- 返回 HTTP 400'],
+            steps: [
+              {
+                saIdx: 0, sbIdx: -1, saChip: ['ACTIVE', 'ok'], sbChip: ['IDLE', 'neutral'], lock: ['LOCK: NONE', 'neutral'],
+                saLock: ['未加锁', 'neutral'], sbLock: ['未发起', 'neutral'],
+                saHttp: ['Tx #401 开启', 'ok', '准备把软件工程专业 (id=101) 调整为暂停招生'],
+                sbHttp: ['尚未发起', 'neutral', '等待并发新增学生 HTTP 请求'],
+                nar: ['ok', '1. 初始基线：专业处于 OPEN 状态，student 表 0 新增', '两个会话即将同时触碰 major#101 记录。'],
+                p1: { head: 'major 聚簇索引行 · id=101', seal: 'OPEN · 无锁', k1: 'status', v1: 'OPEN', k2: 'trx_id', v2: '390', k3: 'row_lock', v3: 'NONE', tone: 'ok' },
+                p2: { head: 'student 业务表 · 学号 20260099', seal: '0 ROWS', k1: 'count', v1: '0 行', k2: 'major_id', v2: '—', k3: '约束', v3: 'MAJ-01', tone: 'ok' },
+                mid: { mode: 'idle', badge: '等待行锁操作' },
+                verdicts: [['专业行锁', '未加锁', 'ok'], ['student 新增行', '0 行', 'ok'], ['并发一致性', '基线正常', 'ok']]
+              },
+              {
+                saIdx: 1, sbIdx: -1, saChip: ['X-LOCK', 'wait'], sbChip: ['IDLE', 'neutral'], lock: ['X-LOCK major#101 (Tx A)', 'wait'],
+                saLock: ['持 X 锁 #101', 'wait'], sbLock: ['待到达', 'neutral'],
+                saHttp: ['已改 PAUSED', 'wait', '更新未提交，排他行锁已挂在 major#101 上'],
+                sbHttp: ['即将并发进入', 'neutral', ''],
+                nar: ['wait', '2. Session A 更新专业并挂起排他行锁 (X-Lock)', 'major#101 已被 Tx #401 锁定，Undo Log 保留旧值 OPEN，暂缓提交模拟并发窗口。'],
+                p1: { head: 'major 聚簇索引行 · id=101', seal: '🔒 X-LOCK (Tx 401)', k1: 'status', v1: 'PAUSED*', k2: 'trx_id', v2: '401', k3: 'undo_old', v3: 'OPEN', tone: 'wait' },
+                p2: { head: 'student 业务表 · 学号 20260099', seal: '0 ROWS', k1: 'count', v1: '0 行', k2: 'major_id', v2: '—', k3: '约束', v3: 'MAJ-01', tone: 'ok' },
+                mid: { mode: 'lock-a', badge: '🔒 Tx #401 持有 major#101 排他锁' },
+                verdicts: [['专业行锁', 'Tx #401 持有 X 锁', 'wait'], ['student 新增行', '0 行', 'ok'], ['Undo 旧值', 'OPEN (未提交)', 'ok']]
+              },
+              {
+                saIdx: 2, sbIdx: 1, saChip: ['HOLDING X', 'wait'], sbChip: ['LOCK WAIT ⏳', 'wait'], lock: ['WAIT QUEUE: Tx B → Tx A', 'wait'],
+                saLock: ['持 X 锁 #101', 'wait'], sbLock: ['⏳ 等待行锁', 'wait'],
+                saHttp: ['持锁暂缓提交', 'wait', '模拟真实并发窗口'],
+                sbHttp: ['阻塞等待中…', 'wait', 'SELECT ... FOR UPDATE 不会盲读旧快照'],
+                nar: ['wait', '3. 新增学生执行 SELECT ... FOR UPDATE 精准排队等待', 'InnoDB 检测到 major#101 上存在未提交排他锁，将 Tx #402 挂入锁等待队列并显示沙漏。'],
+                p1: { head: 'major 聚簇索引行 · id=101', seal: '🔒 Tx 401 · ⏳ Tx 402', k1: 'status', v1: 'PAUSED*', k2: 'trx_id', v2: '401', k3: 'wait_queue', v3: 'Tx #402', tone: 'wait' },
+                p2: { head: 'student 业务表 · 学号 20260099', seal: 'BLOCKED', k1: 'count', v1: '0 行', k2: '状态', v2: '等待校验', k3: '策略', v3: '先锁后插', tone: 'wait' },
+                mid: { mode: 'wait-b', badge: '⏳ Tx #402 阻塞等待 Tx #401 释放行锁' },
+                verdicts: [['锁等待队列', 'Tx #402 排队中', 'wait'], ['student 新增行', '0 行', 'ok'], ['脏写风险', '已被行锁拦住', 'ok']]
+              },
+              {
+                saIdx: 3, sbIdx: 2, saChip: ['COMMITTED', 'ok'], sbChip: ['WOKEN → 400', 'fault'], lock: ['LOCK HANDOFF → Tx B', 'ok'],
+                saLock: ['已释放锁', 'ok'], sbLock: ['接管并读最新', 'ok'],
+                saHttp: ['COMMIT 成功', 'ok', '停招生效并释放排他行锁'],
+                sbHttp: ['读到 PAUSED!', 'fault', '当前读获得最新已提交状态，立即拒绝建档'],
+                nar: ['ok', '4. 停招提交释放行锁，Session B 立即唤醒并读到 PAUSED', 'Tx #402 拿到当前读最新值 status=PAUSED，判定违反 MAJ-01，禁止执行 INSERT。'],
+                p1: { head: 'major 聚簇索引行 · id=101', seal: '🔓 COMMITTED PAUSED', k1: 'status', v1: 'PAUSED', k2: 'trx_id', v2: '401 ✓', k3: 'curr_read', v3: 'PAUSED', tone: 'ok' },
+                p2: { head: 'student 业务表 · 学号 20260099', seal: 'REJECTED ✕', k1: 'count', v1: '0 行', k2: '动作', v2: '跳过 INSERT', k3: '返回码', v3: 'HTTP 400', tone: 'fault' },
+                mid: { mode: 'handoff', badge: '🔓 锁移交完成 → 读取最新 PAUSED → 拒绝插入' },
+                verdicts: [['专业状态', 'PAUSED (已提交)', 'ok'], ['student 新增行', '0 行 (零污染)', 'ok'], ['HTTP 响应', '400 Bad Request', 'ok']]
+              },
+              {
+                saIdx: 3, sbIdx: 3, saChip: ['COMMITTED', 'ok'], sbChip: ['HTTP 400 ✓', 'ok'], lock: ['LOCK: RELEASED', 'ok'],
+                saLock: ['已完成', 'ok'], sbLock: ['已回滚释放', 'ok'],
+                saHttp: ['停招完成', 'ok', ''],
+                sbHttp: ['HTTP 400 ✓', 'ok', '实库复查验证：student 表中 20260099 为 0 行'],
+                nar: ['ok', '5. 独立测试库验收闭环：返回 HTTP 400 且学生表零新增', 'FOR UPDATE 将「专业停招」与「新增学生」在同一行上严格串行化。'],
+                p1: { head: 'major 聚簇索引行 · id=101', seal: 'COMMITTED', k1: 'status', v1: 'PAUSED', k2: 'row_lock', v2: 'RELEASED', k3: '结果', v3: '已停招', tone: 'ok' },
+                p2: { head: 'student 业务表 · 学号 20260099', seal: 'VERIFIED 0 ROW', k1: 'count', v1: '0 行 ✓', k2: 'HTTP', v2: '400', k3: '规则', v3: 'MAJ-01 ✓', tone: 'ok' },
+                mid: { mode: 'ok', badge: '✓ 并发停招验收 PASS · 严格一致' },
+                verdicts: [['HTTP 响应码', '400 (符合预期)', 'ok'], ['student 表复查', '0 行新增 ✓', 'ok'], ['MAJ-01 规则', '实库 PASS ✓', 'ok']]
+              }
+            ]
+          };
+        }
+        return {
+          saCmds: ['BEGIN;', "UPDATE major SET status='PAUSED' WHERE id=101;", 'COMMIT;'],
+          sbCmds: ['BEGIN; -- 无锁普通读取', 'SELECT status FROM major WHERE id=101; (快照读)', 'INSERT INTO student(no, major_id) VALUES (20260099, 101);', 'COMMIT; -- 返回 201 (违规入库!)'],
+          steps: [
+            {
+              saIdx: 1, sbIdx: 1, saChip: ['X-LOCK', 'wait'], sbChip: ['SNAPSHOT READ', 'fault'], lock: ['BYPASSED LOCK!', 'fault'],
+              saLock: ['持 X 锁 #101', 'wait'], sbLock: ['⚠ 绕过行锁', 'fault'],
+              saHttp: ['已改 PAUSED 未提交', 'wait', ''],
+              sbHttp: ['读到旧快照 OPEN!', 'fault', '普通 SELECT 走 MVCC 快照读，不等待排他行锁'],
+              nar: ['fault', '1. 致命漏洞：普通 SELECT 走快照读直接绕过行锁！', 'Tx #402 读到未停招前的旧快照 OPEN，误判该专业仍可招生。'],
+              p1: { head: 'major 聚簇索引行 · id=101', seal: '⚠ SNAPSHOT BYPASS', k1: '当前行', v1: 'PAUSED*', k2: '快照读', v2: 'OPEN ⚠', k3: '风险', v3: '漏判停招', tone: 'fault' },
+              p2: { head: 'student 业务表 · 学号 20260099', seal: 'PREPARING INSERT', k1: 'count', v1: '准备写入…', k2: 'major_id', v2: '101', k3: '状态', v3: '校验失效', tone: 'wait' },
+              mid: { mode: 'fault', badge: '⚠ 快照读绕过 X 锁，读到过期 OPEN' },
+              verdicts: [['读取方式', '普通 SELECT (无锁)', 'fault'], ['读到的状态', '过期快照 OPEN', 'fault'], ['风险', '即将写入停招专业', 'fault']]
+            },
+            {
+              saIdx: 2, sbIdx: 3, saChip: ['COMMITTED', 'ok'], sbChip: ['HTTP 201 ⚠', 'fault'], lock: ['DATA ANOMALY', 'fault'],
+              saLock: ['停招已提交', 'ok'], sbLock: ['外键居然通过!', 'fault'],
+              saHttp: ['专业已停招', 'ok', ''],
+              sbHttp: ['HTTP 201 (违规)', 'fault', '外键只检查 major_id 存在，不管 status 是否已停招'],
+              nar: ['fault', '2. 反例后果：外键放行，停招专业凭空多出新生！', '切回「SELECT ... FOR UPDATE」即可将两路事务严格串行化。'],
+              p1: { head: 'major 聚簇索引行 · id=101', seal: 'PAUSED (已停招)', k1: 'status', v1: 'PAUSED', k2: '外键检查', v2: '行仍存在', k3: '结论', v3: '外键无效', tone: 'fault' },
+              p2: { head: 'student 业务表 · 学号 20260099', seal: '⚠ DIRTY COMMIT', k1: 'count', v1: '1 行 ⚠', k2: 'major_id', v2: '101 (已停)', k3: '规则', v3: 'MAJ-01 ✕', tone: 'fault' },
+              mid: { mode: 'fault', badge: '✕ 违规写入提交 · 必须改用 FOR UPDATE' },
+              verdicts: [['HTTP 响应', '201 (错误放行)', 'fault'], ['数据一致性', '已被破坏 ✕', 'fault'], ['根治方案', '加 FOR UPDATE 行锁', 'wait']]
+            }
+          ]
+        };
+      }
+    },
+
+    audit: {
+      title: '学籍变更与审计流水回滚 (STU-07)',
+      variants: [
+        { id: 'fk_fail', label: '💥 注入非法操作人 (外键失败回滚)', warn: true },
+        { id: 'normal', label: '✅ 正常办理休学 & 重复提交幂等', warn: false }
+      ],
+      sa: { eyebrow: 'SPRING @TRANSACTIONAL', title: 'StudentService.changeStatus()', meta: '同一事务管理两张表写入' },
+      sb: { eyebrow: 'POST-CHECK · 独立复查', title: '事后实库查询两张表', meta: '验证原子提交或完整回滚' },
+      build(v) {
+        if (v === 'fk_fail') {
+          return {
+            saCmds: ['BEGIN; -- @Transactional', 'SELECT status FROM student WHERE id=7 FOR UPDATE; (旧值=1)', 'UPDATE student SET enrollment_status=3 WHERE id=7;', 'INSERT student_status_event(op_id=999999) → FK Error!', 'ROLLBACK; -- Undo Log 回滚 student 为 1'],
+            sbCmds: ['-- 等待事务异常结束', 'SELECT enrollment_status FROM student WHERE id=7;', 'SELECT COUNT(*) FROM student_status_event WHERE student_id=7;'],
+            steps: [
+              {
+                saIdx: 1, sbIdx: 0, saChip: ['LOCKED #7', 'ok'], sbChip: ['WAITING', 'neutral'], lock: ['X-LOCK student#7', 'ok'],
+                saLock: ['锁定 student#7', 'ok'], sbLock: ['等待复查', 'neutral'],
+                saHttp: ['旧状态 = 1 (在读)', 'ok', '锁着查旧状态并确认允许转为 3 (休学)'],
+                sbHttp: ['等待事务结束', 'neutral', ''],
+                nar: ['ok', '1. 锁定学生主键并校验状态流转', '按主键加排他锁读取旧状态 1（在读），准备进入双表写入。'],
+                p1: { head: 'student 聚簇行 · id=7', seal: '🔒 X-LOCK', k1: 'status', v1: '1 (在读)', k2: '目标态', v2: '3 (休学)', k3: '事务', v3: '@Transactional', tone: 'ok' },
+                p2: { head: 'student_status_event 审计表', seal: '0 ROWS', k1: '流水数', v1: '0 条', k2: '外键', v2: 'op_id → user', k3: '约束', v3: 'STU-07', tone: 'ok' },
+                mid: { mode: 'lock-a', badge: '🔒 锁定 student#7，校验旧状态 = 1' },
+                verdicts: [['student 状态', '1 (在读)', 'ok'], ['审计流水', '0 条', 'ok'], ['Undo 回滚点', '准备就绪', 'ok']]
+              },
+              {
+                saIdx: 2, sbIdx: 0, saChip: ['UPDATED (UNCOMMIT)', 'wait'], sbChip: ['WAITING', 'neutral'], lock: ['UNDO LOG: 3 → 1', 'wait'],
+                saLock: ['已写 Undo Log', 'wait'], sbLock: ['等待复查', 'neutral'],
+                saHttp: ['第 1 表已更新', 'wait', 'student#7 暂变为 3，同时写入 Undo 旧值 1'],
+                sbHttp: ['等待事务结束', 'neutral', ''],
+                nar: ['wait', '2. 第一步写入完成：student 暂变为 3，记录 Undo Log', '此时尚未提交，InnoDB 在 Undo Log 留下回滚链 (3 ↩ 1)。'],
+                p1: { head: 'student 聚簇行 · id=7', seal: 'UNCOMMITTED 3', k1: 'status', v1: '3 (暂态)', k2: 'undo_old', v2: '1 (在读)', k3: '状态', v3: '待写流水', tone: 'wait' },
+                p2: { head: 'student_status_event 审计表', seal: 'INSERTING…', k1: '流水数', v1: '写入中…', k2: 'op_id', v2: '999999 ⚠', k3: '外键', v3: '即将检验', tone: 'wait' },
+                mid: { mode: 'wait-b', badge: 'Undo Log 已留底 (旧值=1) · 即将写审计表' },
+                verdicts: [['student 暂态', '3 (未提交)', 'wait'], ['审计流水', '写入中…', 'wait'], ['Undo Log', '已记旧值 1', 'ok']]
+              },
+              {
+                saIdx: 3, sbIdx: 0, saChip: ['FK ERROR!', 'fault'], sbChip: ['READY TO CHECK', 'wait'], lock: ['UNDO ROLLBACK!', 'fault'],
+                saLock: ['触发回滚 ↩', 'fault'], sbLock: ['准备双表复查', 'wait'],
+                saHttp: ['外键约束报错!', 'fault', 'operator_id=999999 不存在，异常传出 Service 触发回滚'],
+                sbHttp: ['准备验证原子性', 'wait', ''],
+                nar: ['fault', '3. 审计流水写入触发真实 MySQL 外键错误，Undo 逆向回放！', '异常直接抛出 @Transactional 切面，InnoDB 沿 Undo Log 将 student#7 从 3 弹回 1！'],
+                p1: { head: 'student 聚簇行 · id=7', seal: '↩ ROLLING BACK', k1: 'status', v1: '3 ↩ 1', k2: '动作', v2: 'Undo 恢复', k3: '原子性', v3: '撤销首步更新', tone: 'fault' },
+                p2: { head: 'student_status_event 审计表', seal: '✕ FK VIOLATION', k1: '错误', v1: 'FK Error', k2: 'op_id', v2: '999999 无效', k3: '写入', v3: '0 行', tone: 'fault' },
+                mid: { mode: 'rollback', badge: '↩ UNDO LOG 逆向回放：student 状态 3 → 1 恢复！' },
+                verdicts: [['外键校验', '失败 (真实 FK Error)', 'fault'], ['事务动作', 'ROLLBACK', 'fault'], ['Undo 回滚', '3 ↩ 1 还原中', 'wait']]
+              },
+              {
+                saIdx: 4, sbIdx: 2, saChip: ['ROLLED BACK', 'ok'], sbChip: ['VERIFIED ✓', 'ok'], lock: ['ATOMICITY PROVEN', 'ok'],
+                saLock: ['已释放锁', 'ok'], sbLock: ['双表复查一致 ✓', 'ok'],
+                saHttp: ['事务完整回滚', 'ok', ''],
+                sbHttp: ['复查通过 ✓', 'ok', 'student 仍为 1 (在读)，审计流水 0 条'],
+                nar: ['ok', '4. 实库复查验收通过：学籍状态保持在读，审计流水零条', '重新查两张表证实了先前成功的 UPDATE 也被彻底撤销，无半成品脏数据。'],
+                p1: { head: 'student 聚簇行 · id=7', seal: 'RESTORED ✓', k1: 'status', v1: '1 (在读)', k2: '锁', v2: '已释放', k3: '结果', v3: '完全还原 ✓', tone: 'ok' },
+                p2: { head: 'student_status_event 审计表', seal: '0 ROWS ✓', k1: '流水数', v1: '0 条 ✓', k2: '脏流水', v2: '0', k3: '验收', v3: 'STU-07 PASS', tone: 'ok' },
+                mid: { mode: 'ok', badge: '✓ 事后双表复查 PASS：1 (在读) + 0 条流水' },
+                verdicts: [['复查 student', '仍为 1 (在读) ✓', 'ok'], ['复查审计流水', '0 条 ✓', 'ok'], ['事务原子性', '实库 PASS ✓', 'ok']]
+              }
+            ]
+          };
+        }
+        return {
+          saCmds: ['第 1 次：UPDATE student=3 & INSERT event(1→3)', 'COMMIT; → 返回 200', '第 2 次重复提交休学：锁查旧值已是 3 → 短路返回 200'],
+          sbCmds: ['复查第 1 次提交后的两张表', '复查重复提交后流水仍仅 1 条'],
+          steps: [
+            {
+              saIdx: 1, sbIdx: 0, saChip: ['COMMITTED', 'ok'], sbChip: ['1 ROW ✓', 'ok'], lock: ['COMMITTED', 'ok'],
+              saLock: ['双表提交成功', 'ok'], sbLock: ['1 条流水', 'ok'],
+              saHttp: ['200 OK', 'ok', 'student=3 且写入 1→3 审计流水'],
+              sbHttp: ['核对通过', 'ok', ''],
+              nar: ['ok', '1. 正常办理休学：两张表同事务原子提交', '写入新状态 3 与一条 1→3 审计流水。'],
+              p1: { head: 'student 聚簇行 · id=7', seal: 'COMMITTED 3', k1: 'status', v1: '3 (休学)', k2: '操作人', v2: 'admin', k3: 'HTTP', v3: '200 OK', tone: 'ok' },
+              p2: { head: 'student_status_event 审计表', seal: '1 ROW', k1: '流水数', v1: '1 条', k2: '变更', v2: '1 → 3', k3: '状态', v3: '已落库', tone: 'ok' },
+              mid: { mode: 'ok', badge: '✓ 正常提交：student=3 + 1 条审计流水' },
+              verdicts: [['student 状态', '3 (休学)', 'ok'], ['审计流水', '1 条', 'ok'], ['HTTP 响应', '200 OK', 'ok']]
+            },
+            {
+              saIdx: 2, sbIdx: 1, saChip: ['IDEMPOTENT ✓', 'ok'], sbChip: ['STILL 1 ROW ✓', 'ok'], lock: ['NO DUP WRITE', 'ok'],
+              saLock: ['短路跳过写入', 'ok'], sbLock: ['仍仅 1 条 ✓', 'ok'],
+              saHttp: ['200 (幂等短路)', 'ok', '检测到已是休学状态，直接返回当前状态'],
+              sbHttp: ['无重复流水 ✓', 'ok', ''],
+              nar: ['ok', '2. 重复提交休学：幂等短路，杜绝第二条流水', '同一管理员连续提交两次休学，两张表只留唯一一条 1→3 审计记录。'],
+              p1: { head: 'student 聚簇行 · id=7', seal: 'IDEMPOTENT', k1: 'status', v1: '3 (休学)', k2: '重提动作', v2: '直接返回', k3: '写操作', v3: '0 次', tone: 'ok' },
+              p2: { head: 'student_status_event 审计表', seal: 'ONLY 1 ROW ✓', k1: '流水数', v1: '仍 1 条 ✓', k2: '重复行', v2: '0', k3: '验收', v3: 'STU-07 PASS', tone: 'ok' },
+              mid: { mode: 'ok', badge: '✓ 重复提交幂等短路 · 流水保持唯一 1 条' },
+              verdicts: [['第 2 次响应', '200 OK (幂等)', 'ok'], ['审计流水', '仍为 1 条 ✓', 'ok'], ['STU-07 规则', 'PASS ✓', 'ok']]
+            }
+          ]
+        };
+      }
+    },
+
+    freeze: {
+      title: '删除草稿班后的冻结规则 (CRS-02 / SEM-04)',
+      variants: [
+        { id: 'flag', label: '✅ 持久曾建班标记 (used_for_section=1)', warn: false },
+        { id: 'count', label: '❌ COUNT(*)=0 误解冻反例', warn: true }
+      ],
+      sa: { eyebrow: 'SESSION A · 建班与删草稿', title: '教学班生命周期', meta: 'course_section + course + semester' },
+      sb: { eyebrow: 'SESSION B · 修改学分/首日', title: '编辑课程学分 / 首日', meta: '核对冻结状态' },
+      build(v) {
+        const useFlag = v === 'flag';
+        return {
+          saCmds: ['首次建班：INSERT course_section (01班, DRAFT)', useFlag ? '同事务置位 used_for_section=1, section_created_once=1' : '未设历史标记，仅查 COUNT(*)', '合法删除最后一个草稿班：DELETE FROM course_section'],
+          sbCmds: ['发起修改学分 (3.0 → 4.0) 请求', useFlag ? '核对 used_for_section=1 → 拒绝修改 (409)' : '查到 COUNT(*)=0 → 误解冻并覆写学分！'],
+          steps: [
+            {
+              saIdx: 0, sbIdx: -1, saChip: ['CREATED', 'ok'], sbChip: ['IDLE', 'neutral'], lock: ['TX: 3 TABLES', 'ok'],
+              saLock: ['首次建班提交', 'ok'], sbLock: ['未发起', 'neutral'],
+              saHttp: ['01 草稿班创建', 'ok', ''], sbHttp: ['等待中', 'neutral', ''],
+              nar: ['ok', '1. 首次创建 01 号草稿班', '同事务插入教学班，并按方案决定是否落盘「曾建班」持久化标记。'],
+              p1: { head: 'course_section 当前教学班', seal: 'COUNT = 1', k1: '当前班数', v1: '1 (01班)', k2: '状态', v2: 'DRAFT', k3: '唯一键', v3: '(sem,crs,01)', tone: 'ok' },
+              p2: { head: 'course / semester 冻结标记', seal: useFlag ? 'FLAG = 1' : 'NO FLAG ⚠', k1: '曾建班标', v1: useFlag ? '1 (冻结)' : '无此列', k2: '学分', v2: '3.0', k3: '规则', v3: 'CRS-02', tone: useFlag ? 'ok' : 'fault' },
+              mid: { mode: 'lock-a', badge: useFlag ? '同事务置位 used_for_section=1' : '⚠ 未记录曾建班历史标记' },
+              verdicts: [['当前班数', '1 个', 'ok'], ['曾建班标记', useFlag ? '1 ✓' : '缺失 ✕', useFlag ? 'ok' : 'fault'], ['编辑资格', '冻结', 'ok']]
+            },
+            {
+              saIdx: 2, sbIdx: 1, saChip: ['DRAFT DELETED', 'wait'], sbChip: [useFlag ? 'HTTP 409 ✓' : 'HTTP 200 ⚠', useFlag ? 'ok' : 'fault'], lock: [useFlag ? 'FROZEN PROTECTED' : 'RULE BROKEN', useFlag ? 'ok' : 'fault'],
+              saLock: ['草稿班已删', 'wait'], sbLock: [useFlag ? '命中标记拒绝' : 'COUNT=0 漏判!', useFlag ? 'ok' : 'fault'],
+              saHttp: ['当前班数归 0', 'wait', ''], sbHttp: [useFlag ? '409 已冻结 ✓' : '200 误篡改 ⚠', useFlag ? 'ok' : 'fault', ''],
+              nar: [useFlag ? 'ok' : 'fault', useFlag ? '2. 删草稿班后仍保持冻结，拒绝修改学分' : '2. 反例复现：COUNT(*)=0 导致意外解冻！', useFlag ? '凭借持久化标记 used_for_section=1，准确区分「从未开班」与「开过草稿班再删除」。' : '仅查当前班数 COUNT(*)=0 无法分辨历史，导致已建过班的课程学分被误改。'],
+              p1: { head: 'course_section 当前教学班', seal: 'COUNT = 0', k1: '当前班数', v1: '0 (已删)', k2: '历史事实', v2: '曾建过班', k3: '陷阱', v3: 'COUNT=0', tone: 'wait' },
+              p2: { head: 'course.credits 学分保护', seal: useFlag ? '🔒 FROZEN ✓' : '⚠ OVERWRITTEN', k1: '学分', v1: useFlag ? '3.0 (未改)' : '4.0 (篡改!)', k2: '标记', v2: useFlag ? '1 (永久)' : '无', k3: '结果', v3: useFlag ? '409 拒绝' : '200 误放行', tone: useFlag ? 'ok' : 'fault' },
+              mid: { mode: useFlag ? 'ok' : 'fault', badge: useFlag ? '✓ 曾建班标记=1 守住 CRS-02 冻结边界' : '✕ COUNT(*)=0 误解冻，学分被改写！' },
+              verdicts: [['当前教学班数', '0 个', 'wait'], ['学分最终值', useFlag ? '3.0 (受保护) ✓' : '4.0 (被篡改) ✕', useFlag ? 'ok' : 'fault'], ['CRS-02 规则', useFlag ? 'PASS ✓' : '击穿 ✕', useFlag ? 'ok' : 'fault']]
+            }
+          ]
+        };
+      }
+    },
+
+    revoke: {
+      title: '账号撤权、再次授予与在线实时拦截 (ACC-04)',
+      variants: [{ id: 'split', label: '✅ 当前表 + 流水表分离 & 实时查库复核', warn: false }],
+      sa: { eyebrow: 'SESSION A · 管理员授权', title: 'GRANT → REVOKE → GRANT', meta: 'app_user_role + app_user_role_log' },
+      sb: { eyebrow: 'SESSION B · 在线旧会话', title: 'activeRole=ADMIN 持续请求', meta: 'AdminAccessService 实时查库' },
+      build() {
+        return {
+          saCmds: ['首次任职：INSERT app_user_role(ADMIN) + LOG(GRANT)', '卸任撤权：DELETE app_user_role(ADMIN) + LOG(REVOKE)', '再次任职：INSERT app_user_role(ADMIN) + LOG(GRANT)'],
+          sbCmds: ['卸任前访问管理接口 → 当前表命中 ADMIN → 200', '卸任后携旧会话访问 → 实时查库缺失 → 403 即时拦截'],
+          steps: [
+            {
+              saIdx: 0, sbIdx: 0, saChip: ['GRANTED', 'ok'], sbChip: ['HTTP 200', 'ok'], lock: ['ACTIVE: TEACHER+ADMIN', 'ok'],
+              saLock: ['授予 ADMIN', 'ok'], sbLock: ['鉴权通过', 'ok'], saHttp: ['写双表成功', 'ok', ''], sbHttp: ['200 放行', 'ok', ''],
+              nar: ['ok', '1. 首次任职：当前角色表只存有效授权', '联合主键 (user_id, role_code) 保证干净唯一，鉴权不再漏写 revoked_at IS NULL。'],
+              p1: { head: 'app_user_role (当前有效授权)', seal: 'ACTIVE PK', k1: '当前角色', v1: 'TEACHER, ADMIN', k2: '主键', v2: '(u1, role)', k3: '鉴权', v3: '200 OK', tone: 'ok' },
+              p2: { head: 'app_user_role_log (审计流水)', seal: '1 RECORD', k1: '轨迹', v1: 'GRANT', k2: '可追溯', v2: '操作人+原因', k3: '规则', v3: 'ACC-04', tone: 'ok' },
+              mid: { mode: 'ok', badge: '✓ 当前有效授权命中 ADMIN → 200 放行' },
+              verdicts: [['当前有效角色', 'TEACHER, ADMIN', 'ok'], ['审计流水', '1 条 (GRANT)', 'ok'], ['在线鉴权', '200 OK', 'ok']]
+            },
+            {
+              saIdx: 1, sbIdx: 1, saChip: ['REVOKED', 'wait'], sbChip: ['HTTP 403 ✓', 'fault'], lock: ['LIVE DB INTERCEPT', 'fault'],
+              saLock: ['DELETE ADMIN', 'wait'], sbLock: ['实时复核拦截', 'fault'], saHttp: ['已撤权+写日志', 'wait', ''], sbHttp: ['403 Forbidden', 'fault', '旧会话 activeRole 虽仍为 ADMIN，但查库无权即刻拒绝'],
+              nar: ['fault', '2. 卸任撤权即时生效：在线旧会话被实时复核拦截 403', 'AdminAccessService 每次受保护请求都查当前授权表，绝不盲信 Session 缓存角色。'],
+              p1: { head: 'app_user_role (当前有效授权)', seal: 'ADMIN REMOVED', k1: '当前角色', v1: '仅 TEACHER', k2: '旧会话', v2: 'active=ADMIN', k3: '复核', v3: '403 拦截 ✓', tone: 'fault' },
+              p2: { head: 'app_user_role_log (审计流水)', seal: '2 RECORDS', k1: '轨迹', v1: 'GRANT→REVOKE', k2: '历史', v2: '完整保留', k3: '结果', v3: '在线失效 ✓', tone: 'ok' },
+              mid: { mode: 'fault', badge: '🔒 AdminAccessService 实时查库无 ADMIN → 403 拦截' },
+              verdicts: [['当前有效角色', '仅 TEACHER', 'wait'], ['旧会话访问', '403 即时拦截 ✓', 'ok'], ['审计流水', '2 条完整', 'ok']]
+            },
+            {
+              saIdx: 2, sbIdx: 1, saChip: ['RE-GRANTED ✓', 'ok'], sbChip: ['READY', 'ok'], lock: ['NO PK CONFLICT ✓', 'ok'],
+              saLock: ['再次授予成功', 'ok'], sbLock: ['无唯一键冲突', 'ok'], saHttp: ['再次 INSERT ✓', 'ok', ''], sbHttp: ['可重新切管理', 'ok', ''],
+              nar: ['ok', '3. 再次任职无唯一键冲突，三次变迁流水全留存', '分表彻底解决「同表唯一键挡住再次授予」与「鉴权漏查 revoked_at」两大设计痛点。'],
+              p1: { head: 'app_user_role (当前有效授权)', seal: 'RE-GRANTED ✓', k1: '当前角色', v1: 'TEACHER, ADMIN', k2: '冲突', v2: '0 冲突 ✓', k3: '设计', v3: '双表分离', tone: 'ok' },
+              p2: { head: 'app_user_role_log (审计流水)', seal: '3 RECORDS ✓', k1: '轨迹', v1: 'G → R → G', k2: '审计', v2: '全链路可溯', k3: '规则', v3: 'ACC-04 ✓', tone: 'ok' },
+              mid: { mode: 'ok', badge: '✓ 再次授予零冲突 · 历史轨迹 GRANT → REVOKE → GRANT' },
+              verdicts: [['再次授予', '无主键冲突 ✓', 'ok'], ['审计流水', '3 条完整保留', 'ok'], ['ACC-04 规则', '闭环 PASS ✓', 'ok']]
+            }
+          ]
+        };
+      }
+    }
+  };
+
+  let curSc = 'major', curVar = 'locked', stepIdx = 0, timer = null, compiled = null;
+
+  function folioCard(x, y, p) {
+    const bandFill = p.tone === 'fault' ? 'url(#blocked-band)' : p.tone === 'wait' ? 'url(#wait-band)' : 'url(#glass)';
+    const sealBg = p.tone === 'fault' ? '#a13723' : p.tone === 'wait' ? '#7c5b19' : '#28734e';
+    const rCls = p.tone === 'fault' ? 'reading fault' : p.tone === 'wait' ? 'reading wait' : 'reading';
+    const iconId = p.tone === 'fault' ? '#icon-lock' : p.tone === 'wait' ? '#icon-hourglass' : '#icon-database';
+    return `<g transform="translate(${x} ${y})">
+      <rect x="7" y="7" width="548" height="122" rx="9" fill="var(--folio-under)" stroke="var(--border)"/>
+      <rect width="548" height="122" rx="9" fill="${bandFill}" stroke="${p.tone === 'fault' ? 'var(--signal-alert)' : p.tone === 'wait' ? 'var(--brass)' : 'var(--edge)'}" stroke-width="1.6"/>
+      <path d="M9 0H539Q548 0 548 9V38H0V9Q0 0 9 0Z" fill="var(--folio-green)"/>
+      <use href="${iconId}" x="14" y="8" width="20" height="20" style="color:#e6ce96"/>
+      <text class="page-name" x="42" y="24">${p.head}</text>
+      <rect x="380" y="9" width="154" height="21" rx="4" fill="${sealBg}"/>
+      <text x="457" y="23" text-anchor="middle" style="fill:#fffdf5;font:700 10.5px var(--mono)">${p.seal}</text>
+      <text class="engraved" x="20" y="60">${p.k1}</text>
+      <text class="${rCls}" x="20" y="96">${p.v1}</text>
+      <path d="M214 52V106 M382 52V106" stroke="var(--border)" stroke-width="1.2"/>
+      <text class="engraved" x="228" y="60">${p.k2}</text>
+      <text class="metric" x="228" y="92">${p.v2}</text>
+      <text class="engraved" x="396" y="60">${p.k3}</text>
+      <text class="metric" x="396" y="92">${p.v3}</text>
+    </g>`;
+  }
+
+  function renderSvg(st) {
+    const m = st.mid;
+    const isWait = m.mode === 'wait-b';
+    const isRollback = m.mode === 'rollback';
+    const isFault = m.mode === 'fault';
+    const badgeColor = (isFault || isRollback) ? '#a13723' : isWait ? '#7c5b19' : '#1e4d3b';
+    let rails = '';
+    if (m.mode === 'lock-a') rails = `<path class="flow" d="M16 128 H86"/>`;
+    else if (isWait) rails = `<path class="flow" d="M16 128 H86"/><path class="flow brass" d="M704 128 H634"/>`;
+    else if (m.mode === 'handoff') rails = `<path class="flow brass" d="M634 128 H704"/><path class="flow fault" d="M634 328 H704"/>`;
+    else if (isRollback) rails = `<path class="flow rollback" d="M360 272 V190"/>`;
+    else if (isFault) rails = `<path class="flow fault" d="M704 128 H634 M634 328 H704"/>`;
+    else if (m.mode === 'ok') rails = `<path class="flow" d="M16 128 H86 M634 328 H704"/>`;
+
+    $('engine-svg').innerHTML = `
+      <rect width="720" height="432" fill="url(#stone)"/>
+      <rect width="720" height="432" fill="url(#engraving-light)"/>
+      <rect width="720" height="432" fill="url(#grid)"/>
+      <path class="corner" d="M12 30V12H30 M690 12H708V30 M12 402V420H30 M690 420H708V402"/>
+      <text class="engraved" x="30" y="34">INNODB / CLUSTERED FOLIO &amp; LOCK TABLE</text>
+      <text class="engraved" x="690" y="34" text-anchor="end">COURSE_SELECTION_TEST</text>
+      <path d="M24 44H696" stroke="var(--border)" stroke-width="1"/>
+
+      ${folioCard(86, 62, st.p1)}
+
+      <!-- Middle Mechanism Bar -->
+      <path class="wire" d="M360 191 V272"/>
+      ${rails}
+      <g transform="translate(174 214)">
+        <rect x="0" y="3" width="372" height="36" rx="18" fill="#182a2024"/>
+        <rect width="372" height="36" rx="18" fill="${badgeColor}" stroke="#fffdf5" stroke-width="1.4"/>
+        ${isWait ? `<use href="#icon-hourglass" class="hour-spin" x="14" y="8" width="20" height="20" style="color:#ffdf8d"/>` : ''}
+        <text x="${isWait ? 198 : 186}" y="22.5" text-anchor="middle" style="fill:#fffdf5;font:700 11.5px var(--mono)">${m.badge}</text>
+      </g>
+
+      ${folioCard(86, 272, st.p2)}
+      <text class="sub" x="360" y="418" text-anchor="middle">提示：顶部可切换对比「加锁 vs 无锁」「外键故障回滚 vs 正常提交」</text>`;
+  }
+
+  function renderCmdList(el, cmds, activeIdx, chipTone) {
+    el.innerHTML = cmds.map((c, i) => {
+      let attrs = '';
+      if (i < activeIdx) attrs = ' data-state="done"';
+      else if (i === activeIdx) attrs = ` aria-current="step"${chipTone === 'wait' || chipTone === 'fault' ? ` data-tone="${chipTone}"` : ''}`;
+      return `<li${attrs}><code>${c}</code></li>`;
+    }).join('');
+  }
+
+  function render() {
+    const st = compiled.steps[stepIdx], total = compiled.steps.length;
+    $('step-text').textContent = `第 ${stepIdx + 1} / ${total} 拍`;
+    $('step-prog').max = total; $('step-prog').value = stepIdx + 1;
+    $('prev').disabled = stepIdx === 0; $('next').disabled = stepIdx >= total - 1;
+
+    $('sa-chip').textContent = st.saChip[0]; $('sa-chip').dataset.tone = st.saChip[1];
+    $('sb-chip').textContent = st.sbChip[0]; $('sb-chip').dataset.tone = st.sbChip[1];
+    $('lock-chip').textContent = st.lock[0]; $('lock-chip').dataset.tone = st.lock[1];
+
+    $('sa-lock-dd').textContent = st.saLock[0]; $('sa-lock-dd').dataset.tone = st.saLock[1];
+    $('sb-lock-dd').textContent = st.sbLock[0]; $('sb-lock-dd').dataset.tone = st.sbLock[1];
+    $('sa-http-dd').textContent = st.saHttp[0]; $('sa-http-dd').dataset.tone = st.saHttp[1];
+    $('sb-http-dd').textContent = st.sbHttp[0]; $('sb-http-dd').dataset.tone = st.sbHttp[1];
+    $('sa-note').textContent = st.saHttp[2]; $('sb-note').textContent = st.sbHttp[2];
+
+    renderCmdList($('sa-list'), compiled.saCmds, st.saIdx, st.saChip[1]);
+    renderCmdList($('sb-list'), compiled.sbCmds, st.sbIdx, st.sbChip[1]);
+
+    $('narration').dataset.tone = st.nar[0]; $('nar-title').textContent = st.nar[1]; $('nar-desc').textContent = st.nar[2];
+    $('verdict-grid').innerHTML = st.verdicts.map(([k, v, t]) => `<div class="verdict-card" data-tone="${t}"><span>${k}</span><strong>${v}</strong></div>`).join('');
+    renderSvg(st);
+  }
+
+  function loadScenario(scKey, varId) {
+    clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放';
+    curSc = scKey; const sc = SCENARIOS[scKey]; curVar = varId || sc.variants[0].id;
+    compiled = sc.build(curVar); stepIdx = 0;
+    document.querySelectorAll('#scenario-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.sc === curSc)));
+    const vbar = $('variant-bar'); vbar.innerHTML = '';
+    sc.variants.forEach(v => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = v.label;
+      b.dataset.warn = String(v.warn); b.setAttribute('aria-pressed', String(v.id === curVar));
+      b.onclick = () => loadScenario(curSc, v.id); vbar.append(b);
+    });
+    $('sa-eyebrow').textContent = sc.sa.eyebrow; $('sa-title').textContent = sc.sa.title; $('sa-meta').textContent = sc.sa.meta;
+    $('sb-eyebrow').textContent = sc.sb.eyebrow; $('sb-title').textContent = sc.sb.title; $('sb-meta').textContent = sc.sb.meta;
+    $('board-title').textContent = sc.title;
+    render();
+  }
+
+  $('prev').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; if (stepIdx > 0) { stepIdx--; render(); } };
+  $('next').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; if (stepIdx < compiled.steps.length - 1) { stepIdx++; render(); } };
+  $('reset').onclick = () => { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; stepIdx = 0; render(); };
+  $('play').onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; return; }
+    if (stepIdx >= compiled.steps.length - 1) { stepIdx = 0; render(); }
+    $('play').textContent = '⏸ 暂停播放';
+    timer = setInterval(() => {
+      if (stepIdx < compiled.steps.length - 1) { stepIdx++; render(); }
+      else { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; }
+    }, Number($('speed').value));
+  };
+  $('speed').onchange = () => { if (timer) { $('play').click(); $('play').click(); } };
+  $('scenario-tabs').addEventListener('click', e => { const b = e.target.closest('button[data-sc]'); if (b) loadScenario(b.dataset.sc); });
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+  let inView = true;
+  const syncIdle = () => {
+    const idle = !inView || document.hidden;
+    document.documentElement.classList.toggle('lab-idle', idle);
+    if (idle && timer) { clearInterval(timer); timer = null; $('play').textContent = '▶ 自动播放'; }
+  };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.workbench'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+  loadScenario('major', 'locked');
+})();
+</script>
+</body>
+</html>

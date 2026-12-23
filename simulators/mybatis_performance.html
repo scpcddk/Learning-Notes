@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-default="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../编程语言/JAVA/MyBatis/知识笔记/MyBatis基础篇/补充理解/常见性能问题与排查思路.md">
+<meta name="lab-order" content="0">
+<meta name="lab-tags" content="N+1 查询,JOIN 与 IN 优化,批量写入,深分页与连接池">
+<meta name="lab-summary" content="放慢节奏逐条追踪 MyBatis 的 SQL 往返、连接池槽位占用与磁盘扫描，对比 N+1 与 JOIN/IN、批量写入、深分页与全链路耗时。">
+<title>MyBatis 性能问题与优化对比 · 学习笔记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e4d3b'/%3E%3Cpath d='M7 10l9-5 9 5-9 5zm0 6 9 5 9-5M7 22l9 5 9-5' fill='none' stroke='%23dfc68d' stroke-width='1.5'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --lab-content-width: 1360px;
+  --ground: #f6f3eb; --porcelain: #fff; --tray: #f4f5ee; --text: #26382f; --muted-text: #54665c;
+  --forest: #1e4d3b; --active: #28734e; --soft-green: #e3f0e7; --border: #d5dcd0;
+  --edge: #779681; --metal: #9a7d43; --brass: #7c5b19; --sand: #f7ecd3;
+  --alert: #a13723; --signal-alert: #c84b31; --rose: #faeae3;
+  --stone: #eee6d4; --glass: #dfebdf; --board: #f9f7f0; --grid: #738e7438;
+  --serif: Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #152119; --porcelain: #203027; --tray: #263b30; --text: #edf5e9; --muted-text: #bad0bf;
+  --forest: #bce1c9; --active: #8fd6ac; --soft-green: #2b4939; --border: #43594b;
+  --edge: #749a85; --metal: #bc9b60; --brass: #f2cf82; --sand: #423821;
+  --alert: #ffb49c; --signal-alert: #ff967a; --rose: #482f28;
+  --stone: #293a2e; --glass: #284737; --board: #192a22; --grid: #94b39a35;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--ground); color: var(--text);
+  font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+  background-image: radial-gradient(ellipse at top left, #67977716, transparent 48%);
+  min-height: 100vh;
+}
+h1, h2, h3, p, pre { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+button, select { cursor: pointer; border: 1px solid var(--border); background: var(--porcelain); border-radius: 6px; padding: 6px 10px; }
+button:not(:disabled):hover, select:hover { border-color: var(--active); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+code, pre { font-family: var(--mono); }
+.layout { width: min(var(--lab-content-width), calc(100% - 44px)); margin-inline: auto; }
+.mast { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 9px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--forest); font-family: var(--serif); font-weight: 700; text-decoration: none; }
+.brand svg { background: #1e4d3b; color: #e6ce96; border-radius: 7px; padding: 5px; width: 27px; height: 27px; }
+#theme { font-size: .78rem; padding: 4px 9px; }
+.intro { padding: 14px 0 11px; }
+.eyebrow { display: block; color: var(--forest); font: 700 .68rem/1.3 var(--mono); letter-spacing: .1em; }
+h1 { font: 700 clamp(1.7rem, 3vw, 2.55rem)/1.2 var(--serif); margin: 4px 0; }
+.intro p { font-size: .85rem; color: var(--muted-text); }
+
+.box { min-width: 0; border: 1px solid var(--border); background: var(--porcelain); border-radius: 12px; padding: 12px; margin-bottom: 11px; box-shadow: 0 6px 18px #233c2812; }
+.head, .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.head { justify-content: space-between; margin-bottom: 9px; }
+h2 { font: 700 1.12rem var(--serif); color: var(--forest); }
+.primary, button[aria-pressed="true"] { background: #1e4d3b; color: #fff; border-color: #1e4d3b; }
+button.warn-tab[aria-pressed="true"] { background: var(--signal-alert); border-color: var(--signal-alert); color: #fff; }
+.sub-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); margin-bottom: 10px; }
+.slider-box { display: inline-flex; align-items: center; gap: 8px; background: var(--tray); border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; font-size: 13px; }
+.slider-box input[type="range"] { width: 110px; accent-color: var(--active); }
+.slider-box b { color: var(--forest); font-family: var(--mono); }
+.speed-sel { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted-text); }
+.speed-sel select { padding: 4px 7px; font: 700 12.5px var(--mono); color: var(--forest); }
+
+.board {
+  position: relative; overflow: auto; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--board);
+}
+.board svg { display: block; width: 100%; min-width: 1020px; height: auto; font: 13px var(--mono); }
+svg text { fill: var(--text); }
+svg .caption { font: 700 14.5px var(--serif); fill: #f3f9ed; }
+svg .sub-light { font: 600 10.5px var(--mono); fill: #c6e0ce; }
+svg .title { font: 700 13px system-ui, "Microsoft YaHei", sans-serif; fill: var(--forest); }
+svg .sub { font: 500 11px system-ui, "Microsoft YaHei", sans-serif; fill: var(--muted-text); }
+svg .screen-txt { font: 700 11.5px var(--mono); fill: #a7f3c8; }
+svg .screen-warn { font: 700 11.5px var(--mono); fill: #ffd089; }
+svg .screen-err { font: 700 11.5px var(--mono); fill: #ff9c80; }
+svg .rail-bed { fill: none; stroke: var(--edge); stroke-width: 8; opacity: .16; stroke-linecap: round; stroke-linejoin: round; }
+svg .wire { stroke: var(--edge); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+svg .lit { stroke: #18a86b; stroke-width: 4; stroke-dasharray: 12 7; animation: travel 1.2s linear infinite; }
+svg .lit.bad { stroke: #df4e32; }
+svg .lit.gold { stroke: #c48e29; }
+@keyframes travel { to { stroke-dashoffset: -38; } }
+@keyframes pulseLed { 50% { opacity: .28; } }
+.led-ok { fill: #69f093; animation: pulseLed 1.6s infinite; }
+.led-hot { fill: #ff6944; animation: pulseLed .7s infinite; }
+.sql-pill rect { stroke: #fffdf5; stroke-width: 1.5; }
+.sql-pill text { fill: #fffdf5; font: 700 10.5px var(--mono); text-anchor: middle; }
+.slot-box { transition: fill .2s, stroke .2s; }
+.board { contain: layout paint; }
+:root.lab-idle *, :root.lab-idle *::before, :root.lab-idle *::after { animation-play-state: paused !important; }
+
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+.metrics div { background: var(--tray); border-radius: 7px; padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; border: 1px solid var(--border); }
+.metrics b { font: 700 18px var(--mono); color: var(--forest); }
+.metrics div.fault { background: var(--rose); border-color: var(--signal-alert); }
+.metrics div.fault b { color: var(--alert); }
+.metrics div.warn { background: var(--sand); border-color: var(--brass); }
+.metrics div.warn b { color: var(--brass); }
+
+.grid { display: grid; grid-template-columns: 1.18fr 1fr; gap: 10px; }
+.grid h2 { margin: 2px 0 9px; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+.sql-log { max-height: 235px; overflow: auto; font: 12.5px/1.55 var(--mono); display: grid; gap: 4px; }
+.sql-log div { padding: 5px 8px; border-radius: 5px; background: var(--tray); border-left: 3px solid var(--active); overflow-wrap: anywhere; }
+.sql-log div.bad { background: var(--rose); border-left-color: var(--signal-alert); color: var(--alert); }
+.sql-log div.warn { background: var(--sand); border-left-color: var(--brass); color: var(--brass); }
+
+.bench-list { display: grid; gap: 8px; }
+.bench-item { background: var(--tray); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.bench-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 5px; }
+.bench-head strong { color: var(--forest); }
+.bench-bar { height: 11px; background: var(--porcelain); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+.bench-fill { height: 100%; background: var(--active); transition: width .45s ease; }
+.bench-fill.slow { background: var(--signal-alert); }
+.bench-fill.mid { background: var(--brass); }
+.waterfall { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 8px 0; border: 1px solid var(--border); }
+.wf-seg { display: flex; align-items: center; justify-content: center; font: 700 10.5px var(--mono); color: #fff; transition: width .4s ease; white-space: nowrap; overflow: hidden; }
+.tip { font-size: 12.5px; color: var(--muted-text); margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--metal); background: var(--tray); border-radius: 0 6px 6px 0; }
+footer { padding: 2px 0 20px; color: var(--muted-text); font-size: .78rem; }
+
+@media (max-width: 920px) { .grid { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .layout { width: calc(100% - 20px); } }
+@media (prefers-reduced-motion: reduce) { svg .lit, .led-ok, .led-hot { animation: none !important; } }
+</style>
+<script data-lab-theme>
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch {}
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') { try { value = localStorage.getItem(key); } catch {} }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light' ? value : darkDefault ? 'dark' : 'light';
+  }
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="mast layout">
+  <a class="brand" href="../index.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zm0 5 9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>学习笔记 / Java 后端实战</span>
+  </a>
+  <button type="button" id="theme">切换主题</button>
+</header>
+
+<main class="layout">
+  <section class="intro">
+    <span class="eyebrow">MYBATIS PERFORMANCE LAB · N+1 / BATCH INSERT / KEYSET PAGINATION / HIKARICP WATERFALL</span>
+    <h1>MyBatis 性能问题与优化对比</h1>
+    <p>慢速逐条透视 Java Service → HikariCP 连接池 → MySQL 磁盘页的每一次 SQL 往返；支持暂停、单步发包与速度调节，直观对比优化前后差距。</p>
+  </section>
+
+  <section class="box">
+    <div class="head">
+      <div class="row" id="topic-tabs" role="tablist">
+        <button type="button" role="tab" data-topic="n1" aria-selected="true" aria-pressed="true">1. N+1 查询与优化</button>
+        <button type="button" role="tab" data-topic="batch" aria-selected="false" aria-pressed="false">2. 循环单条 vs 批量写入</button>
+        <button type="button" role="tab" data-topic="page" aria-selected="false" aria-pressed="false">3. 深分页 OFFSET vs 游标</button>
+        <button type="button" role="tab" data-topic="pool" aria-selected="false" aria-pressed="false">4. 连接池与全链路耗时</button>
+      </div>
+      <div class="row">
+        <button type="button" id="play-btn" class="primary">⏸ 暂停</button>
+        <button type="button" id="step-btn">⏭ 单步发 1 条</button>
+        <button type="button" id="restart-btn">↻ 重新运行</button>
+        <label class="speed-sel">节奏
+          <select id="speed-sel" aria-label="动画播放速度">
+            <option value="0.35">0.35× 超慢看清</option>
+            <option value="0.6" selected>0.6× 舒适慢放</option>
+            <option value="1">1.0× 标准</option>
+            <option value="1.8">1.8× 快进</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="sub-controls" id="sub-controls"></div>
+
+    <div class="board">
+      <svg id="stage-svg" viewBox="0 0 1120 385" role="img" aria-label="MyBatis 性能与 SQL 往返硬件可视化舞台"></svg>
+    </div>
+
+    <div class="metrics">
+      <div id="m-sql"><span>SQL 执行次数</span><b>0 次</b></div>
+      <div id="m-ms"><span>估算总耗时</span><b>0 ms</b></div>
+      <div id="m-rows"><span>扫描 / 处理行数</span><b>0 行</b></div>
+      <div id="m-verdict"><span>瓶颈诊断</span><b>待运行</b></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="box">
+      <h2>实时 SQL 日志流（MyBatis StdOutImpl）</h2>
+      <div class="sql-log" id="sql-log" aria-live="polite"></div>
+    </section>
+
+    <section class="box">
+      <h2>方案性能对比与耗时拆解</h2>
+      <div id="bench-area"></div>
+    </section>
+  </div>
+
+  <footer>说明：覆盖《MyBatis 常见性能问题笔记》核心瓶颈——N+1 查询（1+N 次往返）、多行 INSERT 与 ExecutorType.BATCH、OFFSET 深分页废弃行扫描及连接池/映射/JSON 拆解。</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const state = {
+    topic: 'n1',
+    n1Mode: 'n1',
+    n1Count: 20,
+    batchMode: 'loop',
+    batchTotal: 60,
+    batchSize: 15,
+    pageMode: 'offset',
+    pageNum: 250,
+    poolSlimDto: false,
+    poolShortTx: false,
+    poolBigPool: false,
+    speed: 0.6,
+    paused: false,
+    finished: false,
+    queue: [],
+    qIndex: 0,
+    timer: null,
+    activeSlot: -1,
+    activeDiskRow: -1
+  };
+
+  function logSql(text, cls = '') {
+    const box = $('sql-log');
+    const div = document.createElement('div');
+    if (cls) div.className = cls;
+    div.textContent = text;
+    box.prepend(div);
+    while (box.children.length > 42) box.lastChild.remove();
+  }
+
+  function updateMetrics(sql, ms, rows, verdict, tone = '') {
+    $('m-sql').className = tone === 'fault' && sql > 4 ? 'fault' : '';
+    $('m-sql').querySelector('b').textContent = `${sql} 次`;
+    $('m-ms').className = tone;
+    $('m-ms').querySelector('b').textContent = `${ms} ms`;
+    $('m-rows').className = rows > 800 ? 'fault' : '';
+    $('m-rows').querySelector('b').textContent = `${rows.toLocaleString()} 行`;
+    $('m-verdict').className = tone;
+    $('m-verdict').querySelector('b').textContent = verdict;
+  }
+
+  function svgDefs() {
+    return `<defs>
+      <pattern id="mb-grid" width="18" height="18" patternUnits="userSpaceOnUse">
+        <path d="M18 0H0V18" fill="none" stroke="var(--grid)" stroke-width=".75"/>
+        <circle cx="0" cy="0" r="1.1" fill="var(--grid)"/>
+      </pattern>
+      <linearGradient id="mb-chassis" x2="0" y2="1">
+        <stop stop-color="#3b6951"/><stop offset=".55" stop-color="#1e4938"/><stop offset="1" stop-color="#102b21"/>
+      </linearGradient>
+      <linearGradient id="mb-chassis-hot" x2="0" y2="1">
+        <stop stop-color="#9e3e29"/><stop offset=".55" stop-color="#702819"/><stop offset="1" stop-color="#42160d"/>
+      </linearGradient>
+      <linearGradient id="mb-top" x2="1" y2="0">
+        <stop stop-color="#9ab89c"/><stop offset="1" stop-color="#6b9174"/>
+      </linearGradient>
+      <linearGradient id="mb-cyl" x2="1" y2="0">
+        <stop stop-color="#2c5944"/><stop offset=".35" stop-color="#4a8066"/><stop offset=".75" stop-color="#1d4534"/><stop offset="1" stop-color="#112b20"/>
+      </linearGradient>
+      <linearGradient id="mb-cyl-top" x2="1" y2="1">
+        <stop stop-color="#b5d6ba"/><stop offset="1" stop-color="#669678"/>
+      </linearGradient>
+      <linearGradient id="mb-bronze" x2="0" y2="1">
+        <stop stop-color="#f3db9d"/><stop offset="1" stop-color="#a57c38"/>
+      </linearGradient>
+    </defs>`;
+  }
+
+  function drawStageShell(cfg) {
+    const slots = Array.from({ length: 8 }, (_, i) => {
+      const col = i % 4, row = Math.floor(i / 4);
+      const sx = 412 + col * 68, sy = 158 + row * 46;
+      const busy = cfg.poolBusy ? i < cfg.poolBusy : (i === state.activeSlot);
+      const fill = busy ? (cfg.hot ? '#c84b31' : '#d6992e') : '#133124';
+      const stroke = busy ? '#ffdf9e' : '#5e8c73';
+      return `<g transform="translate(${sx} ${sy})">
+        <rect class="slot-box" width="58" height="34" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+        <text x="29" y="15" text-anchor="middle" style="fill:#f3f9ed;font:700 9.5px var(--mono)">CONN-${i+1}</text>
+        <text x="29" y="28" text-anchor="middle" style="fill:${busy ? '#fff' : '#8ec4a6'};font:600 9px var(--mono)">${busy ? 'BUSY' : 'IDLE'}</text>
+      </g>`;
+    }).join('');
+
+    const studentBlocks = Array.from({ length: 16 }, (_, i) => {
+      const x = 44 + (i % 8) * 32, y = 216 + Math.floor(i / 8) * 26;
+      const lit = i < (cfg.litStudents || 0);
+      const isNow = i === (cfg.litStudents || 0) - 1;
+      const fill = isNow ? '#f2c14e' : lit ? (cfg.hot ? '#c84b31' : '#269463') : '#102b20';
+      return `<rect x="${x}" y="${y}" width="26" height="19" rx="3" fill="${fill}" stroke="#5f8b73" stroke-width="1"/>
+        <text x="${x+13}" y="${y+13}" text-anchor="middle" style="fill:#fff;font:700 8.5px var(--mono)">${i+1}</text>`;
+    }).join('');
+
+    const diskBlocks = Array.from({ length: 12 }, (_, i) => {
+      const x = 796 + (i % 6) * 44, y = 224 + Math.floor(i / 6) * 26;
+      let fill = '#133226', txt = `P${i+1}`;
+      if (cfg.diskMode === 'offset') {
+        const cut = Math.min(10, Math.max(1, Math.round(state.pageNum / 50)));
+        fill = i < cut ? '#c84b31' : i === cut ? '#1ea86a' : '#133226';
+        txt = i < cut ? '弃' : i === cut ? '取20' : `P${i+1}`;
+      } else if (cfg.diskMode === 'keyset') {
+        fill = i === 10 ? '#1ea86a' : '#133226';
+        txt = i === 10 ? '直取' : '跳';
+      } else {
+        const hit = state.activeDiskRow >= 0 && (i === state.activeDiskRow % 12);
+        fill = hit ? (cfg.hot ? '#df4e32' : '#1ea86a') : '#133226';
+      }
+      return `<rect x="${x}" y="${y}" width="38" height="20" rx="4" fill="${fill}" stroke="#72a388" stroke-width="1"/>
+        <text x="${x+19}" y="${y+13.5}" text-anchor="middle" style="fill:#f2faef;font:700 9px var(--mono)">${txt}</text>`;
+    }).join('');
+
+    $('stage-svg').innerHTML = svgDefs() + `
+      <rect width="1120" height="385" fill="var(--board)"/>
+      <rect width="1120" height="385" fill="url(#mb-grid)"/>
+      <path fill="none" stroke="var(--metal)" stroke-width="1.4" d="M12 30V12H30 M1090 12H1108V30 M12 355V373H30 M1090 373H1108V355"/>
+
+      <!-- Upper Request Highway & Lower Response Highway (clear of all 3D boxes!) -->
+      <path class="rail-bed" d="M312 118 H356 V44 H734 V118 H776"/>
+      <path id="wire-req" class="wire" d="M312 118 H356 V44 H734 V118 H776"/>
+      <path class="rail-bed" d="M776 266 H734 V342 H356 V266 H312"/>
+      <path id="wire-res" class="wire" d="M776 266 H734 V342 H356 V266 H312"/>
+      <path class="wire" d="M312 192 H392 M700 192 H776"/>
+
+      <rect x="444" y="12" width="204" height="22" rx="5" fill="var(--porcelain)" stroke="var(--border)"/>
+      <text x="546" y="27" text-anchor="middle" class="sub" style="font-weight:700">SQL 请求通道 (JDBC RTT →)</text>
+      <rect x="424" y="352" width="244" height="22" rx="5" fill="var(--porcelain)" stroke="var(--border)"/>
+      <text x="546" y="367" text-anchor="middle" class="sub" style="font-weight:700">← ResultSet / MyBatis 映射回传通道</text>
+
+      <!-- Left 3D Workstation: Java Service + MyBatis Mapper -->
+      <g>
+        <path d="M28 84 L52 66 H288 L312 84 Z" fill="url(#mb-top)" stroke="#112f22" stroke-width="1.6"/>
+        <rect x="28" y="84" width="284" height="214" rx="8" fill="${cfg.hot ? 'url(#mb-chassis-hot)' : 'url(#mb-chassis)'}" stroke="#112f22" stroke-width="1.8"/>
+        <circle class="${cfg.hot ? 'led-hot' : 'led-ok'}" cx="294" cy="102" r="4.5"/>
+        <text class="caption" x="44" y="108">${cfg.leftTitle}</text>
+        <text class="sub-light" x="44" y="125">${cfg.leftSub}</text>
+        <!-- Code Monitor -->
+        <rect x="42" y="136" width="256" height="68" rx="6" fill="#072219" stroke="#5b8b72"/>
+        <text class="screen-txt" id="scr-1" x="52" y="156">${cfg.scr1}</text>
+        <text class="${cfg.hot ? 'screen-err' : 'screen-warn'}" id="scr-2" x="52" y="176">${cfg.scr2}</text>
+        <text class="screen-txt" id="scr-3" x="52" y="195">${cfg.scr3}</text>
+        <!-- Visual record grid -->
+        ${studentBlocks}
+        <text class="sub-light" x="44" y="286" id="left-foot">${cfg.leftFoot}</text>
+      </g>
+
+      <!-- Center 3D Rack: MyBatis Executor & HikariCP Connection Pool -->
+      <g>
+        <path d="M392 92 L416 74 H676 L700 92 Z" fill="url(#mb-top)" stroke="#112f22" stroke-width="1.6"/>
+        <rect x="392" y="92" width="308" height="202" rx="8" fill="url(#mb-chassis)" stroke="#112f22" stroke-width="1.8"/>
+        <circle class="${cfg.hot ? 'led-hot' : 'led-ok'}" cx="682" cy="110" r="4.5"/>
+        <text class="caption" x="410" y="116">${cfg.midTitle}</text>
+        <text class="sub-light" x="410" y="134" id="mid-sub">${cfg.midSub}</text>
+        <rect x="406" y="146" width="280" height="106" rx="6" fill="#0b261c" stroke="#55846b"/>
+        ${slots}
+        <rect x="406" y="260" width="280" height="24" rx="5" fill="${cfg.hot ? '#5e1f14' : '#13392a'}" stroke="${cfg.hot ? '#ff8b70' : '#6ea889'}"/>
+        <text id="mid-status" x="546" y="276" text-anchor="middle" style="fill:#fff;font:700 11.5px var(--mono)">${cfg.midStatus}</text>
+      </g>
+
+      <!-- Right 3D Database Cylinders: MySQL InnoDB -->
+      <g>
+        <path d="M776 92 C776 74 1086 74 1086 92 L1086 276 C1086 296 776 296 776 276 Z" fill="url(#mb-cyl)" stroke="#112f22" stroke-width="1.8"/>
+        <ellipse cx="931" cy="92" rx="155" ry="20" fill="url(#mb-cyl-top)" stroke="#112f22" stroke-width="1.8"/>
+        <path d="M776 138 C776 156 1086 156 1086 138" fill="none" stroke="#85b59a" stroke-width="1.4" opacity=".6"/>
+        <text x="931" y="97" text-anchor="middle" style="fill:#102d20;font:700 13px var(--mono)">MYSQL 8.0 INNODB ENGINE</text>
+        <circle class="${cfg.hot ? 'led-hot' : 'led-ok'}" cx="1064" cy="128" r="4.5"/>
+        <text class="caption" x="796" y="134">${cfg.rightTitle}</text>
+        <rect x="794" y="156" width="274" height="54" rx="6" fill="#08241b" stroke="#5c8e74"/>
+        <text class="screen-txt" id="db-scr-1" x="804" y="177">${cfg.dbScr1}</text>
+        <text class="${cfg.hot ? 'screen-err' : 'screen-warn'}" id="db-scr-2" x="804" y="198">${cfg.dbScr2}</text>
+        ${diskBlocks}
+        <text class="sub-light" x="796" y="284" id="db-foot">${cfg.dbFoot}</text>
+      </g>
+
+      <g id="pkt-layer"></g>`;
+  }
+
+  const activeRafs = new Set();
+  let inView = true;
+  function syncIdle() {
+    const idle = !inView || document.hidden;
+    document.documentElement.classList.toggle('lab-idle', idle);
+    if (idle) {
+      clearTimeout(state.timer);
+      activeRafs.forEach(id => cancelAnimationFrame(id)); activeRafs.clear();
+      const l = $('pkt-layer'); if (l) l.innerHTML = '';
+    } else if (!state.paused && !state.finished) {
+      scheduleNext();
+    }
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; syncIdle(); }, { threshold: 0.05 }).observe(document.querySelector('.board'));
+  }
+  document.addEventListener('visibilitychange', syncIdle);
+
+  function shootPacket(label, color, reverse = false) {
+    if (document.hidden || !inView) return;
+    const layer = $('pkt-layer');
+    const pathEl = $(reverse ? 'wire-res' : 'wire-req');
+    if (!layer || !pathEl) return;
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'sql-pill');
+    const w = Math.max(66, label.length * 7.2 + 16);
+    g.innerHTML = `<rect x="${-w/2}" y="-11" width="${w}" height="22" rx="6" fill="${color}"/><text y="4">${label}</text>`;
+    layer.append(g);
+    const totalLen = pathEl.getTotalLength();
+    const duration = Math.max(260, Math.round(520 / state.speed));
+    const t0 = performance.now();
+    let last = 0, id = 0;
+    const anim = now => {
+      activeRafs.delete(id);
+      const p = Math.min(1, (now - t0) / duration);
+      if (p >= 1) { g.remove(); return; }
+      if (now - last >= 28) {
+        last = now;
+        const pt = pathEl.getPointAtLength(p * totalLen);
+        g.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
+      }
+      id = requestAnimationFrame(anim); activeRafs.add(id);
+    };
+    id = requestAnimationFrame(anim); activeRafs.add(id);
+  }
+
+  function buildQueue() {
+    const q = [];
+    if (state.topic === 'n1') {
+      const n = state.n1Count;
+      if (state.n1Mode === 'n1') {
+        q.push({
+          pkt: 'SQL #1 student', pktColor: '#8a6220', ret: `${n} 行学生`,
+          log: `#1 SELECT id, name, class_id FROM student LIMIT ${n};  -- 主查询返回 ${n} 行`, logCls: 'warn',
+          sql: 1, ms: 6, rows: n, verdict: '主查询完成，进入循环…', tone: 'warn', lit: 0, slot: 0, disk: 0
+        });
+        for (let i = 1; i <= n; i++) {
+          q.push({
+            pkt: `SQL #${i+1} clazz(${i})`, pktColor: '#c84b31', ret: `clazz#${100 + (i % 6)}`,
+            log: `#${i+1} SELECT id, title FROM clazz WHERE id = ${100 + (i % 6)};  -- 第 ${i} 次 N+1 往返！`, logCls: 'bad',
+            sql: i + 1, ms: Math.round(6 + i * 3.8), rows: n + i,
+            verdict: i === n ? `严重 N+1：共 ${n + 1} 次 SQL！` : `N+1 往返中 (${i}/${n})`,
+            tone: 'fault', lit: i, slot: i % 8, disk: i
+          });
+        }
+      } else if (state.n1Mode === 'join') {
+        q.push({
+          pkt: '1× LEFT JOIN', pktColor: '#1e4d3b', ret: `${n} 行完整结果`,
+          log: `#1 SELECT s.id, s.name, c.title FROM student s LEFT JOIN clazz c ON s.class_id = c.id LIMIT ${n};`, logCls: '',
+          sql: 1, ms: Math.round(9 + n * 0.14), rows: n,
+          verdict: `仅 1 次 SQL · 提速 ${((6 + n * 3.8) / (9 + n * 0.14)).toFixed(1)}× ✓`, tone: '', lit: 16, slot: 0, disk: 2
+        });
+      } else {
+        q.push({
+          pkt: 'SQL #1 student', pktColor: '#1e4d3b', ret: `${n} 行 + classIds`,
+          log: `#1 SELECT id, name, class_id FROM student LIMIT ${n};`, logCls: '',
+          sql: 1, ms: 6, rows: n, verdict: '收集 class_id 集合…', tone: '', lit: 8, slot: 0, disk: 1
+        });
+        q.push({
+          pkt: 'SQL #2 IN(6 ids)', pktColor: '#1e4d3b', ret: '6 班级 → Map组装',
+          log: '#2 SELECT id, title FROM clazz WHERE id IN (100,101,102,103,104,105); -- 内存 Map 关联完成', logCls: '',
+          sql: 2, ms: Math.round(11 + n * 0.16), rows: n + 6,
+          verdict: `仅 2 次 SQL · 提速 ${((6 + n * 3.8) / (11 + n * 0.16)).toFixed(1)}× ✓`, tone: '', lit: 16, slot: 1, disk: 3
+        });
+      }
+    } else if (state.topic === 'batch') {
+      const tot = state.batchTotal, bs = state.batchSize, batches = Math.ceil(tot / bs);
+      if (state.batchMode === 'loop') {
+        const showSteps = Math.min(20, tot);
+        for (let k = 1; k <= showSteps; k++) {
+          const cur = Math.round(k / showSteps * tot);
+          q.push({
+            pkt: `INSERT #${cur}`, pktColor: '#c84b31', ret: '1 row OK',
+            log: `#${cur} INSERT INTO student(name) VALUES ('S${cur}'); -- 循环逐条网络往返`, logCls: 'bad',
+            sql: cur, ms: cur * 3, rows: cur, verdict: `逐条往返开销高 (${cur}/${tot})`, tone: 'fault', lit: Math.min(16, k), slot: k % 8, disk: k
+          });
+        }
+      } else {
+        for (let b = 1; b <= batches; b++) {
+          const cnt = Math.min(bs, tot - (b - 1) * bs);
+          const done = Math.min(tot, b * bs);
+          const isMulti = state.batchMode === 'multi';
+          q.push({
+            pkt: isMulti ? `VALUES×${cnt}` : `FLUSH×${cnt}`, pktColor: isMulti ? '#1e4d3b' : '#8a6220', ret: `${cnt} rows OK`,
+            log: isMulti
+              ? `#${b} INSERT INTO student(name) VALUES (... ${cnt} 行合并为 1 条 SQL ...);`
+              : `#${b} ExecutorType.BATCH flushStatements() → 批量发送 ${cnt} 条预编译参数`,
+            logCls: isMulti ? '' : 'warn',
+            sql: b, ms: isMulti ? b * 7 + Math.round(done * 0.25) : b * 10 + Math.round(done * 0.35),
+            rows: done, verdict: isMulti ? `多行 VALUES 高效完成 ✓` : `JDBC Batch 分批完成 ✓`, tone: '',
+            lit: Math.round(b / batches * 16), slot: b % 4, disk: b * 2
+          });
+        }
+      }
+    } else if (state.topic === 'page') {
+      const offset = (state.pageNum - 1) * 20;
+      const isOff = state.pageMode === 'offset';
+      if (isOff) {
+        q.push({
+          pkt: `LIMIT ${offset},20`, pktColor: '#c84b31', ret: `弃 ${offset} 取 20`,
+          log: `SELECT id, name FROM student ORDER BY id LIMIT ${offset}, 20; -- 扫描 ${offset + 20} 行，丢弃前 ${offset} 行！`, logCls: offset > 800 ? 'bad' : 'warn',
+          sql: 1, ms: Math.round(5 + offset * 0.018), rows: offset + 20,
+          verdict: offset > 800 ? '深分页大量扫描废弃行!' : '浅分页开销可控', tone: offset > 800 ? 'fault' : 'warn', lit: 16, slot: 0, disk: 10
+        });
+      } else {
+        q.push({
+          pkt: `WHERE id>${offset}`, pktColor: '#1e4d3b', ret: '直取 20 行',
+          log: `SELECT id, name FROM student WHERE id > ${offset} ORDER BY id LIMIT 20; -- B+ 树索引直达，仅扫 20 行`, logCls: '',
+          sql: 1, ms: 6, rows: 20, verdict: '游标分页恒定 6ms ✓', tone: '', lit: 4, slot: 0, disk: 10
+        });
+      }
+    } else {
+      const wait = state.poolShortTx ? 8 : (state.poolBigPool ? 14 : 185);
+      const sql = state.poolBigPool ? 110 : 14;
+      const map = state.poolSlimDto ? 16 : 92;
+      const json = state.poolSlimDto ? 12 : 68;
+      const total = wait + sql + map + json;
+      const bad = total > 150;
+      q.push({
+        pkt: `acquire ${wait}ms`, pktColor: wait > 100 ? '#c84b31' : '#1e4d3b', ret: `total ${total}ms`,
+        log: `[耗时埋点] 等连接=${wait}ms | SQL执行=${sql}ms | MyBatis映射=${map}ms | JSON序列化=${json}ms → 总计 ${total}ms`,
+        logCls: bad ? 'bad' : '',
+        sql: 1, ms: total, rows: state.poolSlimDto ? 20 : 500,
+        verdict: bad ? (wait > 100 ? '长事务占满连接池!' : '大池过载/映射过重!') : '全链路已优化 ✓',
+        tone: bad ? 'fault' : '', lit: state.poolSlimDto ? 4 : 16, slot: 0, disk: 4
+      });
+    }
+    return q;
+  }
+
+  function renderStage(stepData) {
+    const hot = (state.topic === 'n1' && state.n1Mode === 'n1')
+      || (state.topic === 'batch' && state.batchMode === 'loop')
+      || (state.topic === 'page' && state.pageMode === 'offset' && state.pageNum > 50)
+      || (state.topic === 'pool' && (!state.poolShortTx || !state.poolSlimDto || state.poolBigPool));
+
+    const cfg = {
+      hot,
+      leftTitle: 'Java Service + Mapper',
+      leftSub: state.topic === 'n1' ? `查询 ${state.n1Count} 名学生及所属班级`
+        : state.topic === 'batch' ? `批量入库 ${state.batchTotal} 条记录`
+        : state.topic === 'page' ? `分页列表 · 第 ${state.pageNum} 页` : 'Controller + Jackson 序列化',
+      scr1: state.topic === 'n1' ? (state.n1Mode === 'n1' ? 'for (Student s : list) {' : state.n1Mode === 'join' ? 'studentMapper.listWithClass()' : 'classMapper.listByIds(ids)')
+        : state.topic === 'batch' ? (state.batchMode === 'loop' ? 'for (Row r : rows) insert(r)' : state.batchMode === 'multi' ? 'insertBatchValues(chunk)' : 'sqlSession(BATCH).flush()')
+        : state.topic === 'page' ? (state.pageMode === 'offset' ? `LIMIT ${(state.pageNum-1)*20}, 20` : `WHERE id > ${(state.pageNum-1)*20} LIMIT 20`)
+        : (state.poolSlimDto ? 'DTO: 6 必要字段 (2 KB)' : 'SELECT * 嵌套大对象 (48 KB)'),
+      scr2: stepData ? `当前 SQL: ${stepData.sql} 次 · 耗时 ${stepData.ms} ms` : '等待发射第一条 SQL…',
+      scr3: stepData ? `进度: 第 ${state.qIndex}/${state.queue.length} 步` : `待执行步骤: ${state.queue.length} 步`,
+      leftFoot: state.topic === 'n1' ? '格子亮起 = 已发出关联查询的学生记录' : '格子亮起 = 已处理的数据切片',
+      midTitle: 'HikariCP 连接池与执行器',
+      midSub: state.topic === 'pool' ? `poolSize=${state.poolBigPool ? 50 : 8} · 长事务=${state.poolShortTx ? '已治理' : '占满!'}` : '8 槽位连接复用 · 观察往返占用',
+      midStatus: stepData ? stepData.verdict : '连接池空闲就绪',
+      rightTitle: 'MySQL 索引页与磁盘',
+      dbScr1: state.topic === 'page' ? `目标页码: #${state.pageNum} (offset=${(state.pageNum-1)*20})` : `已扫描/处理: ${stepData ? stepData.rows : 0} 行`,
+      dbScr2: state.topic === 'pool' && state.poolBigPool ? '⚠ 50 并发打满 CPU (SQL 110ms)' : 'InnoDB Buffer Pool / B+ Tree',
+      dbFoot: state.topic === 'page' ? '红块 = 扫描后丢弃的行 · 绿块 = 返回的 20 行' : '高亮块 = 当前命中的数据页',
+      litStudents: stepData ? Math.min(16, stepData.lit) : 0,
+      poolBusy: state.topic === 'pool' ? (state.poolShortTx ? 2 : 8) : 0,
+      diskMode: state.topic === 'page' ? state.pageMode : 'normal'
+    };
+    drawStageShell(cfg);
+    if (stepData && !state.finished && !state.paused) {
+      $('wire-req')?.classList.add('lit', ...(hot ? ['bad'] : []));
+      $('wire-res')?.classList.add('lit', ...(hot ? ['gold'] : []));
+    }
+  }
+
+  function executeOneStep() {
+    if (state.qIndex >= state.queue.length) {
+      state.finished = true;
+      clearTimeout(state.timer);
+      $('play-btn').textContent = '↻ 重播';
+      $('wire-req')?.classList.remove('lit', 'bad');
+      $('wire-res')?.classList.remove('lit', 'gold');
+      return;
+    }
+    const item = state.queue[state.qIndex++];
+    state.activeSlot = item.slot;
+    state.activeDiskRow = item.disk;
+    renderStage(item);
+    updateMetrics(item.sql, item.ms, item.rows, item.verdict, item.tone);
+    logSql(item.log, item.logCls);
+    shootPacket(item.pkt, item.pktColor, false);
+    setTimeout(() => shootPacket(item.ret, '#235e44', true), Math.max(150, Math.round(280 / state.speed)));
+
+    if (state.qIndex >= state.queue.length) {
+      state.finished = true;
+      $('play-btn').textContent = '↻ 重播';
+      setTimeout(() => {
+        $('wire-req')?.classList.remove('lit', 'bad');
+        $('wire-res')?.classList.remove('lit', 'gold');
+      }, Math.round(700 / state.speed));
+    }
+  }
+
+  function scheduleNext() {
+    clearTimeout(state.timer);
+    if (state.paused || state.finished) return;
+    // Calm, super-readable interval (~680ms at 0.65x default!)
+    const interval = Math.max(180, Math.round(460 / state.speed));
+    state.timer = setTimeout(() => {
+      executeOneStep();
+      scheduleNext();
+    }, interval);
+  }
+
+  function startRun(autoPlay = true) {
+    clearTimeout(state.timer);
+    $('sql-log').innerHTML = '';
+    state.queue = buildQueue();
+    state.qIndex = 0;
+    state.finished = false;
+    state.paused = !autoPlay;
+    state.activeSlot = -1;
+    state.activeDiskRow = -1;
+    $('play-btn').textContent = state.paused ? '▶ 继续' : '⏸ 暂停';
+    renderStage(null);
+    updateMetrics(0, 0, 0, '准备发射…', '');
+    if (autoPlay) {
+      executeOneStep();
+      scheduleNext();
+    }
+  }
+
+  function renderSubControls() {
+    const box = $('sub-controls');
+    box.innerHTML = '';
+    const mkBtn = (label, active, fn, warn = false) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      if (warn) b.className = 'warn-tab';
+      b.setAttribute('aria-pressed', String(active));
+      b.onclick = () => { fn(); renderAll(); startRun(true); };
+      box.append(b);
+    };
+    const mkSlider = (label, min, max, step, val, unit, onCh) => {
+      const wrap = document.createElement('label');
+      wrap.className = 'slider-box';
+      wrap.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><b>${val}${unit}</b>`;
+      const inp = wrap.querySelector('input');
+      const b = wrap.querySelector('b');
+      inp.oninput = () => { b.textContent = inp.value + unit; onCh(Number(inp.value)); renderBench(); };
+      inp.onchange = () => { renderAll(); startRun(true); };
+      box.append(wrap);
+    };
+
+    if (state.topic === 'n1') {
+      mkBtn('❌ N+1 循环查询 (1 + N)', state.n1Mode === 'n1', () => { state.n1Mode = 'n1'; }, true);
+      mkBtn('✅ JOIN 一次联表 (1 SQL)', state.n1Mode === 'join', () => { state.n1Mode = 'join'; });
+      mkBtn('✅ IN 批量查 + 内存组装 (2 SQL)', state.n1Mode === 'in', () => { state.n1Mode = 'in'; });
+      mkSlider('学生数 N', 8, 80, 4, state.n1Count, ' 人', v => { state.n1Count = v; });
+    } else if (state.topic === 'batch') {
+      mkBtn('❌ 循环单条 INSERT', state.batchMode === 'loop', () => { state.batchMode = 'loop'; }, true);
+      mkBtn('✅ 多行 VALUES INSERT', state.batchMode === 'multi', () => { state.batchMode = 'multi'; });
+      mkBtn('✅ ExecutorType.BATCH', state.batchMode === 'jdbc', () => { state.batchMode = 'jdbc'; });
+      mkSlider('总记录数', 30, 180, 15, state.batchTotal, ' 条', v => { state.batchTotal = v; });
+      mkSlider('每批大小', 10, 45, 5, state.batchSize, ' 条/批', v => { state.batchSize = v; });
+    } else if (state.topic === 'page') {
+      mkBtn('❌ OFFSET 深分页', state.pageMode === 'offset', () => { state.pageMode = 'offset'; }, true);
+      mkBtn('✅ 游标分页 (WHERE id > last)', state.pageMode === 'keyset', () => { state.pageMode = 'keyset'; });
+      mkSlider('目标页码', 1, 500, 25, state.pageNum, ' 页', v => { state.pageNum = v; });
+    } else {
+      mkBtn(state.poolSlimDto ? '✅ 已精简 DTO 字段' : '⬜ 精简 DTO/SQL 字段', state.poolSlimDto, () => { state.poolSlimDto = !state.poolSlimDto; });
+      mkBtn(state.poolShortTx ? '✅ 已缩短事务释放连接' : '⬜ 缩短长事务占用', state.poolShortTx, () => { state.poolShortTx = !state.poolShortTx; });
+      mkBtn(state.poolBigPool ? '⚠ 盲目调大连接池 (反例)' : '⬜ 测试盲目调大连接池', state.poolBigPool, () => { state.poolBigPool = !state.poolBigPool; }, true);
+    }
+  }
+
+  function renderBench() {
+    const area = $('bench-area');
+    if (state.topic === 'n1') {
+      const n = state.n1Count;
+      const items = [
+        { name: `❌ N+1 循环查询 (${n + 1} 次 SQL)`, ms: Math.round(6 + n * 3.8), cls: 'slow' },
+        { name: '✅ JOIN 联表查询 (1 次 SQL)', ms: Math.round(9 + n * 0.14), cls: '' },
+        { name: '✅ IN 批量查询 + Map 组装 (2 次 SQL)', ms: Math.round(11 + n * 0.16), cls: '' }
+      ];
+      const maxMs = items[0].ms;
+      area.innerHTML = `<div class="bench-list">${items.map(it => `
+        <div class="bench-item">
+          <div class="bench-head"><strong>${it.name}</strong><span>${it.ms} ms (${(maxMs / it.ms).toFixed(1)}×)</span></div>
+          <div class="bench-bar"><div class="bench-fill ${it.cls}" style="width:${Math.max(4, Math.round(it.ms / maxMs * 100))}%"></div></div>
+        </div>`).join('')}</div>
+        <p class="tip">排查口诀：若查 ${n} 名学生共触发 ${n + 1} 次 SQL 且反复出现相同 <code>WHERE id = ?</code>，即可锁定 N+1。可用顶部「0.35× 超慢看清」或「单步发 1 条」细看每次往返。</p>`;
+    } else if (state.topic === 'batch') {
+      const tot = state.batchTotal, bs = state.batchSize, batches = Math.ceil(tot / bs);
+      const items = [
+        { name: `❌ 循环单条 INSERT (${tot} 次往返)`, ms: tot * 3, cls: 'slow' },
+        { name: `✅ 多行 VALUES 分批 (${batches} 条 SQL)`, ms: batches * 7 + Math.round(tot * 0.25), cls: '' },
+        { name: `✅ ExecutorType.BATCH (${batches} 次 flush)`, ms: batches * 10 + Math.round(tot * 0.35), cls: 'mid' }
+      ];
+      const maxMs = items[0].ms;
+      area.innerHTML = `<div class="bench-list">${items.map(it => `
+        <div class="bench-item">
+          <div class="bench-head"><strong>${it.name}</strong><span>${it.ms} ms</span></div>
+          <div class="bench-bar"><div class="bench-fill ${it.cls}" style="width:${Math.max(5, Math.round(it.ms / maxMs * 100))}%"></div></div>
+        </div>`).join('')}</div>
+        <p class="tip">注意区分：<code>ExecutorType.BATCH</code> 不会自动拼成多行 VALUES；<code>flushStatements()</code> 也不等于事务提交。</p>`;
+    } else if (state.topic === 'page') {
+      const offset = (state.pageNum - 1) * 20;
+      const offMs = Math.round(5 + offset * 0.018);
+      const keyMs = 6;
+      area.innerHTML = `<div class="bench-list">
+        <div class="bench-item"><div class="bench-head"><strong>❌ LIMIT ${offset}, 20（丢弃 ${offset} 行）</strong><span>${offMs} ms</span></div>
+          <div class="bench-bar"><div class="bench-fill slow" style="width:100%"></div></div></div>
+        <div class="bench-item"><div class="bench-head"><strong>✅ WHERE id &gt; ${offset} LIMIT 20</strong><span>${keyMs} ms (${(offMs / keyMs).toFixed(1)}×)</span></div>
+          <div class="bench-bar"><div class="bench-fill" style="width:${Math.max(5, Math.round(keyMs / offMs * 100))}%"></div></div></div></div>
+        <p class="tip">公式：<code>offset = (pageNum - 1) × pageSize</code>。随机跳页适合 OFFSET，连续向后翻页适合游标分页 + 稳定排序。</p>`;
+    } else {
+      const wait = state.poolShortTx ? 8 : (state.poolBigPool ? 14 : 185);
+      const sql = state.poolBigPool ? 110 : 14;
+      const map = state.poolSlimDto ? 16 : 92;
+      const json = state.poolSlimDto ? 12 : 68;
+      const total = wait + sql + map + json;
+      const pct = v => Math.max(8, Math.round(v / total * 100));
+      area.innerHTML = `
+        <div style="font-size:13px"><strong>接口总耗时：${total} ms</strong>（等连接 ${wait}ms · SQL ${sql}ms · 映射 ${map}ms · JSON ${json}ms）</div>
+        <div class="waterfall">
+          <div class="wf-seg" style="width:${pct(wait)}%;background:#c84b31">等连接 ${wait}ms</div>
+          <div class="wf-seg" style="width:${pct(sql)}%;background:#1e4d3b">SQL ${sql}ms</div>
+          <div class="wf-seg" style="width:${pct(map)}%;background:#826329">映射 ${map}ms</div>
+          <div class="wf-seg" style="width:${pct(json)}%;background:#4a6b5d">JSON ${json}ms</div>
+        </div>
+        <p class="tip">${state.poolBigPool
+          ? '⚠ 反例警示：盲目扩大连接池到 50 虽然缓解了等待，但并发打穿 MySQL CPU，单条 SQL 从 14ms 飙升至 110ms！'
+          : '先测后优：连接等待长查长事务；SQL 快但总耗时高查结果集映射与 JSON 序列化。'}</p>`;
+    }
+  }
+
+  function renderAll() {
+    document.querySelectorAll('#topic-tabs button').forEach(b => {
+      const on = b.dataset.topic === state.topic;
+      b.setAttribute('aria-selected', String(on));
+      b.setAttribute('aria-pressed', String(on));
+    });
+    renderSubControls();
+    renderBench();
+  }
+
+  $('topic-tabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-topic]');
+    if (!b) return;
+    state.topic = b.dataset.topic;
+    renderAll();
+    startRun(true);
+  });
+  $('play-btn').onclick = () => {
+    if (state.finished) { startRun(true); return; }
+    state.paused = !state.paused;
+    $('play-btn').textContent = state.paused ? '▶ 继续' : '⏸ 暂停';
+    if (state.paused) clearTimeout(state.timer);
+    else scheduleNext();
+  };
+  $('step-btn').onclick = () => {
+    state.paused = true;
+    clearTimeout(state.timer);
+    $('play-btn').textContent = '▶ 继续';
+    if (state.finished) startRun(false);
+    executeOneStep();
+  };
+  $('restart-btn').onclick = () => startRun(true);
+  $('speed-sel').onchange = e => {
+    state.speed = Number(e.target.value);
+    if (!state.paused && !state.finished) scheduleNext();
+  };
+  $('theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('learning-notes-theme', next); } catch {}
+  };
+
+  renderAll();
+  startRun(true);
+})();
+</script>
+</body>
+</html>
