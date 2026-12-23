@@ -232,7 +232,13 @@ docker ps --filter 'name=minio-lab'
 docker inspect --format '{{json .Mounts}}' minio-lab
 ```
 
-`docker ps` 的 `Up` 表示容器正在运行。确认挂载要看 `Mounts` 中的 `Type`、`Name`、`Destination`，本例分别为 `volume`、`minio-data`、`/data`。 [Docker 卷挂载验证](https://docs.docker.com/engine/storage/volumes/#start-a-container-with-a-volume)
+在 [`Mounts` 数组](https://docs.docker.com/engine/storage/volumes/#start-a-container-with-a-volume) 中找到对应数据目录的挂载项。容器状态为 `Up` 只能说明进程在运行。
+
+| 字段 | 本例预期值 | 如何判断 |
+| :--- | :--- | :--- |
+| `Destination` | `/data` | 应与 `server /data` 指定的容器内目录一致 |
+| `Type` 与来源 | `volume`，`Name=minio-data` | 命名卷核对原卷名。若为 `bind`，改看 `Source` 是否指向原宿主机目录 |
+| `RW` | `true` | Docker 以读写方式挂载。进程能否实际写入，还取决于文件系统权限 |
 
 ##### 2.1.2.3 上传持久化测试对象
 
@@ -1220,17 +1226,21 @@ docker run -d --name minio1 ... \
 | 网络错误、证书失败 | URL 主机从客户端是否可达，域名、端口、证书是否匹配 |
 | 浏览器预检失败，应用看不到实际 PUT | Origin、允许方法、请求头和站点代理的 OPTIONS 行为 |
 | `SignatureDoesNotMatch` | HTTP 方法、Host、端口、路径、查询参数与签名头是否被重写 |
-| `AccessDenied` 或链接过期 | 使用者权限、签名时限、时钟与访问规则 |
+| `403` 且提示 `Request has expired` | 核对签发时间、有效期与服务端时钟，授权后重新签发 |
+| `AccessDenied` | 使用者权限、访问凭证与桶策略 |
 | `NoSuchKey` | 桶、对象键、版本、URI 转义以及对象上传是否确认 |
 | 返回 200 但浏览器显示 HTML | 对象 API 请求是否误进入 Console、反代错误页或前端路由回退 |
 | 小文件成功，大文件失败 | 入口请求体上限、缓冲、上游超时、分片上传和磁盘情况 |
 
-`AccessDenied` 的四类常见原因，按排查成本从低到高：
+> [!IMPORTANT]
+> **链接过期与容器重建后看不到桶，要分别验证。** [预签名 URL 的有效期](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) 限制的是这次授权。即使容器从未重建，签发超过一小时后，原来仅有效一小时的链接也会过期。该错误无法说明对象是否存在。
+>
+> 若控制台也看不到桶，先核对实例和账号权限，再按 §2.1.2 检查原存储。数据若只写入旧容器的可写层，会随删除容器而丢失。若新容器接入了空卷或其他目录，旧数据可能仍在原处。[匿名卷](https://docs.docker.com/engine/storage/volumes/#named-and-anonymous-volumes) 也可能保留，但新容器不会自动复用它。最终用原桶名和对象键验证能否读回内容。
 
-1. **预签名 URL 已过期**——重新签发后再测，不复用页面里的旧链接。
-2. **桶或对象为私有**——访问者没有对应的读或写权限，核对桶策略与实际身份。
-3. **访问凭证无效或权限不足**——Access Key/Secret 错误、策略前缀不覆盖该对象键。
-4. **URL 签名错误**——签名后被改写的方法、Host、端口、路径或查询参数，以及客户端与服务端时钟偏差过大。
+其他 `403` 错误可按以下顺序排查：
+
+1. **核对身份和权限**。私有对象可通过有效的预签名 URL 访问，前提是签发身份拥有相应权限。检查凭证是否有效、策略是否覆盖目标对象键和操作。
+2. **核对签名请求**。对照签发时和实际请求的方法、Host、端口、路径及查询参数，检查代理是否改写了参与签名的内容。
 
 MySQL 与 MinIO 的分工也决定了这个排查方向：业务库只存 Bucket、Object Key 等引用，文件本体在 MinIO，权限判断发生在 MinIO 一侧。
 

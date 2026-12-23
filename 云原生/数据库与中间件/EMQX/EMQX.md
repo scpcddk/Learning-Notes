@@ -115,7 +115,7 @@ MQTT 是**应用层**协议，依赖 TCP（**传输层**）提供可靠的双向
 | :--- | :--- | :--- |
 | `station/+/temp` | 都不能 | 到第三层就结束，无法匹配末尾的方向 |
 | `station/+/temp/+` | 都能 | 第四层必须存在，也会匹配 `station/01/temp/avg` |
-| `station/+/temp/#` | 都能 | 还会匹配 `station/01/temp` 和更深的子主题 |
+| `station/+/temp/#` | 都能 | 还会匹配 `station/01/temp` 本身和更深的 `station/01/temp/in/raw` |
 
 若只允许末层为 `in` 或 `out`，分别订阅 `station/+/temp/in` 和 `station/+/temp/out`。单个 `+` 无法限定可选值。[EMQX 通配符订阅](https://docs.emqx.com/en/emqx/latest/get-started/messaging/mqtt-wildcard-subscription.html)
 
@@ -126,9 +126,16 @@ MQTT 是**应用层**协议，依赖 TCP（**传输层**）提供可靠的双向
 
 先确认订阅已经生效，再用一条带唯一编号的新消息核对以下三处。这样可以排除普通非保留消息在订阅建立前就已发出的情况。
 
-1. **发布端**。核对实际连接的集群、发出的完整主题和 QoS。区分客户端本地入队成功与 Broker 确认，QoS 0 没有发布确认。
-2. **EMQX**。按主题或 Client ID 查看[日志追踪](https://docs.emqx.com/en/emqx/latest/guides/observability/tracer.html)，确认是否收到发布、是否允许发布，以及是否向目标客户端发送。若没有发送，检查订阅过滤器和对应的 `SUBACK` 返回码（见 §3.3.1）。
-3. **订阅端**。核对消息发出时客户端是否在线，重连后原订阅是否仍存在（见 §2.3.8）。若客户端已收到原始消息却没有业务记录，再查回调、反序列化和业务过滤条件。
+1. **发布端**。核对两端实际连接的地址和端口是否指向同一集群。TCP 和 WebSocket 可以使用不同端口。记录完整主题和 QoS，尤其注意 QoS 0 没有发布确认，客户端提示发送成功仍需在 Broker 侧核实。
+2. **EMQX**。在 [Dashboard 客户端列表](https://docs.emqx.com/en/emqx/latest/guides/dashboard/connections.html) 按业务 Client ID 查在线状态，打开订阅页核对过滤器。若缺少订阅，查 `SUBACK` 返回码和订阅授权。再按主题或 Client ID 查看[日志追踪](https://docs.emqx.com/en/emqx/latest/guides/observability/tracer.html)，确认 Broker 收到发布、ACL 允许发布、消息已向目标客户端发送这三个环节分别走到了哪一步。
+3. **订阅端**。若多个实例交替掉线，核对是否复用了同一 Client ID。新连接会接管旧连接，双方自动重连时可能反复互踢。检查断开原因、重连结果和恢复后的订阅（见 §2.3.8）。若客户端已收到原始消息，再查回调异常、反序列化和业务过滤条件。
+
+**用 MQTTX 做对照**。使用独立 Client ID，在同一集群以具有相应权限的账号普通订阅同一过滤器，确认订阅成功后再发布测试消息。
+
+| 对照结果 | 下一步 |
+| :--- | :--- |
+| MQTTX 和业务端都收不到 | 先核对测试订阅是否成功，再查 Broker 是否收到并允许发布、主题是否匹配 |
+| 只有 MQTTX 收到 | 证明该消息能投递到测试客户端。继续核对业务端的权限、会话及 Broker 对该 Client ID 的发送记录，不能仅凭这一点认定回调有错 |
 
 ### 2.2 遗嘱消息与保留消息的组合应用
 

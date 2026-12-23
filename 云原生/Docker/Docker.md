@@ -2740,8 +2740,35 @@ Network Namespace 与端口隔离的原理见 [§3.3.4](#334-network-namespace-�
 docker inspect 容器名 | grep -A 20 "NetworkSettings"
 
 # 默认 bridge 通常使用 docker0；自定义 bridge 使用各自网桥，网段以 inspect 为准
-# 自定义网络额外提供：内置 DNS，容器间可用服务名 ping 通
+# 自定义网桥提供容器名解析，应用端口是否可达仍需单独验证
 ```
+
+#### 6.1.1 默认网桥与端口转发路径
+
+以原生 Linux 上默认的 IPv4 bridge 和 NAT 模式为例。每个容器通过一对虚拟以太网接口（veth pair）接入网桥，一端位于容器内，另一端接在宿主机的 `docker0` 上。
+
+```mermaid
+flowchart TB
+    ext("<b>外部网络</b><br/>客户端与外部服务")
+    host("<b>Linux 宿主机</b><br/>出口网卡与路由")
+    br("<b>docker0</b><br/>默认虚拟网桥")
+    gw("<b>代理容器</b><br/>eth0")
+    api("<b>后端容器</b><br/>eth0 · 监听 8080")
+    ext <--> host
+    host -->|入站 DNAT · 18080 转 8080| br
+    br -->|出站 SNAT · 地址伪装| host
+    br <-->|veth pair| gw
+    br <-->|veth pair| api
+    style ext fill:#f4e6ff,stroke:#8843ae,color:#46205b
+    style host fill:#ffe0ca,stroke:#bc5922,color:#612b0e
+    style br fill:#f6d6ea,stroke:#b6367b,color:#631843
+    style gw fill:#dcf1bb,stroke:#658c24,color:#304812
+    style api fill:#dcf1bb,stroke:#658c24,color:#304812
+```
+
+- **同网桥直连**。代理通过网桥访问后端 IP 的 `8080`，无需发布端口。
+- **外部访问**。发布 `-p 18080:8080` 后，典型入站路径通过 DNAT 将宿主机的 `18080` 转到后端容器的 `8080`。容器内不会因此新增 `18080` 监听端口。
+- **容器主动出网**。默认情况下，外发流量通常通过地址伪装（MASQUERADE）将源地址改为宿主机出口地址。[Docker 端口发布与网关模式](https://docs.docker.com/engine/network/port-publishing/)
 
 ---
 
@@ -2749,7 +2776,7 @@ docker inspect 容器名 | grep -A 20 "NetworkSettings"
 
 ### 6.2 自定义网络
 
-Compose 默认创建 `bridge` 网络，同一网络内的容器可直接用**服务名**作为域名通信。
+单独执行 `docker run` 且未指定网络时，Linux 容器通常加入名为 `bridge` 的默认网络。Compose 默认给项目创建一个使用 `bridge` 驱动的**自定义网络**，同网络内可按服务名访问。[网桥区别](https://docs.docker.com/engine/network/drivers/bridge/) · [Compose 网络](https://docs.docker.com/compose/how-tos/networking/)
 
 容器默认拥有各自独立的 Network Namespace（见 [§3.3.4](#334-network-namespace-与端口隔离)）。要让两个容器通信，需让它们接入同一个 Docker 网络；`docker run --network` 就是在创建容器时指定加入哪个网络。
 
@@ -2833,25 +2860,25 @@ docker run -d --name mysql --network app-net \
 
 ##### 6.2.1.3 调整容器网络与 Compose 配置
 
-```bash
-# 把已运行容器连接到另一个网络
-docker network connect app-net backend
+假设运行中的网关 `gateway` 已接入前端网络 `net-a`，还需直连后端网络 `net-b` 中的 `api`。用 [`docker network connect`](https://docs.docker.com/reference/cli/docker/network/connect/) 给网关追加网络即可，原连接保留，无需重建容器。示例适用于 Bash 和 PowerShell。
 
-# 把容器从网络断开
-docker network disconnect app-net backend
+```bash
+docker network connect net-b gateway
+docker inspect -f '{{json .NetworkSettings.Networks}}' gateway
 ```
 
-Compose 中等价写法不是 `--network`，而是在服务下写：
+预期输出的最外层同时包含 `net-a` 和 `net-b`。这说明网关已接入两个网络，其他容器仍各自隔离。再按 §6.2.3 验证 `api` 的解析结果，并从网关请求后端实际监听的端口。若需撤销接入，可执行 `docker network disconnect net-b gateway`。
+
+由 Compose 管理的网关应把两个网络都写进服务配置，确保重建后仍保留连接。以下片段假设两个网络已在 Docker 中创建。
 
 ```yaml
 services:
-  backend:
-    networks:
-      - app-net
+  gateway:
+    networks: [net-a, net-b]
 
 networks:
-  app-net:
-    driver: bridge
+  net-a: {external: true}
+  net-b: {external: true}
 ```
 
 **按操作对象区分**
@@ -2896,6 +2923,35 @@ MySQL 只供同一自定义网络中的 Spring Boot 访问时，通常不需要�
 | Docker DNS | 将容器名称解析为 IP。 |
 | `--network` | 指定容器加入哪个网络。 |
 | `-p` | 将容器端口发布到宿主机。 |
+
+---
+
+#### 6.2.2 内置 DNS 如何把容器名解析为 IP
+
+例如代理访问 `http://api:8080` 时，先解析主机名 `api`，再向返回的 IP 发起 TCP 连接。端口 `8080` 来自 URL。后端重建后 IP 可能改变，使用稳定名称便于重新解析，但应用仍可能缓存旧地址。
+
+在自定义网络中，容器通常通过 `/etc/resolv.conf` 中的 `nameserver 127.0.0.11` 访问 [Docker 内置 DNS](https://docs.docker.com/engine/network/#dns-services)。Docker 按查询方接入的网络查找容器名和网络别名，外部域名查询则转交上游 DNS。默认 `bridge` 仍可解析外部域名，但不自动注册同网容器名供彼此查询。
+
+> [!IMPORTANT]
+> **相同的 DNS 地址不代表共享同一组名称。** 若 `gateway` 只加入 `net-a`，`api` 只加入 `net-b`，即使双方都使用 `127.0.0.11`，代理也无法通过 Docker 的内部记录查到另一个网络中的 `api`。
+
+**写死 IP 只能跳过名称解析。** 在同一宿主机上，Docker 默认通过[网桥隔离规则](https://docs.docker.com/engine/network/drivers/bridge/)限制不同 bridge 网络间的直接通信。即使知道后端 IP，也不能据此直连其未发布的端口。经宿主机已发布端口访问则是另一条路径。若网关需要直接访问两个网络，见 §6.2.1.3。
+
+#### 6.2.3 验证容器名解析
+
+示例（PowerShell / Bash），假设代理容器 `gateway` 正在运行，镜像提供 `cat` 和 `nslookup`。
+
+```bash
+docker inspect -f '{{.Name}} {{json .NetworkSettings.Networks}}' gateway api
+docker exec gateway cat /etc/resolv.conf
+docker exec gateway nslookup api
+```
+
+1. **查网络**。比较两个容器的网络名，找出共同的自定义网络，记下该网络中后端的 `IPAddress`。
+2. **查解析器**。`nameserver` 只说明查询发往哪里。判断容器加入了哪些网络，以第一步为准。
+3. **查答案**。将回答区中 `api` 对应的地址与第一步比较。输出开头的 `127.0.0.11` 是 DNS 服务器地址。匹配后仍需验证后端端口是否监听。
+
+若代理已退出，无法执行 `docker exec`。可从同网络的其他运行中容器查询，或用临时容器执行 `docker run --rm --network app-net alpine nslookup api`。这只能验证该网络当前的解析结果，不能证明已退出的代理当时也接入了该网络。
 
 ---
 

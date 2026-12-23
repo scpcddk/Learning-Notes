@@ -483,7 +483,7 @@ server {
 **看懂 70%**：自定义日志字段，供 ELK 或 AIOps 算法消费。
 
 ```nginx
-# 在 upstream 中定义后端集合，后续由代理指令引用其名称。
+# 在 http 块中定义日志格式。
 log_format json_combined escape=json '{'
     '"timestamp":"$time_iso8601",'
     '"request_id":"$request_id",'
@@ -492,6 +492,8 @@ log_format json_combined escape=json '{'
     '"status":$status,'
     '"body_bytes_sent":$body_bytes_sent,'
     '"request_time":$request_time,'
+    '"upstream_connect_time":"$upstream_connect_time",'
+    '"upstream_header_time":"$upstream_header_time",'
     '"upstream_response_time":"$upstream_response_time",'
     '"upstream_addr":"$upstream_addr"'
 '}';
@@ -836,6 +838,21 @@ location ~* \.(jpg|png|css|js)$ {
 
 #### 13.5.1 从错误日志判断失败阶段
 
+##### 13.5.1.1 上游连接被重置，客户端为什么还能收到 502？
+
+在基于 TCP 的 HTTP 反向代理中，Nginx 分别与客户端、上游服务建立连接。**上游连接被重置时，客户端与 Nginx 之间的连接仍可能正常通信。**
+
+示例：Nginx 已转发请求，尚未收到完整的上游响应头，且没有其他上游可重试。
+
+![正常响应与上游连接重置后 Nginx 返回 502 的时序对比](Image/rst-502.svg)
+
+上游发来的 [`RST`（重置）](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.5.3) 终止了这条上游 TCP 连接。Nginx 无法取得有效响应，于是通过仍可用的客户端连接返回 HTTP `502`。后端崩溃只是可能原因之一，单凭 `RST` 无法确定进程状态。
+
+> [!NOTE]
+> **收到 `RST` 不一定会返回 `502`。** 若 Nginx [重试其他上游](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream) 成功，客户端仍可收到正常响应。若已向客户端发送最终响应头，后续传输中断时就无法改发 `502`，客户端可能看到 `200` 但响应体不完整。
+
+##### 13.5.1.2 按日志关键词核对上游
+
 1. **查看 Nginx 错误日志**（第一步）  
    `tail -20 /var/log/nginx/error.log`  
    **关键词**：`connect() failed (111: Connection refused)` 或 `upstream prematurely closed connection`
@@ -843,7 +860,7 @@ location ~* \.(jpg|png|css|js)$ {
 2. **识别典型错误特征**  
    - **连接被拒**（`Connection refused`）说明目标拒绝了连接。后端可能还没开始监听、端口写错，或网络策略主动拒绝了连接。
    - **无此文件或目录**（`No such file or directory`）要看操作对象。连接上游 Unix 套接字时找不到套接字文件可导致 `502`。读取本地静态文件时，文件缺失通常返回 `404`，访问被拒通常返回 `403`（见 §13.7）。
-   - **主动断开连接**。若 `Connection reset by peer` 或 `upstream prematurely closed connection` 出现在读取上游响应头阶段，说明已连上但未收到完整响应头。对照同一时刻的后端异常和重启记录，不能仅凭断连认定进程崩溃。
+   - **读取响应头时断连**。`Connection reset by peer` 表示连接被重置，`upstream prematurely closed connection` 表示上游过早关闭连接，后者不能单独证明收到了 `RST`。两种情况都要对照同一时刻的后端异常和重启记录。
 
    同一条日志出现 `111: Connection refused` 和 `while connecting to upstream` 时，错误发生在建立上游连接的阶段。用该条日志的 `upstream` 字段找到实际连接目标，再按顺序核对。 [Linux `connect(2)`](https://man7.org/linux/man-pages/man2/connect.2.html#ERRORS)
 
@@ -922,31 +939,132 @@ curl -i http://127.0.0.1:8088/api/items
 
 若地址、端口和监听均正确但连接仍失败，核对防火墙规则和 SELinux 拒绝日志。若日志指向响应头，区分格式错误和首部过大。前者需修复上游响应，后者再评估 `proxy_buffer_size`（见 §13.3）。
 
+#### 13.5.3 区分启动时找不到上游与请求时连接被拒
+
+如果代理容器本身没有出现在 `docker ps` 中，先从宿主机检查退出状态和启动日志。示例适用于 Bash 和 PowerShell。
+
+```bash
+docker ps -a --filter "name=gateway"
+docker logs --tail 50 gateway
+```
+
+[`--filter`](https://docs.docker.com/reference/cli/docker/container/ls/#filtering---filter) 使用 `键=值`，`name` 可匹配名称的一部分，需核对 `NAMES` 列。`Exited (1)` 只说明主进程以状态码 1 退出。对照创建时间和日志判断是否启动失败。若末尾 50 行没有覆盖启动过程，去掉 `--tail` 查看完整可用日志。
+
+假设后端容器 `api` 监听 `8080`，宿主机发布 `18080:8080`，代理误写为 `proxy_pass http://api:18080;`。这一个地址可能先后暴露两个问题。
+
+| 阶段 | 典型现象 | 判断与修正 |
+| :--- | :--- | :--- |
+| 初次加载固定主机名 | `[emerg] host not found in upstream "api:18080"` | 尚未解析出地址，端口是否正确还无从验证。核对名称，并让双方加入同一自定义 bridge 网络 |
+| 名称解析成功后收到请求 | 代理为 `Up`，日志出现 `connect() failed (111: Connection refused)` | 已定位到目标 IP，但目标端口拒绝连接。若后端仅监听 `8080`，改为 `proxy_pass http://api:8080;` |
+
+> [!IMPORTANT]
+> **初次启动失败的 Nginx 无法处理请求，也就无法向客户端返回 502。** 若已有实例重载失败，旧配置可能仍在服务。先确认哪一层代理返回了响应。
+
+按 [Docker §6.2.3](../../Docker/Docker.md#623-验证容器名解析) 检查名称解析。代理运行后，用 `docker exec gateway nginx -t` 检查配置文件。测试通过后仍需按 §13.5.2.5 复测原请求，确认后端实际收到并处理了请求。
+
 ### 13.6 故障排查：504 Gateway Timeout
 
-**含义**：网关等待上游超时，可能发生在连接阶段，也可能发生在读取上游响应阶段；`proxy_read_timeout` 约束两次读取之间的空闲时间。
+#### 13.6.1 从错误日志区分建连、发送与读取超时
 
-**定位与优化**：
+`504 Gateway Timeout` 表示网关未能及时取得上游响应。先看 `upstream timed out` 后面的阶段，再决定查哪个参数。
 
-- **日志线索**：`error.log` 中的 `upstream timed out` 表示等待上游超时，后续短语指明发生在哪一步。`while connecting to upstream` 指建立连接时超时；`while reading response header from upstream` 指等待上游响应头时超时，此时到上游的 TCP 连接已经建立、请求也已发出，超时发生在后端处理阶段，排查应从后端耗时入手。按失败请求的时间和路径核对上游日志及处理耗时。
-- **诊断后端瓶颈**：按后端处理链路逐项排查——业务代码执行过慢（慢循环、序列化、同步阻塞等待）、数据库慢 SQL 与锁等待、下游 HTTP 调用超时、CPU/内存不足与容器限制、线程池已满导致的排队；Nginx 侧再核对 `proxy_read_timeout` 是否与业务正常耗时匹配（见下方提示）
-- **应急方案**：临时调大超时  
-  
-  ```nginx
-  # 根据 location 选择代理路径，核对 proxy_pass 的 URI、上游地址和转发头。
-  location /api/slow/ {
-      proxy_pass http://backend/;
-      proxy_read_timeout 120s;
-  }
-  ```
+| 错误日志中的阶段 | 这次尝试进行到哪一步 | 相关参数（默认均为 `60s`） |
+| :--- | :--- | :--- |
+| `while connecting to upstream` | 尚未建立上游连接，优先查网络路径、丢包和上游接入能力 | [`proxy_connect_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_connect_timeout) |
+| `while sending request to upstream` | 向上游写入请求时停滞，检查上游是否及时读取请求体。限制的是相邻两次写入之间的等待时间 | [`proxy_send_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_send_timeout) |
+| `while reading response header from upstream` | 上游连接已建立，等待完整响应头时超时。优先查应用排队和处理耗时 | `proxy_read_timeout` |
 
-- **长期根治**：优化业务逻辑与数据库索引，或增加缓存/限流
+> [!IMPORTANT]
+> **约 60 秒返回 504 只能提示可能触发了默认阈值。** [`proxy_read_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout) 默认是 `60s`，限制等待上游数据的空闲时间。若上游持续分段返回数据且每次间隔都小于阈值，整个响应可以超过 60 秒。
 
-> [!CAUTION]
-> **不要用调大超时掩盖 504**
-> 先用错误日志判断超时发生在连接阶段还是读取阶段，再定位后端耗时。把 `proxy_read_timeout` 从 60s 调到 120s，只是让请求更晚失败：慢查询依旧慢，连接和后端线程被占用更久，并发上来后更容易堆积。超时值应按业务正常耗时上限设定，并与监控中的 p99 对照。
+#### 13.6.2 普通查询正常，批处理接口却超时
 
-**上游失败的三种典型形态**：
+示例：普通查询很快返回，批处理请求约 60 秒后返回 `504`，错误日志如下。
+
+```text
+upstream timed out while reading response header from upstream
+```
+
+这条日志说明本次连接已经建立，仍不能确定请求是否进入业务方法。普通查询成功也不能排除批处理走了不同的 `location`、上游实例或数据库访问路径。
+
+##### 13.6.2.1 按同一次请求对齐日志和配置
+
+示例适用于 Bash / PowerShell，假设两个容器的日志写入标准输出或标准错误。若写入文件，查看对应时段的日志文件。
+
+```bash
+docker logs --since 10m gateway
+docker logs --since 10m api
+docker exec gateway nginx -T
+```
+
+- **代理侧**。用时间、方法、路径和上游地址定位请求。按 §8、§9 配置并记录请求 ID 后，可用它关联访问日志与应用日志。结合 §13.8 的计时字段判断时间花在哪一段。
+- **配置侧**。核对命中的 `server`、`location` 与上层 `http` 配置。排查是否沿用默认值、继承了较短的限制，或预期的长超时配置没有命中。确认最近一次重载成功，见 §13.5.2.3。
+- **应用侧**。比较请求到达、开始处理、数据库调用和任务结束的时间。继续查看网关超时之后的记录，确认任务最终完成、失败还是仍在等待。
+
+##### 13.6.2.2 直连后端与经过代理的耗时对比
+
+> [!WARNING]
+> **网关超时不能证明后端已取消或事务已回滚。** 对可能产生写入的 `POST`，先按任务 ID 或业务流水号核对执行结果。不要为了计时重复提交真实业务请求。
+
+以下 Windows PowerShell 示例假设后端已发布到本机 `18080`，Nginx 入口为 `8088`。两条路径访问同一实例的只读预览接口，使用相同数据和请求参数。实际排查时还要对齐转发后的路径、请求体和身份，排除缓存命中或鉴权失败导致的快速返回。
+
+```powershell
+$format = 'status=%{http_code} first=%{time_starttransfer}s total=%{time_total}s\n'
+curl.exe -sS -o NUL -w $format -X POST http://127.0.0.1:18080/api/batch/preview
+curl.exe -sS -o NUL -w $format -X POST http://127.0.0.1:8088/api/batch/preview
+```
+
+[`curl -w`](https://curl.se/docs/manpage.html#-w) 中，`first` 为客户端收到首字节的耗时，`total` 为整次传输耗时。代理返回 `504` 时，`first` 测到的是网关错误响应的首字节。若预览接口跳过了原请求的写入或加锁步骤，仍需用原请求的日志判断这些步骤是否阻塞。
+
+| 对照结果（示例） | 判断依据 |
+| :--- | :--- |
+| 直连约 90 秒才收到首字节并返回 `200`，代理约 60 秒返回 `504` | 绕过代理仍然等待很久。对照同等数据量下的历史耗时、锁等待和任务完成记录，区分性能退化与正常长任务 |
+| 直连很快返回预期结果，代理却超时 | 先核对实际命中的上游地址、转发路径和请求头，再查该路由的超时配置 |
+| 直连很快收到响应头，但传完整个响应超过 60 秒 | 总耗时无法解释响应头超时，检查原请求是否走了相同处理路径，以及后续读取是否长时间停顿 |
+
+##### 13.6.2.3 根据证据修复并复测
+
+| 观察到的证据 | 修复方向 | 验证重点 |
+| :--- | :--- | :--- |
+| 请求进入业务方法前排队很久，或等待数据库连接 | 检查线程池队列、连接池等待和长事务，限制并发或分批处理 | 相同负载下排队时间和积压是否下降 |
+| 某段 SQL 或下游调用占用大部分时间 | 对照慢查询、执行计划、锁等待和下游调用记录，针对瓶颈优化索引、缩短事务或限制下游等待 | 对比该阶段耗时及接口 p99，确认业务结果正确 |
+| 正常规模的任务稳定完成，但返回首个响应头前的等待超过网关阈值 | 若业务允许同步等待，仅调整该接口的读取超时，并核对客户端及外层代理的等待上限 | 按正常并发复测，检查成功率、耗时和连接占用 |
+
+若允许更长的同步等待，在**该接口专用的 `location`** 中调整读取超时。若原来多个接口共用 `location /api/`，应单独匹配目标路径，并保留原有的代理、鉴权和请求头配置。
+
+```nginx
+proxy_read_timeout 120s;
+```
+
+`120s` 仅为示例。先执行 `docker exec gateway nginx -t`，检查通过后再执行 `docker exec gateway nginx -s reload`（见 §14）。确认重载成功，按相同条件复测，核对响应内容、任务结果与耗时。
+
+##### 13.6.2.4 长任务异步提交与状态轮询
+
+当批处理耗时长、波动大时，可以把**受理请求**和**执行任务**分开。即使后台处理需要 90 秒，Nginx 也只需等待提交接口返回受理结果。若受理过程本身阻塞，提交请求仍可能超时。
+
+![异步任务的提交、队列处理与状态轮询](Image/async-task-flow-zh.svg)
+
+1. **受理任务（图中 1～3）**。提交接口校验参数，生成唯一的 `taskId`，记录待执行状态 `QUEUED`。确认任务已交给队列或线程池后，返回 [`202 Accepted`](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) 和查询地址。这次 HTTP 请求到此结束。
+2. **后台执行（图中 4～5）**。工作线程或消息消费者取到任务后，将状态改为 `RUNNING`。任务可能在响应返回前就开始，也可能排队等待。结果保存成功后标记为 `SUCCESS`，执行失败则记录 `FAILED` 和失败原因。
+3. **轮询状态（图中 6～7）**。客户端拿到查询地址后即可定期发送 `GET` 请求。排队或运行时继续等待，成功后读取结果，失败时停止轮询并提示原因。仅凭结果文件不存在，无法区分这几种状态。
+
+例如，`POST /api/batches` 的受理响应可以用 [`Location` 指明查询地址](https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply)，用 `Retry-After` 建议客户端在 3 秒后再查。
+
+```http
+HTTP/1.1 202 Accepted
+Location: /api/tasks/42
+Retry-After: 3
+Content-Type: application/json
+
+{"taskId":"42","status":"QUEUED"}
+```
+
+> [!WARNING]
+> **重复提交应复用原任务。** 用户连点或客户端超时重试时，每次生成新的 `taskId` 无法识别同一批业务。可按业务批次设置幂等键，用数据库唯一约束保证并发请求中只有一个能创建任务并触发入队。其余相同请求返回原任务的查询地址，避免两个请求同时查到“没有任务”后各执行一次。
+
+验收时分别检查提交响应时间和后台最终结果。对同一批次并发提交，预期返回相同的 `taskId`，且业务结果只产生一次。
+
+#### 13.6.3 拒连、超时与解析失败速查
 
 | 错误 | 连接状态 | 核心问题 | 先查什么 |
 |------|----------|----------|----------|
@@ -954,7 +1072,7 @@ curl -i http://127.0.0.1:8088/api/items
 | `504` + `upstream timed out while reading response header` | 已建立 | 连上了但等不到响应 | 后端耗时：SQL、锁等待、下游调用、资源与线程池，再核对超时值 |
 | `host not found in upstream "backend"` | 未建立 | 找不到目标地址 | 服务名拼写、是否在同一网络、DNS 解析 |
 
-前两种在请求期返回状态码，第三种通常在配置加载或启动阶段就报错：`proxy_pass`、`upstream` 中的固定主机名在启动时就要解析，解析失败时 `nginx -t` 直接失败；只有 `resolver` 配合变量写法才推迟到请求期，此时才表现为 `502`。判断时先看错误发生在哪一步：拒绝是连不上，读取响应头超时是已连上、后端还没给响应，主机名解析失败是根本没定位到目标。
+固定主机名的加载错误见 §13.5.3。若 `proxy_pass` 使用变量并通过 `resolver` 在请求时解析域名，解析失败也可能返回 `502`。配置了 [`upstream` 动态解析](https://nginx.org/en/docs/http/ngx_http_upstream_module.html#resolve) 时，还需结合 DNS 更新记录判断。
 
 两个状态码都只是结果。连接被拒、连接超时、等待响应超时、提前断开可能交叉出现，具体方向以当次错误日志中的短语为准。
 
@@ -974,17 +1092,22 @@ curl -i http://127.0.0.1:8088/api/items
 
 ### 13.8 通过日志定位慢请求
 
-利用 JSON 日志中的 `$request_time` 和 `$upstream_response_time`：
+使用 §8 的 JSON 日志格式时，可在装有 `jq` 的 Linux 环境中按请求总耗时取前 10 条。用请求 ID 关联应用日志，按上游地址区分多次尝试。
 
 ```bash
-# 读取或筛选本地文件，按实际路径与输出核对关键字段。
-cat /var/log/nginx/access.log | jq -r '[.request_time, .request, .upstream_response_time] | @tsv' | sort -nr | head -10
+jq -r '[.request_time, .status, .request_id, .upstream_addr,
+        .upstream_connect_time, .upstream_header_time, .upstream_response_time]
+       | @tsv' /var/log/nginx/access.log | sort -nr | head -n 10
 ```
 
-- `$request_time`：Nginx 总耗时（含客户端网络）
-- `$upstream_response_time`：后端处理耗时
+| 字段（单位为秒） | 判读 |
+| :--- | :--- |
+| [`$request_time`](https://nginx.org/en/docs/http/ngx_http_log_module.html#log_format) | 从读到客户端请求的首批字节到请求结束写日志，包含接收请求和发送响应的时间 |
+| `$upstream_connect_time` | 建立上游连接所用时间，HTTPS 上游还包括 TLS 握手 |
+| `$upstream_header_time` | 从本次上游尝试开始到收到完整响应头的耗时。未收到完整响应头时可能为 `-` |
+| `$upstream_response_time` | 本次上游尝试持续的时间，包含连接、等待及读取响应，也可能记录到超时为止 |
 
-若前者高而后者低，问题在客户端网络或响应体过大；若后者高，问题在后端。
+[上游计时变量](https://nginx.org/en/docs/http/ngx_http_upstream_module.html#variables) 的起点有重叠，**不要把三项相加**。若发生重试，按 `$upstream_addr` 对齐各次尝试。连接很快、响应头耗时为 `-`、上游耗时约 60 秒时，结合错误日志确认是否为响应头读取超时。仅凭上游耗时无法确定数据库执行了多久。
 
 ### 13.9 高并发连接数打满的处理 
 

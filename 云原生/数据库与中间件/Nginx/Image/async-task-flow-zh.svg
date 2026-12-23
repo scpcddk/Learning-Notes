@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1500" height="510" viewBox="0 0 1500 510" role="img" aria-labelledby="title desc">
+  <title id="title">异步任务的提交、处理与状态查询</title>
+  <desc id="desc">客户端提交任务，接口将消息放入队列并返回 202 和查询地址。后台处理程序消费消息并将结果写入对象存储。客户端轮询状态接口，接口检查结果是否已生成。</desc>
+  <defs>
+    <marker id="end" markerUnits="userSpaceOnUse" markerWidth="21" markerHeight="20" refX="19" refY="10" orient="auto">
+      <path d="M0 1 20 10 0 19Z" fill="#3275c8"/>
+    </marker>
+    <g id="function">
+      <path d="M-30-31-61 0-30 31M30-31 61 0 30 31" fill="none" stroke="#4896c4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-6-52H30L6-13H31L-23 54-8 9H-30Z" fill="#f9d34c"/>
+      <path d="M12-52H30L6-13H31L-23 54 12-3H-8Z" fill="#f2b632"/>
+    </g>
+    <circle id="step" r="16" fill="#cc5c12"/>
+  </defs>
+  <rect width="1500" height="510" fill="#fff"/>
+  <g fill="none" stroke="#3275c8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end)">
+    <path d="M182 86H438"/>
+    <path d="M598 86H852"/>
+    <path d="M520 188V234H154"/>
+    <path d="M998 86H1218"/>
+    <path d="M1300 188V390H998"/>
+    <path d="M108 188V390H438"/>
+    <path d="M598 390H852"/>
+  </g>
+  <g transform="translate(108 86)">
+    <rect x="-54" y="-40" width="96" height="72" rx="6" stroke="#405268" stroke-width="5" fill="white"/>
+    <path d="M-54-24H42" stroke="#405268" stroke-width="5"/>
+    <path d="M13-32H35" stroke="#405268" stroke-width="5" stroke-dasharray="4 4"/>
+    <g transform="translate(29 20)" fill="#405268" stroke="#fff" stroke-width="2.5">
+      <circle r="30" stroke-width="5"/>
+      <ellipse rx="13" ry="28"/>
+      <path d="M-27 0H27M-24-15Q0-6 24-15M-24 15Q0 6 24 15" fill="none"/>
+    </g>
+  </g>
+  <use xlink:href="#function" x="520" y="86"/>
+  <use xlink:href="#function" x="1300" y="86"/>
+  <use xlink:href="#function" x="520" y="390"/>
+  <g transform="translate(924 86)">
+    <path d="M-45-25V-42H45V-25M-45 25V42H45V25" fill="none" stroke="#2e70bd" stroke-width="12"/>
+    <rect x="-32" y="-23" width="64" height="46" rx="3" fill="#63afd2"/>
+    <path d="M-32-20-6 2Q0 7 6 2L32-20" fill="none" stroke="white" stroke-width="3"/>
+  </g>
+  <g transform="translate(924 390)">
+    <path d="M-54 0-27-46H27L54 0 27 46H-27Z" fill="#3275c8"/>
+    <path d="M-19-26H7L20-13V26H-19ZM6-26V-12H20M-10 0H11M-10 10H6" fill="none" stroke="white" stroke-width="3.5" stroke-linejoin="round"/>
+  </g>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#162e49" font-size="23">
+    <g text-anchor="middle" font-weight="bold" fill="#255889" font-size="24">
+      <text x="108" y="169">客户端</text>
+      <text x="520" y="169">任务提交接口</text>
+      <text x="924" y="169">消息队列</text>
+      <text x="1300" y="169">后台处理程序</text>
+      <text x="520" y="476">状态查询接口</text>
+      <text x="924" y="476">对象存储</text>
+    </g>
+    <g text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="white" font-weight="bold">
+      <use xlink:href="#step" x="230" y="124"/><text x="230" y="131">1</text>
+      <use xlink:href="#step" x="635" y="124"/><text x="635" y="131">2</text>
+      <use xlink:href="#step" x="172" y="273"/><text x="172" y="280">3</text>
+      <use xlink:href="#step" x="1051" y="124"/><text x="1051" y="131">4</text>
+      <use xlink:href="#step" x="1300" y="282"/><text x="1300" y="289">5</text>
+      <use xlink:href="#step" x="175" y="430"/><text x="175" y="437">6</text>
+      <use xlink:href="#step" x="619" y="430"/><text x="619" y="437">7</text>
+    </g>
+    <text x="257" y="132">提交任务请求</text>
+    <text x="662" y="132">任务消息入队</text>
+    <text x="199" y="281">返回 202 和状态查询地址</text>
+    <text x="1078" y="132">接收消息</text>
+    <text x="1328" y="274">处理任务，</text>
+    <text x="1328" y="308">写入结果</text>
+    <text x="202" y="438">轮询任务状态</text>
+    <text x="646" y="438">检查结果是否生成</text>
+  </g>
+</svg>

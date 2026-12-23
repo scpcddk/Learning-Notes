@@ -2017,7 +2017,9 @@ public class TraceIdFilter extends OncePerRequestFilter {
 
 #### 11.4.1 本章核心定位
 
-Spring 默认线程池 `SimpleAsyncTaskExecutor` 每次创建新线程，高并发下会导致 OOM，生产环境**必须显式配置**。
+用 `@EnableAsync` 启用异步方法支持。以 [Spring Boot 3.4](https://docs.spring.io/spring-boot/3.4/reference/features/task-execution-and-scheduling.html) 为例，未自定义 `Executor` 时，默认自动配置 `ThreadPoolTaskExecutor`。在 Java 21+ 上启用虚拟线程后，改用基于虚拟线程的 `SimpleAsyncTaskExecutor`。
+
+未指定执行器且没有自定义默认执行器时，[Spring Framework 6.2](https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/scheduling/annotation/EnableAsync.html) 优先查找唯一的 `TaskExecutor`，再找名为 `taskExecutor` 的 `Executor`，都找不到时才使用 `SimpleAsyncTaskExecutor` 兜底。显式写了 `@Async("batchExecutor")` 就要提供匹配的 Bean，名称写错会导致调用失败。
 
 #### 11.4.2 典型代码模板
 
@@ -2025,20 +2027,28 @@ Spring 默认线程池 `SimpleAsyncTaskExecutor` 每次创建新线程，高并�
 @Configuration
 @EnableAsync
 public class AsyncConfig {
-    @Bean("taskExecutor")
-    public Executor taskExecutor() {
+    @Bean("batchExecutor")
+    public ThreadPoolTaskExecutor batchExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(10);
-        executor.setMaxPoolSize(50);
-        executor.setQueueCapacity(200);
-        executor.setThreadNamePrefix("async-");
-        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(20);
+        executor.setThreadNamePrefix("batch-");
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
         executor.setTaskDecorator(new MdcTaskDecorator());  // 传递 MDC 上下文
-        executor.initialize();
         return executor;
     }
 }
+```
 
+示例先使用 2 个核心线程，再将任务排入容量为 20 的队列。队列满后才会继续增加线程，最多 4 个。线程和队列都满时拒绝提交。实际容量应结合任务耗时、数据库连接数和允许的排队时间设置。Spring 管理的 Bean 会自动初始化。
+
+> [!WARNING]
+> `CallerRunsPolicy` 在池饱和时可能让提交任务的 HTTP 请求线程直接执行耗时逻辑，导致接口迟迟无法返回。`AbortPolicy` 让调用方及时感知拒绝，提交端需处理 [`TaskRejectedException`](https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/scheduling/concurrent/ThreadPoolTaskExecutor.html)。
+
+若需跨线程关联请求日志，可用以下装饰器传递 MDC。无需传递时可省略装饰器和上面的 `setTaskDecorator`。
+
+```java
 // MDC 上下文传递
 public class MdcTaskDecorator implements TaskDecorator {
     @Override
@@ -2046,7 +2056,8 @@ public class MdcTaskDecorator implements TaskDecorator {
         Map<String, String> contextMap = MDC.getCopyOfContextMap();
         return () -> {
             try {
-                MDC.setContextMap(contextMap);
+                if (contextMap == null) MDC.clear();
+                else MDC.setContextMap(contextMap);
                 runnable.run();
             } finally {
                 MDC.clear();
@@ -2056,14 +2067,80 @@ public class MdcTaskDecorator implements TaskDecorator {
 }
 ```
 
-**使用：**
+#### 11.4.3 批处理任务的提交与状态轮询
+
+请求和响应流程见 [Nginx §13.6.2.4](../../../../云原生/数据库与中间件/Nginx/Nginx.md#13624-长任务异步提交与状态轮询)。以下片段展示单实例、进程内线程池的实现，省略依赖注入、参数校验和数据访问层实现。
+
+##### 11.4.3.1 用业务批次防止重复提交
+
+以同一批次只允许执行一次为例，`task_id` 供客户端查询，`batch_no` 用于识别重复请求。多租户系统若仅在租户内保证批次号唯一，应将租户 ID 一并纳入唯一约束。
+
+```sql
+CREATE TABLE batch_task (
+    task_id VARCHAR(64) PRIMARY KEY,
+    batch_no VARCHAR(64) NOT NULL UNIQUE,
+    status VARCHAR(16) NOT NULL,
+    result_summary VARCHAR(255),
+    error_code VARCHAR(64),
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+##### 11.4.3.2 提交记录后再派发任务
+
+`POST /api/batches` 调用下面的编排方法。示例中编排方法没有外层事务，`tasks.createQueued` 由另一个 Bean 在独立事务内插入 `QUEUED` 记录并提交，返回新任务 ID。这样后台线程开始读取时，任务记录已经可见。
 
 ```java
-@Async("taskExecutor")
-public CompletableFuture<String> asyncProcess(Long id) {
-    // 异步逻辑
+String id;
+try {
+    id = tasks.createQueued(batchNo);
+} catch (DuplicateKeyException ex) {
+    return tasks.findByBatchNo(batchNo).orElseThrow(() -> ex);
+}
+try {
+    worker.execute(id);
+} catch (TaskRejectedException ex) {
+    tasks.failIfQueued(id, "POOL_FULL");
+    throw ex;
+}
+return tasks.get(id);
+```
+
+并发插入失败后，在原事务回滚后按批次回查，复用已存在的任务，不再派发。池满时将拒绝原因落库，异常处理器可返回 `503`。重试需要显式的状态转换，重复提交同一批次只会查到原记录。
+
+若必须与外层业务事务一起提交任务记录，可在[事务提交后](https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/transaction/support/TransactionSynchronization.html#afterCommit())派发。回调中若要记录拒绝状态，应另开写事务，避免沿用已提交的事务资源。
+
+##### 11.4.3.3 后台执行与失败记录
+
+将下面的方法放在独立的 `@Component` 中，由提交端注入并调用。默认代理模式下，`this.execute(id)` 会绕过 Spring 代理，任务仍在调用线程中执行。
+
+```java
+@Async("batchExecutor")
+public void execute(String id) {
+    if (!tasks.markRunningIfQueued(id)) return;
+    String result;
+    try {
+        result = batchService.process(id);
+    } catch (Exception ex) {
+        log.error("任务执行失败，taskId={}", id, ex);
+        tasks.failIfRunning(id, "PROCESSING_ERROR");
+        return;
+    }
+    tasks.succeed(id, result);
 }
 ```
+
+`markRunningIfQueued` 用单条条件更新将 `QUEUED` 改为 `RUNNING`，仅更新一行时继续。异步 `void` 方法执行中的异常无法返回给原请求。失败记录要能在业务回滚后独立提交，对外只返回安全的错误码。
+
+##### 11.4.3.4 查询接口与重启恢复
+
+| 接口 | 返回与判断 |
+| :--- | :--- |
+| `POST /api/batches` | 已受理的进行中任务返回 `202`、`taskId` 和指向查询接口的 `Location`。已结束的重复任务直接返回已有结果 |
+| `GET /api/tasks/{taskId}` | 校验访问权限后按 ID 查询，不存在返回 `404`。有记录则返回 `200` 和状态，`QUEUED`、`RUNNING` 继续轮询，`SUCCESS`、`FAILED` 停止轮询 |
+
+> [!WARNING]
+> **任务表可以持久化，进程内队列不会随应用重启恢复。** 提交后尚未派发的任务可能停在 `QUEUED`，执行中断的任务可能停在 `RUNNING`。按 `updated_at` 筛选超时记录后，先核对工作线程心跳和业务结果。业务已提交但状态回写失败时，应补记结果，直接重跑可能重复写入。需要可靠恢复时，可用持久化任务扫描配合原子领取，并让业务写入本身支持幂等。
 
 ---
 
@@ -2883,7 +2960,7 @@ sequenceDiagram
 | **@Value 取不到** | 配置项拼写错误或没加载 | 字段值为 null 或默认值 | 检查 YAML 缩进；或用 `@ConfigurationProperties` |
 | **JPA 懒加载异常** | `LazyInitializationException` | 访问关联对象时抛异常 | 使用 `JOIN FETCH` 或 `EntityGraph`，避免 `OpenEntityManagerInView` |
 | **MyBatis-Plus 逻辑删除失效** | 自定义 SQL 未带 deleted 条件 | 查询到已删除数据 | 使用 `@TableLogic` + 避免手写 WHERE 漏掉 deleted=0 |
-| **@Async 使用默认线程池** | 高并发下 OOM | `OutOfMemoryError: unable to create new native thread` | 显式配置 `ThreadPoolTaskExecutor` |
+| **@Async 执行器容量或拒绝策略不合适** | 排队堆积或请求线程执行重任务 | 提交耗时升高、任务被拒绝 | 核对执行器、队列容量及拒绝处理，见 §11.4 |
 | **@Scheduled 多实例重复** | 定时任务多实例同时执行 | 数据库出现重复数据 | 使用 ShedLock 或 Redis 分布式锁 |
 | **Swagger 生产暴露** | API 文档暴露敏感接口 | 外网可访问 `/swagger-ui.html` | 加权限控制或 `springdoc.swagger-ui.enabled=false` |
 
