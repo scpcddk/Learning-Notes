@@ -65,10 +65,20 @@
     const bookSearch = host.querySelector('#search-trigger');
     if (bookSearch) {
       bookSearch.querySelector('kbd')?.remove();
-      bookSearch.setAttribute('aria-label', '搜索本科笔记');
-      bookSearch.title = '搜索本科笔记';
+      bookSearch.setAttribute('aria-label', '筛选本科笔记与公式');
+      bookSearch.title = '筛选本科笔记与公式';
+      const oldIcon = bookSearch.querySelector('svg');
+      if (oldIcon) {
+        oldIcon.setAttribute('viewBox', '0 0 16 16');
+        oldIcon.setAttribute('width', '14');
+        oldIcon.setAttribute('height', '14');
+        oldIcon.setAttribute('stroke-width', '1.5');
+        oldIcon.setAttribute('stroke-linecap', 'round');
+        oldIcon.setAttribute('stroke-linejoin', 'round');
+        oldIcon.innerHTML = '<path d="M2 3.5h12L9.5 8.8v3.7l-3 1.2V8.8L2 3.5z"/>';
+      }
       const label = bookSearch.querySelector('.search-label');
-      if (label) label.textContent = '本科检索';
+      if (label) label.textContent = '本科筛选';
       bookSearch.classList.add('ln-book-search');
     }
     const glyph = node('span', 'ln-search-glyph');

@@ -168,9 +168,15 @@ def gallery(repo, labs, *, offline):
                       f'<h2 id="{anchor}-title">{title}</h2><div class="lab-grid">{cards}</div></section>')
     shared = "docs/pages/shared/" if offline else "../shared/"
     favicon = "docs/pages/favicon.png" if offline else "../favicon.png"
-    home = "" if offline else '<a href="../">学科首页</a>'
     offline_contact = (f'<link rel="stylesheet" href="{shared}contact.css">'
                        f'<script defer src="{shared}contact.js"></script>') if offline else ""
+    body_attr = "" if offline else ' class="labs-index"'
+    masthead = (
+        f'<header class="lab-nav"><span class="brand"><img class="site-mark" src="{favicon}" width="42" height="42" alt="">'
+        f'<span>学习笔记<small>LEARNING NOTES</small></span></span>'
+        f'<nav class="actions" aria-label="导航"><button type="button" class="catalog-theme" aria-label="切换深色模式" aria-pressed="false">深色</button></nav></header>'
+    ) if offline else "<!--LABS_MASTHEAD-->"
+    layout_open = f'<div class="lab-layout">\n{masthead}' if offline else f'{masthead}\n<div class="lab-layout">'
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -178,8 +184,7 @@ def gallery(repo, labs, *, offline):
 <link rel="icon" href="{favicon}" type="image/png">
 <link rel="stylesheet" href="{shared}design-system.css"><link rel="stylesheet" href="{shared}labs.css">
 <script src="{shared}theme.js"></script>{offline_contact}</head>
-<body><div class="lab-layout">
-<header class="lab-nav"><strong>Learning Notes</strong><nav class="actions" aria-label="导航">{home}<button type="button" class="catalog-theme">切换主题</button></nav></header>
+<body{body_attr}>{layout_open}
 <main><div class="lab-hero"><h1>交互式实验室</h1>
 <p>{len(labs)} 个模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择实验，加载预设，逐步观察信号、数据与状态的变化。</p></div>
 <nav class="lab-categories" aria-label="实验分类">{"".join(category_links)}</nav>
@@ -195,10 +200,13 @@ if (location.protocol === 'file:') document.addEventListener('click', event => {
 """
 
 
-def themed_lab(text):
+def themed_lab(text, *, coa=False):
     css = '<style data-lab-theme>\n' + THEME_CSS.read_text(encoding="utf-8") + '</style>'
     js = '<script data-lab-theme>\n' + THEME_JS.read_text(encoding="utf-8") + '</script>'
     text = re.sub(r"<(style|script) data-lab-theme>.*?</\1>\n?", "", text, flags=re.S)
+    text = re.sub(r'\sdata-lab-kind="coa"', "", text, count=1)
+    if coa:
+        text = re.sub(r"<html\b", '<html data-lab-kind="coa"', text, count=1)
     return text.replace("</head>", css + "\n" + js + "\n</head>", 1)
 
 
@@ -207,9 +215,11 @@ def without_lab_contact(text):
                   r"|<link data-lab-contact\b[^>]*>\n?", "", text, flags=re.S)
 
 
-def contact_lab(text, github):
+def contact_lab(text, github, *, labs_home="index.html", site_home="../index.html"):
     css = '<style data-lab-contact>\n' + (SHARED / "contact.css").read_text(encoding="utf-8") + '</style>'
-    js = (f'<script data-lab-contact data-repository="{escape(github, quote=True)}">\n'
+    js = (f'<script data-lab-contact data-repository="{escape(github, quote=True)}"'
+          f' data-labs-home="{escape(labs_home, quote=True)}"'
+          f' data-site-home="{escape(site_home, quote=True)}">\n'
           + (SHARED / "contact.js").read_text(encoding="utf-8") + '</script>')
     text = without_lab_contact(text)
     return text.replace("</head>", css + "\n" + js + "\n</head>", 1)
@@ -228,11 +238,12 @@ def install_labs(repo, output, labs, github):
     for page in output.rglob("*.html"):
         text = page.read_text(encoding="utf-8-sig")
         if "<link data-lab-contact " in text:
-            page.write_text(contact_lab(text, github), encoding="utf-8", newline="\n")
+            page.write_text(contact_lab(text, github, labs_home="", site_home=""), encoding="utf-8", newline="\n")
     for lab in labs:
         # Custom demos define their own dark styles. Keep rendering controls
         # and synchronize the data-theme attribute for same-origin embedding.
-        text = contact_lab(themed_lab(lab.source.read_text(encoding="utf-8-sig")), github)
+        text = contact_lab(themed_lab(lab.source.read_text(encoding="utf-8-sig"),
+                                      coa=lab.subject == "计算机组成原理"), github)
         head = LabHead()
         head.feed(text.partition("</head>")[0])
         if not head.has_icon:
@@ -248,7 +259,7 @@ if __name__ == "__main__":
     for entry in entries:
         text = without_lab_contact(entry.source.read_text(encoding="utf-8"))
         if entry.subject == "计算机组成原理":
-            text = themed_lab(text)
+            text = themed_lab(text, coa=True)
         prefix = quote(Path(relpath(SHARED, entry.source.parent)).as_posix())
         assets = (f'<link data-lab-contact rel="stylesheet" href="{prefix}/contact.css">\n'
                   f'<script data-lab-contact defer src="{prefix}/contact.js"></script>\n')

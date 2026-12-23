@@ -46,11 +46,20 @@ def check(site, repo, repository, branch):
         for name, payload in re.findall(r'<script type="application/json" id="([\w-]+)">(.*?)</script>', text, re.S):
             data = json.loads(payload)
             record_ids(data, doc.ids)
+            if name == "language-data" and isinstance(data, dict):
+                doc.links.update(data[k] for k in ("articleSearchUrl", "mathScript", "mermaidScript") if data.get(k))
             if name == "chapter-data":
                 doc.ids.add("overview")
                 for entry in data:
                     for field in ("full", "summary", "labPanel", "projectPanel"):
                         doc.feed(entry.get(field, ""))
+                    if body_url := entry.get("bodyUrl"):
+                        doc.links.add(body_url)
+                        body_file = (page.parent / unquote(body_url)).resolve()
+                        if body_file.is_relative_to(site) and body_file.is_file():
+                            raw = body_file.read_text(encoding="utf-8")
+                            body_html = json.loads(raw.removeprefix("document.currentScript.articleData=").removesuffix(";\n"))
+                            doc.feed(body_html)
                     doc.links.update(entry[k] for k in ("pdf", "embed", "download", "source") if entry.get(k))
     home = site / "index.html"
     index = json.loads((site / "shared/search-index.json").read_text(encoding="utf-8"))

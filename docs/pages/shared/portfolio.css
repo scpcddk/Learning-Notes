@@ -69,9 +69,9 @@
   z-index: 2;
   pointer-events: none;
   padding: 7px 10px;
-  font: 700 10px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
-  letter-spacing: .16em;
-  color: rgba(222, 190, 122, .82);
+  font: 700 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: .14em;
+  color: rgba(222, 190, 122, .9);
   --m: linear-gradient(rgba(222, 190, 122, .75), rgba(222, 190, 122, .75));
   background:
     var(--m) top left / 16px 1px no-repeat, var(--m) top left / 1px 16px no-repeat,
@@ -225,18 +225,22 @@
   }
   .catalog-page:has(.home-intro) #subjects .subject strong span { font-size: 16px; }
   .catalog-page:has(.home-intro) #subjects .quick-index {
-    --index-text-width: 63%;
+    --index-text-width: 55%;
     grid-column: span 2;
     justify-content: center;
     padding: 12px clamp(14px, 1.5vw, 22px);
   }
+  .catalog-page:has(.home-intro) #subjects .quick-index::before {
+    content: "";
+    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 92%, transparent) 48%, transparent 72%);
+  }
   .catalog-page:has(.home-intro) #subjects .quick-index-art {
     width: 100%;
     object-position: right center;
-    mask-image: linear-gradient(90deg, transparent 24%, #000 68%);
+    mask-image: linear-gradient(90deg, transparent 38%, #000 76%);
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index-art {
-    mask-image: linear-gradient(90deg, transparent 36%, #000 78%);
+    mask-image: linear-gradient(90deg, transparent 42%, #000 78%);
   }
   .catalog-page:has(.home-intro) #subjects .index-heading strong {
     font-size: clamp(19px, 1.55vw, 24px);
@@ -278,15 +282,50 @@
 @media (max-width: 739px) {
   .catalog-page:has(.home-intro) #subjects .quick-index {
     --index-text-width: 100%;
-    padding-bottom: 72px;
+    padding-bottom: 14px;
   }
-  .catalog-page:has(.home-intro) #subjects .quick-index ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .catalog-page:has(.home-intro) #subjects .quick-index-art {
-    inset: auto 0 0 auto;
-    width: min(100%, 430px);
-    height: 68px;
-    mask-image: linear-gradient(180deg, transparent, #000 45%);
+  .catalog-page:has(.home-intro) #subjects .quick-index-art { display: none; }
+}
+@media (max-width: 600px) {
+  .catalog-page:has(.home-intro) #subjects .root-catalog { gap: 12px; }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    align-items: stretch;
   }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 112px;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+  }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art img {
+    object-fit: cover;
+    object-position: center;
+  }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject .subject-copy {
+    padding: 12px 14px 10px;
+  }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject h2 {
+    font-size: 18px;
+    margin: 2px 0 4px;
+  }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject p {
+    font-size: 12.5px;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject .chips { display: none; }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject strong {
+    margin-top: 8px;
+    padding-top: 6px;
+    font-size: 12.5px;
+  }
+  .catalog-page:has(.home-intro) #subjects .root-catalog .subject strong span { font-size: 16px; }
 }
 @media (max-width: 760px) {
   .portfolio-grid { grid-template-columns: 1fr; }
@@ -417,8 +456,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 600 .72rem/1.3 var(--proj-mono);
-  letter-spacing: .14em;
+  font: 600 .75rem/1.3 var(--proj-mono);
+  letter-spacing: .12em;
   color: var(--proj-gold);
 }
 .project-sec-no {
@@ -521,8 +560,8 @@
 }
 .dossier-kicker {
   display: block;
-  font: 600 .68rem/1.4 var(--proj-mono);
-  letter-spacing: .14em;
+  font: 600 .75rem/1.4 var(--proj-mono);
+  letter-spacing: .12em;
   color: var(--proj-gold);
 }
 .dossier-head h3 {
@@ -687,8 +726,8 @@
 }
 .proof-card:hover { border-top-color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, var(--line)); }
 .proof-code {
-  font: 600 .72rem/1.3 var(--proj-mono);
-  letter-spacing: .1em;
+  font: 600 .75rem/1.3 var(--proj-mono);
+  letter-spacing: .09em;
   color: var(--proj-gold);
   margin-bottom: 8px;
 }
@@ -822,8 +861,8 @@
 }
 .arch-stage {
   display: block;
-  font: 600 .72rem/1.3 var(--proj-mono);
-  letter-spacing: .08em;
+  font: 600 .75rem/1.3 var(--proj-mono);
+  letter-spacing: .07em;
   color: var(--proj-gold);
   margin-bottom: 6px;
 }
@@ -870,8 +909,8 @@
 }
 .lab-entry-no {
   padding-top: 3px;
-  font: 600 .72rem/1.3 var(--proj-mono);
-  letter-spacing: .08em;
+  font: 600 .75rem/1.3 var(--proj-mono);
+  letter-spacing: .07em;
   color: var(--proj-gold);
 }
 .lab-entry-body { min-width: 0; }
@@ -1050,9 +1089,23 @@
   .capture-frame img { max-height: 280px; }
 }
 @media (max-width: 500px) {
-  .project-page .project-nav { overflow-x: auto; justify-self: stretch; grid-auto-columns: max-content; scrollbar-width: none; }
+  .project-page .project-nav {
+    overflow-x: auto;
+    justify-self: stretch;
+    grid-auto-columns: max-content;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    padding-inline-end: 28px;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
   .project-page .project-nav::-webkit-scrollbar { display: none; }
-  .project-page .project-nav a { grid-template-columns: max-content auto; padding: 5px 9px; font-size: .75rem; }
+  .project-page .project-nav a {
+    grid-template-columns: max-content auto;
+    scroll-snap-align: start;
+    min-height: 40px;
+    padding: 5px 10px;
+    font-size: .78rem;
+  }
   .project-page .project-nav .project-nav-all { grid-template-columns: max-content; }
   .project-page .project-nav .home-nav-count { grid-column: auto; }
   .bib-link { grid-template-columns: 24px minmax(0, 1fr) auto; }

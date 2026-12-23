@@ -43,7 +43,7 @@ details:not([open]) .rail-label svg {transform:rotate(-90deg)}
 #toc a.current {color:var(--green)}
 #toc [hidden] {display:none}
 #document .document-head {border:0;padding:0;margin:0 0 32px}
-#doc-group {display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--green);font:600 11px/20px var(--sans);letter-spacing:2px}
+#doc-group {display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--green);font:600 12px/20px var(--sans);letter-spacing:1.6px}
 #doc-group[data-subject]::before {content:attr(data-subject);border-right:1px solid var(--gold);padding-right:12px}
 #doc-title {font:600 clamp(30px,2.7vw,40px)/1.35 var(--serif);color:var(--title);margin:12px 0}
 #document .lead {color:var(--muted);font:16px/1.85 var(--sans);margin:0 0 14px}
@@ -82,7 +82,9 @@ details:not([open]) .rail-label svg {transform:rotate(-90deg)}
 .reference-parts strong {font:600 18px/1.6 Consolas,monospace;color:var(--title)}
 .reference-parts small {display:block;font-size:13px;color:var(--muted)}
 .reference-parts small::before {content:'';display:block;width:1px;height:13px;background:var(--gold);margin:4px auto}
-:is(#note-body, #main-content article.prose) blockquote,.environment {border:0;border-left:3px solid var(--line);padding:6px 16px;background:none}
+:is(#note-body, #main-content article.prose) blockquote,.environment {border:0;border-left:3px solid var(--line);padding:10px 16px;margin:18px 0;background:none}
+:is(#note-body, #main-content article.prose) blockquote > :first-child {margin-top:0}
+:is(#note-body, #main-content article.prose) blockquote > :last-child {margin-bottom:0}
 .environment {background:#be983610;border-color:var(--gold);font-size:14px;padding:12px 18px}
 :is(#note-body, #main-content article.prose)::after {content:'—  ❦  —';display:block;color:var(--gold);text-align:center;margin:36px auto;font-size:21px}
 body.focused {--focus-measure:min(100%,42em)}

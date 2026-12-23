@@ -2183,16 +2183,16 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                   "INTRO_CLASS": "home-intro" if not slug else "with-cover" if hero else "",
                   "HOME_OPENING_OPEN": '<div class="home-opening">' if not slug else "",
                   "HOME_OPENING_CLOSE": '</div>' if not slug else "",
-                  "HOME_HEADER_OPEN": '<div class="home-masthead">' if not slug else "",
-                  "HOME_HEADER_CLOSE": '</div>' if not slug else "",
-                  "HOME_NAV": "<!--HOME_NAV-->" if not slug else "",
+                  "HOME_HEADER_OPEN": '<div class="home-masthead">',
+                  "HOME_HEADER_CLOSE": '</div>',
+                  "HOME_NAV": "<!--HOME_NAV-->" if not slug else "<!--SUBCATALOG_NAV-->",
                   "HOME_ACTIONS": ('''<nav class="portfolio-actions" aria-label="首页快捷入口">
                     <a class="portfolio-primary" href="#projects">查看代表项目</a>
                     <a href="#all-labs">体验交互实验</a><a href="#about">关于我</a></nav>''') if not slug else "",
                   "HOME_SEARCH": ('<button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" '
                                   'aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">'
                                   '<span class="ln-search-glyph" aria-hidden="true"></span>'
-                                  '<span class="ln-search-title">搜索</span> <kbd>Ctrl+K</kbd></button>') if not slug else "",
+                                  '<span class="ln-search-title">搜索</span> <kbd>Ctrl+K</kbd></button>'),
                   "HERO_ART": hero_art,
                   "READING_TIP": "通过各科目的阅读目录查阅笔记、课件与习题。"}
         text = template
@@ -2480,7 +2480,7 @@ def validate(output):
                 cover = item.get(field)
                 if cover:
                     parser.feed('<img src="' + escape(cover, quote=True) + '">')
-            for field in ("articleSearchUrl", "mathScript"):
+            for field in ("articleSearchUrl", "mathScript", "mermaidScript"):
                 if script := config.get(field):
                     parser.feed('<script src="' + escape(script, quote=True) + '"></script>')
         match = DATA.search(text)

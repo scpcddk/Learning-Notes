@@ -411,7 +411,7 @@ h2 { font: 650 1.23rem/1.25 var(--serif); margin-top: 2px; }
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 13h5l4-7 4 12 4-7h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span>学习笔记 <span aria-hidden="true">/</span> AI 工程实战</span>
   </div>
-  <button type="button" id="theme">切换主题</button>
+  <button type="button" id="theme">深色</button>
 </header>
 
 <main class="layout">
@@ -1424,7 +1424,7 @@ for (const button of document.querySelectorAll('[data-preset]')) {
 const root = document.documentElement;
 const themeButton = $('theme');
 themeButton.hidden = window.parent !== window;
-const themeLabel = () => { themeButton.textContent = root.dataset.theme === 'dark' ? '切换浅色' : '切换深色'; };
+const themeLabel = () => { themeButton.textContent = root.dataset.theme === 'dark' ? '浅色' : '深色'; };
 new MutationObserver(themeLabel).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 themeButton.addEventListener('click', () => {
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';

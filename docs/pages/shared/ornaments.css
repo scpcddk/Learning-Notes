@@ -33,38 +33,10 @@ body:has(> .page-ornament) { position: relative; }
 .page-ornament::before {
   content: "";
   position: absolute;
-  inset: var(--corner-size) calc(var(--corner-size) * .12);
-  border-inline: 1px solid #66886c25;
-}
-.page-ornament img {
-  position: absolute;
-  width: var(--corner-size);
-  height: auto;
-  opacity: .64;
-}
-.page-ornament .corner-top-left { top: 0; left: 0; }
-.page-ornament .corner-top-right { top: 0; right: 0; transform: scaleX(-1); }
-.page-ornament .corner-bottom-left { bottom: 0; left: 0; transform: scaleY(-1); }
-.page-ornament .corner-bottom-right { bottom: 0; right: 0; transform: rotate(180deg); }
-
-.page-ornament .side-vine {
-  position: absolute;
-  inset-block: calc(var(--corner-size) + 10px);
-  width: var(--vine-width);
-  background: url("catalog-medieval-vine.webp") center / 100% auto no-repeat space;
-  opacity: .72;
-}
-.page-ornament .side-vine-left { left: var(--vine-offset); }
-.page-ornament .side-vine-right { right: var(--vine-offset); transform: scaleX(-1); }
-:root[data-theme="dark"] .page-ornament img { filter: brightness(1.6); opacity: .44; }
-:root[data-theme="dark"] .page-ornament .side-vine { filter: brightness(1.24); opacity: .55; }
-.catalog-page:has(.home-intro) > .page-ornament :is(.side-vine, img),
-.project-page > .page-ornament :is(.side-vine, img) { display: none; }
-.catalog-page:has(.home-intro) > .page-ornament::before,
-.project-page > .page-ornament::before {
   inset: 18px 0;
-  border-inline-color: rgb(var(--ruling, 49 91 73) / .11);
+  border-inline: 1px solid rgb(var(--ruling, 49 91 73) / .11);
 }
+.page-ornament :is(.side-vine, img) { display: none; }
 
 @media (min-width: 1320px) {
   .catalog-page:has(.home-intro) > .page-ornament {

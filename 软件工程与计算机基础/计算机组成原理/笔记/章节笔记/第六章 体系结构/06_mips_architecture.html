@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html data-lab-kind="coa" lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -185,7 +185,7 @@
   flex-wrap: wrap;
   gap: 8px 18px;
   margin: 1rem 0;
-  font: 500 .9375rem/1.5 system-ui, sans-serif;
+  font: 500 .9375rem/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 .lab-note-link a {
   color: inherit;
@@ -193,20 +193,153 @@
   text-underline-offset: .2em;
 }
 
+/* Unify COA 01-08 labs with the site's ink-green editorial drafting palette. */
+:root[data-lab-kind="coa"] {
+  --ink: #243a30; --muted: #5c6f64; --paper: #f7f8f4; --surface: #ffffff;
+  --line: #dce4d9; --blue: #25634b; --blue-soft: #e8f0e6;
+  --green: #1e4d3b; --green-soft: #e4f0e8; --orange: #a85124; --orange-soft: #faf0e4;
+  --bg: #f7f8f4; --panel: #ffffff; --fg: #243a30; --dim: #5c6f64;
+  --edge: #dce4d9; --board: #f4f6f0; --trace: #6c8376;
+  --up: #25634b; --up-hot: #2f7d5f; --up-fill: #e8f0e6;
+  --down: #a85124; --down-hot: #c9612d; --down-fill: #faf0e4;
+  --bit: #1e4d3b; --bit-fill: #e4f0e8;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+:root[data-lab-kind="coa"] :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:root[data-lab-kind="coa"] :is(.masthead, .top) {
+  background: linear-gradient(135deg, #1b3b2e, #12281f);
+  color: #f4f8f5;
+}
+:root[data-lab-kind="coa"] :is(.masthead .course, .top .eyebrow) { color: #b9d4c4; }
+:root[data-lab-kind="coa"] :is(.masthead h1, .top h1) {
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  font-weight: 650;
+  letter-spacing: .015em;
+}
+:root[data-lab-kind="coa"] .tabs button { color: #cce0d4; }
+:root[data-lab-kind="coa"] .tabs button:not([aria-selected="true"]):hover {
+  background: rgba(255, 255, 255, .11);
+  color: #fff;
+}
+:root[data-lab-kind="coa"] .tabs button[aria-selected="true"] {
+  background: var(--paper);
+  color: var(--green);
+}
+:root[data-lab-kind="coa"] :is(.btn, .control) { border-color: #cbd7ca; }
+:root[data-lab-kind="coa"] :is(.btn, .control):hover:not(:disabled),
+:root[data-lab-kind="coa"] :is(.preset, .control)[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--green);
+}
+:root[data-lab-kind="coa"] :is(.btn.primary, .control.primary) {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+:root[data-lab-kind="coa"] :is(.btn.primary, .control.primary):hover:not(:disabled) {
+  background: #1a4b38;
+  border-color: #1a4b38;
+  color: #fff;
+}
+:root[data-lab-kind="coa"] :is(input, select, textarea) {
+  border-color: #cbd7ca;
+  background: #f8faf6;
+}
+:root[data-lab-kind="coa"] .canvas {
+  background-color: #f8faf6;
+  background-image: radial-gradient(#d3ded2 1px, transparent 1px);
+}
+:root[data-lab-kind="coa"] .equations { background: #f4f7f2; }
+:root[data-lab-kind="coa"] .card { border-color: #d4dfd4; }
+:root[data-lab-kind="coa"] .card.read { background: var(--blue-soft); border-color: #8ab89f; color: var(--green); }
+:root[data-lab-kind="coa"] .net.on { stroke: #25634b; }
+:root[data-lab-kind="coa"] .unit.on { fill: #e8f0e6; stroke: #2f7d5f; }
+:root[data-lab-kind="coa"] .pipe td { border-color: #d4dfd4; }
+:root[data-lab-kind="coa"] .pipe td.fwd { background: #e8f0e6; border-color: #8ab89f; color: #1e4d3b; }
+:root[data-lab-kind="coa"] .pipe tr.active td { box-shadow: inset 0 -2px #25634b; }
+:root[data-lab-kind="coa"] .pipe tr.active th { color: #25634b; }
+:root[data-lab-kind="coa"] .bar i { background: #3b8064; }
+:root[data-lab-kind="coa"] .bar.on { background: #e8f0e6; border-color: #8ab89f; }
+:root[data-lab-kind="coa"] .trail li.active { outline-color: #25634b; }
+:root[data-lab-kind="coa"] progress { accent-color: var(--blue); }
+
+/* COA header theme toggle button */
+button.ln-lab-theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 3px 10px;
+  border: 1px solid rgba(220, 238, 228, .32);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .08);
+  color: #e8f4eb;
+  font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+button.ln-lab-theme:hover,
+button.ln-lab-theme:focus-visible {
+  background: rgba(255, 255, 255, .18);
+  border-color: rgba(220, 238, 228, .65);
+  color: #fff;
+}
+
+/* Keep register hex values on one line and provide horizontal scroll cues on narrow screens. */
+:root[data-lab-kind="coa"] .cards {
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+}
+:root[data-lab-kind="coa"] .card b {
+  white-space: nowrap;
+  font-size: .86rem;
+}
+:root[data-lab-kind="coa"] .scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+@media (max-width: 960px) {
+  :root[data-lab-kind="coa"] .scroll:has(.diagram, .hardware, .pipe, .path-diagram, .hazard-net, .wave-plot, .bit-grid, .word-grid) {
+    position: relative;
+    padding-bottom: 6px;
+    background: linear-gradient(to left, rgba(37, 99, 75, .09), transparent 18px);
+    border-radius: 8px;
+  }
+  :root[data-lab-kind="coa"] .scroll:has(.diagram, .hardware, .pipe, .path-diagram, .hazard-net, .wave-plot, .bit-grid, .word-grid)::before {
+    content: "← 左右滑动查看完整视图 →";
+    display: block;
+    position: sticky;
+    left: 0;
+    margin-bottom: 6px;
+    font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: var(--muted, #5c6f64);
+    text-align: right;
+  }
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ink: #e1eade; --muted: #aec0b2; --paper: #17211c; --surface: #1e2b23;
-  --line: #415447; --blue: #a3c9fa; --blue-soft: #25394b;
+  --line: #415447; --blue: #9ad1b4; --blue-soft: #243f32;
   --green: #acd6bb; --green-soft: #213e30; --orange: #f6be90; --orange-soft: #453025;
 }
-:root[data-theme="dark"] .masthead { background: #14261e; }
-:root[data-theme="dark"] .tabs button[aria-selected="true"] { color: var(--ink); }
-:root[data-theme="dark"] :is(.btn,input,textarea,select,.equations,.metric) {
+:root[data-lab-kind="coa"][data-theme="dark"] {
+  --bg: #17211c; --panel: #1e2b23; --fg: #e1eade; --dim: #aec0b2;
+  --edge: #415447; --board: #141e18; --trace: #89a896;
+  --up: #9ad1b4; --up-hot: #70d6a8; --up-fill: #243f32;
+  --down: #f6be90; --down-hot: #ffa554; --down-fill: #453025;
+  --bit: #afd3ae; --bit-fill: #243f32;
+}
+:root[data-theme="dark"] :is(.masthead, .top) { background: #14261e; }
+:root[data-theme="dark"] .tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] :is(.btn, .control, input, textarea, select, .equations, .metric) {
   background-color: var(--surface); color: var(--ink); border-color: var(--line);
 }
-:root[data-theme="dark"] .btn.primary { background: #345b46; color: #eff6eb; }
-:root[data-theme="dark"] .btn:hover:not(:disabled),
-:root[data-theme="dark"] .preset[aria-pressed="true"] { background: #2a4031; color: #d5edd5; border-color: #628b70; }
+:root[data-theme="dark"] :is(.btn.primary, .control.primary) { background: #345b46; border-color: #345b46; color: #eff6eb; }
+:root[data-theme="dark"] :is(.btn, .control):hover:not(:disabled),
+:root[data-theme="dark"] :is(.preset, .control)[aria-pressed="true"] { background: #2a4031; color: #d5edd5; border-color: #628b70; }
 :root[data-theme="dark"] .metric.good { color: var(--green); background: var(--green-soft); }
 :root[data-theme="dark"] .metric.bad { color: var(--orange); background: var(--orange-soft); }
 /* The diagrams include literal SVG fills, waveform colors and CSS gradients.
@@ -230,6 +363,16 @@
     if (window.parent !== window) host = window.parent.document.documentElement;
   } catch { /* Cross-origin frames still follow their browser preference. */ }
 
+  function syncButtons() {
+    const dark = root.dataset.theme === 'dark';
+    for (const btn of document.querySelectorAll('#theme, .ln-lab-theme')) {
+      btn.setAttribute('aria-pressed', String(dark));
+      btn.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
+      btn.title = dark ? '切换浅色模式' : '切换深色模式';
+      btn.textContent = dark ? '浅色' : '深色';
+    }
+  }
+
   function apply() {
     let value = host?.dataset.theme;
     if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
@@ -239,10 +382,54 @@
     const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
     root.dataset.theme = value === 'dark' || value === 'light'
       ? value : darkDefault ? 'dark' : 'light';
+    syncButtons();
   }
+
+  function toggleTheme() {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem(key, next); } catch {}
+    syncButtons();
+  }
+
+  function mountCoaThemeToggle() {
+    if (root.dataset.labKind !== 'coa' || document.getElementById('theme')) return;
+    const headerWrap = document.querySelector('header.masthead > .wrap, header.top > .wrap');
+    if (!headerWrap) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'theme';
+    btn.className = 'ln-lab-theme';
+    btn.addEventListener('click', toggleTheme);
+    const links = headerWrap.querySelector('.ln-topbar-links');
+    if (links) {
+      links.prepend(btn);
+    } else {
+      const label = headerWrap.querySelector('.course, .eyebrow');
+      if (label) {
+        let row = headerWrap.querySelector('.ln-lab-top-row');
+        if (!row) {
+          row = document.createElement('div');
+          row.className = 'ln-lab-top-row';
+          label.before(row);
+          row.append(label);
+        }
+        row.append(btn);
+      } else {
+        headerWrap.prepend(btn);
+      }
+    }
+    syncButtons();
+  }
+
   if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(syncButtons).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   window.addEventListener('storage', apply);
   scheme.addEventListener('change', apply);
+  document.addEventListener('DOMContentLoaded', () => {
+    mountCoaThemeToggle();
+    syncButtons();
+  });
   apply();
 })();
 </script>

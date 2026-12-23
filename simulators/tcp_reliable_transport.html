@@ -8,57 +8,59 @@
 <meta name="lab-summary" content="从三次握手到连接释放，点击报文制造丢包与乱序，对照时序图完成四项挑战。">
 <title>TCP 连接与可靠传输 · 学习笔记</title>
 <style>
-:root{color-scheme:light;--bg:#f6f4ff;--paper:#fff;--edge:#dcd4ee;--ink:#231833;--dim:#635877;--accent:#782dc4;--tint:#f0e9ff;--ok:#06745c;--bad:#b83836;--mono:Consolas,monospace}
-:root[data-theme=dark]{color-scheme:dark;--bg:#130e21;--paper:#211832;--edge:#4a3964;--ink:#f4eefe;--dim:#c8bbdc;--accent:#d6a4ff;--tint:#352549;--ok:#71f6c8;--bad:#ff987e}
+:root{color-scheme:light;--bg:#f7f5f0;--paper:#fff;--edge:#d6dfd3;--ink:#243a30;--dim:#5c6f64;--accent:#1e4d3b;--tint:#e8f0e6;--ok:#25634b;--bad:#b8422a;--serif:'Noto Serif SC','Songti SC','STSong','SimSun',serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;--mono:'Cascadia Mono',Consolas,monospace}
+:root[data-theme=dark]{color-scheme:dark;--bg:#17211c;--paper:#1e2b23;--edge:#394d40;--ink:#e1eade;--dim:#a3b6a7;--accent:#9ad1b4;--tint:#243c2f;--ok:#7be0b8;--bad:#ff9c80}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% 0,#ae81fc20,transparent 55%),var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--sans)}
 .wrap{width:min(1490px,96%);margin:auto}
-.top .ln-topbar-links .ln-topbar-repo,.top .ln-topbar-links button.ln-contact-nav.ln-contact-nav-light{color:var(--accent);border-color:var(--edge)}
-.eyebrow{padding:9px 0;border-bottom:1px solid #b497d3;font-weight:650}
+.top .ln-topbar-links .ln-topbar-repo,.top .ln-topbar-links .ln-topbar-back,.top .ln-topbar-links button.ln-contact-nav.ln-contact-nav-light{color:var(--accent);border-color:var(--edge)}
+.top .ln-topbar-links .ln-topbar-back{background:var(--tint)}
+.eyebrow{padding:9px 0;border-bottom:1px solid var(--edge);color:var(--dim);font-weight:650}
 .head,.row,.modes{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .head{justify-content:space-between}
 h1,h2,p{margin:0}
-h1{font-size:clamp(24px,2.6vw,37px);letter-spacing:-.03em}
-h2{font-size:17px}
+h1{font:650 clamp(24px,2.6vw,36px)/1.25 var(--serif);letter-spacing:.01em}
+h2{font:600 17px/1.4 var(--serif)}
 .title{padding:12px 0}
 button,select{font:inherit;font-weight:600;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:7px;cursor:pointer;padding:6px 12px;max-width:100%}
 button:hover:enabled,select:hover{border-color:var(--accent)}
 button:disabled{opacity:.45;cursor:default}
-.modes{border:1px solid #b296df;border-radius:13px;gap:0;background:var(--paper)}
-.modes button{background:none;border:0;padding:9px 25px;border-radius:12px;font-size:16px}
-button[aria-pressed=true],.primary{color:white;background:linear-gradient(125deg,#932ddd,#6022af);box-shadow:0 3px 9px #670cbd32;border-color:transparent}
+.modes{border:1px solid var(--edge);border-radius:12px;gap:2px;padding:3px;background:var(--paper)}
+.modes button{background:none;border:0;padding:8px 22px;border-radius:9px;font-size:15px}
+button[aria-pressed=true],.primary{color:#f5faf6;background:linear-gradient(125deg,#25634b,#194434);box-shadow:0 3px 9px #1e4d3b2b;border-color:transparent}
+:root[data-theme=dark] button[aria-pressed=true],:root[data-theme=dark] .primary{color:#122119;background:linear-gradient(125deg,#a8d8ba,#83c29e);box-shadow:none}
 .toolbar{border-top:1px solid var(--edge);padding:10px 0}
 label{display:flex;align-items:center;gap:6px;font-weight:600}
 input{accent-color:var(--accent);width:88px}
 code,b,output{font:700 14px var(--mono)}
-#time{margin-left:auto;background:#271535;color:#7bffdc;padding:7px 16px;border-radius:7px;min-width:112px;text-align:center}
-#scope{position:relative;overflow:hidden;isolation:isolate;border-radius:14px;background:radial-gradient(ellipse at 40% 15%,#451556,#160d29 80%);color:#f8f3ff;border:1px solid #44265b}
-#scope:before,#scope:after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#cd8aff15 1px,transparent 1px),linear-gradient(90deg,#cd8aff15 1px,transparent 1px);background-size:22px 22px}
-#scope:after{inset:40% -20% 18%;transform:perspective(155px) rotateX(49deg);background-size:45px 26px;opacity:.8;border-top:1px solid #ce95ff40;background-color:#27103d}
+#time{margin-left:auto;background:#132820;color:#8cf0cc;padding:7px 16px;border-radius:7px;min-width:112px;text-align:center}
+#scope{position:relative;overflow:hidden;isolation:isolate;border-radius:14px;background:radial-gradient(ellipse at 40% 15%,#1c4234,#0e221b 82%);color:#ecf6f0;border:1px solid #355849}
+#scope:before,#scope:after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#7fd2b018 1px,transparent 1px),linear-gradient(90deg,#7fd2b018 1px,transparent 1px);background-size:22px 22px}
+#scope:after{inset:40% -20% 18%;transform:perspective(155px) rotateX(49deg);background-size:45px 26px;opacity:.76;border-top:1px solid #dfc07b55;background-color:#112a21}
 #board{display:grid;grid-template-columns:20% 1fr 20%;align-items:center;padding:10px 0}
 .device{text-align:center;pointer-events:none}
-.device b{display:inline-block;padding:3px 12px;border-radius:16px;border:1px solid #62e3c0;background:#112431;color:#84ffda}
-.device small{display:block;font:13px var(--mono);margin:3px 0 6px;color:#e0c6ff}
-.device svg{display:block;width:min(100%,226px);margin:auto;filter:drop-shadow(0 5px 9px #a13cff45)}
+.device b{display:inline-block;padding:3px 12px;border-radius:16px;border:1px solid #6fd6b3;background:#122e24;color:#92f2d2}
+.device small{display:block;font:13px var(--mono);margin:3px 0 6px;color:#c2ddd0}
+.device svg{display:block;width:min(100%,226px);margin:auto;filter:drop-shadow(0 5px 9px #07191366)}
 #air{height:258px;position:relative;min-width:0}
-.lane{position:absolute;left:0;right:0;top:49%;color:#7effdc;border-top:3px dotted currentColor;filter:drop-shadow(0 0 5px currentColor)}
-.lane.outgoing{color:#dd97ff}
+.lane{position:absolute;left:0;right:0;top:49%;color:#7be8c6;border-top:3px dotted currentColor;filter:drop-shadow(0 0 4px #6fd6b366)}
+.lane.outgoing{color:#e5c378;filter:drop-shadow(0 0 4px #e5c37866)}
 .lane:before{content:'◀';position:absolute;top:-13px;font-size:15px}
 .lane.outgoing:before{content:'▶';right:0}
-.packet{position:absolute;width:112px;height:48px;transform:translate(-50%,-50%) skew(-7deg);z-index:3;box-shadow:0 0 13px #bb36ff,inset 0 0 12px #b844ff99;padding:3px;color:white;background:#471172;border:2px solid #e5aaff;font:700 14px var(--mono);touch-action:manipulation}
-.packet small{display:block;color:white;font-size:11px;margin-top:3px}
-.packet.reply{background:#123237;border-color:#72ffdc;box-shadow:0 0 13px #58ffcd85,inset 0 0 10px #42ffc466}
-.packet.retry{background:#743209;border-color:#ffcb75;box-shadow:0 0 14px #ffb13690}
-.packet:hover:enabled,.packet:focus-visible{outline:2px solid white;z-index:5}
-.packet:after{content:'///';font-size:9px;position:absolute;top:2px;right:3px}
-.lost{position:absolute;color:#ffd6c9;background:#612431;transform:translate(-50%,-50%);padding:5px;border-radius:6px;pointer-events:none;z-index:6}
-.window{padding:13px 18px;border-top:1px solid #9161b6;background:#190b28dc;display:grid;grid-template-columns:1fr 2.8fr 1fr;gap:18px;align-items:center}
+.packet{position:absolute;width:112px;height:48px;transform:translate(-50%,-50%) skew(-7deg);z-index:3;box-shadow:0 0 12px #e5c37855,inset 0 0 10px #4ca37f44;padding:3px;color:#fffdf6;background:#1c4b39;border:2px solid #e5c378;font:700 14px var(--mono);touch-action:manipulation}
+.packet small{display:block;color:#f4f8f3;font-size:11px;margin-top:3px}
+.packet.reply{background:#12383a;border-color:#72ecd0;box-shadow:0 0 12px #58e0be55,inset 0 0 10px #42e0b844}
+.packet.retry{background:#733616;border-color:#f2be72;box-shadow:0 0 13px #e8a75066}
+.packet:hover:enabled,.packet:focus-visible{outline:2px solid #fffdf6;z-index:5}
+.packet:after{content:'///';font-size:9px;position:absolute;top:2px;right:3px;opacity:.75}
+.lost{position:absolute;color:#ffd8cc;background:#682422;border:1px solid #f08a72;transform:translate(-50%,-50%);padding:5px 7px;border-radius:6px;pointer-events:none;z-index:6}
+.window{padding:13px 18px;border-top:1px solid #355849;background:#0d1f18e6;display:grid;grid-template-columns:1fr 2.8fr 1fr;gap:18px;align-items:center}
 #slots{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
-.cell{color:#cbbcd9;border:1px solid #776988;border-radius:5px;text-align:center;font-size:11px;padding:4px 0}
+.cell{color:#bdd4c7;border:1px solid #3d5c4e;border-radius:5px;text-align:center;font-size:11px;padding:4px 0}
 .cell b{display:block}
-.open{border-color:#cb8dff;box-shadow:0 0 7px #bb64ff85}
-.sent{background:#6925ab;color:white}.ok{color:#81ffd6;border-color:#5dfaca;background:#173535}.gap{background:#60212e;border-color:#ff9c85;color:#ffd7cf}
-.window small{display:block;color:#dabdeb}
+.open{border-color:#e5c378;box-shadow:0 0 7px #e5c37866}
+.sent{background:#245a46;color:#f6fbf8}.ok{color:#8cf2ce;border-color:#66dbb6;background:#15382e}.gap{background:#5d2520;border-color:#f2987e;color:#ffd8cc}
+.window small{display:block;color:#bfd5c8}
 #readout,#tools,#mission{padding:10px 13px;background:var(--paper);border:1px solid var(--edge);border-radius:10px;margin-bottom:10px}
 #readout{margin:9px 0}
 #note{color:var(--accent);font-weight:650}
@@ -137,7 +139,7 @@ em.rev{color:var(--ok)}
 <label><span id="scenarioName">实验场景</span><select id="scenario"></select></label>
 <button class="primary" id="play">▶ 运行</button><button id="step">▷ 单步</button><button id="reset">↻ 重置</button>
 <label>播放速度 <select id="speed"><option value=".35">0.5×</option><option value=".7" selected>1×</option><option value="1.4">2×</option><option value="2.8">4×</option></select></label>
-<code id="time"></code><button id="theme">切换主题</button></div>
+<code id="time"></code><button id="theme">深色</button></div>
 <div class="row" id="tools" hidden>
 <label>单程延迟 <input id="delay" type="range" min="10" max="30" value="16"><output id="ms"></output></label>
 <label>窗口 <select id="win"><option>1</option><option>2</option><option>3</option><option selected>4</option></select> 段</label>
@@ -152,37 +154,37 @@ em.rev{color:var(--ok)}
 <div id="board">
 <div class="device"><h2>客户端</h2><small>10.0.0.1:52136</small><b id="client"></b>
 <svg viewBox="0 0 240 178" aria-hidden="true">
-<defs><linearGradient id="violet"><stop stop-color="#d49cff"/><stop offset=".45" stop-color="#733baa"/><stop offset="1" stop-color="#35164e"/></linearGradient>
-<linearGradient id="plate" x2="1" y2="1"><stop stop-color="#281040"/><stop offset="1" stop-color="#733eb2"/></linearGradient></defs>
-<g stroke-linejoin="round" stroke-width="2" stroke="#ce87ff">
-<path d="M9 128L146 76L231 116L97 170Z" fill="url(#plate)" style="filter:drop-shadow(0 0 5px #ca44ff)"/>
-<path fill="url(#violet)" d="M140 32L175 20L207 33V117L173 129L140 113Z"/>
-<path fill="#341b4e" d="M174 45L207 33V117L174 129Z"/>
-<path d="M181 55l20 -8m-20 16 20 -8" stroke="#79ffd4" stroke-width="4" class="light"/>
-<path d="M183 83v28m6-31v28m6-31v28" stroke="#140e26" stroke-width="4"/>
-<path d="M76 99v24l-17 6 20 7 45-16-20-7V86" fill="url(#violet)"/>
+<defs><linearGradient id="emerald"><stop stop-color="#8ec7ad"/><stop offset=".45" stop-color="#2b644e"/><stop offset="1" stop-color="#132e24"/></linearGradient>
+<linearGradient id="plate" x2="1" y2="1"><stop stop-color="#122820"/><stop offset="1" stop-color="#2e6550"/></linearGradient></defs>
+<g stroke-linejoin="round" stroke-width="2" stroke="#dfc07b">
+<path d="M9 128L146 76L231 116L97 170Z" fill="url(#plate)" style="filter:drop-shadow(0 0 5px #4ca37f88)"/>
+<path fill="url(#emerald)" d="M140 32L175 20L207 33V117L173 129L140 113Z"/>
+<path fill="#143026" d="M174 45L207 33V117L174 129Z"/>
+<path d="M181 55l20 -8m-20 16 20 -8" stroke="#79f0c8" stroke-width="4" class="light"/>
+<path d="M183 83v28m6-31v28m6-31v28" stroke="#0c1d17" stroke-width="4"/>
+<path d="M76 99v24l-17 6 20 7 45-16-20-7V86" fill="url(#emerald)"/>
 <g transform="translate(35 54) skewY(-19)">
-<rect width="123" height="79" rx="5" fill="#9761cf"/>
-<rect x="5" y="5" width="113" height="63" rx="3" fill="#210835"/>
-<path d="M15 18H90M15 26H57M15 34H71M15 42H45M15 50H37" stroke="#d476ff" stroke-width="3"/>
-<path class="light" d="M61 56V45m8 11V39m8 17V48m8 8V31m8 25V36m8 20V21" stroke="#f3baff" stroke-width="5"/>
-</g><path d="M91 143l62-24 21 9-61 25Z" fill="#a06cd3"/>
-<path d="M101 143l53-20m-43 24 53-20" stroke="#38244c" stroke-width="4" stroke-dasharray="5 2"/></g></svg>
+<rect width="123" height="79" rx="5" fill="#3a765e"/>
+<rect x="5" y="5" width="113" height="63" rx="3" fill="#0d221b"/>
+<path d="M15 18H90M15 26H57M15 34H71M15 42H45M15 50H37" stroke="#8adcb8" stroke-width="3"/>
+<path class="light" d="M61 56V45m8 11V39m8 17V48m8 8V31m8 25V36m8 20V21" stroke="#f0d188" stroke-width="5"/>
+</g><path d="M91 143l62-24 21 9-61 25Z" fill="#3f7d64"/>
+<path d="M101 143l53-20m-43 24 53-20" stroke="#142d24" stroke-width="4" stroke-dasharray="5 2"/></g></svg>
 <small id="left"></small></div>
 <div id="air"><div class="lane" data-lane="0" style="top:48px"></div><div class="lane" data-lane="1" style="top:102px"></div><div class="lane" data-lane="2" style="top:156px"></div><div class="lane" data-lane="3" style="top:210px"></div></div>
 <div class="device"><h2>服务端</h2><small>10.0.0.2:80</small><b id="server"></b>
 <svg viewBox="0 0 240 178" aria-hidden="true">
-<g stroke-linejoin="round" stroke-width="2" stroke="#ce87ff">
-<path d="M9 128L146 76L231 116L97 170Z" fill="url(#plate)" style="filter:drop-shadow(0 0 5px #ca44ff)"/>
-<path d="M47 36L110 10L192 29V127L128 153L47 132Z" fill="url(#violet)"/>
-<path d="M47 36L110 10L192 29L128 56Z" fill="#8957b6"/>
-<path d="M138 137l44 -18" stroke="#6dffcd" stroke-width="5" style="filter:drop-shadow(0 0 5px #6dffcd)"/>
-<path d="M142 68l38 -15m-38 23 38 -15m-38 23 38 -15m-38 23 38 -15m-38 23 38 -15" stroke="#241332" stroke-width="4"/>
-<g transform="translate(47 36) skewY(14)"><rect width="81" height="97" rx="5" fill="#542975"/>
-<g id="bay"><rect x="6" y="6" width="68" height="18" rx="3" stroke="#241332" fill="#1e0f33"/>
-<circle cx="15" cy="15" r="3" fill="#ffbcff"/>
-<path d="M25 10v10m5-10v10m5-10v10" stroke="#694276" stroke-width="3"/>
-<path class="light" d="M44 10v10m6-10v10m6-10v10m6-10v10m6-10v10" stroke="#6af2ce" stroke-width="3"/></g>
+<g stroke-linejoin="round" stroke-width="2" stroke="#dfc07b">
+<path d="M9 128L146 76L231 116L97 170Z" fill="url(#plate)" style="filter:drop-shadow(0 0 5px #4ca37f88)"/>
+<path d="M47 36L110 10L192 29V127L128 153L47 132Z" fill="url(#emerald)"/>
+<path d="M47 36L110 10L192 29L128 56Z" fill="#3a765e"/>
+<path d="M138 137l44 -18" stroke="#72ecc4" stroke-width="5" style="filter:drop-shadow(0 0 5px #72ecc488)"/>
+<path d="M142 68l38 -15m-38 23 38 -15m-38 23 38 -15m-38 23 38 -15m-38 23 38 -15" stroke="#10251e" stroke-width="4"/>
+<g transform="translate(47 36) skewY(14)"><rect width="81" height="97" rx="5" fill="#1e493a"/>
+<g id="bay"><rect x="6" y="6" width="68" height="18" rx="3" stroke="#10251e" fill="#0d221b"/>
+<circle cx="15" cy="15" r="3" fill="#f0d188"/>
+<path d="M25 10v10m5-10v10m5-10v10" stroke="#3d6c5a" stroke-width="3"/>
+<path class="light" d="M44 10v10m6-10v10m6-10v10m6-10v10m6-10v10" stroke="#72ecc4" stroke-width="3"/></g>
 <use href="#bay" y="22"/><use href="#bay" y="44"/><use href="#bay" y="66"/></g></g></svg>
 <small id="right"></small></div>
 </div>

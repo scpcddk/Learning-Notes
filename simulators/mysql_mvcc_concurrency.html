@@ -275,7 +275,7 @@ progress { width: 76px; height: 7px; accent-color: var(--forest); }
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zm0 5 9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
     <span>学习笔记 / 数据库工程</span>
   </div>
-  <button type="button" id="theme">切换主题</button>
+  <button type="button" id="theme">深色</button>
 </header>
 <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
@@ -1271,7 +1271,7 @@ $('play').addEventListener('click', () => {
 
 const root = document.documentElement;
 $('theme').hidden = window.parent !== window;
-const themeLabel = () => setText('theme', root.dataset.theme === 'dark' ? '切换浅色' : '切换深色');
+const themeLabel = () => setText('theme', root.dataset.theme === 'dark' ? '浅色' : '深色');
 new MutationObserver(themeLabel).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 $('theme').addEventListener('click', () => {
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';

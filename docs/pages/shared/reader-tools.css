@@ -9,7 +9,7 @@ button.ln-search-trigger {
 }
 .ln-search-trigger:hover { color: var(--green); border-color: var(--green); }
 .ln-search-trigger kbd {
-  font: .69rem/1.5 ui-monospace, monospace; padding: 0 .27rem;
+  font: .75rem/1.4 ui-monospace, monospace; padding: 0 .3rem;
   background: var(--sidebar); color: var(--muted); border: 1px solid var(--line); border-radius: .25rem;
 }
 .ln-search-glyph {

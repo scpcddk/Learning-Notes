@@ -96,7 +96,7 @@ def collect_practices(repo, config, features, routes, source_prefix, labs_by_sou
     return sections
 
 
-def practice_page(sections, assets, filter_script):
+def practice_page(sections, assets, filter_script, masthead=""):
     count = sum(map(len, sections.values()))
     links = [f'<a href="#all" aria-current="location">全部显示 <span>{count}</span></a>']
     groups = []
@@ -140,14 +140,8 @@ def practice_page(sections, assets, filter_script):
   <script defer src="../shared/{filter_script}"></script>
 </head>
 <body class="practice-index">
+  {masthead}
   <div class="lab-layout">
-    <header class="lab-nav">
-      <strong><a href="../">学习笔记</a></strong>
-      <nav class="actions" aria-label="全站导航">
-        <a href="../#cases">首页精选</a>
-        <button type="button" class="catalog-theme">切换主题</button>
-      </nav>
-    </header>
     <main id="all">
       <div class="lab-hero">
         <h1>全部工程实战</h1>

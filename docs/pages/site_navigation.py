@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
-from shutil import copytree
+from shutil import copyfile, copytree, rmtree
 from urllib.parse import quote, unquote
 
 from PIL import Image
@@ -27,6 +27,51 @@ class TextContent(HTMLParser):
 
     def handle_data(self, data):
         self.parts.append(data)
+
+
+SEARCH_NOISE = re.compile(
+    r"<(?:pre|details|svg|style|script|figcaption)\b[^>]*>.*?</(?:pre|details|svg|style|script|figcaption)>"
+    r'|<div\b[^>]*class="[^"]*\bmath-display\b[^"]*"[^>]*>.*?</div>',
+    re.S | re.I,
+)
+SEARCH_HEADING_SPLIT = re.compile(r"<h[1-4]\b[^>]*>.*?</h[1-4]>", re.S | re.I)
+SEARCH_MAX_CHARS = 1800
+SPLIT_READER_THRESHOLD = 180_000
+
+
+def trim_text(text, limit):
+    if len(text) <= limit:
+        return text
+    cut = max(text.rfind(mark, max(0, limit - 40), limit) for mark in "。！？；，、 ")
+    return text[:cut if cut > limit // 2 else limit].rstrip()
+
+
+def search_excerpt(markup, max_chars=SEARCH_MAX_CHARS):
+    if not markup:
+        return ""
+    cleaned = SEARCH_NOISE.sub(" ", markup)
+    full_text = readable(cleaned)
+    if len(full_text) <= max_chars:
+        return full_text
+    chunks = [readable(part) for part in SEARCH_HEADING_SPLIT.split(cleaned)]
+    chunks = [chunk for chunk in chunks if chunk]
+    if not chunks:
+        return trim_text(full_text, max_chars)
+    intro_budget = min(380, max_chars // 4)
+    parts = [trim_text(chunks[0], intro_budget)]
+    used = len(parts[0])
+    rest = chunks[1:]
+    if rest:
+        per_section = max(90, min(220, (max_chars - used) // max(1, len(rest))))
+        for chunk in rest:
+            remaining = max_chars - used - 1
+            if remaining < 40:
+                break
+            piece = trim_text(chunk, min(per_section, remaining))
+            if piece:
+                parts.append(piece)
+                used += len(piece) + 1
+    return " ".join(parts)
 
 
 def readable(markup):
@@ -75,18 +120,8 @@ HOME_PRODUCT_ARTICLES = (
 )
 
 
-def home_hero_art(article_count, lab_count, practice_count, board_count):
-    metrics = (
-        ("product-business", article_count, "产品与商业思考"),
-        ("all-labs", lab_count, "交互实验"),
-        ("cases", practice_count, "实战复盘"),
-        ("subjects", board_count, "知识板块"),
-    )
-    links = "".join(
-        f'<a href="#{target}"><strong>{count:02d}</strong><span>{label}</span></a>'
-        for target, count, label in metrics
-    )
-    return f"""
+def home_hero_art():
+    return """
 <figure class="hero-illustration">
   <div class="hero-stage">
     <div class="hero-art-canvas">
@@ -109,7 +144,6 @@ def home_hero_art(article_count, lab_count, practice_count, board_count):
       </span>
     </div>
   </div>
-  <nav class="hero-metrics" aria-label="站点内容概览">{links}</nav>
 </figure>
 """
 
@@ -164,30 +198,49 @@ def home_lab_picks(labs):
     return [(key, labs_by_key[key], *details) for key, details in HOME_LABS.items() if key in labs_by_key]
 
 
-def home_nav(project_count, practice_count, lab_count, board_count, article_count):
+def home_nav(project_count, practice_count, lab_count, board_count, article_count, *, base="", current=""):
     items = [
-        ("projects", "代表项目", project_count, "个",
+        ("projects", "代表项目", project_count, "个", f"{base}#projects",
          '<rect x="1.5" y="4.5" width="11" height="8" rx="1.1"/><path d="M5 4.5v-2h4v2m-7.5 3h11"/>'),
-        ("all-labs", "交互实验", lab_count, "项",
+        ("all-labs", "交互实验", lab_count, "项", "./" if current == "all-labs" and base else (f"{base}labs/" if base else "#all-labs"),
          '<rect x="2.5" y="2.5" width="9" height="9" rx="1.5"/>'
          '<path d="M5 1v1.5M9 1v1.5M5 11.5V13m4-1.5V13M1 5h1.5m9 4H13M4 7h1.4l1-1.6 1.2 3L8.7 7H10"/>'),
-        ("cases", "实战复盘", practice_count, "篇",
+        ("cases", "实战复盘", practice_count, "篇", "./" if current == "cases" and base else (f"{base}practice/" if base else "#cases"),
          '<path d="M6 5.5 3.4 10.3m4.6-4.8 2.6 4.8"/>'
          '<circle cx="7" cy="4" r="1.5"/><circle cx="2.6" cy="11.4" r="1.4"/><circle cx="11.4" cy="11.4" r="1.4"/>'),
-        ("subjects", "知识板块", board_count, "个",
+        ("subjects", "知识板块", board_count, "个", f"{base}#subjects",
          '<rect x="1.4" y="1.4" width="11.2" height="11.2" rx="1.6"/><path d="M7 1.4v11.2M1.4 7h11.2"/>'),
     ]
     if article_count:
         items.append(("product-business", "产品思考", article_count, "篇",
-                         '<path d="M7 1.5 12.5 7 7 12.5 1.5 7Z M4 7h6m-3-3v6"/>'))
+                      f"{base}product-business/" if base else "#product-business",
+                      '<path d="M7 1.5 12.5 7 7 12.5 1.5 7Z M4 7h6m-3-3v6"/>'))
     links = "".join(
-        f'<a href="#{section}" aria-label="{title}，{count} {unit}">'
+        f'<a href="{href}" aria-label="{title}，{count} {unit}"'
+        + (' aria-current="page"' if section == current else '') + '>'
         '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" '
         f'fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">{icon}</svg>'
         f'<span class="home-nav-label">{title}</span><span class="home-nav-count" aria-hidden="true">{count:02d}</span></a>'
-        for section, title, count, unit, icon in items
+        for section, title, count, unit, href, icon in items
     )
-    return f'<nav class="home-nav" aria-label="首页栏目">{links}</nav>'
+    return f'<nav class="home-nav" aria-label="全站导航">{links}</nav>'
+
+
+def site_masthead(base, current, github, *, project_count, practice_count, lab_count, board_count, article_count):
+    nav = home_nav(project_count, practice_count, lab_count, board_count, article_count, base=base, current=current)
+    repo_url = escape(github, quote=True)
+    return f"""<div class="home-masthead">
+  <header>
+    <a class="brand" href="{base}"><img class="site-mark" src="{base}favicon.png" width="42" height="42" alt=""><span>学习笔记<small>LEARNING NOTES</small></span></a>
+    {nav}
+    <div class="catalog-actions">
+      <button class="ln-search-trigger" data-site-search type="button" aria-label="全站搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><span class="ln-search-glyph" aria-hidden="true"></span><span class="ln-search-title">搜索</span> <kbd>Ctrl+K</kbd></button>
+      <button class="catalog-theme" type="button" aria-label="切换深色模式" aria-pressed="false">深色</button>
+      <button class="ln-contact-nav" type="button" data-contact-trigger aria-haspopup="dialog">联系作者</button>
+      <a class="repo" href="{repo_url}" aria-label="在 GitHub 查看"><span class="ln-repo-word">在 </span>GitHub<span class="ln-repo-word"> 查看</span> ↗</a>
+    </div>
+  </header>
+</div>"""
 
 
 def home_collections(features, routes, featured_labs, labs, practices, labs_by_source, product_articles, product_sections):
@@ -291,11 +344,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
 
     def with_ornament(text, prefix, *, lab=False):
         kind = " lab-ornament" if lab else ""
-        frame = f'<div class="page-ornament{kind}" aria-hidden="true">' + "".join(
-            f'<img class="corner-{corner}" src="{prefix}/catalog-corner-336.webp" alt="" '
-            'width="160" height="160" loading="lazy" decoding="async" fetchpriority="low">'
-            for corner in ("top-left", "top-right", "bottom-left", "bottom-right")
-        ) + '<span class="side-vine side-vine-left"></span><span class="side-vine side-vine-right"></span></div>'
+        frame = f'<div class="page-ornament{kind}" aria-hidden="true"></div>'
         stylesheet = f'<link rel="stylesheet" href="{prefix}/{asset_paths["ornaments.css"]}">'
         text = text.replace("</head>", stylesheet + "</head>", 1)
         return re.sub(r"<body\b[^>]*>", lambda match: match[0] + "\n" + frame, text, count=1)
@@ -314,6 +363,83 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     source_prefix = f"{github}/blob/{quote(branch, safe='')}/"
     index, routes, product_articles = [], {}, {}
     product_sections = []
+    def split_reader_data(page_dir, entries, config_obj):
+        data_dir = page_dir / "article-data"
+        if data_dir.exists():
+            rmtree(data_dir)
+        article_search = {}
+        for entry in entries:
+            article_search[entry["id"]] = entry.pop("search", "")
+            if not entry.get("pending") and "full" in entry:
+                entry["bodyUrl"] = write_article_data(page_dir, entry["id"], entry.pop("full"))
+        config_obj["articleSearchUrl"] = write_article_data(page_dir, "search", article_search)
+
+    def share_vendor_assets():
+        vendor_root = output / "shared" / "vendor"
+        mathjax_dir = vendor_root / "mathjax"
+        mermaid_dir = vendor_root / "mermaid"
+        mathjax_src = templates / "calculus" / "阅读资源"
+        mermaid_src = templates / "vendor"
+        mathjax_dir.mkdir(parents=True, exist_ok=True)
+        mermaid_dir.mkdir(parents=True, exist_ok=True)
+        for name in ("tex-svg.js", "LICENSE"):
+            copyfile(mathjax_src / name, mathjax_dir / name)
+        if (mathjax_src / "input").is_dir():
+            copytree(mathjax_src / "input", mathjax_dir / "input", dirs_exist_ok=True)
+        copyfile(mermaid_src / "mermaid-11.12.1.min.js", mermaid_dir / "mermaid.min.js")
+        copyfile(mermaid_src / "LICENSE-mermaid", mermaid_dir / "LICENSE-mermaid")
+
+        for html_page in sorted(output.rglob("index.html")):
+            content = html_page.read_text(encoding="utf-8")
+            if not any(token in content for token in ("tex-svg.js", "mermaid.min.js", "./mathjax")):
+                continue
+            vrel = relative(vendor_root, html_page.parent)
+            mj_dir = f"{vrel}/mathjax"
+            mj_script = f"{mj_dir}/tex-svg.js"
+            mm_script = f"{vrel}/mermaid/mermaid.min.js"
+            updated = content.replace('"./mathjax"', json.dumps(mj_dir)).replace("'./mathjax'", f"'{mj_dir}'")
+            cfg_match = config_pattern.search(updated)
+            uses_lazy_loader = cfg_match is not None and "loadReaderScript" in updated
+            if uses_lazy_loader:
+                cfg = json.loads(cfg_match[2])
+                cfg_changed = False
+                if '<script defer src="mathjax/tex-svg.js"></script>' in updated:
+                    updated = updated.replace('<script defer src="mathjax/tex-svg.js"></script>', "", 1)
+                    cfg["mathScript"] = mj_script
+                    cfg_changed = True
+                elif cfg.get("mathScript") == "mathjax/tex-svg.js":
+                    cfg["mathScript"] = mj_script
+                    cfg_changed = True
+                if '<script defer src="阅读资源/mermaid.min.js"></script>' in updated:
+                    updated = updated.replace('<script defer src="阅读资源/mermaid.min.js"></script>', "", 1)
+                    cfg["mermaidScript"] = mm_script
+                    cfg_changed = True
+                if cfg_changed:
+                    cfg_payload = json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
+                    updated = config_pattern.sub(lambda m: m[1] + cfg_payload + m[3], updated, count=1)
+            else:
+                updated = updated.replace('src="mathjax/tex-svg.js"', f'src="{mj_script}"')
+                updated = updated.replace("'阅读资源/tex-svg.js'", f"'{mj_script}'")
+                updated = updated.replace('"阅读资源/tex-svg.js"', f'"{mj_script}"')
+                updated = updated.replace('src="阅读资源/mermaid.min.js"', f'src="{mm_script}"')
+            if updated != content:
+                html_page.write_text(updated, encoding="utf-8", newline="\n")
+
+        for dup in list(output.rglob("mathjax")):
+            if dup.is_dir() and not dup.is_relative_to(vendor_root):
+                rmtree(dup)
+        for name in ("tex-svg.js", "mermaid.min.js", "LICENSE-mermaid"):
+            for dup in list(output.rglob(name)):
+                if dup.is_file() and not dup.is_relative_to(vendor_root):
+                    dup.unlink()
+        for slug in ("calculus", "linear-algebra"):
+            lic = output / slug / "阅读资源" / "LICENSE"
+            if lic.is_file():
+                lic.unlink()
+            ext_dir = output / slug / "阅读资源" / "input"
+            if ext_dir.is_dir():
+                rmtree(ext_dir)
+
     for page in sorted(output.rglob("index.html")):
         text = page.read_text(encoding="utf-8")
         gallery = page == output / "labs/index.html"
@@ -322,9 +448,10 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
         directory = page.parent.relative_to(output).as_posix()
         base = "" if directory == "." else directory + "/"
         title = readable(re.search(r"<title>(.*?)</title>", text, re.S)[1]).split(" · ")[0]
-        if directory == "product-business":
-            product_config = json.loads(config_pattern.search(text)[2])
-            product_sections = product_config["sections"]
+        config_match = config_pattern.search(text)
+        reader_config = json.loads(config_match[2]) if config_match else None
+        if directory == "product-business" and reader_config:
+            product_sections = reader_config["sections"]
         match = data_pattern.search(text)
         if match:
             entries = json.loads(match[2])
@@ -359,23 +486,23 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
                     product_articles[entry["relative"]] = (entry, url)
                 if entry.get("pending"):
                     continue
-                body = readable(entry.get("full") or entry.get("summary") or "") or entry.get("search", "")
-                examples = " ".join(str(v) for example in entry.get("examples", []) for v in example.values())
+                body = search_excerpt(entry.get("full") or entry.get("summary") or "") or trim_text(entry.get("search", ""), SEARCH_MAX_CHARS)
+                examples = trim_text(" ".join(str(v) for example in entry.get("examples", []) for v in example.values()), 400)
                 headings = [heading["title"] for heading in entry.get("headings", ()) if heading["level"] <= 3]
                 index.append(dict(title=entry["title"], subject=title, url=url, headings=headings,
                                   text=" ".join(filter(None, (entry.get("group"), body, examples)))))
-            if directory == "product-business":
-                article_search = {}
-                for entry in entries:
-                    article_search[entry["id"]] = entry.pop("search", "")
-                    if not entry.get("pending"):
-                        entry["bodyUrl"] = write_article_data(page.parent, entry["id"], entry.pop("full"))
-                product_config["articleSearchUrl"] = write_article_data(page.parent, "search", article_search)
+            should_split = (
+                reader_config is not None
+                and "articleSearchUrl" in text
+                and (directory == "product-business" or len(match[2]) > SPLIT_READER_THRESHOLD)
+            )
+            if should_split:
+                split_reader_data(page.parent, entries, reader_config)
             payload = json.dumps(entries, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
             text = text[:match.start(2)] + payload + text[match.end(2):]
-            if directory == "product-business":
-                payload = json.dumps(product_config, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
-                text = config_pattern.sub(lambda match: match[1] + payload + match[3], text, count=1)
+            if should_split:
+                cfg_payload = json.dumps(reader_config, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
+                text = config_pattern.sub(lambda m: m[1] + cfg_payload + m[3], text, count=1)
         else:
             index.append(dict(title=title, subject="站点导航", url=base or "./", text=title))
         prefix = relative(shared, page.parent)
@@ -406,26 +533,43 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     practice_routes = routes | practice_routes
     features = json.loads((templates / "shared/featured.json").read_text(encoding="utf-8"))
     practices = collect_practices(repo, config, features, practice_routes, source_prefix, by_source)
-    archive = output / "practice"
-    archive.mkdir(exist_ok=True)
-    (archive / "index.html").write_text(
-        with_ornament(practice_page(practices, assets("../shared"), asset_paths["practice-filter.js"]), "../shared"),
-        encoding="utf-8", newline="\n"
-    )
     practice_count = sum(map(len, practices.values()))
-    index.append(dict(title="全部工程实战", subject="站点导航", url="practice/",
-                      text="换热站项目、后端服务与数据库、AI 工程、基础设施部署手册与排障复盘"))
     home = output / "index.html"
     markup = home.read_text(encoding="utf-8")
     board_count = len(re.findall(r'<a class="subject\b', markup))
+    nav_counts = dict(project_count=len(projects), practice_count=practice_count,
+                      lab_count=len(labs), board_count=board_count, article_count=len(product_articles))
+    for subcatalog in sorted(output.glob("*/index.html")):
+        sub_text = subcatalog.read_text(encoding="utf-8")
+        if "<!--SUBCATALOG_NAV-->" in sub_text:
+            subcatalog.write_text(
+                sub_text.replace("<!--SUBCATALOG_NAV-->", home_nav(**nav_counts, base="../", current="subjects")),
+                encoding="utf-8", newline="\n"
+            )
+    labs_index = output / "labs/index.html"
+    labs_index.write_text(
+        labs_index.read_text(encoding="utf-8").replace(
+            "<!--LABS_MASTHEAD-->", site_masthead("../", "all-labs", github, **nav_counts)
+        ),
+        encoding="utf-8", newline="\n"
+    )
+    archive = output / "practice"
+    archive.mkdir(exist_ok=True)
+    (archive / "index.html").write_text(
+        with_ornament(practice_page(practices, assets("../shared"), asset_paths["practice-filter.js"],
+                                    site_masthead("../", "cases", github, **nav_counts)), "../shared"),
+        encoding="utf-8", newline="\n"
+    )
+    index.append(dict(title="全部工程实战", subject="站点导航", url="practice/",
+                      text="换热站项目、后端服务与数据库、AI 工程、基础设施部署手册与排障复盘"))
     featured_labs = home_lab_picks(labs)
     index.extend(build_project_pages(output, repo, projects, routes | article_start_routes, section_routes, practices,
                                      labs_by_id, assets("../../shared"),
                                      lambda page: with_ornament(page, "../../shared"), github))
     collections, product = home_collections(features, routes | article_start_routes, featured_labs, labs,
                                             practices, by_source, product_articles, product_sections)
-    markup = markup.replace("<!--HOME_NAV-->", home_nav(len(projects), practice_count, len(labs), board_count, len(product_articles)))
-    markup = markup.replace("<!--HOME_HERO_ART-->", home_hero_art(len(product_articles), len(labs), practice_count, board_count))
+    markup = markup.replace("<!--HOME_NAV-->", home_nav(**nav_counts))
+    markup = markup.replace("<!--HOME_HERO_ART-->", home_hero_art())
     markup = markup.replace("<!--HOME_PROJECTS-->", home_projects(projects))
     markup = markup.replace("<!--HOME_COLLECTIONS-->", collections).replace("<!--HOME_PRODUCT-->", product)
     audit_note = "云原生/运维与服务部署/学生选课系统/技术决策与工程实践.md"
@@ -434,6 +578,7 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     markup = markup.replace("<!--HOME_ABOUT-->", about.replace("<!--ABOUT_AUDIT_URL-->", escape(audit_url, quote=True)))
     markup = markup.replace("</head>", f'<link rel="stylesheet" href="shared/{asset_paths["about.css"]}"></head>', 1)
     home.write_text(markup, encoding="utf-8", newline="\n")
+    share_vendor_assets()
     search_data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
     (shared / "search-index.json").write_text(search_data, encoding="utf-8")
     (shared / "search-index.js").write_text(f"window.learningNotesSearchRecords={search_data};\n", encoding="utf-8")

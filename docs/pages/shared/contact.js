@@ -8,6 +8,8 @@
   const EMAIL_DOMAIN = 'foxmail.com';
   const GITHUB_URL = 'https://github.com/scpcddk';
   const REPOSITORY_URL = document.currentScript?.dataset.repository || GITHUB_URL + '/Learning-Notes';
+  const LABS_HOME = document.currentScript?.dataset.labsHome || '';
+  const SITE_HOME = document.currentScript?.dataset.siteHome || '';
   const assembleEmail = () => [EMAIL_USER, EMAIL_DOMAIN].join('@');
 
   const el = (tag, cls, text) => {
@@ -25,8 +27,23 @@
     return btn;
   }
 
-  function topbarLinks(light = false) {
+  function topbarLinks(light = false, includeLabNav = false) {
     const group = el('div', 'ln-topbar-links');
+    if (includeLabNav) {
+      const hasHomeLink = !!document.querySelector('header a[href$="../index.html"], header a[href="../"]');
+      if (SITE_HOME && !hasHomeLink) {
+        const home = el('a', 'ln-topbar-back', '首页');
+        home.href = SITE_HOME;
+        home.target = '_top';
+        group.append(home);
+      }
+      if (LABS_HOME) {
+        const labs = el('a', 'ln-topbar-back', '实验室目录');
+        labs.href = LABS_HOME;
+        labs.target = '_top';
+        group.append(labs);
+      }
+    }
     const repo = el('a', 'ln-topbar-repo');
     repo.href = REPOSITORY_URL;
     repo.setAttribute('aria-label', '在 GitHub 查看');
@@ -63,7 +80,7 @@
     const mast = document.querySelector('header.mast');
     if (mast) {
       const rightControl = mast.querySelector('#theme, #reset, button:last-of-type');
-      const links = topbarLinks();
+      const links = topbarLinks(false, true);
       if (rightControl) {
         const group = el('div', 'ln-mast-actions');
         rightControl.before(group);
@@ -77,8 +94,13 @@
     const labHeader = document.querySelector('header.masthead > .wrap, header.top > .wrap');
     if (labHeader) {
       const label = labHeader.querySelector('.course, .eyebrow');
-      const links = topbarLinks(true);
-      if (label) {
+      const links = topbarLinks(true, true);
+      const existingRow = labHeader.querySelector('.ln-lab-top-row');
+      if (existingRow) {
+        const themeBtn = existingRow.querySelector('#theme, .ln-lab-theme');
+        if (themeBtn) links.prepend(themeBtn);
+        existingRow.append(links);
+      } else if (label) {
         const row = el('div', 'ln-lab-top-row');
         label.before(row);
         row.append(label, links);

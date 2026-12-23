@@ -15,7 +15,7 @@
       button.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
       button.setAttribute('aria-pressed', String(dark));
       button.title = dark ? '切换浅色模式' : '切换深色模式';
-      if (button.id !== 'theme-btn') button.textContent = dark ? '浅色' : '深色';
+      button.textContent = dark ? '浅色' : '深色';
     }
   }
 

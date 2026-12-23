@@ -1,18 +1,24 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.65 var(--sans); color: var(--ink); background: var(--bg); }
 .lab-layout { width: min(1130px, calc(100% - 2 * var(--page-gutter))); margin: auto; }
-.lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 21px 0; border-bottom: 1px solid var(--line); }
+.lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.lab-nav .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font-size: 19px; font-weight: 650; }
+.lab-nav .brand small { display: block; font: 500 10.5px/1.5 var(--sans); letter-spacing: .07em; color: var(--muted); }
+.lab-nav .brand .site-mark { display: block; flex: none; border-radius: 12px; }
 .lab-nav strong { font-weight: 650; }
-.lab-nav a, .lab-nav button { color: var(--green); font-size: .875rem; }
-.lab-nav button { border: 1px solid var(--line); border-radius: 7px; padding: 5px 12px; background: var(--paper); cursor: pointer; }
-.lab-nav .actions { display: flex; align-items: center; gap: 14px; }
-.lab-hero { padding: 34px 0; }
+.lab-nav a { color: var(--green); font-size: .875rem; text-decoration: none; }
+.lab-nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lab-nav button { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 12px; min-height: 36px; background: var(--paper); color: var(--muted); font-size: .8125rem; cursor: pointer; }
+.lab-nav button:hover { color: var(--green); border-color: var(--green); background: var(--soft); }
+.lab-nav .actions { display: flex; align-items: center; gap: 12px; }
+.lab-hero { padding: 34px 0 28px; }
 .lab-hero h1 { margin: 0; font: 550 clamp(2.1rem, 5vw, 3.55rem)/1.25 var(--serif); }
 .lab-hero p { color: var(--muted); margin: 12px 0 0; }
 .lab-categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
 .lab-categories a {
-  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
-  border: 1px solid var(--line); border-radius: 99px; background: var(--paper); color: var(--green); font-size: .86rem;
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; min-height: 36px;
+  border: 1px solid var(--line); border-radius: 99px; background: var(--paper); color: var(--green);
+  font-size: .86rem; text-decoration: none;
 }
 .lab-categories a:is(:hover,:focus-visible) { background: var(--soft); border-color: var(--green); }
 .lab-categories span { font-variant-numeric: tabular-nums; color: var(--muted); }
