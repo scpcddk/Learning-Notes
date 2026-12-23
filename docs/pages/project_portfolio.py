@@ -17,6 +17,12 @@ def project_tags(project):
     return f'<ul class="portfolio-tags" aria-label="技术栈">{tags}</ul>'
 
 
+def contribution_text(item):
+    if isinstance(item, dict):
+        return " ".join(part for part in (item.get("title", ""), item.get("detail", ""), item.get("highlight", "")) if part)
+    return str(item)
+
+
 def home_projects(projects):
     cards = []
     for project in projects:
@@ -134,33 +140,231 @@ def project_pager(projects, current_index):
     return f'<nav class="project-pager" aria-label="切换代表项目">{prev_html}{next_html}</nav>'
 
 
-def project_page(project, projects, current_index, detail, notes, labs, screenshot, assets, github):
-    title = escape(project["title"])
-    contributions = "".join(f"<li>{escape(item)}</li>" for item in project["contributions"])
-    boundary = f'<p class="project-boundary">{escape(project["boundary"])}</p>' if "boundary" in project else ""
-    evidence = "".join(
-        f'<article><h3>{escape(item["title"])}</h3><p>{escape(item["result"])}</p>'
-        f'{project_link(href, "查看验证记录")}</article>'
-        for item, href in detail
+def section_heading(index, eyebrow, title, heading_id, meta=""):
+    meta_html = f'<span class="project-sec-meta">{escape(meta)}</span>' if meta else ""
+    return (
+        '<div class="project-sec-head">'
+        '<div class="project-sec-title-group">'
+        f'<span class="project-sec-kicker"><span class="project-sec-no">{index:02d}</span><span>{escape(eyebrow)}</span></span>'
+        f'<h2 id="{heading_id}">{escape(title)}</h2>'
+        '</div>'
+        f'{meta_html}'
+        '</div>'
     )
-    timeline = ""
-    if data := project.get("timeline"):
-        steps = "".join(f"<li><strong>{escape(actor)}</strong><span>{escape(action)}</span></li>"
-                        for actor, action in data["steps"])
-        timeline = (f'<section class="project-section" aria-labelledby="timeline-title">'
-                    f'<h2 id="timeline-title">{escape(data["title"])}</h2><ol class="project-timeline">{steps}</ol></section>')
-    lab_section = ""
-    if labs:
-        lab_items = "".join(
-            f'<li>{project_link("../../" + lab.url, lab.title)}<p>{escape(context)}</p></li>'
-            for lab, context in labs
+
+
+def render_contributions(items):
+    rows = []
+    for idx, item in enumerate(items, 1):
+        if isinstance(item, dict):
+            heading = f'<h3>{escape(item["title"])}</h3>' if item.get("title") else ""
+            detail = f'<p>{escape(item["detail"])}</p>'
+            highlight = (
+                f'<span class="contrib-note">{escape(item["highlight"])}</span>'
+                if item.get("highlight") else ""
+            )
+        else:
+            heading = ""
+            detail = f'<p>{escape(str(item))}</p>'
+            highlight = ""
+        rows.append(
+            f'<li class="contrib-item">'
+            f'<span class="contrib-no" aria-hidden="true">{idx:02d}</span>'
+            f'<div class="contrib-body">{heading}{detail}{highlight}</div>'
+            f'</li>'
         )
-        lab_section = (f'<section class="project-section" id="experiments" aria-labelledby="experiments-title">'
-                       f'<h2 id="experiments-title">关联实验</h2><ul class="project-resources">{lab_items}</ul></section>')
-    resources = "".join(f'<li>{project_link(href, name)}</li>' for name, href in notes)
-    if source := project.get("source"):
-        resources += f'<li>{project_link(source, "ReviewPlanner 源码仓库（Gitee）")}</li>'
+    return f'<ol class="contrib-list">{"".join(rows)}</ol>'
+
+
+def render_dossier(dossier):
+    if not dossier:
+        return ""
+    rows = "".join(
+        f'<div class="dossier-row"><dt>{escape(label)}</dt><dd>{escape(value)}</dd></div>'
+        for label, value in dossier["items"]
+    )
+    return (
+        '<aside class="project-dossier" aria-label="工程档案摘要">'
+        '<div class="dossier-head">'
+        f'<span class="dossier-kicker">{escape(dossier.get("label", "ENGINEERING DOSSIER"))}</span>'
+        f'<h3>{escape(dossier.get("title", "工程档案"))}</h3>'
+        '</div>'
+        f'<dl class="dossier-list">{rows}</dl>'
+        '</aside>'
+    )
+
+
+def render_evidence(detail):
+    cards = []
+    for idx, (item, href) in enumerate(detail, 1):
+        code = item.get("code") or f"CASE {idx:02d}"
+        scenario = (
+            f'<p class="proof-scenario">{escape(item["scenario"])}</p>'
+            if item.get("scenario") else ""
+        )
+        metrics_html = ""
+        if metrics := item.get("metrics"):
+            chips = "".join(f'<span>{escape(m)}</span>' for m in metrics)
+            metrics_html = f'<div class="proof-metrics" aria-label="关键验证结论">{chips}</div>'
+        cards.append(
+            '<article class="proof-card">'
+            f'<span class="proof-code">{escape(code)}</span>'
+            f'<h3>{escape(item["title"])}</h3>'
+            f'{scenario}'
+            f'<p class="proof-result">{escape(item["result"])}</p>'
+            f'{metrics_html}'
+            f'<div class="proof-foot">{project_link(href, "查看验证记录")}</div>'
+            '</article>'
+        )
+    grid_mod = " project-proof--four" if len(detail) == 4 else ""
+    return f'<div class="project-proof{grid_mod}">{"".join(cards)}</div>'
+
+
+def render_timeline(data, sec_no):
+    steps = []
+    for idx, (actor, action) in enumerate(data["steps"], 1):
+        tone = "is-secondary" if idx in (2, 4) else "is-primary"
+        steps.append(
+            f'<li class="seq-step {tone}">'
+            f'<div class="seq-head"><span class="seq-no">T{idx}</span><strong>{escape(actor)}</strong></div>'
+            f'<p>{escape(action)}</p>'
+            '</li>'
+        )
+    return (
+        '<section class="project-section" aria-labelledby="timeline-title">'
+        f'{section_heading(sec_no, data.get("eyebrow", "SEQUENCE"), data["title"], "timeline-title")}'
+        f'<ol class="project-timeline">{"".join(steps)}</ol>'
+        '</section>'
+    )
+
+
+def render_architecture(data, sec_no):
+    nodes = []
+    for stage, name, desc in data["nodes"]:
+        nodes.append(
+            '<li class="arch-node">'
+            f'<span class="arch-stage">{escape(stage)}</span>'
+            f'<h3>{escape(name)}</h3>'
+            f'<p>{escape(desc)}</p>'
+            '</li>'
+        )
+    return (
+        '<section class="project-section" aria-labelledby="arch-title">'
+        f'{section_heading(sec_no, data.get("eyebrow", "ARCHITECTURE"), data["title"], "arch-title")}'
+        f'<ol class="project-arch">{"".join(nodes)}</ol>'
+        '</section>'
+    )
+
+
+def render_labs(labs, sec_no):
+    if not labs:
+        return ""
+    items = []
+    for idx, (lab, context) in enumerate(labs, 1):
+        href = "../../" + lab.url
+        items.append(
+            '<li class="lab-entry">'
+            f'<a class="lab-entry-link" href="{escape(href, quote=True)}">'
+            f'<span class="lab-entry-no">LAB {idx:02d}</span>'
+            '<div class="lab-entry-body">'
+            f'<strong>{escape(lab.title)}</strong>'
+            f'<p>{escape(context)}</p>'
+            '</div>'
+            '<span class="lab-entry-cta">进入实验 <span aria-hidden="true">→</span></span>'
+            '</a>'
+            '</li>'
+        )
+    return (
+        '<section class="project-section" id="experiments" aria-labelledby="experiments-title">'
+        f'{section_heading(sec_no, "INTERACTIVE LABS", "关联实验", "experiments-title", f"{len(labs)} 项交互演示")}'
+        f'<ul class="project-labs">{"".join(items)}</ul>'
+        '</section>'
+    )
+
+
+def render_materials(notes, source, materials_title, sec_no):
+    items = []
+    for idx, note in enumerate(notes, 1):
+        name, href, cat = note
+        cat_html = f'<span class="bib-cat">{escape(cat)}</span>' if cat else ""
+        items.append(
+            '<li class="bib-item">'
+            f'<a class="bib-link" href="{escape(href, quote=True)}">'
+            f'<span class="bib-no">{idx:02d}</span>'
+            f'<span class="bib-title">{escape(name)}</span>'
+            f'{cat_html}'
+            '<span class="bib-arrow" aria-hidden="true">↗</span>'
+            '</a>'
+            '</li>'
+        )
+    if source:
+        idx = len(notes) + 1
+        items.append(
+            '<li class="bib-item bib-source">'
+            f'<a class="bib-link" href="{escape(source, quote=True)}">'
+            f'<span class="bib-no">{idx:02d}</span>'
+            '<span class="bib-title">ReviewPlanner 源码仓库（Gitee）</span>'
+            '<span class="bib-cat">源码仓库</span>'
+            '<span class="bib-arrow" aria-hidden="true">↗</span>'
+            '</a>'
+            '</li>'
+        )
+    count_meta = f"{len(notes) + (1 if source else 0)} 篇参考文档"
+    return (
+        '<section class="project-section" id="materials" aria-labelledby="materials-title">'
+        f'{section_heading(sec_no, "REFERENCE ARCHIVE", materials_title, "materials-title", count_meta)}'
+        f'<ol class="project-bibliography">{"".join(items)}</ol>'
+        '</section>'
+    )
+
+
+LIGHTBOX_SCRIPT = """<script>
+(() => {
+  const dlg = document.getElementById('project-lightbox');
+  if (!dlg) return;
+  document.querySelectorAll('[data-lightbox-open]').forEach(el => {
+    el.addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      dlg.showModal();
+    });
+  });
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+})();
+</script>"""
+
+
+def project_page(project, projects, current_index, detail, notes, labs, screenshot, lightbox, assets, github):
+    title = escape(project["title"])
+    contributions_html = render_contributions(project["contributions"])
+    dossier_html = "" if screenshot else render_dossier(project.get("dossier"))
+    # Avoid repeating boundary if already covered inside the dossier
+    boundary = (
+        f'<p class="project-boundary">{escape(project["boundary"])}</p>'
+        if ("boundary" in project and not dossier_html) else ""
+    )
+    contrib_cls = "project-contribution"
+    if screenshot:
+        contrib_cls += " has-capture"
+    elif dossier_html:
+        contrib_cls += " has-dossier"
+
+    evidence_html = render_evidence(detail)
+
+    sec_no = 3
+    extra_sections = []
+    if data := project.get("timeline"):
+        extra_sections.append(render_timeline(data, sec_no))
+        sec_no += 1
+    if data := project.get("architecture"):
+        extra_sections.append(render_architecture(data, sec_no))
+        sec_no += 1
+    if labs:
+        extra_sections.append(render_labs(labs, sec_no))
+        sec_no += 1
     materials_title = f"项目笔记 · {len(notes)} 篇" if project.get("archive") else "项目笔记与证据"
+    extra_sections.append(render_materials(notes, project.get("source"), materials_title, sec_no))
+
     cover_src = f'../../shared/project-covers/{quote(project["slug"])}.webp'
     project_no = f"PROJECT {current_index + 1:02d}"
     return f"""<!doctype html>
@@ -182,14 +386,18 @@ def project_page(project, projects, current_index, detail, notes, labs, screensh
     <main>
       <section class="project-hero" aria-labelledby="project-title">
         <div class="project-hero-copy">
-          <span class="portfolio-field">{escape(project["field"])}</span>
+          <div class="project-kicker-line">
+            <span class="portfolio-field">{escape(project["field"])}</span>
+            <span class="project-kicker-sep" aria-hidden="true">/</span>
+            <span class="project-status">{escape(project["status"])}</span>
+          </div>
           <h1 id="project-title">{title}</h1>
-          <p>{escape(project["description"])}</p>
-          <div class="project-meta"><span>{escape(project["status"])}</span>{project_tags(project)}</div>
-          <nav class="portfolio-actions" aria-label="项目内容">
+          <p class="project-lead">{escape(project["description"])}</p>
+          <div class="project-meta">{project_tags(project)}</div>
+          <nav class="portfolio-actions project-hero-actions" aria-label="项目内容">
             <a class="portfolio-primary" href="#evidence">查看工程验证</a>
-            {'<a href="#experiments">体验关联实验</a>' if labs else ''}
-            <a href="#materials">阅读项目笔记</a>
+            {'<a class="portfolio-secondary" href="#experiments">体验关联实验</a>' if labs else ''}
+            <a class="portfolio-secondary" href="#materials">阅读项目笔记</a>
           </nav>
         </div>
         <figure class="project-hero-cover">
@@ -198,20 +406,21 @@ def project_page(project, projects, current_index, detail, notes, labs, screensh
           </div>
         </figure>
       </section>
-      <section class="project-section project-contribution" aria-labelledby="contribution-title">
-        <div><h2 id="contribution-title">我的工作</h2><ul>{contributions}</ul>{boundary}</div>
-        {screenshot}
+
+      <section class="project-section" aria-labelledby="contribution-title">
+        {section_heading(1, "CONTRIBUTIONS & SCOPE", "我的工作", "contribution-title")}
+        <div class="{contrib_cls}">
+          <div class="contrib-col">{contributions_html}{boundary}</div>
+          {screenshot or dossier_html}
+        </div>
       </section>
+
       <section class="project-section" id="evidence" aria-labelledby="evidence-title">
-        <h2 id="evidence-title">工程验证</h2>
-        <div class="project-proof">{evidence}</div>
+        {section_heading(2, "VERIFICATION", "工程验证", "evidence-title", f"{len(detail)} 项实证记录")}
+        {evidence_html}
       </section>
-      {timeline}
-      {lab_section}
-      <section class="project-section" id="materials" aria-labelledby="materials-title">
-        <h2 id="materials-title">{materials_title}</h2>
-        <ul class="project-resources">{resources}</ul>
-      </section>
+
+      {"".join(extra_sections)}
       {project_pager(projects, current_index)}
     </main>
     <footer class="ln-colophon">
@@ -219,6 +428,8 @@ def project_page(project, projects, current_index, detail, notes, labs, screensh
       <div class="ln-colophon-links"><a href="../../#projects">查看其他项目</a><button class="ln-colophon-btn" type="button" data-contact-trigger aria-haspopup="dialog">联系作者</button></div>
     </footer>
   </div>
+  {lightbox}
+  {LIGHTBOX_SCRIPT if lightbox else ""}
 </body>
 </html>
 """
@@ -239,26 +450,54 @@ def build_project_pages(output, repo, projects, note_routes, section_routes, pra
         directory = output / route
         directory.mkdir(parents=True, exist_ok=True)
         detail = [(item, note_url(item)) for item in project["evidence"]]
-        notes = [(note["title"], note_url(note)) for note in project.get("notes", ())]
+        notes = [(note["title"], note_url(note), note.get("category", "")) for note in project.get("notes", ())]
         if group := project.get("archive"):
-            notes.extend((note["title"], "../" + note["href"] if note["href"].startswith("../") else note["href"])
-                         for note in practice_groups[group])
+            notes.extend((
+                note["title"],
+                "../" + note["href"] if note["href"].startswith("../") else note["href"],
+                note.get("label", ""),
+            ) for note in practice_groups[group])
         screenshot = ""
+        lightbox = ""
         if image := project.get("image"):
             source = repo / image["path"]
             name = "field-test" + source.suffix
             with Image.open(source) as original:
                 width, height = original.size
             copyfile(source, directory / name)
-            screenshot = (f'<figure class="project-capture"><a href="{quote(name)}">'
-                          f'<img src="{quote(name)}" alt="{escape(image["alt"], quote=True)}" '
-                          f'width="{width}" height="{height}"></a><figcaption>{escape(image["caption"])}</figcaption></figure>')
+            fig_title = escape(image.get("title", "项目运行截图"))
+            alt_text = escape(image["alt"], quote=True)
+            caption_text = escape(image["caption"])
+            href_name = quote(name)
+            screenshot = (
+                '<figure class="project-capture">'
+                '<div class="capture-bar">'
+                '<span class="capture-fig">FIG. 01</span>'
+                f'<span class="capture-title">{fig_title}</span>'
+                f'<a class="capture-zoom" href="{href_name}" data-lightbox-open>查看大图 <span aria-hidden="true">↗</span></a>'
+                '</div>'
+                f'<a class="capture-frame" href="{href_name}" data-lightbox-open aria-label="点击放大查看：{alt_text}">'
+                f'<img src="{href_name}" alt="{alt_text}" width="{width}" height="{height}" loading="lazy" decoding="async">'
+                '</a>'
+                f'<figcaption>{caption_text}</figcaption>'
+                '</figure>'
+            )
+            lightbox = (
+                '<dialog id="project-lightbox" class="project-lightbox" aria-label="项目原图预览">'
+                '<div class="lightbox-head">'
+                f'<span>FIG. 01 · {fig_title}</span>'
+                '<form method="dialog"><button type="submit" class="lightbox-close" aria-label="关闭原图预览">关闭</button></form>'
+                '</div>'
+                f'<img src="{href_name}" alt="{alt_text}" width="{width}" height="{height}">'
+                f'<p class="lightbox-cap">{caption_text}</p>'
+                '</dialog>'
+            )
         related_labs = [(labs[item["id"]], item["context"]) for item in project.get("labs", ())]
-        html = project_page(project, projects, current_index, detail, notes, related_labs, screenshot, assets, github)
+        html = project_page(project, projects, current_index, detail, notes, related_labs, screenshot, lightbox, assets, github)
         (directory / "index.html").write_text(frame(html), encoding="utf-8", newline="\n")
         search_records.append(dict(
             title=project["title"], subject="代表项目", url=route,
             headings=[item["title"] for item in project["evidence"]],
-            text=" ".join((project["summary"], *project["tags"], *project["contributions"])),
+            text=" ".join((project["summary"], *project["tags"], *(contribution_text(c) for c in project["contributions"]))),
         ))
     return search_records
