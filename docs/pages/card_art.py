@@ -508,166 +508,546 @@ def tcp_transport():
 
 
 def heat_station_dataflow():
-    art = [label(320, 56, "EDGE-CLOUD / 4 PIPELINES"),
-           box(58, 126, 124, 140, "plate"), label(120, 160, "JETSON", "node"),
-           box(74, 178, 92, 30, "chip", 4), label(120, 198, "PLC / CAM", "small"),
-           box(74, 218, 92, 30, "chip", 4), label(120, 238, "MQTT+RTMP", "small"),
-           signal("M182 162h54V128h30", "data"), signal("M182 232h54V268h30", "data"),
-           box(266, 94, 128, 70, "region"), label(330, 124, "EMQX", "node"), label(330, 146, "1883 MQTT", "small"),
-           box(266, 234, 128, 70, "region"), label(330, 264, "SRS", "node"), label(330, 286, "RTMP -> HLS", "small"),
-           signal("M394 128h48v42h24", "data"), signal("M394 268h48v-42h24", "data"),
-           box(466, 118, 118, 162, "plate"), label(525, 152, "CLOUD", "node"),
-           box(482, 170, 86, 28, "chip", 4), label(525, 189, "MySQL", "small"),
-           box(482, 206, 86, 28, "chip", 4), label(525, 225, "MinIO", "small"),
-           box(482, 242, 86, 28, "chip", 4), label(525, 261, "Nginx", "small"),
-           dot(182, 162, 4, "active-pin"), dot(182, 232, 4, "gold"), dot(466, 170, 4, "active-pin")]
+    art = [
+        label(320, 56, "EDGE-CLOUD / 4 PIPELINES"),
+        trace("M58 70H582", "engrave"),
+        # Left: PLC Dial Gauge + Industrial Camera inside Jetson Edge Box
+        box(52, 92, 134, 212, "plate", 9),
+        label(119, 114, "JETSON EDGE", "small"),
+        # Analog pressure/temp dial
+        dot(90, 152, 22, "comparator"),
+        trace("M74 152a16 16 0 0 1 32 0", "data"),
+        trace("M90 152l11-11", "signal"),
+        dot(90, 152, 3, "gold"),
+        label(90, 186, "55.2°C", "micro"),
+        # Camera lens icon
+        box(124, 134, 48, 36, "chip", 5),
+        dot(148, 152, 10, "comparator"), dot(148, 152, 4, "active-pin"),
+        label(148, 186, "CAM 25fps", "micro"),
+        box(66, 206, 106, 32, "chip", 4), label(119, 226, "MQTT · 1883", "small"),
+        box(66, 248, 106, 32, "chip", 4), label(119, 268, "RTMP · 1935", "small"),
+        dot(186, 146, 3.5, "active-pin"), dot(186, 256, 3.5, "gold"),
+        # Middle-Left: EMQX Rack (with fan) + SRS Rack (with video wave)
+        signal("M186 146h28V130h24", "data"),
+        signal("M186 256h28V264h24", "signal"),
+        box(238, 92, 136, 92, "region", 8),
+        label(290, 115, "EMQX", "node"),
+        dot(350, 122, 15, "comparator"),
+        trace("M350 111v22M339 122h22M342 114l16 16M358 114l-16 16", "engrave"),
+        dot(350, 122, 3, "active-pin"),
+        box(250, 142, 112, 30, "chip", 4), label(306, 161, "station/1/data", "micro"),
+        box(238, 212, 136, 92, "region", 8),
+        label(290, 235, "SRS 5", "node"),
+        trace("M343 224l12 8-12 8z", "signal"),
+        box(250, 260, 112, 32, "chip", 4),
+        trace("M260 276h14l6-9 8 18 8-12 6 3h48", "data"),
+        # Middle-Right to Cloud Stack (Spring Boot + 3D MySQL/MinIO + Monitor)
+        signal("M374 138h30v36h22", "data"),
+        signal("M374 258h30v-36h22", "signal"),
+        signal("M374 282h52", "fault"),
+        box(426, 92, 162, 212, "plate", 9),
+        label(507, 114, "CLOUD PLATFORM", "small"),
+        # Spring Boot API bar
+        box(440, 126, 134, 34, "match", 5), label(507, 148, "SPRING :8080", "small"),
+        # MySQL Cylinder + MinIO Bucket side-by-side
+        box(440, 170, 62, 54, "chip", 5),
+        trace("M454 184v20a17 5 0 0 0 34 0v-20M454 194a17 5 0 0 0 34 0", "data"),
+        f'<ellipse class="art-data" cx="471" cy="184" rx="17" ry="5"/>',
+        label(471, 218, "MySQL", "micro"),
+        box(512, 170, 62, 54, "chip", 5),
+        trace("M528 182h30l-4 22h-22zM534 182a9 6 0 0 1 18 0", "signal"),
+        label(543, 218, "MinIO", "micro"),
+        # Live Monitor screen with sparkline
+        box(440, 234, 134, 58, "chip", 5),
+        trace("M452 270l16-8 14 5 18-16 16 7 18-12 24-4", "data"),
+        dot(558, 242, 3, "active-pin"),
+        label(507, 285, "NGINX · HLS + ALARM", "micro"),
+        # Bottom legend bar
+        trace("M58 326H582", "engrave"),
+        box(134, 338, 372, 28, "legend", 6),
+        dot(154, 352, 4, "legend-ok"),
+        label(328, 357, "遥测 · 视频 · 录像 · 告警 四链路隔离", "caption"),
+    ]
     return "".join(art)
 
 
 def docker_storage():
-    art = [label(320, 56, "DOCKER / OVERLAYFS & VOLUMES"),
-           box(72, 92, 138, 56, "region"), label(141, 125, "web1 RW", "node"),
-           box(242, 92, 138, 56, "plate"), label(311, 125, "web2 RW", "node"),
-           signal("M141 214V148", "data"), trace("M311 214V148", "bus"),
-           label(196, 188, "COPY-UP", "small"),
-           box(72, 214, 308, 48, "chip", 6), label(226, 243, "APP.JAR LAYER (RO)", "small"),
-           box(72, 272, 308, 48, "chip", 6), label(226, 301, "JRE ALPINE BASE (RO)", "small"),
-           signal("M380 120h76", "data"),
-           box(456, 92, 124, 228, "region"), label(518, 134, "VOLUME", "node"),
-           box(474, 156, 88, 34, "chip", 4), label(518, 178, "mysql-data", "small"),
-           box(474, 206, 88, 34, "chip", 4), label(518, 228, "bind :ro", "small"),
-           box(474, 256, 88, 34, "chip", 4), label(518, 278, "PERSIST", "small"),
-           dot(141, 214, 4, "gold"), dot(456, 120, 4, "active-pin")]
+    # Matches docker_network's 3D isometric container + rack hardware language!
+    art = ['''<g class="docker-mini" stroke="#102e22" stroke-width="2" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="st-slab" x2="0" y2="1"><stop stop-color="#3c7356"/><stop offset="1" stop-color="#143726"/></linearGradient>
+        <linearGradient id="st-gold" x2="1" y2="0"><stop stop-color="#c98d29"/><stop offset=".38" stop-color="#f7d586"/><stop offset=".8" stop-color="#a8701b"/><stop offset="1" stop-color="#6c450d"/></linearGradient>
+      </defs>
+      <!-- Thick conduit cables -->
+      <path d="M138 158V226M296 158V226M352 122H466" fill="none" stroke="#9bd6b0" stroke-width="6"/>
+      <path class="traffic" pathLength="100" d="M138 226V158"/>
+      <path class="traffic peer" pathLength="100" d="M352 122H466"/>
+      <!-- 3D LowerDir Read-Only Image Slabs -->
+      <g transform="translate(56 226)">
+        <path d="M0 14L20 0H310L330 14Z" fill="#89bc98"/>
+        <rect y="14" width="330" height="44" rx="4" fill="url(#st-slab)" stroke="#9bd6b0"/>
+        <text x="165" y="40" style="fill:#fff6d6;font-size:13px">RO LAYER · app.jar (42 MB)</text>
+      </g>
+      <g transform="translate(56 294)">
+        <path d="M0 14L20 0H310L330 14Z" fill="#6f9e7f"/>
+        <rect y="14" width="330" height="44" rx="4" fill="url(#st-slab)" stroke="#7eb392"/>
+        <text x="165" y="40" style="fill:#d9f0df;font-size:13px">BASE LAYER · jre-alpine (146 MB)</text>
+      </g>''']
+    # Two 3D Isometric Corrugated Containers (web1 + web2)
+    for x, name, paint, roof, ink, sub in (
+        (138, "web1", "#117147", "#83ce85", "#fff8d3", "RW"),
+        (296, "web2", "#95e1b4", "#cef7bc", "#103e2b", "RO"),
+    ):
+        art.append(f'''<g transform="translate({x} 58)">
+          <path d="M-64 16L20 0L64 12L-20 29Z" fill="{roof}"/>
+          <path d="M-64 16L-20 29V96L-64 82Z" fill="{paint}"/>
+          <path d="M-20 29L64 12V79L-20 96Z" fill="{paint}"/>
+          <path d="M-54 24v56m20 -50v56" stroke="#eee5b6" stroke-width="2.5"/>
+          <path d="M-10 34v54m12 -56v54m12 -56v54m12 -56v54m12 -56v54" stroke="#0e3323" stroke-opacity=".24" stroke-width="4.5"/>
+          <g transform="translate(22 54) skewY(-11)" color="{ink}">
+            <text y="6" style="fill:currentColor;font-size:19px">{name}</text>
+            <text y="23" style="fill:currentColor;font-size:11px">{sub}</text>
+          </g>
+        </g>''')
+    # Right: 3D Golden Persistent Volume Cylinder
+    art.append('''<g transform="translate(466 84)">
+        <path d="M0 20C0 4 122 4 122 20V236C122 254 0 254 0 236Z" fill="url(#st-gold)" stroke="#2f2108"/>
+        <ellipse cx="61" cy="20" rx="61" ry="16" fill="#ffe6a3" stroke="#2f2108"/>
+        <path d="M0 86C0 102 122 102 122 86M0 154C0 170 122 170 122 154" fill="none" stroke="#fff3c4" stroke-opacity=".55" stroke-width="1.6"/>
+        <rect x="12" y="108" width="98" height="32" rx="4" fill="#102e22" stroke="#ffe6a3"/>
+        <text x="61" y="128" style="fill:#ffe6a3;font-size:12px">VOLUME</text>
+        <rect x="12" y="176" width="98" height="32" rx="4" fill="#102e22" stroke="#ffe6a3"/>
+        <text x="61" y="196" style="fill:#7effad;font-size:11px">mysql-data</text>
+      </g>
+      <!-- Copy-Up badge -->
+      <rect x="148" y="178" width="96" height="24" rx="5" fill="#102e22" stroke="#f7d586"/>
+      <text x="196" y="194" style="fill:#ffe6a3;font-size:11px">COPY-UP ▲</text>
+      <circle class="socket" cx="138" cy="226" r="5.5"/>
+      <circle class="socket" cx="466" cy="122" r="5.5"/>
+    </g>''')
     return "".join(art)
 
 
 def student_course_transactions():
-    art = [label(320, 56, "COURSE TX / LOCK & ROLLBACK"),
-           box(64, 108, 136, 70, "plate"), label(132, 138, "TX A · PAUSE", "small"), label(132, 162, "X-LOCK", "node"),
-           box(64, 224, 136, 70, "region"), label(132, 254, "TX B · INSERT", "small"), label(132, 278, "WAIT -> 400", "small"),
-           signal("M200 143h56", "data"), signal("M200 259h56v-76", "fault"),
-           box(256, 98, 164, 104, "chip", 8), label(338, 132, "major #101", "node"),
-           label(338, 164, "FOR UPDATE", "small"), dot(338, 186, 4, "gold"),
-           box(256, 224, 164, 78, "plate-alert"), label(338, 256, "UNDO ROLLBACK", "fault-note"),
-           label(338, 282, "FK ERR -> 0 ROW", "small"),
-           signal("M338 224v-22", "fault"),
-           box(460, 128, 120, 140, "region"), label(520, 172, "DB CHECK", "node"),
-           label(520, 206, "student = 1", "small"), label(520, 236, "audit = 0", "small"),
-           signal("M420 150h40", "data")]
-    return "".join(art)
+    # Matches mysql_concurrency's dense InnoDB multi-panel schematic craft!
+    return "".join((
+        label(320, 56, "COURSE SYSTEM / LOCK & ROLLBACK"),
+        trace("M58 70H582", "engrave"),
+        # Left Column: Dual Concurrent Sessions (A: Pause Major, B: Insert Student)
+        box(56, 86, 178, 92, "plate", 8),
+        label(145, 108, "TX A · PAUSE MAJOR", "small"),
+        box(70, 118, 150, 24, "region", 4), label(145, 134, "UPDATE major=PAUSED", "micro"),
+        box(70, 148, 150, 20, "chip", 4), label(145, 162, "HOLD X-LOCK (#101)", "micro"),
+        box(56, 198, 178, 106, "plate-alert", 8),
+        label(145, 220, "TX B · ADD STUDENT", "fault-note"),
+        box(70, 230, 150, 24, "chip", 4), label(145, 246, "SELECT ... FOR UPDATE", "micro"),
+        box(70, 260, 150, 32, "plate-alert", 4), label(145, 280, "BLOCKED → HTTP 400", "fault-note"),
+        # Center Column: InnoDB Clustered Row + Audit FK Rollback Loop
+        signal("M234 132h40", "data"),
+        signal("M234 242h20v-78h20", "fault"),
+        dot(254, 164, 4, "gold"),
+        box(274, 86, 152, 108, "match", 8),
+        label(350, 109, "INNODB FOLIO", "small"),
+        # Padlock glyph
+        trace("M343 130v-6a7 7 0 0 1 14 0v6", "signal"),
+        box(340, 130, 20, 16, "chip", 3),
+        label(350, 162, "major #101", "node"),
+        label(350, 181, "ROW LOCK · MAJ-01", "micro"),
+        box(274, 214, 152, 90, "plate-alert", 8),
+        label(350, 236, "AUDIT FK ROLLBACK", "fault-note"),
+        trace("M314 258a14 14 0 1 1 6 12M314 248v10h10", "fault"),
+        label(366, 268, "UNDO", "small"),
+        label(350, 293, "STU-07 · 0 AUDIT ROW", "micro"),
+        signal("M350 214v-20", "fault"),
+        # Right Column: Verified DB Snapshot
+        signal("M426 140h34", "data"),
+        signal("M426 258h34", "fault"),
+        box(460, 86, 126, 218, "plate", 9),
+        label(523, 110, "MYSQL CHECK", "small"),
+        box(474, 124, 98, 42, "region", 5), label(523, 142, "student", "micro"), label(523, 159, "+0 ROW", "small"),
+        box(474, 178, 98, 42, "region", 5), label(523, 196, "audit_log", "micro"), label(523, 213, "0 ROW", "small"),
+        box(474, 232, 98, 56, "chip", 5), label(523, 254, "CRS-02", "micro"), label(523, 275, "FROZEN", "small"),
+        trace("M58 326H582", "engrave"),
+        box(122, 338, 396, 28, "legend", 6),
+        dot(142, 352, 4, "legend-ok"),
+        label(328, 357, "并发停招行锁 · 外键审计回滚 · 草稿冻结", "caption"),
+    ))
 
 
 def spring_boot_heartbeat_events():
-    art = [label(320, 56, "SPRING BOOT / HEARTBEAT & ALARM"),
-           box(58, 102, 136, 66, "region"), label(126, 132, "HEARTBEAT", "node"), label(126, 154, "EDGE-001", "small"),
-           box(58, 212, 136, 66, "plate"), label(126, 242, "SCHEDULER", "node"), label(126, 264, "A9 / B10", "small"),
-           signal("M194 135h58v45h22", "data"), signal("M194 245h58v-45h22", "fault"),
-           box(274, 118, 142, 146, "chip", 8), label(345, 160, "SERVICE", "node"),
-           label(345, 192, "IDEMPOTENT", "small"), label(345, 222, "createAlarm", "small"),
-           signal("M416 156h50", "data"), signal("M416 226h50", "fault"),
-           box(466, 112, 118, 72, "region"), label(525, 144, "DEVICE", "node"), label(525, 166, "ONLINE", "small"),
-           box(466, 206, 118, 78, "plate-alert"), label(525, 238, "ALARM", "fault-note"), label(525, 262, "NO DUP ✓", "small")]
-    return "".join(art)
+    return "".join((
+        label(320, 56, "SPRING BOOT / ECG & ALARM REGRESSION"),
+        trace("M58 70H582", "engrave"),
+        # Left Top: Edge Device with LIVE ECG Oscilloscope
+        box(52, 88, 160, 96, "plate", 8),
+        label(132, 108, "EDGE-LAB-001", "small"),
+        box(64, 116, 136, 42, "chip", 5),
+        signal("M72 138h18l7-14 8 26 8-16 6 4h20l7-14 8 26 8-16 6 4h22", "data"),
+        label(132, 174, "HEARTBEAT · 10s TTL", "micro"),
+        # Left Bottom: Clockwork Scheduler with Twin Gears
+        box(52, 202, 160, 102, "plate", 8),
+        label(132, 222, "SCHEDULER", "small"),
+        dot(96, 260, 18, "comparator"), dot(96, 260, 5, "gold"),
+        trace("M96 238v6m0 32v6M74 260h6m32 0h6", "signal"),
+        dot(132, 248, 11, "match"), dot(132, 248, 3, "active-pin"),
+        label(172, 266, "SCAN", "micro"),
+        label(132, 293, "A9 REPEAT TEST", "fault-note"),
+        # Center: JWT Shield + Policy Switchboard (A9 / B10)
+        signal("M212 136h38", "data"),
+        signal("M212 252h38", "fault"),
+        box(250, 88, 152, 216, "region", 9),
+        label(326, 110, "SERVICE POLICY", "small"),
+        # Shield icon
+        trace("M326 120l22 7v18c0 14-10 22-22 27-12-5-22-13-22-27v-18z", "data"),
+        label(326, 148, "JWT", "micro"),
+        # Toggle Switch A9
+        box(264, 184, 124, 46, "chip", 5),
+        label(306, 203, "A9 判重", "micro"),
+        box(346, 194, 32, 16, "match", 8), dot(370, 202, 5, "active-pin"),
+        label(326, 222, "IDEMPOTENT ON", "micro"),
+        # Toggle Switch B10
+        box(264, 242, 124, 46, "plate-alert", 5),
+        label(306, 261, "B10 参数", "micro"),
+        box(346, 252, 32, 16, "plate-alert", 8), dot(354, 260, 5, "fault-pin"),
+        label(326, 280, "createAlarm=false", "micro"),
+        # Right: H2 Cylinders with Visual Alarm Pile Bars
+        signal("M402 142h44", "data"),
+        signal("M402 246h44", "fault"),
+        box(446, 88, 142, 86, "plate", 8),
+        label(517, 110, "H2 · DEVICE", "small"),
+        box(460, 122, 114, 38, "chip", 4), label(517, 146, "STATUS: ONLINE", "small"),
+        box(446, 190, 142, 114, "plate-alert", 8),
+        label(517, 212, "H2 · ALARM STACK", "fault-note"),
+        # Physical alarm bar stack (4 bars showing A9 bug vs 1 bar fixed)
+        box(462, 232, 22, 46, "plate-alert", 3),
+        box(492, 244, 22, 34, "plate-alert", 3),
+        box(522, 254, 22, 24, "plate-alert", 3),
+        box(552, 226, 22, 52, "match", 3),
+        label(517, 294, "DUP ×4  →  FIXED ×1", "micro"),
+        trace("M58 326H582", "engrave"),
+        box(134, 338, 372, 28, "legend", 6),
+        dot(154, 352, 4, "legend-ok"),
+        label(328, 357, "心跳超时 · 定时扫描幂等 · 事件告警回归", "caption"),
+    ))
 
 
 def mybatis_performance():
-    art = [label(320, 56, "MYBATIS / N+1 VS JOIN & BATCH"),
-           box(64, 108, 136, 168, "plate"), label(132, 152, "MYBATIS", "node"),
-           label(132, 186, "Mapper", "small"), label(132, 216, "Executor", "small"),
-           signal("M200 132h240", "fault"), signal("M200 154h240", "fault"), signal("M200 176h240", "fault"),
-           label(320, 124, "N+1: 81 SQL", "fault-note"),
-           signal("M200 242h240", "data"),
-           label(320, 232, "JOIN / IN: 1-2 SQL", "small"),
-           box(440, 108, 136, 168, "region"), label(508, 152, "MYSQL", "node"),
-           box(458, 174, 100, 32, "chip", 4), label(508, 195, "student", "small"),
-           box(458, 220, 100, 32, "chip", 4), label(508, 241, "clazz", "small"),
-           dot(200, 242, 4, "active-pin"), dot(440, 242, 4, "active-pin")]
+    art = [
+        label(320, 56, "MYBATIS / N+1 STORM VS JOIN & BATCH"),
+        trace("M58 70H582", "engrave"),
+        # Left: Java Service Code Terminal
+        box(52, 92, 134, 212, "plate", 8),
+        label(119, 114, "JAVA MAPPER", "small"),
+        box(64, 126, 110, 62, "chip", 5),
+        trace("M74 140h72M74 152h54M74 164h84M74 176h46", "engrave"),
+        label(119, 178, "for(s : list)", "micro"),
+        box(64, 200, 110, 44, "plate-alert", 5), label(119, 226, "N+1: 81 RTT", "fault-note"),
+        box(64, 254, 110, 38, "match", 5), label(119, 277, "JOIN: 1 RTT", "small"),
+        # Center Top: 5-lane Red N+1 SQL Storm
+        signal("M186 106H454", "fault"),
+        signal("M186 122H454", "fault"),
+        signal("M186 138H454", "fault"),
+        box(246, 108, 148, 28, "plate-alert", 5), label(320, 126, "81 SQL · 280 ms", "fault-note"),
+        # Center Middle: HikariCP 8-Slot Connection Pool Matrix
+        box(224, 158, 192, 92, "region", 8),
+        label(320, 178, "HIKARICP · 8 SLOTS", "small"),
+    ]
+    for i in range(8):
+        cx = 240 + (i % 4) * 42
+        cy = 188 + (i // 4) * 28
+        art.append(box(cx, cy, 34, 20, "match" if i < 2 else "plate-alert" if i < 5 else "chip", 3))
+    art.extend((
+        # Center Bottom: Single Clean Emerald JOIN / Batch Highway
+        signal("M186 278H454", "data"),
+        dot(186, 278, 4, "active-pin"), dot(454, 278, 4, "active-pin"),
+        box(246, 264, 148, 28, "match", 5), label(320, 282, "1 SQL · 12 ms ✓", "small"),
+        # Right: 3D MySQL Cylinder + Disk Page Matrix
+        box(454, 92, 134, 212, "plate", 9),
+        trace("M478 124v26a43 10 0 0 0 86 0v-26M478 137a43 10 0 0 0 86 0", "data"),
+        '<ellipse class="art-data" cx="521" cy="124" rx="43" ry="10"/>',
+        label(521, 174, "MYSQL INNODB", "small"),
+    ))
+    for i in range(9):
+        px = 472 + (i % 3) * 34
+        py = 190 + (i // 3) * 30
+        art.append(box(px, py, 28, 22, "match" if i == 4 else "plate-alert" if i < 3 else "chip", 3))
+    art.extend((
+        trace("M58 326H582", "engrave"),
+        box(126, 338, 388, 28, "legend", 6),
+        dot(146, 352, 4, "legend-ok"),
+        label(328, 357, "N+1 排查 · 批量写入 · 深分页游标 · 连接池", "caption"),
+    ))
     return "".join(art)
 
 
 def mqtt_pubsub():
-    art = [label(320, 56, "EMQX / MQTT PUB-SUB ROUTING"),
-           box(58, 124, 122, 134, "plate"), label(119, 166, "JETSON", "node"), label(119, 198, "PUB :1883", "small"),
-           signal("M180 191h58", "data"),
-           box(238, 98, 164, 186, "region"), label(320, 140, "EMQX BROKER", "node"),
-           box(258, 160, 124, 30, "chip", 4), label(320, 180, "station/+/data", "small"),
-           box(258, 200, 124, 30, "chip", 4), label(320, 220, "station/#", "small"),
-           signal("M402 152h58", "data"), signal("M402 224h58", "data"),
-           box(460, 118, 122, 68, "plate"), label(521, 158, "SUB · API", "small"),
-           box(460, 198, 122, 68, "plate"), label(521, 238, "SUB · ALARM", "small")]
-    return "".join(art)
+    return "".join((
+        label(320, 56, "EMQX / MQTT ROUTING & LISTENERS"),
+        trace("M58 70H582", "engrave"),
+        # Left: Dual Publishers (TCP 1883 + Web WSS 8084)
+        box(52, 92, 134, 94, "plate", 8),
+        label(119, 114, "JETSON PUB", "small"),
+        box(66, 124, 106, 24, "region", 4), label(119, 140, "mqtt://:1883", "micro"),
+        box(66, 154, 106, 22, "chip", 4), label(119, 169, "CONNACK 0x00", "micro"),
+        box(52, 206, 134, 96, "plate-alert", 8),
+        label(119, 228, "WEB CLIENT", "fault-note"),
+        box(66, 238, 106, 24, "chip", 4), label(119, 254, "wss://:8084/mqtt", "micro"),
+        box(66, 268, 106, 22, "plate-alert", 4), label(119, 283, "HTTP 400 PATH", "fault-note"),
+        # Center: 3D EMQX Broker with Fan + 3 Listener Bays + Wildcard Tree
+        signal("M186 136h44", "data"),
+        signal("M230 156h-44", "signal"),
+        label(208, 174, "PUBACK", "micro"),
+        signal("M186 254h44", "fault"),
+        dot(208, 254, 6, "fault-pin"),
+        box(230, 88, 184, 218, "region", 9),
+        label(298, 112, "EMQX 5", "node"),
+        dot(386, 116, 16, "comparator"),
+        trace("M386 104v24M374 116h24M378 108l16 16M394 108l-16 16", "engrave"),
+        dot(386, 116, 3.5, "active-pin"),
+        # 3 Listener Bays
+        box(242, 140, 50, 34, "match", 4), label(267, 161, "1883", "micro"),
+        box(297, 140, 50, 34, "plate-alert", 4), label(322, 161, "8083", "micro"),
+        box(352, 140, 50, 34, "match", 4), label(377, 161, "8084", "micro"),
+        # Wildcard router box
+        box(242, 188, 160, 44, "chip", 5), label(322, 206, "TOPIC ROUTER", "micro"), label(322, 223, "station/+/data", "small"),
+        box(242, 242, 160, 46, "chip", 5), label(322, 260, "WILDCARD #", "micro"), label(322, 277, "station/# → FANOUT", "micro"),
+        # Right: 3 Subscribers
+        signal("M414 148h26v-26h18", "data"),
+        signal("M414 202h44", "data"),
+        trace("M414 256h26v16h18", "bus"),
+        box(458, 92, 130, 58, "plate", 7), dot(574, 106, 3.5, "active-pin"), label(523, 118, "SPRING API", "small"), label(523, 137, "station/+/data", "micro"),
+        box(458, 168, 130, 58, "plate", 7), dot(574, 182, 3.5, "active-pin"), label(523, 194, "ALARM AUDIT", "small"), label(523, 213, "station/#", "micro"),
+        box(458, 244, 130, 58, "chip", 7), dot(574, 258, 3.5, "pin"), label(523, 270, "TEST MQTTX", "small"), label(523, 289, "test/hello", "micro"),
+        trace("M58 326H582", "engrave"),
+        box(126, 338, 388, 28, "legend", 6),
+        dot(146, 352, 4, "legend-ok"),
+        label(328, 357, "发布订阅 · 通配符路由 · QoS 1 · 连接排障", "caption"),
+    ))
 
 
 def cloud_migration():
-    art = [label(320, 56, "CAMPUS -> ALIYUN ECS MIGRATION"),
-           box(58, 108, 146, 178, "plate"), label(131, 146, "CAMPUS", "node"), label(131, 174, "192.0.2.10", "small"),
-           box(76, 196, 110, 28, "chip", 4), label(131, 215, "MySQL + API", "small"),
-           box(76, 234, 110, 28, "chip", 4), label(131, 253, "EMQX + SRS", "small"),
-           signal("M204 176h232", "data"), signal("M204 222h232", "data"),
-           box(262, 136, 116, 30, "legend", 5), label(320, 156, "SCP / LOAD", "small"),
-           box(436, 108, 146, 178, "region"), label(509, 146, "ALIYUN ECS", "node"), label(509, 174, "198.51.100.20", "small"),
-           box(454, 196, 110, 28, "chip", 4), label(509, 215, "SG 80/1883", "small"),
-           box(454, 234, 110, 28, "chip", 4), label(509, 253, "6/6 VERIFIED", "small")]
-    return "".join(art)
+    return "".join((
+        label(320, 56, "CAMPUS → ALIYUN ECS MIGRATION"),
+        trace("M58 70H582", "engrave"),
+        # Left 3D Rack: Campus Server
+        box(52, 92, 152, 214, "plate", 9),
+        label(128, 114, "CAMPUS LAB", "small"),
+        label(128, 130, "192.0.2.10", "micro"),
+        box(64, 142, 60, 44, "chip", 5), label(94, 168, "MySQL", "micro"),
+        box(132, 142, 60, 44, "chip", 5), label(162, 168, "EMQX", "micro"),
+        box(64, 196, 60, 44, "chip", 5), label(94, 222, "MinIO", "micro"),
+        box(132, 196, 60, 44, "chip", 5), label(162, 222, "SRS", "micro"),
+        box(64, 250, 128, 42, "chip", 5), label(128, 275, "Spring + Nginx", "micro"),
+        # Center: SCP Conduit + Aliyun Security Group Breakers + Swap Toggle
+        signal("M204 124H436", "data"),
+        box(264, 108, 112, 30, "match", 6), label(320, 128, "SCP 1.6GB", "small"),
+        box(242, 154, 156, 152, "plate", 8),
+        label(320, 175, "ALIYUN SG GATE", "micro"),
+        # 4 Breakers (80, 1883, 1935 ON, 9001 OFF)
+        box(254, 186, 62, 26, "match", 4), label(285, 203, ":80 ON", "micro"),
+        box(324, 186, 62, 26, "match", 4), label(355, 203, ":1883", "micro"),
+        box(254, 220, 62, 26, "match", 4), label(285, 237, ":1935", "micro"),
+        box(324, 220, 62, 26, "plate-alert", 4), label(355, 237, ":9001 ✕", "micro"),
+        box(254, 258, 132, 34, "region", 5), label(320, 279, "2G SWAP + 内网IP", "micro"),
+        # Right 3D Rack: Aliyun ECS with internal dependency bus
+        box(436, 92, 152, 214, "region", 9),
+        label(512, 114, "ALIYUN ECS", "small"),
+        label(512, 130, "198.51.100.20", "micro"),
+        box(448, 142, 60, 44, "match", 5), label(478, 168, "MySQL", "micro"),
+        box(516, 142, 60, 44, "match", 5), label(546, 168, "EMQX", "micro"),
+        box(448, 196, 60, 44, "match", 5), label(478, 222, "MinIO", "micro"),
+        box(516, 196, 60, 44, "match", 5), label(546, 222, "SRS", "micro"),
+        box(448, 250, 60, 42, "match", 5), label(478, 275, "API", "micro"),
+        box(516, 250, 60, 42, "match", 5), label(546, 275, "Nginx", "micro"),
+        signal("M478 186v64M508 271h8", "data"),
+        trace("M58 326H582", "engrave"),
+        box(104, 338, 432, 28, "legend", 6),
+        dot(124, 352, 4, "legend-ok"),
+        label(332, 357, "3D 机柜拖拽 · 依赖总线 · 安全组 · 6/6 验收", "caption"),
+    ))
 
 
 def algo_dp_combination_permutation():
-    art = [label(320, 56, "DP / COMBINATION VS PERMUTATION")]
+    art = [
+        label(320, 52, "DP / COMBINATION VS PERMUTATION"),
+        trace("M58 66H582", "engrave"),
+        # Top Track: Combination (outer item, inner capacity)
+        label(152, 86, "COMB · 外物品/内容量", "micro"),
+    ]
+    comb_vals = (1, 1, 2, 2)
+    perm_vals = (1, 1, 2, 3)
     for i in range(4):
         x = 76 + i * 124
-        art.extend((box(x, 128, 106, 62, "region" if i == 3 else "plate"),
-                    label(x + 53, 152, f"dp[{i}]", "small"),
-                    label(x + 53, 178, str([1, 1, 2, 2][i]), "node"),
-                    box(x, 242, 106, 62, "region" if i == 3 else "plate"),
-                    label(x + 53, 266, f"dp[{i}]", "small"),
-                    label(x + 53, 292, str([1, 1, 2, 3][i]), "node")))
-    art.extend((signal("M253 128Q377 78 501 128", "data"),
-                signal("M253 242Q377 196 501 242", "fault"),
-                label(320, 110, "COMB = 2 (1+2)", "small"),
-                label(320, 226, "PERM = 3 (1+2, 2+1)", "fault-note")))
+        # Top track cell + mini coin bars
+        art.extend((
+            box(x, 114, 108, 76, "match" if i == 3 else "plate", 7),
+            label(x + 22, 130, f"dp[{i}]", "micro"),
+            label(x + 54, 158, str(comb_vals[i]), "node"),
+        ))
+        if i >= 1:
+            art.append(box(x + 24, 170, 22, 8, "region", 3))
+        if i >= 2:
+            art.append(box(x + 52, 170, 32, 8, "match", 3))
+        # Bottom track cell + mini coin bars
+        art.extend((
+            box(x, 238, 108, 76, "plate-alert" if i == 3 else "plate", 7),
+            label(x + 22, 254, f"dp[{i}]", "micro"),
+            label(x + 54, 282, str(perm_vals[i]), "node"),
+        ))
+        if i >= 1:
+            art.append(box(x + 18, 294, 20, 8, "region", 3))
+        if i >= 2:
+            art.append(box(x + 42, 294, 26, 8, "match", 3))
+        if i == 3:
+            art.append(box(x + 72, 294, 20, 8, "plate-alert", 3))
+    art.extend((
+        # Clean transfer arcs with zero label overlap!
+        signal("M254 114Q378 72 502 114", "data"),
+        dot(254, 114, 4, "active-pin"), dot(502, 114, 4, "active-pin"),
+        box(340, 80, 76, 20, "chip", 10), label(378, 94, "+dp[1]=1", "micro"),
+        # Center Divergence Divider Badge
+        trace("M58 210H234M406 210H582", "bus"),
+        box(234, 197, 172, 26, "match", 12),
+        label(320, 214, "分岔：COMB 2 vs PERM 3", "micro"),
+        # Bottom track transfer arc
+        signal("M254 238Q378 214 502 238", "fault"),
+        dot(254, 238, 4, "gold"), dot(502, 238, 4, "fault-pin"),
+        trace("M58 330H582", "engrave"),
+        box(134, 342, 372, 26, "legend", 6),
+        dot(154, 355, 4, "legend-ok"),
+        label(328, 360, "交换内外层循环 · 1+2 与 2+1 计序对照", "caption"),
+    ))
     return "".join(art)
 
 
 def algo_kmp_matching():
-    art = [label(320, 56, "KMP / ZERO-BACKTRACK & NEXTVAL")]
+    art = [
+        label(320, 52, "KMP / OPTICAL SCANNER & NEXTVAL"),
+        trace("M58 66H582", "engrave"),
+        # Vertical Optical Alignment Beam on i=5 / j=4
+        box(378, 82, 64, 178, "sample-band", 10),
+        trace("M410 144v46", "fault"),
+        dot(410, 167, 12, "fault-pin"),
+        label(410, 172, "≠", "small"),
+        # Matched Prefix Emerald Bracket P[0..3]
+        trace("M142 184v-10h230v10", "data"),
+        label(257, 169, "MATCHED PREFIX (4)", "micro"),
+    ]
     for i, ch in enumerate("ABABAABC"):
         x = 74 + i * 62
-        art.extend((box(x, 102, 54, 54, "region" if i == 5 else "plate"),
-                    label(x + 27, 136, ch, "node")))
-    for i, ch in enumerate("ABAAB"):
+        art.extend((
+            box(x, 90, 54, 54, "plate-alert" if i == 5 else "region" if 1 <= i <= 4 else "plate", 7),
+            label(x + 27, 104, str(i), "micro"),
+            label(x + 27, 130, ch, "node"),
+        ))
+    for i, (ch, nv) in enumerate(zip("ABAAB", (-1, 0, -1, 1, 0))):
         x = 136 + i * 62
-        art.extend((box(x, 198, 54, 54, "plate-alert" if i == 4 else "chip"),
-                    label(x + 27, 232, ch, "node")))
-    art.extend((signal("M411 252Q318 324 225 252", "fault"),
-                box(212, 308, 216, 30, "legend", 5),
-                label(320, 328, "j -> nextval[j]", "small")))
+        art.extend((
+            box(x, 192, 54, 62, "plate-alert" if i == 4 else "match" if i < 4 else "chip", 7),
+            label(x + 27, 224, ch, "node"),
+            label(x + 27, 246, f"nv:{nv}", "micro"),
+        ))
+    art.extend((
+        # Parabolic Jump Arc + Ghost Preview
+        signal("M411 254Q318 308 225 254", "signal"),
+        dot(411, 254, 4, "fault-pin"), dot(225, 254, 4, "gold"),
+        box(254, 286, 128, 22, "match", 10),
+        label(318, 301, "j: 4 → nv[4]=0", "micro"),
+        # Bottom KMP vs BF comparison bar
+        trace("M58 326H582", "engrave"),
+        box(76, 338, 194, 26, "region", 5), label(173, 355, "KMP: 6 CMP", "micro"),
+        box(282, 338, 282, 26, "plate-alert", 5), label(423, 355, "BF 朴素暴力: 22 CMP", "micro"),
+    ))
     return "".join(art)
 
 
 def algo_floyd_shortest_path():
-    art = [label(320, 56, "FLOYD / GRAPH & DISTANCE MATRIX"),
-           trace("M110 132L240 132L240 272L110 272Z", "bus"),
-           signal("M110 132L240 132L240 272", "data"),
-           signal("M110 132L240 272", "fault")]
-    for idx, (x, y) in enumerate(((110, 132), (240, 132), (240, 272), (110, 272)), 1):
-        art.extend((dot(x, y, 20, "gold" if idx == 2 else "active-pin"), label(x, y + 6, str(idx), "node")))
-    art.append(box(322, 108, 250, 190, "region"))
-    for r in range(3):
-        for c in range(3):
-            art.extend((box(340 + c * 74, 126 + r * 54, 62, 42, "plate-alert" if (r == 0 and c == 2) else "chip", 4),
-                        label(371 + c * 74, 152 + r * 54, "0" if r == c else "2" if (r == 0 and c == 2) else "1", "small")))
+    art = [
+        label(320, 52, "FLOYD / RADAR GRAPH & MATRIX"),
+        trace("M58 66H582", "engrave"),
+        # Left: Optical Radar Compass Rings
+        dot(176, 200, 96, "comparator"),
+        dot(176, 200, 54, "comparator"),
+        trace("M76 200H276M176 100V300", "engrave"),
+        # Base edges + offset curved relay arcs (never cutting weight pills!)
+        trace("M112 134H240V266H112Z", "bus"),
+        signal("M112 134Q176 106 240 134", "data"),
+        signal("M240 134Q268 200 240 266", "signal"),
+        signal("M112 134Q154 226 240 266", "fault"),
+        # Weight pills ON TOP of lines
+        box(159, 100, 34, 20, "chip", 9), label(176, 114, "1", "micro"),
+        box(246, 190, 34, 20, "chip", 9), label(263, 204, "1", "micro"),
+        box(144, 204, 58, 22, "match", 10), label(173, 219, "∞ → 2", "micro"),
+    ]
+    # 4 Radar Nodes (with dashed beacon around hub k=2)
+    art.append(dot(240, 134, 28, "comparator"))
+    for idx, (x, y, st) in enumerate(((112, 134, "active-pin"), (240, 134, "gold"), (240, 266, "active-pin"), (112, 266, "comparator")), 1):
+        art.extend((dot(x, y, 20, st), label(x, y + 6, str(idx), "node")))
+    art.append(label(240, 96, "HUB k=2", "micro"))
+    # Right: Illuminated 4x4 Distance Matrix Console
+    art.extend((
+        box(316, 86, 272, 224, "plate", 9),
+        label(452, 108, "DIST[i][j] · k = 2", "small"),
+    ))
+    mat = (("0", "1", "2", "1"), ("1", "0", "1", "2"), ("2", "1", "0", "1"), ("1", "2", "1", "0"))
+    for r in range(4):
+        for c in range(4):
+            cx, cy = 330 + c * 62, 120 + r * 44
+            is_upd = (r == 0 and c == 2)
+            is_k = (r == 1 or c == 1)
+            style = "match" if is_upd else "region" if is_k else "chip"
+            art.extend((box(cx, cy, 54, 36, style, 5), label(cx + 27, cy + 23, mat[r][c], "small")))
+    art.extend((
+        trace("M58 326H582", "engrave"),
+        box(134, 338, 372, 28, "legend", 6),
+        dot(154, 352, 4, "legend-ok"),
+        label(328, 357, "路径还原：1 —1→ 2 —1→ 3 · 最短 = 2", "caption"),
+    ))
     return "".join(art)
 
 
 def agent_four_group_experiment():
-    art = [label(320, 56, "AGENT BENCHMARK / 4-GROUP RUN")]
-    for i, (name, score, alert) in enumerate((("CODEX", "100", False), ("PI", "96", True), ("DSH", "100*", True), ("TRAE", "100", False))):
-        y = 92 + i * 64
-        art.extend((box(64, y, 126, 46, "plate"), label(127, y + 29, name, "small"),
-                    box(210, y, 270, 46, "region"),
-                    signal(f"M222 {y+23}h{218 if not alert else 192}", "fault" if alert else "data"),
-                    box(498, y, 78, 46, "plate-alert" if alert else "chip"),
-                    label(537, y + 29, score, "fault-note" if alert else "node")))
+    art = [
+        label(320, 52, "AGENT BENCHMARK V2 / 4-GROUP LED"),
+        trace("M58 66H582", "engrave"),
+        # 5-Phase Lifecycle Bar at Top
+        trace("M92 84H548", "bus"),
+    ]
+    for i, ph in enumerate(("INIT", "PLAN", "EDIT", "TEST", "AUDIT")):
+        px = 92 + i * 114
+        art.extend((dot(px, 84, 5, "gold" if i == 3 else "active-pin"), label(px, 100, ph, "micro")))
+    # 4 Agent Tracks with 10-LED Test Matrix Dots + Score Plates
+    groups = (
+        ("CODEX", "23/23", False, None),
+        ("PI", "22/23", True, 7),
+        ("DSH", "WIN32 5", True, -1),
+        ("TRAE", "23/23", False, None),
+    )
+    for row, (name, score, alert, fail_col) in enumerate(groups):
+        y = 114 + row * 52
+        art.extend((
+            box(56, y, 108, 42, "plate", 6), label(110, y + 26, name, "small"),
+            box(176, y, 294, 42, "region" if not alert else "plate-alert", 6),
+        ))
+        for k in range(10):
+            dx = 198 + k * 27
+            if fail_col == -1:
+                st = "gold" if k < 6 else "fault-pin"
+            elif fail_col == k:
+                st = "fault-pin"
+            else:
+                st = "active-pin"
+            art.append(dot(dx, y + 21, 5.5, st))
+        art.extend((
+            box(482, y, 102, 42, "plate-alert" if alert else "match", 6),
+            label(533, y + 26, score, "fault-note" if alert else "small"),
+        ))
+    art.extend((
+        trace("M58 328H582", "engrave"),
+        box(118, 340, 404, 28, "legend", 6),
+        dot(138, 354, 4, "legend-fault"),
+        label(328, 359, "PI 异常契约失败 · DSH 沙箱阻断 · 能力解耦", "caption"),
+    ))
     return "".join(art)
 
 
