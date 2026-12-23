@@ -111,22 +111,62 @@ def cache():
 
 def cmos():
     # NAND2: the p-channel devices are parallel, and the n-channel devices are in series.
-    art = [trace("M203 80H440M245 80V115M395 80V115M245 157V198H395V157"),
-           trace("M320 198H500M320 198V216M320 253V269M320 306V328"),
-           trace("M300 328H340M307 335H333M314 342H326"),
-           label(320, 67, "VDD"), label(509, 203, "Y"), dot(320, 198, 5, "gold"),
-           label(151, 125, "PUN", "small"), label(151, 257, "PDN", "small")]
-    for x, top, gate, p_channel in ((245, 115, "A", True), (395, 115, "B", True),
-                                    (320, 213, "A", False), (320, 266, "B", False)):
-        y = top + 6
-        art.append(box(x - 57, y - 6, 82, 39, "plate", 7))
-        art.append(trace(f"M{x} {y-5}v11h-13v15h13v15 M{x-13} {y+6}v15 M{x-23} {y+3}v21", "transistor"))
+    art = [
+        label(320, 52, "CMOS NAND2 / LOGIC & COMPLEMENT"),
+        trace("M58 66H582", "engrave"),
+        # Left Panel: Input Drivers + Truth Table
+        box(52, 86, 114, 104, "plate", 8),
+        label(109, 107, "INPUTS", "small"),
+        box(66, 118, 86, 26, "region", 4), label(109, 135, "A = 1", "small"),
+        box(66, 152, 86, 26, "match", 4), label(109, 169, "B = 1", "small"),
+        box(52, 206, 114, 106, "plate", 8),
+        label(109, 226, "NAND2 TABLE", "micro"),
+        trace("M64 236H154", "engrave"),
+        label(109, 252, "0 0 → 1", "micro"),
+        label(109, 268, "0 1 → 1", "micro"),
+        label(109, 284, "1 0 → 1", "micro"),
+        box(66, 290, 86, 16, "match", 3), label(109, 302, "1 1 → 0", "micro"),
+        # Center: Authentic CMOS NAND2 Pull-Up / Pull-Down Network
+        trace("M214 84H422M252 84V114M384 84V114M252 154V192H384V154"),
+        trace("M318 192H448M318 192V212M318 248V264M318 300V316"),
+        trace("M298 316H338M305 322H331M312 328H324"),
+        label(318, 78, "VDD", "micro"),
+        dot(318, 192, 5, "gold"),
+        label(200, 106, "PUN", "micro"), label(200, 244, "PDN", "micro"),
+    ]
+    for x, top, gate, p_channel in ((252, 114, "A", True), (384, 114, "B", True),
+                                    (318, 210, "A", False), (318, 262, "B", False)):
+        y = top + 5
+        art.append(box(x - 54, y - 5, 76, 36, "plate", 6))
+        art.append(trace(f"M{x} {y-4}v10h-12v14h12v14 M{x-12} {y+6}v14 M{x-21} {y+3}v20", "transistor"))
         if p_channel:
-            art.append(dot(x - 28, y + 13, 4, "comparator"))
-        art.append(trace(f"M{x-53} {y+13}H{x-32 if p_channel else x-23}", "transistor"))
-        art.append(label(x - 43, y + 7, gate, "small"))
-    art.extend((signal("M203 80H395V115"), signal("M395 157V198H500"),
-                dot(500, 198, 5, "active-pin"), trace("M191 139H171V127", "bus"), trace("M260 233H172V260", "bus")))
+            art.append(dot(x - 26, y + 13, 3.8, "comparator"))
+        art.append(trace(f"M{x-49} {y+13}H{x-30 if p_channel else x-21}", "transistor"))
+        art.append(label(x - 40, y + 7, gate, "micro"))
+    art.extend((
+        signal("M166 131h32", "data"),
+        signal("M214 84H384V114", "signal"),
+        signal("M384 154V192H468", "data"),
+        dot(468, 192, 4.5, "active-pin"),
+        # Right Panel: Output Waveform + 4-bit 2's Complement Register
+        box(468, 86, 120, 106, "region", 8),
+        label(528, 108, "OUTPUT · Y", "small"),
+        box(482, 120, 92, 34, "chip", 5),
+        signal("M490 144h18v-16h24v16h34", "data"),
+        label(528, 176, "CHARGE / DISCHARGE", "micro"),
+        box(468, 206, 120, 106, "plate", 8),
+        label(528, 226, "2'S COMPLEMENT", "micro"),
+    ))
+    for i, b in enumerate(("1", "0", "1", "1")):
+        art.extend((box(478 + i * 26, 238, 22, 30, "match" if i == 0 else "chip", 4),
+                    label(489 + i * 26, 258, b, "small")))
+    art.extend((
+        box(482, 278, 92, 22, "plate-alert", 4), label(528, 293, "OF = 0 · CARRY", "micro"),
+        trace("M58 336H582", "engrave"),
+        box(100, 346, 440, 26, "legend", 6),
+        dot(118, 359, 4, "legend-ok"),
+        label(330, 364, "CMOS 上拉下拉 · 寄存器 · 补码溢出", "caption"),
+    ))
     return "".join(art)
 
 
@@ -195,21 +235,55 @@ def prefix_tree():
 
 
 def mips():
-    art = [label(320, 75, "MIPS · 32 BIT")]
+    art = [
+        label(320, 52, "MIPS 32-BIT / ENCODING & BRANCH"),
+        trace("M58 66H582", "engrave"),
+    ]
     for y, name, fields in (
-        (112, "R", (("op", 6), ("rs", 5), ("rt", 5), ("rd", 5), ("shamt", 5), ("funct", 6))),
-        (205, "I", (("op", 6), ("rs", 5), ("rt", 5), ("immediate", 16))),
+        (82, "R", (("op", 6), ("rs", 5), ("rt", 5), ("rd", 5), ("shamt", 5), ("funct", 6))),
+        (146, "I", (("op", 6), ("rs", 5), ("rt", 5), ("immediate", 16))),
     ):
-        x, high = 78, 31
-        art.append(label(58, y + 28, name, "small"))
+        x, high = 82, 31
+        art.append(label(62, y + 26, name, "small"))
         for field, bits in fields:
             w = bits * 15
-            art.extend((box(x, y, w - 3, 53, "region" if field in {"op", "funct", "immediate"} else "chip", 7),
-                        label(x+w/2, y+27, field),
-                        label(x+w/2, y+45, f"{high}:{high-bits+1}", "small")))
+            art.extend((
+                box(x, y, w - 3, 48, "match" if field == "immediate" else "region" if field in {"op", "funct"} else "chip", 6),
+                label(x + w / 2, y + 23, field, "small"),
+                label(x + w / 2, y + 40, f"{high}:{high - bits + 1}", "micro"),
+            ))
             x, high = x + w, high - bits
-    art.extend((signal("M438 258V293H317", "data"), trace("M327 286L317 293L327 300", "data"),
-                box(206, 276, 110, 45), label(261, 305, "PC + 4", "small")))
+    art.extend((
+        # Wiring from fields down to Register File & Branch Adder
+        signal("M210 194v26h-62v10", "data"),
+        signal("M442 194v26h-104v10", "signal"),
+        dot(210, 194, 3.5, "active-pin"), dot(442, 194, 3.5, "gold"),
+        # Bottom-Left: Register File Bank
+        box(58, 230, 162, 86, "plate", 8),
+        label(139, 250, "REG FILE ($0..$31)", "micro"),
+        box(70, 260, 42, 42, "region", 4), label(91, 285, "$rs", "small"),
+        box(118, 260, 42, 42, "region", 4), label(139, 285, "$rt", "small"),
+        box(166, 260, 42, 42, "match", 4), label(187, 285, "$rd", "small"),
+        # Bottom-Center: Branch Target Address Adder
+        box(242, 230, 168, 86, "region", 8),
+        label(326, 250, "BRANCH TARGET", "micro"),
+        box(256, 260, 62, 24, "chip", 4), label(287, 276, "PC + 4", "micro"),
+        label(328, 276, "+", "small"),
+        box(340, 260, 56, 24, "match", 4), label(368, 276, "imm<<2", "micro"),
+        label(326, 304, "TARGET → 0x0040001C", "micro"),
+        # Bottom-Right: Big/Little Endian Byte Strip
+        box(432, 230, 150, 86, "plate", 8),
+        label(507, 250, "MEMORY BYTES", "micro"),
+    ))
+    for i, hx in enumerate(("78", "56", "34", "12")):
+        art.extend((box(444 + i * 32, 260, 28, 28, "chip", 4), label(458 + i * 32, 278, hx, "micro")))
+    art.extend((
+        label(507, 304, "LITTLE ENDIAN · +0..+3", "micro"),
+        trace("M58 334H582", "engrave"),
+        box(100, 344, 440, 26, "legend", 6),
+        dot(118, 357, 4, "legend-ok"),
+        label(330, 362, "R/I 编码 · 寄存器堆 · 分支寻址 · 大小端", "caption"),
+    ))
     return "".join(art)
 
 
@@ -460,50 +534,160 @@ def docker_network():
 
 
 def mysql_bplus_tree():
-    art = [label(320, 61, "INNODB / B+ TREE"),
-           trace("M320 127v40H140v37m180-37v37m0-37h180v37", "bus"),
-           signal("M320 127v77", "data"), box(202, 79, 236, 48, "chip"),
-           label(320, 109, "03    |    05", "node")]
-    for i, x in enumerate((140, 320, 500)):
-        art.extend((box(x-80, 204, 160, 83, "region" if i == 1 else "plate"),
-                    label(x, 232, "LEAF 0" + str(i+1), "small"),
-                    label(x, 265, f"{2*i+1:02}  |  {2*i+2:02}", "node")))
+    art = [
+        label(320, 52, "INNODB / B+ TREE & BACK-TABLE"),
+        trace("M58 66H582", "engrave"),
+        # Root Index Page
+        box(188, 78, 264, 54, "region", 8),
+        label(320, 96, "ROOT PAGE #03 · idx_score", "micro"),
+        box(204, 102, 70, 22, "chip", 4), label(239, 117, "03", "small"),
+        box(285, 102, 70, 22, "match", 4), label(320, 117, "07 ★", "small"),
+        box(366, 102, 70, 22, "chip", 4), label(401, 117, "12", "small"),
+        # Branch Pointers
+        trace("M239 132v20H132v20", "bus"),
+        signal("M320 132v40", "data"),
+        trace("M401 132v20H508v20", "bus"),
+        dot(320, 132, 4, "gold"),
+    ]
+    # 3 Doubly-Linked Leaf Pages
+    leaves = (
+        (132, "LEAF 01", "01 | 02 | 03", "chip", "plate"),
+        (320, "LEAF 02 · HIT", "04 | 07 | 09", "match", "match"),
+        (508, "LEAF 03 · SPLIT", "12 | 15 | 18", "plate-alert", "plate"),
+    )
+    for i, (x, title, keys, inner_st, outer_st) in enumerate(leaves):
+        art.extend((
+            box(x - 78, 172, 156, 78, outer_st, 8),
+            label(x, 192, title, "micro"),
+            box(x - 64, 200, 128, 24, inner_st, 4),
+            label(x, 216, keys, "small"),
+            label(x, 240, "pk: 101..109" if i == 1 else "ptr → next", "micro"),
+        ))
         if i < 2:
-            art.append(trace(f"M{x+80} 246h20l-6-6m6 6-6 6", "bus"))
-    art.extend((signal("M320 287v34", "data"), box(214, 321, 212, 40, "chip"),
-                label(320, 347, "PRIMARY / id=3", "small")))
+            # Bidirectional sibling chain arrows
+            art.extend((
+                trace(f"M{x + 78} 206h32m-6-5 6 5-6 5", "data"),
+                trace(f"M{x + 110} 218h-32m6-5-6 5 6 5", "bus"),
+            ))
+    # Bottom: Back-Table (回表) vs Covering Index (覆盖索引)
+    art.extend((
+        signal("M320 250v22h-120v10", "fault"),
+        signal("M320 250v22h120v10", "data"),
+        dot(320, 272, 4, "gold"),
+        box(76, 282, 232, 42, "plate-alert", 6),
+        label(192, 300, "PRIMARY KEY · 回表查找", "fault-note"),
+        label(192, 316, "id=105 → 读取完整聚簇行", "micro"),
+        box(332, 282, 232, 42, "region", 6),
+        label(448, 300, "COVERING INDEX · 覆盖索引", "small"),
+        label(448, 316, "Extra: Using index (0 回表)", "micro"),
+        trace("M58 338H582", "engrave"),
+        box(100, 348, 440, 26, "legend", 6),
+        dot(118, 361, 4, "legend-ok"),
+        label(330, 366, "双向叶子链表 · 页分裂 · 回表与覆盖索引", "caption"),
+    ))
     return "".join(art)
 
 
 def java_thread_pool():
-    art = [label(320, 58, "JAVA / THREAD POOL"),
-           box(64, 142, 105, 76), label(116, 187, "submit", "node"),
-           box(208, 100, 157, 164, "region"), label(286, 130, "FIFO"),
-           signal("M169 180h39M365 180h34V117h40", "data"),
-           trace("M399 180v65h40M399 181h40", "bus"),
-           signal("M116 218v112h92", "fault"), box(208, 308, 157, 45, "plate-alert"),
-           label(286, 337, "REJECT", "fault-note")]
-    for i in range(3):
-        art.extend((box(228, 144+37*i, 118, 29, "chip", 4),
-                    label(287, 164+37*i, f"TASK 0{i+4}", "small"),
-                    box(439, 91+64*i, 136, 52, "plate"),
-                    dot(458, 117+64*i, 4, "active-pin"),
-                    label(517, 123+64*i, f"WORKER {i+1}", "small")))
+    art = [
+        label(320, 52, "JAVA / THREADPOOLEXECUTOR"),
+        trace("M58 66H582", "engrave"),
+        # Left: Task Submitter Burst Panel
+        box(52, 92, 118, 146, "plate", 8),
+        label(111, 114, "SUBMITTER", "small"),
+        box(66, 126, 90, 26, "region", 4), label(111, 143, "execute()", "micro"),
+        box(66, 160, 90, 26, "chip", 4), label(111, 177, "RATE: 12/s", "micro"),
+        box(66, 194, 90, 30, "match", 4), label(111, 213, "CORE=2 MAX=4", "micro"),
+        # Center Top: Bounded FIFO BlockingQueue (4 slots)
+        signal("M170 148h34", "data"),
+        box(204, 86, 174, 152, "region", 8),
+        label(291, 108, "FIFO QUEUE (3/4)", "small"),
+    ]
+    for i in range(4):
+        qy = 118 + i * 28
+        art.extend((
+            box(220, qy, 142, 22, "match" if i == 0 else "chip" if i < 3 else "plate", 4),
+            label(291, qy + 15, f"TASK #{i + 5:02d}" if i < 3 else "FREE SLOT", "micro"),
+        ))
+    art.extend((
+        # Center Bottom: Reject Policy Alert Gate
+        signal("M111 238v50h93", "fault"),
+        dot(111, 238, 4, "fault-pin"),
+        box(204, 256, 174, 58, "plate-alert", 7),
+        label(291, 277, "REJECTED HANDLER", "fault-note"),
+        label(291, 298, "Abort · CallerRuns · Discard", "micro"),
+        # Right: Core Workers (2) + Expansion Non-Core Workers (2)
+        signal("M378 134h34V112h20", "data"),
+        signal("M378 134h34v32h20", "data"),
+        signal("M378 190h34v34h20", "signal"),
+        trace("M412 224v58h20", "bus"),
+        dot(412, 134, 4, "active-pin"), dot(412, 190, 4, "gold"),
+    ))
+    workers = (
+        (86, "CORE-1", "RUN #01", "plate", "active-pin", 78),
+        (144, "CORE-2", "RUN #02", "plate", "active-pin", 54),
+        (202, "TEMP-3", "EXPAND #03", "match", "gold", 64),
+        (260, "TEMP-4", "IDLE TTL", "chip", "pin", 22),
+    )
+    for wy, wname, wstat, wbox, wpin, pct in workers:
+        art.extend((
+            box(432, wy, 156, 48, wbox, 7),
+            dot(448, wy + 18, 4, wpin),
+            label(486, wy + 22, wname, "small"),
+            label(552, wy + 22, wstat, "micro"),
+            box(444, wy + 31, 132, 8, "chip", 4),
+            box(444, wy + 31, pct, 8, "match" if wpin == "gold" else "region", 4),
+        ))
+    art.extend((
+        trace("M58 332H582", "engrave"),
+        box(122, 342, 396, 26, "legend", 6),
+        dot(142, 355, 4, "legend-ok"),
+        label(328, 360, "核心线程 · FIFO 队列 · 扩容回收 · 拒绝策略", "caption"),
+    ))
     return "".join(art)
 
 
 def tcp_transport():
-    art = [label(320, 56, "TCP / THREE-WAY HANDSHAKE")]
-    for x, title in ((125, "CLIENT"), (515, "SERVER")):
-        art.extend((box(x - 66, 80, 132, 46, "chip"), label(x, 109, title),
-                    trace(f"M{x} 126V330", "bus"), dot(x, 330, 5, "active-pin")))
-    for i, text in enumerate(("SYN   Seq 100", "SYN + ACK   Ack 101", "ACK   Ack 501")):
-        x, end, direction = (515, 125, 1) if i == 1 else (125, 515, -1)
-        y = 157 + i * 64
-        art.extend((signal(f"M{x} {y}L{end} {y+32}", "data"),
-                    trace(f"M{end+direction*12} {y+24}L{end} {y+32}l{direction*12} 6", "trunk"),
-                    label(320, y + 1, text, "node")))
-    art.append(label(320, 351, "ESTABLISHED"))
+    art = [
+        label(320, 52, "TCP / HANDSHAKE · WINDOW · RETRANSMIT"),
+        trace("M58 66H582", "engrave"),
+        # Client & Server Endpoints with State Badges
+        box(58, 78, 128, 52, "plate", 8), label(122, 100, "CLIENT", "node"), label(122, 118, "ESTAB · cwnd=4", "micro"),
+        box(454, 78, 128, 52, "region", 8), label(518, 100, "SERVER", "node"), label(518, 118, "ESTAB · rwnd=6", "micro"),
+        trace("M122 130V268", "bus"), trace("M518 130V268", "bus"),
+        dot(122, 130, 4, "active-pin"), dot(518, 130, 4, "active-pin"),
+        dot(122, 268, 4, "gold"), dot(518, 268, 4, "gold"),
+        # 1. SYN
+        signal("M122 144L518 164", "data"),
+        trace("M506 158L518 164l-12 5", "data"),
+        box(248, 138, 144, 20, "chip", 9), label(320, 152, "SYN · Seq=100", "micro"),
+        # 2. SYN + ACK
+        signal("M518 178L122 198", "data"),
+        trace("M134 192L122 198l12 5", "data"),
+        box(238, 174, 164, 20, "region", 9), label(320, 188, "SYN+ACK · Ack=101", "micro"),
+        # 3. Packet Loss (Red X in mid-air!) + Fast Retransmit Arc
+        signal("M122 214L308 228", "fault"),
+        trace("M328 230L518 242", "bus"),
+        dot(318, 229, 9, "fault-pin"),
+        trace("M314 225l8 8m0-8-8 8", "fault"),
+        label(224, 212, "SEQ 201 LOST", "fault-note"),
+        signal("M122 246L518 262", "signal"),
+        trace("M506 256L518 262l-12 5", "signal"),
+        box(346, 240, 140, 20, "match", 9), label(416, 254, "FAST RETX · 201", "micro"),
+        # Bottom Sliding Window Ribbon
+        box(68, 282, 504, 42, "plate", 7),
+        label(116, 307, "SLIDING", "micro"),
+    ]
+    win_cells = (("1", "region"), ("2", "region"), ("3", "match"), ("4", "plate-alert"), ("5", "match"), ("6", "chip"), ("7", "chip"))
+    for i, (num, st) in enumerate(win_cells):
+        wx = 166 + i * 56
+        art.extend((box(wx, 290, 48, 26, st, 4), label(wx + 24, 307, f"#{num}", "micro")))
+    art.extend((
+        trace("M58 338H582", "engrave"),
+        box(100, 348, 440, 26, "legend", 6),
+        dot(118, 361, 4, "legend-ok"),
+        label(330, 366, "三次握手 · 滑动窗口 · 快重传 · TIME_WAIT", "caption"),
+    ))
     return "".join(art)
 
 
