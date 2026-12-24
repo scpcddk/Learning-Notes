@@ -258,7 +258,6 @@
 .home-masthead[data-scrolled] > header { border-bottom-color: transparent; }
 .catalog-page:has(.home-masthead) .skip { z-index: 13; }
 .catalog-page:has(.home-masthead) :is(#cases, #all-labs, #product-business, #subjects) { scroll-margin-top: calc(var(--home-header-height) + 14px); }
-html:has(.home-masthead):has(#subjects:target) { scroll-behavior: auto; }
 .catalog-page:has(.home-masthead) #subjects:focus { outline: none; }
 .catalog-page:has(.home-masthead) #subjects:focus-visible .shelf-heading > span {
   outline: 2px solid var(--green);
