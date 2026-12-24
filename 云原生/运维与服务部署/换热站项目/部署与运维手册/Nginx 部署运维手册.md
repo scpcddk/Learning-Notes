@@ -127,7 +127,7 @@ sed -i "s/172\.[0-9.]*:8081/$NEW_IP:8081/g" /opt/nginx/conf.d/default.conf
 docker exec docker-nginx-1 nginx -t && docker exec docker-nginx-1 nginx -s reload
 ```
 
-**预防**：bridge 容器内 `127.0.0.1` 指向容器自身。可为 Linux 容器配置 `--add-host=host.docker.internal:host-gateway`，或让相关服务加入同一自定义网络并使用服务名；网关地址以实际网络为准。每次服务器重启后执行一次连通性检查。
+**预防**：bridge 容器内 `127.0.0.1` 指向容器自身。可为 Linux 容器配置 `--add-host=host.docker.internal:host-gateway`，或让相关服务加入同一自定义网络并使用服务名；网关地址以实际网络为准。每次服务器重启后执行一次连通性检查。关于“容器访宿主机 vs 容器访容器”的架构拆解、容器名与 `--network-alias` 取舍，以及 Nginx DNS 缓存暗坑（`resolver 127.0.0.11`），见 [云平台部署与运维踩坑手册 · 502 事后复盘](云平台部署与运维踩坑手册.md#事后复盘5-个月后重看硬编码-ip-的根因与标准解法)。
 
 #### 用同一语义的请求检查入口和上游
 

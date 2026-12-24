@@ -1,5 +1,9 @@
 # JDK 新特性
 
+> **Java 后端主链路 3/18**
+>
+> 上一站：[Java集合框架](../核心语法/Java集合框架.md)　·　下一站：[Java补充理解](补充理解.md)
+
 > **适用范围**　以 JDK 21 为开发环境，按 Java 后端的使用场景组织 Java 8～21 的常用特性。第六部分单独介绍 JDK 22～25 的变化。版本号表示相应特性正式可用的版本，混合示例统一按 JDK 21 编写。
 
 ---
@@ -16,12 +20,12 @@
 
 ---
 
-### 按问题查阅
+## 按问题查阅
 
 | 想解决的问题 | 对应章节 |
 | --- | --- |
-| 如何定义结构固定的对象，防止传入的集合被修改？ | 1. record · 2. 集合工厂与防御性拷贝 |
-| 如何把判断条件、排序规则或转换逻辑当作参数传递？ | 3. Lambda · 4. 方法引用与接口方法 |
+| 如何定义结构固定的对象，防止传入的集合被修改，或安全边遍历边删除？ | 1. record · 2. 集合工厂、防御性拷贝与 `removeIf` |
+| 如何把判断条件、排序规则或转换逻辑当作参数传递与组合？ | 3. Lambda 与 `@FunctionalInterface` · 4. 方法引用与接口方法 |
 | 如何筛选、分组、去重、汇总并处理空结果？ | 5. Stream · 6. Collectors · 7. Optional |
 | 如何简化分支、类型判断和多行字符串？ | 8. switch · 9. 模式匹配与密封类型 · 10. var · 11. 字符串与文本块 |
 | 如何计算截止时间、读取文件、调用外部接口？ | 12. 文件与资源 · 13. 日期时间 · 14. HttpClient |
@@ -132,6 +136,21 @@ System.out.println(article.tags().contains("后端")); // false
 
 因此，`tags = Set.copyOf(tags)` 修改的是形参。在紧凑构造方法体内直接给 `this.tags` 赋值会编译失败。如果记录类声明为 `public`，显式声明的规范构造方法也必须是 `public`。
 
+编译器会把上面的紧凑构造方法等价展开为完整规范构造方法：方法体原样保留，末尾自动补上把形参写入字段的语句。因此紧凑构造方法里**不能再手写** `this.title = title;`，也**不能调用 `this(...)` 委托其他构造方法**。一个 record 只能有一个紧凑构造方法，但可以额外再写完整参数列表的普通构造方法。
+
+**紧凑构造方法与完整规范构造方法对比：**
+
+| 特性 | 紧凑构造方法 | 完整规范构造方法 |
+|---|---|---|
+| 参数列表 | 省略，形参由组件声明确定 | 必须写全 |
+| 赋值语句 | 编译器在方法体末尾自动补 | 必须手写 |
+| 适用 | record 的规范构造方法 | record 额外构造方法 |
+| 能否调用 `this(...)` | 不能 | 可以 |
+
+**与 Bean Validation 配合：**
+
+注解校验默认作用在组件（字段）本身，例如 `@NotBlank`、`@Pattern`；紧凑构造方法适合写跨字段、跨组件的业务约束，例如两个数值组件的大小关系、两个字符串组件的组合规则。二者可以并用：注解负责单字段格式，紧凑构造方法负责整体一致性。在 Spring 中，把 record 作为 `@RequestBody` 参数并加 `@Valid`，即可触发注解校验；跨字段规则仍由紧凑构造方法兜底。
+
 **需要拷贝的组件：**
 
 - 只有可变类型的组件才需要防御性拷贝。集合用 `Set.copyOf`、`List.copyOf`、`Map.copyOf`，数组用 `clone()`。
@@ -143,7 +162,10 @@ System.out.println(article.tags().contains("后端")); // false
 - record 隐式为 `final`，直接父类固定为 `java.lang.Record`，可以实现接口。
 - 类体中不能添加额外实例字段，可以定义静态字段、静态方法和实例方法。
 - 需要改变某个组件时，通常构造一个新对象。需要长期维护同一个对象并频繁改变其内部状态时，普通类更自然。
-- 用作框架映射对象时，确认框架能按构造方法映射参数。依赖无参构造和 Setter 逐项赋值的写法不能直接照搬。
+- 用作框架映射对象时，确认框架能按构造方法映射参数。依赖无参构造和 Setter 逐项赋值的写法不能直接照搬：
+  - **Jackson（2.12+，Spring Boot 3 默认内置）**：原生支持 `record` 序列化与反序列化，可直接用作 `@RequestBody` / 响应 DTO；
+  - **MyBatis（3.5.7+）**：支持通过规范构造方法映射 `record`（编译需保留参数名 `-parameters`，或在 XML 中显式配置 `<constructor>`）；
+  - **JPA `@Entity`**：不能使用 `record`（JPA 规范要求非 `final` 类、无参构造器和可变字段）；可用 `record` 承接投影查询（DTO Projection）结果。
 
 ---
 
@@ -232,9 +254,48 @@ System.out.println(counts.getOrDefault("Docker", 0)); // 0
 | `getOrDefault` | 读取计数 | 缺少键时返回默认值，不写入 Map。键存在且值为 `null` 时返回 `null` |
 | `putIfAbsent` | 设置初始值 | 缺少键或映射值为空时才写入，实参会提前求值 |
 | `computeIfAbsent` | 按需创建分组列表 | 缺少键或映射值为空时才调用函数，计算结果为空时不添加新值 |
+| `computeIfPresent` | 键存在时更新值 | 键存在且原值非 `null` 时才执行计算；返回 `null` 时删除该键 |
 | `merge` | 合并计数、金额或数量 | 原值缺失或为 `null` 时采用传入值，否则执行合并函数。合并结果为 `null` 时删除映射 |
+| `replaceAll` | 批量更新全部值 | 按 `(key, oldValue) -> newValue` 就地替换所有条目的值 |
 
-这些方法需要结合具体 Map 的并发保证来使用。普通 `HashMap` 不支持无保护的并发写入。即便使用 `ConcurrentHashMap` 原子地创建某个列表，列表自身的并发修改也要单独处理。
+这些方法需要结合具体 Map 的并发保证来使用。普通 `HashMap` 不支持无保护的并发写入。即便使用 `ConcurrentHashMap` 原子地创建某个列表，列表自身的并发修改也要单独处理。此外，**不要在 `computeIfAbsent` 的计算函数里再次修改同一个 Map**——在 `ConcurrentHashMap` 中可能触发 `IllegalStateException: Recursive update` 甚至锁死同一桶位。
+
+#### 2.5 按条件安全删除：`Collection.removeIf` · JDK 8
+
+在遍历集合时按条件删除元素，用 `removeIf` 可以直接替代会触发 `ConcurrentModificationException` 的 `for-each + remove`（`fail-fast` 与 `modCount` 原理见 [Java 集合框架 6.4 什么是 fail-fast 机制](../核心语法/Java集合框架.md#64-什么是-fail-fast-机制如何避免)），以及代码冗长的手动 `Iterator` 循环。
+
+```java
+entities.removeIf(entity -> entity.getHp() <= 0);
+```
+
+- `removeIf` 是 `Collection` 接口提供的默认方法，接收一个 `Predicate<? super E>`：对集合中每个元素执行判断，返回 `true` 则删除该元素，返回 `false` 则保留。
+- 返回值为 `boolean`，只有实际删除了至少一个元素时才返回 `true`。
+
+| 写法 | 风险/缺点 | 结论 |
+| --- | --- | --- |
+| `for (E e : list) { if (条件) list.remove(e); }` | 触发 `ConcurrentModificationException`，直接崩溃 | 禁止使用 |
+| `Iterator` 手动循环 + `it.remove()` | 语法冗长，需要手动管理迭代器 | 可用但不简洁 |
+| `list.removeIf(e -> 条件)` | 语法简洁；集合须支持删除，且不自动提供线程安全 | 按条件批量删除时首选 |
+
+`Collection.removeIf` 的默认实现底层仍使用迭代器删除（`ArrayList` 等具体集合类会覆盖为更高效的实现）：
+
+```java
+// 简化版 Collection.removeIf 默认实现逻辑
+public boolean removeIf(Predicate<? super E> filter) {
+    Objects.requireNonNull(filter);
+    boolean removed = false;
+    Iterator<E> it = iterator();
+    while (it.hasNext()) {
+        if (filter.test(it.next())) {
+            it.remove();
+            removed = true;
+        }
+    }
+    return removed;
+}
+```
+
+> 不可修改集合（如 `List.of(...)`）调用 `removeIf` 会抛出 `UnsupportedOperationException`；多线程共享集合仍需配合同步或并发集合使用。
 
 ---
 
@@ -266,16 +327,39 @@ System.out.println(names); // [SQL, Java, Spring]
 
 **大括号可以省，分号要一起省。** 只有一个表达式时，可省掉 `{}` 与结尾分号，写成 `() -> System.out.println("你好")`；一旦超过一条语句，就必须用 `{}` 包成代码块，块内每条语句照常以分号结尾。单表达式时两种写法完全等价，学习阶段保留大括号更容易看清层次。另外别把两种括号混起来：`()` 是方法调用的参数列表，`{}` 只用来包 Lambda 的执行内容。
 
-#### 3.2 四种常用函数式接口
+#### 3.2 `@FunctionalInterface` 与四种常用函数式接口
 
-函数式接口只有一个需要实现的抽象方法，允许另外定义默认方法和静态方法。`@FunctionalInterface` 可让编译器检查这一约束。
+函数式接口指**有且仅有一个抽象方法**的接口，是 Lambda 表达式的目标类型。标注 `@FunctionalInterface` 后，编译器会在编译期强制校验该约束，违反即报错。
 
-| 接口 | 核心方法 | 输入与输出 | 用途 |
-| --- | --- | --- | --- |
-| `Predicate<T>` | `test(T)` | T → boolean | 判断是否满足条件 |
-| `Function<T,R>` | `apply(T)` | T → R | 转换数据 |
-| `Consumer<T>` | `accept(T)` | T → void | 消费数据、执行操作 |
-| `Supplier<T>` | `get()` | 无输入 → T | 按需生成数据 |
+**核心规则**：
+1. 接口内**有且仅有一个抽象方法**；
+2. 允许同时定义 `default` 默认方法、`static` 静态方法（JDK 9 起还允许 `private` 方法）；
+3. 允许声明重写 `Object` 类的公有方法（如 `equals`、`toString`），不计入抽象方法数量；
+4. `@FunctionalInterface` 注解本身不是强制的，但强烈建议标注，防止后续维护误加第二个抽象方法。
+
+| 对比项 | 普通接口 | 函数式接口 |
+| --- | --- | --- |
+| 抽象方法数量 | 不限数量 | 有且仅有 1 个 |
+| 注解校验 | 无 | 建议标注 `@FunctionalInterface` 做编译期校验 |
+| 实现方式 | 实现类 / 匿名内部类 | 支持直接用 Lambda 表达式或方法引用 |
+| 典型用途 | 定义对象的一组行为契约 | 表示单一行为、回调规则、流式数据处理 |
+
+```java
+@FunctionalInterface
+public interface FuncDemo {
+    // 唯一抽象方法
+    void run();
+}
+```
+
+JDK 内置的四大常用函数式接口：
+
+| 接口 | 分类 | 核心方法 | 输入与输出 | 用途 |
+| --- | --- | --- | --- | --- |
+| `Predicate<T>` | 断言型 | `test(T)` | T → boolean | 判断是否满足条件 |
+| `Function<T,R>` | 函数型 | `apply(T)` | T → R | 转换数据 |
+| `Consumer<T>` | 消费型 | `accept(T)` | T → void | 消费数据、执行操作 |
+| `Supplier<T>` | 供给型 | `get()` | 无输入 → T | 按需生成数据 |
 
 ```java
 Predicate<Integer> passed = score -> score >= 60;
@@ -291,6 +375,22 @@ List<String> names = factory.get();
 
 `BiFunction<T,U,R>` 接受两个参数并返回一个结果。`UnaryOperator<T>` 的输入输出类型相同。`IntPredicate`、`ToIntFunction<T>` 等接口用于减少基本类型与包装类型之间的转换。
 
+**函数式接口的链式组合**：内置函数式接口自带默认组合方法，可以把简单规则拼装为复合规则：
+
+```java
+Predicate<String> notBlank = s -> s != null && !s.isBlank();
+Predicate<String> isJava = s -> s.contains("Java");
+Predicate<String> valid = notBlank.and(isJava);           // and / or / negate
+
+Function<String, String> trim = String::strip;
+Function<String, Integer> len = String::length;
+Function<String, Integer> trimThenLen = trim.andThen(len); // 先 trim 再 len（compose 顺序相反）
+
+Consumer<String> log = s -> System.out.println("LOG: " + s);
+Consumer<String> audit = s -> System.out.println("AUDIT: " + s);
+log.andThen(audit).accept("提交订单");
+```
+
 #### 3.3 捕获局部变量
 
 ```java
@@ -300,7 +400,25 @@ Predicate<Integer> passed = score -> score >= cutoff;
 System.out.println(passed.test(65)); // true
 ```
 
-Lambda 捕获的局部变量必须是 `final` 或事实上没有再次赋值的变量。引用指向的对象仍可能被修改，这条语言规则不能保证并发安全。
+Lambda 捕获的外部局部变量必须是 `final` 或**事实上不可变（effectively final）**，否则编译报错：
+
+```java
+int killCount = 0;
+// 编译报错：Variable used in lambda expression should be final or effectively final
+entities.removeIf(entity -> {
+    if (entity.getHp() <= 0) {
+        killCount++; // ❌ 不允许在 Lambda 内修改外部局部变量
+        return true;
+    }
+    return false;
+});
+```
+
+**原因与替代方案**：
+- **捕获的是值的拷贝**：局部变量存放在栈帧上，Lambda 捕获基本类型的数值拷贝或引用类型的引用拷贝，因此禁止对局部变量重新赋值；但通过捕获的对象引用仍可修改对象内部状态，这条语言规则不能自动保证无副作用或线程安全。
+- **需要在 Lambda 内计数或累加时**：
+  - 单线程场景：将计数器定义为**类的成员变量**（对象在堆上，Lambda 捕获对象引用），或使用单元素数组；
+  - 多线程场景：使用 `AtomicInteger`（如 `count.incrementAndGet()`，底层基于 CAS 保证原子更新，避免普通 `count++` 丢失更新）。
 
 ---
 
@@ -316,6 +434,7 @@ Lambda 捕获的局部变量必须是 `final` 或事实上没有再次赋值的�
 | 指定对象的实例方法 | `s -> System.out.println(s)` | `System.out::println` |
 | 由第一个参数提供调用对象 | `s -> s.length()` | `String::length` |
 | 构造方法 | `() -> new ArrayList<>()` | `ArrayList::new` |
+| 数组构造 | `len -> new int[len]` | `int[]::new` |
 
 ```java
 record Student(long id, String name, int score) {}
@@ -369,6 +488,43 @@ interface ScoreRule {
 
 Stream 用来描述如何处理一批数据。集合负责保存元素，流负责组织计算过程。
 
+| 核心特性 | 说明 |
+| --- | --- |
+| **不存储数据** | Stream 不是集合，而是数据计算的“管道” |
+| **不改变源数据** | 操作后原集合内容不变，返回新结果 |
+| **惰性求值** | 中间操作不会立刻执行，遇到终止操作才触发 |
+| **一次性消费** | 流只能消费一次，用完即关闭；再次计算需重新建流 |
+| **函数式链式调用** | 参数多为 Lambda 或方法引用，支持流水线组合 |
+
+```text
++--------------------+       +--------+   +--------+   +-----+   +---------+
+| stream of elements +-----> | filter +-> | sorted +-> | map +-> | collect |
++--------------------+       +--------+   +--------+   +-----+   +---------+
+```
+
+**常见建流方式**：
+
+```java
+// 1. 集合（最常用）
+list.stream();
+list.parallelStream();                              // 并行流
+
+// 2. 数组
+Arrays.stream(array);
+Arrays.stream(array, from, to);                     // 指定范围
+
+// 3. 直接创建与无限流
+Stream.of("a", "b", "c");
+Stream.empty();                                     // 空流
+Stream.iterate(0, n -> n + 2).limit(10);            // 0, 2, 4, 6...
+Stream.generate(Math::random).limit(5);             // 5 个随机数
+
+// 4. 其他来源
+"abc".chars();                                      // IntStream
+Files.lines(Paths.get("file.txt"));                 // 文件逐行（需配合 try-with-resources 关闭）
+Pattern.compile(",").splitAsStream("a,b,c");        // 正则切分为流
+```
+
 ```java
 record Student(String name, int score) {}
 
@@ -406,6 +562,7 @@ System.out.println(names); // [王五, 张三]
 | `flatMap(function)` | 将各元素生成的流合并为一个流 | 适合展开嵌套集合 |
 | `distinct()` | 去重 | 依赖元素相等性，按 ID 去重需另行定义规则 |
 | `sorted(comparator)` | 排序 | 通常需要先看到全部输入 |
+| `peek(consumer)` | 遍历查看（常用于调试打印） | 中间操作可能被优化跳过，不要用来做必须执行的业务副作用 |
 | `skip(n)`、`limit(n)` | 跳过、截取 | 先排序再截取才有确定的排名含义 |
 | `takeWhile`、`dropWhile`，JDK 9 | 取出、跳过满足条件的连续前缀 | 对有序流只检查开头的连续部分 |
 
@@ -431,9 +588,13 @@ System.out.println(scores.stream().filter(s -> s >= 60).toList());    // [90, 85
 
 ```java
 List<Integer> scores = List.of(80, 90, 100);
-int sum = scores.stream().mapToInt(Integer::intValue).sum();
-double avg = scores.stream().mapToInt(Integer::intValue).average().orElseThrow();
+int sum = scores.stream().mapToInt(Integer::intValue).sum();                        // IntStream
+long count = scores.stream().mapToLong(Long::valueOf).count();                      // LongStream
+double avg = scores.stream().mapToDouble(Double::valueOf).average().orElseThrow();  // DoubleStream
 int total = scores.stream().reduce(0, Integer::sum);
+
+// 数值流转回对象流（装箱）
+Stream<Integer> boxed = IntStream.range(1, 100).boxed();
 
 System.out.println(sum);   // 270
 System.out.println(avg);   // 90.0
@@ -442,6 +603,8 @@ System.out.println(total); // 270
 
 | 方法 | 返回值或语义 |
 | --- | --- |
+| `collect(collector)` | 按收集器汇总为集合、Map、字符串或统计对象（最常用） |
+| `toArray()` | 转为 `Object[]`（或 `toArray(String[]::new)` 转为指定类型数组） |
 | `count()` | 返回 `long` 类型的元素数 |
 | `findFirst()`、`findAny()` | 取得第一个或任意一个元素，可能为空 |
 | `anyMatch`、`allMatch`、`noneMatch` | 判断至少一个、全部、全部不满足。空流分别返回 `false`、`true`、`true` |
@@ -462,6 +625,74 @@ System.out.println(total); // 270
 | `stream.collect(Collectors.toCollection(ArrayList::new))` | 8 | 明确得到可修改的 `ArrayList` |
 
 **项目取舍**　已经在内存中的少量数据适合用流转换。大表的筛选、排序、聚合和分页通常优先交给数据库执行，避免把全表取回 JVM 后再做 `skip` 和 `limit`。需要提前跳出、多步状态变化或逐项处理异常时，普通循环往往更清楚。
+
+#### 5.5 常用代码模板与注意事项
+
+**1. 列表逐个转换（替代 `for` 循环）**
+
+```java
+// 每个元素交给已有的转换方法，结果仍是列表
+List<UserResponse> responses = users.stream()
+    .map(UserResponse::from)   // 方法引用，等价于 u -> UserResponse.from(u)
+    .toList();                 // JDK 16+，返回不可修改列表
+```
+
+等价的传统写法：
+
+```java
+List<UserResponse> responses = new ArrayList<>();
+for (User user : users) {
+    responses.add(UserResponse.from(user));
+}
+```
+
+两种写法得到的元素内容相同，区别只在 `toList()` 的结果不能增删。转换后还要继续追加、删除元素时，用 `new ArrayList<>(...)` 包一层或改用 `collect(Collectors.toCollection(ArrayList::new))`。
+
+**2. 常用业务模板速查**
+
+```java
+// (1) 过滤 + 转换 + 去重排序
+List<String> names = users.stream()
+    .filter(u -> u.getAge() >= 18)
+    .map(User::getName)
+    .distinct()
+    .sorted()
+    .toList();
+
+// (2) 取 Top N
+List<User> top3 = users.stream()
+    .sorted(Comparator.comparing(User::getScore).reversed())
+    .limit(3)
+    .toList();
+
+// (3) 拼接 ID 字符串 -> "1,2,3,4"
+String ids = userList.stream()
+    .map(u -> String.valueOf(u.getId()))
+    .collect(Collectors.joining(","));
+
+// (4) 查找首个匹配项并防空值
+User first = users.stream()
+    .filter(u -> u.getAge() > 18)
+    .findFirst()
+    .orElse(null);  // 或 orElseThrow() / ifPresent()
+
+// (5) 大数据量并行求和（评估后再用）
+long total = numbers.parallelStream()
+    .mapToLong(Long::longValue)
+    .sum();
+```
+
+**3. Stream 使用注意事项**
+
+| 注意点 | 说明 |
+| --- | --- |
+| **流只能消费一次** | 终止操作后流即关闭，再次遍历需重新 `stream()` |
+| **避免在流中修改外部变量** | Lambda 要求捕获的局部变量为 `final` 或 effectively final |
+| **谨慎使用并行流** | 数据量小、涉及线程安全或要求严格有序时不要用 `parallelStream()` |
+| **不要在 Stream 中直接抛受检异常** | 标准函数式接口不支持直接抛出 checked exception，需封装处理或改用普通循环 |
+| **复杂逻辑适当拆分** | 链式调用过长时拆成多步或提取命名方法，保证可读性 |
+| **优先使用方法引用** | `map(User::getName)` 比 `map(u -> u.getName())` 更简洁 |
+| **`toList()` 返回不可修改列表** | 结果不能增删；需后续修改时用 `new ArrayList<>(...)` 或 `Collectors.toCollection(ArrayList::new)` |
 
 ---
 
@@ -512,7 +743,7 @@ Map<Long, Integer> best = attempts.stream()
 System.out.println(best.get(1L)); // 88
 ```
 
-`toMap` 的三个参数分别决定键、值和重复键的合并方式。只有两个参数时，出现重复键会抛出 `IllegalStateException`。
+`toMap` 的三个参数分别决定键、值和重复键的合并方式。只有两个参数时，出现重复键会抛出 `IllegalStateException`。**注意：`Collectors.toMap` 不允许映射出的 value 为 `null`**（内部调用 `HashMap.merge`，遇到 `null` 值直接抛 `NullPointerException`），允许空值时需改用 `forEach` 或 `collect(HashMap::new, (m, e) -> m.put(k, v), HashMap::putAll)`。
 
 | 业务要求 | 处理方式 |
 | --- | --- |
@@ -536,6 +767,44 @@ System.out.println(text); // 80, 55, 90
 ```
 
 `partitioningBy` 固定产生 `true` 和 `false` 两组，即使某组没有元素也会保留该键。`Collectors.mapping` 可以在分组后只提取需要的字段，例如 `groupingBy(Student::group, mapping(Student::name, toList()))`，这里假设已静态导入对应的收集器方法。
+
+#### 6.4 常用收集器速查
+
+```java
+// 1. 收集为指定集合类型
+Set<User> userSet = users.stream().collect(Collectors.toSet());
+LinkedList<User> linked = users.stream().collect(Collectors.toCollection(LinkedList::new));
+
+// 2. 数值统计（计数、求和、平均、一次性汇总全部统计信息）
+long count = users.stream().collect(Collectors.counting());
+int totalAge = users.stream().collect(Collectors.summingInt(User::getAge));
+double avgAge = users.stream().collect(Collectors.averagingInt(User::getAge));
+IntSummaryStatistics stats = users.stream().collect(Collectors.summarizingInt(User::getAge));
+// stats 提供 getCount() / getSum() / getAverage() / getMin() / getMax()
+
+// 3. 最值与归约
+Optional<User> oldest = users.stream()
+    .collect(Collectors.maxBy(Comparator.comparing(User::getAge)));
+int ageSum = users.stream()
+    .collect(Collectors.reducing(0, User::getAge, Integer::sum));
+
+// 4. 字符串拼接的三种重载
+names.stream().collect(Collectors.joining());                 // "abc"
+names.stream().collect(Collectors.joining(", "));             // "a, b, c"
+names.stream().collect(Collectors.joining(", ", "[", "]"));   // "[a, b, c]"
+
+// 5. collectingAndThen：收集完成后再做一次收尾转换
+List<String> unmodifiable = names.stream()
+    .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
+
+// 6. teeing（JDK 12）：一次遍历同时完成两个收集器并合并结果，避免把流遍历两遍
+record Range(int min, int max) {}
+Range range = Stream.of(80, 55, 92, 70).collect(Collectors.teeing(
+    Collectors.minBy(Integer::compareTo),
+    Collectors.maxBy(Integer::compareTo),
+    (min, max) -> new Range(min.orElse(0), max.orElse(0))
+)); // Range[min=55, max=92]
+```
 
 ---
 
@@ -565,7 +834,11 @@ System.out.println(name); // 匿名用户
 | `Optional.empty()` | 直接表示无结果 |
 | `map(fn)` | 有值时转换，转换结果为 `null` 时变为空 |
 | `flatMap(fn)` | 转换函数本身返回 Optional 时，避免形成嵌套 |
+| `filter(predicate)` | 有值且满足条件时保留，否则变为空 |
+| `isPresent()` | 判断是否有值 |
 | `ifPresent(action)` | 有值时执行操作 |
+| `ifPresentOrElse(action, emptyAction)`，JDK 9 | 有值执行前者，无值执行后者，替代 `if (opt.isPresent()) ... else ...` |
+| `or(supplier)`，JDK 9 | 无值时惰性返回另一个 `Optional`（适合一级缓存未命中再查二级数据源） |
 | `orElseThrow(supplier)` | 无值时按需创建并抛出指定异常 |
 | `stream()`，JDK 9 | 将 Optional 转为含零个或一个元素的流 |
 | `isEmpty()`，JDK 11 | 判断是否无值 |
@@ -637,6 +910,41 @@ System.out.println(hours); // 48
 ```
 
 `yield` 把当前分支的值交给 switch 表达式。`return` 用于从方法返回，`break` 用于跳出相应语句或循环。简单常量映射直接用箭头返回即可。
+
+#### 8.3 `return switch`、穷尽性检查与旧式 switch 对比
+
+`switch` 表达式可以直接跟在 `return` 后，先按条件命中分支，再把该分支算出的值作为方法返回值（末尾分号属于 `return` 语句）：
+
+```java
+private boolean isAllowed(int oldStatus, int newStatus) {
+    return switch (oldStatus) {
+        case 1 -> newStatus == 2 || newStatus == 3 || newStatus == 4;
+        case 3 -> newStatus == 1 || newStatus == 4;
+        default -> false;
+    };
+}
+```
+
+传入 `1 → 3` 时，先选中 `case 1`，再计算 `false || true || false`，最终返回 `true`。
+
+**穷尽性检查避免漏分支**：相比多个 `if` 各自 `return` 容易遗漏兜底路径导致编译报错 `missing return statement`：
+
+```java
+// 编译报错：传入 2 → 3 时三个 if 都不命中，方法缺少返回值
+private boolean isAllowed(int oldStatus, int newStatus) {
+    if (oldStatus == 1 && newStatus == 3) return true;
+    if (oldStatus == 3 && newStatus == 1) return true;
+    if (oldStatus == 3 && newStatus == 4) return true;
+}
+```
+
+使用 `return switch` 时，编译器强制要求覆盖所有可能取值（或提供 `default`），既保证穷尽性，也不必在方法末尾额外补写 `return false`。
+
+| 对比维度 | 旧式 `case X:` | 箭头 `case X ->` |
+| --- | --- | --- |
+| 是否贯穿 | 会贯穿，需要手写 `break` | 不会贯穿，不需要 `break` |
+| 能否作为表达式 | 不能（只能配合 `return` / 赋值语句） | 能，可直接 `return switch (...)` 或赋值 |
+| 多语句分支 | 直接写多条语句 | 用花括号 `{ ... }` 包裹，并用 `yield` 返回本分支值 |
 
 ---
 
@@ -727,9 +1035,11 @@ scores.add(90);
 | `stripLeading()`、`stripTrailing()` | 11 | 分别处理开头、结尾的空白 |
 | `lines()` | 11 | 按行生成 `Stream<String>` |
 | `repeat(n)` | 11 | `"ab".repeat(2)` 得到 `"abab"` |
+| `indent(n)` | 12 | 按行增减缩进空格并在末尾规范换行 |
+| `transform(fn)` | 12 | 将字符串交给函数转换，便于链式调用：`" java ".transform(String::strip).transform(String::toUpperCase)` |
 | `formatted(args)` | 15 | `"第%d轮".formatted(2)` 得到 `"第2轮"` |
 
-`trim()` 处理首尾编码值不超过 U+0020 的字符。`strip()` 的空白判断覆盖更多 Unicode 空白字符。调用任何实例方法前都要考虑引用本身是否为 `null`。
+`trim()` 处理首尾编码值不超过 U+0020 的字符。`strip()` 的空白判断覆盖更多 Unicode 空白字符。拼接多个字符串还可直接使用 JDK 8 的 `String.join(", ", List.of("A", "B"))`。调用任何实例方法前都要考虑引用本身是否为 `null`。
 
 #### 11.2 文本块 · JDK 15
 
@@ -745,7 +1055,17 @@ String sql = """
 System.out.println(sql.endsWith("\n")); // true
 ```
 
-文本块适合多行 SQL、JSON 和测试文本。开头的三个双引号后需要换行。编译器会移除附带缩进，结束分隔符单独占一行时，本例最后会保留换行符。
+文本块适合多行 SQL、JSON 和测试文本。开头的三个双引号后必须换行。编译器以各非空行和结束分隔符 `"""` 中最左边的列作为公共缩进基准并剥离；结束分隔符单独占一行时，末尾会保留一个换行符。
+
+**两个实用转义符（JDK 15）**：
+- 行尾 `\`：连接下一行、抑制换行符（适合超长文本在源码里折行，但运行时仍为单行）；
+- `\s`：转换为普通空格并阻止编译器剥离该行末尾的空白字符（常用于固定宽度对齐文本）。
+
+```java
+String singleLine = """
+    Hello \
+    World"""; // "Hello World"（无换行）
+```
 
 这里的 `?` 是 JDBC 参数占位符，需通过 `PreparedStatement` 绑定实际值。MyBatis 映射语句使用其参数绑定语法，例如 `#{className}`。文本块只负责表达字符串，动态输入仍应通过参数绑定传递。
 
@@ -787,9 +1107,12 @@ try {
 }
 ```
 
-- `readString` 和 `writeString` 不指定字符集时使用 UTF-8。默认的 `writeString` 会创建文件或截断已有文件，追加时需选择 `StandardOpenOption.APPEND` 等选项。
+- `readString` 和 `writeString` 不指定字符集时使用 UTF-8。默认的 `writeString` 会创建文件或截断已有文件，追加时需选择 `StandardOpenOption.APPEND` 等选项。二进制文件可用 `Files.readAllBytes` / `Files.write`。
 - 小文件可一次读成字符串。大日志可用 `Files.lines` 逐行处理，并用 try-with-resources 及时关闭文件。
 - `Files.list` 和 `Files.walk` 返回的流也可能持有打开的目录资源。集合上的 `list.stream()` 通常无需显式关闭。
+- **流拷贝与文件对比（JDK 9 / 12）**：
+  - `inputStream.transferTo(outputStream)`（JDK 9）：直接将输入流全部拷贝到输出流，替代手写 `byte[8192]` 缓冲循环；
+  - `Files.mismatch(path1, path2)`（JDK 12）：比较两个文件内容，内容完全一致返回 `-1L`，否则返回首个不同字节的偏移位置。
 
 #### 12.2 try-with-resources 的改进
 
@@ -832,6 +1155,21 @@ System.out.println(restored.equals(local)); // true
 ```
 
 本地时间需要附加时区或偏移量才能确定对应时刻。涉及夏令时的地区还可能出现不存在或重复的本地时间。核心日期时间类型不可变，`plusDays`、`minusHours` 等方法返回计算结果，调用方需要保存返回值。
+
+**常见间隔计算与旧 API 互转**：
+
+```java
+// 1. 计算差值：日期间隔用 Period / ChronoUnit，时间差用 Duration
+long days = ChronoUnit.DAYS.between(LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 10)); // 9
+Period period = Period.between(LocalDate.of(2027, 1, 15), LocalDate.of(2027, 3, 20));     // P2M5D
+long millis = Duration.between(Instant.EPOCH, Instant.now()).toMillis();
+
+// 2. 与旧 java.util.Date 互转（桥接旧库或 JDBC）
+Date legacy = Date.from(point);
+Instant fromLegacy = legacy.toInstant();
+```
+
+> `Duration.between` 需要带时间部分的对象（如 `Instant`、`LocalDateTime`），传 `LocalDate` 会抛 `UnsupportedTemporalTypeException`；`Period.between` 则专用于 `LocalDate`。落库时需与表字段类型对齐：存全球唯一时刻优先用 UTC 的 `Instant` / `OffsetDateTime`，存本地排期用 `LocalDateTime` 并明确业务约定。
 
 #### 13.2 格式化与严格解析
 
@@ -885,7 +1223,7 @@ Instant now = Instant.now(clock);
 System.out.println(now.isBefore(cutoff)); // false
 ```
 
-业务方法可以接收 `Clock`，运行时传入 `Clock.systemUTC()`，测试时传入 `Clock.fixed(...)`。这样无需修改系统时间，也无需真的等待几十个小时。测量某段代码的实际耗时则适合用两次 `System.nanoTime()` 的差值。
+业务方法可以接收 `Clock`，运行时传入 `Clock.systemUTC()`，测试时传入 `Clock.fixed(...)`（在 Spring Boot 中注册为 `@Bean` 并构造器注入的写法见 [Spring Boot 3.4.1 用 Clock 管理时间](../../Spring/Spring%20Boot/Spring%20Boot.md#341-用-clock-管理时间可测试的时间源)）。这样无需修改系统时间，也无需真的等待几十个小时。测量某段代码的实际耗时则适合用两次 `System.nanoTime()` 的差值。
 
 ---
 
@@ -898,6 +1236,8 @@ System.out.println(now.isBefore(cutoff)); // false
 | `HttpClient` | 连接复用、连接超时、重定向策略等 |
 | `HttpRequest` | URI、请求方法、请求头、请求体、请求超时 |
 | `HttpResponse<T>` | 状态码、响应头、响应体 |
+
+> 在 Spring Boot 项目中调用外部 HTTP 接口时，更常使用封装层 [Spring Boot 7.1 RestClient / WebClient](../../Spring/Spring%20Boot/Spring%20Boot.md#71-restclient--webclient-封装-ai-接口)。
 
 下面的方法将客户端作为参数传入，便于在多次调用中复用同一个客户端。
 
@@ -983,6 +1323,7 @@ try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
 | `thenCompose` | 下一步依赖上一步且本身返回异步结果，展开嵌套 |
 | `thenCombine` | 等两个结果都正常完成后，将它们合并 |
 | `allOf` | 等待一组任务全部结束，返回 `CompletableFuture<Void>` |
+| `anyOf` | 等待一组任务中**最先完成**的那个，返回 `CompletableFuture<Object>` |
 | `exceptionally` | 仅在异常时计算替代结果 |
 | `handle` | 同时接收结果和异常，生成新结果 |
 | `whenComplete` | 观察完成情况，适合记录耗时或错误 |
@@ -1002,6 +1343,23 @@ System.out.println(flat.join());          // 用户8
 ```
 
 如果转换函数只返回普通值，优先用 `thenApply`。如果转换函数本身就返回异步阶段，使用 `thenCompose` 通常更直接。
+
+**并发汇总多个同类任务（`allOf` 取结果模板）**：`CompletableFuture.allOf` 本身返回 `Void`，应在 `allOf` 完成后再逐个读取各子任务的结果：
+
+```java
+List<CompletableFuture<String>> tasks = List.of(
+    CompletableFuture.supplyAsync(() -> "用户信息", pool),
+    CompletableFuture.supplyAsync(() -> "订单列表", pool),
+    CompletableFuture.supplyAsync(() -> "优惠券", pool)
+);
+
+List<String> results = CompletableFuture
+    .allOf(tasks.toArray(CompletableFuture[]::new))
+    .thenApply(ignored -> tasks.stream().map(CompletableFuture::join).toList())
+    .join(); // [用户信息, 订单列表, 优惠券]
+```
+
+> 此时所有任务均已结束，`thenApply` 里的 `CompletableFuture::join` 不会阻塞，且能保持与提交顺序一致的结果列表。若只需取最快返回的一个镜像源结果，可用 `CompletableFuture.anyOf(...)`。
 
 #### 15.3 超时、异常与线程选择
 
@@ -1027,6 +1385,13 @@ System.out.println(result); // 未取得结果
 平台线程通常与操作系统线程一一对应。虚拟线程由 JVM 调度，可以在较少的平台线程上运行大量任务。虚拟线程执行很多阻塞 I/O 操作时，JVM 可以暂时释放承载它的平台线程，让其他任务运行。
 
 典型场景是大量并发请求都需要等待数据库或外部 HTTP 响应。虚拟线程有助于提高这类工作负载的并发能力，单次 SQL 的执行时间仍取决于数据库和查询本身。
+
+| 对比维度 | 传统平台线程 | 虚拟线程（JDK 21） |
+| --- | --- | --- |
+| 创建方式 | `new Thread(task).start()` | `Thread.ofVirtual().start(task)` / `Thread.startVirtualThread(task)` |
+| 资源开销 | 大（绑定操作系统线程） | 极小（由 JVM 调度管理） |
+| 数量上限 | 通常几千级 | 轻松几十万级 |
+| 适用场景 | CPU 密集或少量长生命周期任务 | 高并发、大量等待 I/O 的短任务 |
 
 ```java
 Thread thread = Thread.startVirtualThread(() -> {
@@ -1060,7 +1425,7 @@ try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
 | 数据库连接池 | 管理和限制同时使用的数据库连接 |
 | `Semaphore` | 限制同一时间进入某段操作的任务数 |
 
-CPU 密集型计算仍受 CPU 核数约束。虚拟线程通常按任务创建，限制下游并发时可用信号量或连接池。JDK 21 中，在 `synchronized` 保护区内执行长时间阻塞操作可能导致虚拟线程固定在承载线程上。JDK 24 改进了这一行为，升级后要按实际版本分析。
+CPU 密集型计算仍受 CPU 核数约束。虚拟线程通常按任务创建，限制下游并发时可用信号量或连接池。JDK 21 中，在 `synchronized` 保护区内执行长时间阻塞操作可能导致虚拟线程固定在承载线程上（`synchronized` 原理与锁升级见 [Java 补充理解 五.3 synchronized 关键字](补充理解.md#3-synchronized-关键字)）。JDK 24 改进了这一行为，升级后要按实际版本分析。Spring Boot 3.2+ 启用虚拟线程及 `@Async` 线程池配置见 [Spring Boot 11.4 @Async 自定义线程池](../../Spring/Spring%20Boot/Spring%20Boot.md#114-async-自定义线程池-v40-新增)。
 
 ---
 
@@ -1099,8 +1464,8 @@ try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
 
 - `parallelStream()` 适合评估可拆分、互不依赖且计算量较大的内存任务。先测量再决定，少量数据可能被任务拆分和合并的开销抵消。
 - 避免从多个线程向同一个普通 `ArrayList` 执行 `add`。可使用 `map(...).toList()` 让流完成结果收集。
-- `ThreadLocal` 把值绑定到当前线程。把工作提交到另一个线程时，不能假设原线程的登录信息、日志上下文或事务资源自动可用。
-- 使用 Spring 常规命令式事务时，外层方法的事务通常绑定在当前线程。异步任务中的写入可能另行提交。若报名记录和名额变更要求同时成功或回滚，应先明确事务边界，避免直接拆给两个线程。
+- `ThreadLocal` 把值绑定到当前线程。把工作提交到另一个线程时，不能假设原线程的登录信息、日志上下文或事务资源自动可用（通过 `TaskDecorator` 跨线程传递 MDC 上下文的示例见 [Spring Boot 11.4 @Async 自定义线程池](../../Spring/Spring%20Boot/Spring%20Boot.md#114-async-自定义线程池-v40-新增)）。
+- 使用 Spring 常规命令式事务时，外层方法的事务通常绑定在当前线程。异步任务中的写入可能另行提交。若报名记录和名额变更要求同时成功或回滚，应先明确事务边界，避免直接拆给两个线程（详见 [MyBatis 事务补充理解 九、第八阶段：数据库事务与外部副作用](../../MyBatis/知识笔记/MyBatis基础篇/补充理解/事务补充理解.md#九第八阶段数据库事务与外部副作用)）。
 - 连接池只有 20 个可用连接时，创建 1,000 个虚拟线程也不会增加连接数。先排查具体耗时来自等待连接、SQL 执行、锁等待还是网络请求。
 
 
@@ -1116,19 +1481,20 @@ try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
 
 | JDK | 优先记住的变化 |
 | --- | --- |
-| 8 | Lambda、方法引用、函数式接口、Stream、Optional、接口默认方法、Map 增强、java.time、CompletableFuture |
-| 9 | 模块系统、JShell、集合 `of`、接口私有方法、资源关闭语法改进、流与 Optional 增强 |
+| **8 (LTS)** | Lambda、方法引用、函数式接口、Stream、Optional、`Collection.removeIf`、接口默认方法、Map 增强、`java.time`、`CompletableFuture` |
+| 9 | 模块系统、JShell、集合 `of`、接口私有方法、资源关闭语法改进、`InputStream.transferTo`、流与 `Optional.ifPresentOrElse`/`or`、`CompletableFuture.orTimeout` |
 | 10 | 局部变量 `var`、集合 `copyOf`、不可修改收集器 |
-| 11 | 标准 HttpClient、字符串与文件 API、运行单文件源码、Lambda 形参 `var` |
-| 14 | switch 表达式、更具体的空指针异常信息 |
-| 15 | 文本块、`String.formatted` |
-| 16 | record、instanceof 模式匹配、`Stream.toList()` |
-| 17 | 密封类和密封接口、JDK 内部 API 强封装 |
+| **11 (LTS)** | 标准 `HttpClient`、字符串与文件 API（`isBlank`/`strip`/`readString`/`writeString`）、运行单文件源码、Lambda 形参 `var`、OpenJDK 内置 JFR |
+| 12 | `Collectors.teeing`、`String.indent`/`transform`、`Files.mismatch` |
+| 14 | `switch` 表达式、更具体的空指针异常信息（Helpful NPE） |
+| 15 | 文本块（`"""`）、`String.formatted` |
+| 16 | `record`、`instanceof` 模式匹配、`Stream.toList()` |
+| **17 (LTS)** | 密封类和密封接口（`sealed`）、JDK 内部 API 强封装 |
 | 18 | 标准 Java API 默认字符集统一为 UTF-8，控制台 I/O 可能使用其他编码 |
-| 19 | `ExecutorService` 支持自动关闭 |
-| 21 | 虚拟线程、有序集合接口、switch 模式匹配、record 模式、HttpClient 自动关闭 |
+| 19 | `ExecutorService` 支持自动关闭（`AutoCloseable`） |
+| **21 (LTS)** | 虚拟线程、有序集合接口（`SequencedCollection`）、`switch` 模式匹配、`record` 模式、`HttpClient` 自动关闭、分代 ZGC |
 
-表中选取后端常用的正式特性。某个版本里出现过预览语法，不代表项目可以在默认编译选项下使用。
+表中选取后端常用的正式特性。企业项目通常优先选择 **LTS（长期支持）版本**（8 → 11 → 17 → 21 → 25）；某个版本里出现过预览语法，不代表项目可以在默认编译选项下使用。
 
 #### 18.2 为什么装了 JDK 21，项目仍然无法编译
 
@@ -1186,7 +1552,14 @@ JDK 11 移除了原来随 JDK 分发的部分 Java EE 与 CORBA 模块，例如 
 - JDK 11 起可以用 `java CourseDemo.java` 直接运行单文件示例，适合验证一小段独立逻辑。
 - 需要查看编译结果时，使用 `javac CourseDemo.java`，再执行 `java CourseDemo`。
 - JDK 9 引入的 `jshell` 适合临时验证表达式。输入 `List.of(1, 2, 3).reversed()` 查看结果，使用 `/exit` 退出。
-- JDK 14 改进了 JVM 产生的空指针异常信息。排查链式调用时，先读异常中指出的空引用，再结合堆栈中的第一处业务代码定位数据来源。
+- JDK 14 改进了 JVM 产生的空指针异常信息（Helpful NullPointerExceptions），会精确指明链式调用中哪一段为空：
+
+```text
+// JDK 14+ 精确指出是 order.getUser() 返回了 null，而不只停留在行号
+NullPointerException: Cannot invoke "User.getName()" because the return value of "Order.getUser()" is null
+```
+
+排查时先读异常指出的空引用，再结合堆栈中的第一处业务代码定位数据来源。
 
 ---
 
@@ -1259,6 +1632,33 @@ jfr print --events jdk.VirtualThreadPinned demo.jfr
 | 25 | Scoped Values | 在有限调用范围内向下层方法传递上下文，适合了解请求上下文的设计 |
 | 25 | 灵活的构造方法体 | 可以在显式 `super(...)` 或 `this(...)` 之前进行受限制的参数校验与准备工作 |
 | 25 | 模块导入、紧凑源文件与实例 main 方法 | 简化小程序、教学代码和部分导入声明，普通后端项目按需采用 |
+
+**JDK 22～25 语法速览**（以下片段仅作查阅示意，需对应版本 JDK 编译）：
+
+```java
+// 1. 未命名变量 _（JDK 22）：明确表示忽略异常变量或 Lambda 参数
+try {
+    int n = Integer.parseInt(input);
+} catch (NumberFormatException _) {
+    // 不需要命名用不到的异常变量
+}
+map.forEach((_, value) -> System.out.println(value));
+
+// 2. Stream Gatherers（JDK 24）：原生按固定大小分批
+List<List<Integer>> batches = Stream.of(1, 2, 3, 4, 5)
+    .gather(Gatherers.windowFixed(2))
+    .toList(); // [[1, 2], [3, 4], [5]]
+
+// 3. 灵活构造方法体（JDK 25）：在 super(...) 之前先做参数校验，避免无效对象构造
+class PositiveRange extends Range {
+    PositiveRange(int start, int end) {
+        if (start < 0 || end < start) {
+            throw new IllegalArgumentException("区间不合法");
+        }
+        super(start, end);
+    }
+}
+```
 
 **正式与预览要分开。** 结构化并发在 JDK 21 和 JDK 25 中都属于预览功能，API 也有变化。JDK 21 教程中的字符串模板同样属于当时的预览功能。当前项目无需为学习这些内容打开预览开关。
 
@@ -1385,17 +1785,18 @@ Java
 
 | 能独立完成的操作 | 对应章节 |
 | --- | --- |
-| 解释 record 的浅不可变性，并防止外部修改传入集合 | 1、2 |
-| 把学生列表按成绩降序、ID 升序排序，并只返回姓名 | 3～5 |
-| 按班级统计人数和平均分，按学生 ID 保留最高分 | 6 |
-| 区分未查询到记录、空集合和真实的数值 0 | 5、7 |
-| 写出完整枚举分支，理解密封接口和模式匹配的组合 | 8、9 |
-| 判断 `var` 的实际类型，正确书写多行 SQL | 10、11 |
-| 统计日志中特定行数并自动关闭文件 | 12 |
-| 验证截止前、恰好截止、截止后三种时间条件 | 13 |
-| 区分 HTTP 非成功状态、连接超时、异步任务异常 | 14、15 |
+| 解释 record 的浅不可变性、与 Jackson/JPA 的适配边界，并防止外部修改传入集合 | 1、2 |
+| 用 `removeIf` 替代遍历删除，用 `computeIfAbsent`/`merge` 完成分组与计数 | 2 |
+| 解释 Lambda 变量捕获限制，把学生列表按成绩降序、ID 升序排序并只返回姓名 | 3～5 |
+| 按班级统计人数和平均分，按学生 ID 保留最高分，用 `teeing` 一次遍历算最值 | 6 |
+| 区分未查询到记录、空集合和真实的数值 0，用 `or` / `ifPresentOrElse` 处理空值分支 | 5、7 |
+| 写出穷尽的 `return switch` 分支，理解密封接口和模式匹配的组合 | 8、9 |
+| 判断 `var` 的实际类型，正确书写多行 SQL 与文本块缩进 | 10、11 |
+| 统计日志中特定行数、用 `transferTo` 拷贝流并自动关闭文件 | 12 |
+| 计算日期/时间差，验证截止前、恰好截止、截止后三种时间条件 | 13 |
+| 区分 HTTP 非成功状态与超时，用 `CompletableFuture.allOf` 并发汇总多任务结果 | 14、15 |
 | 解释虚拟线程、连接池、事务绑定和并发上限之间的关系 | 16、17 |
-| 查出正在编译和运行项目的 JDK 版本，选择合适的排障命令 | 18、19 |
+| 查出正在编译和运行项目的 JDK 版本（及 LTS 选型），选择合适的排障命令 | 18、19 |
 
 ## 参考资料
 

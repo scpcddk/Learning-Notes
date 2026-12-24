@@ -119,10 +119,10 @@ mybatis-plus:
 >
 > 3. 若还没有应用运行配置，可新建 **Application** 配置，将带有 `@SpringBootApplication` 的启动类设为主类；也可以编辑从该类的 `main()` 运行入口生成的临时配置。 [IDEA 运行配置](https://www.jetbrains.com/help/idea/run-debug-configuration.html)
 
-### 3.2 选课系统开发连接
+### 3.2 核对开发库连接与账号权限
 
 > [!info] 数据库账号权限
-> 已创建**业务账号** `student_app`，授权结果显示它具有对 `course_selection_dev` 的**查询、新增、修改和删除权限**。应用连接待实测。
+> 为应用配置独立账号，按业务需要授予目标库的读写权限。先确认实际连接身份与权限，再验证应用能否通过数据源访问目标表。
 
 > [!important] 启动前核对连接
 > 启动前用同一账号通过 TCP 连接开发库，执行 `SELECT DATABASE(), CURRENT_USER();` 和 `SHOW TABLES;`，核对**当前库、匹配账号及可见表**。
@@ -133,7 +133,7 @@ mybatis-plus:
 >
 > 1. Spring Boot 启动后，通过 Mapper 对目标库执行一条**只读查询**，并核对返回值。
 >
-> 2. 用种子数据做 Mapper 验收时，使用对 `course_selection_test` 有查询权限的**测试账号**，按 `student_no = '20260001'` 查询并核对**学生记录和实体映射**。
+> 2. 在隔离测试库中准备一条已知记录，按唯一编号查询，核对返回行数和字段映射。例如，确认列 `account_code` 的值能正确写入实体属性 `accountCode`。
 
 ### 3.4 配置项说明
 
@@ -141,7 +141,7 @@ mybatis-plus:
 
   `classpath:mapper/*.xml` 匹配 `mapper` 的**直接子文件**，`classpath*:mapper/**/*.xml` 可**跨类路径位置**匹配 `mapper` 及其子目录中的 XML。`BaseMapper` 的通用方法可直接使用。 [Spring 资源路径规则](https://docs.spring.io/spring-framework/reference/core/resources.html)
 
-- **`mybatis-plus.configuration.map-underscore-to-camel-case`**：**默认是 `true`**，例如把 `student_no` 映射到 `studentNo`。
+- **`mybatis-plus.configuration.map-underscore-to-camel-case`**：**默认是 `true`**，例如把 `account_code` 映射到 `accountCode`。
 
   可显式写出团队约定。 [MyBatis-Plus 配置参考](https://baomidou.com/reference/)
 
@@ -160,11 +160,11 @@ mybatis-plus:
 
 - 数据源写在基础 `application.yaml` 中，**每次启动都会加载**这些参数。
 
-- 选课系统当前用 `spring.config.activate.on-profile: mysql` 限定数据源所在的 YAML 文档，IDEA 的应用运行配置中设置 `SPRING_PROFILES_ACTIVE=mysql` 时加载该文档。
+- 可以用 `spring.config.activate.on-profile: mysql` 限定数据源所在的 YAML 文档，IDEA 的应用运行配置中设置 `SPRING_PROFILES_ACTIVE=mysql` 时加载该文档。
 
   默认模式能够**无库启动**，还依赖项目对数据源自动配置的**额外排除**。 [Spring Boot 配置文档激活](https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.activation-properties) · [Spring Boot 自动配置排除](https://docs.spring.io/spring-boot/reference/using/auto-configuration.html)
 
-> [!note] V0.1 备选方案
+> [!note] 如何选择配置位置
 > 如果每次启动都需要同一个开发库，把 `spring.datasource` 放在基础配置里更直接，账号密码仍用环境变量传入。
 >
 > 需要无库启动，或要按环境切换开发库与测试库时，再用 Profile 启用相应的数据源配置。

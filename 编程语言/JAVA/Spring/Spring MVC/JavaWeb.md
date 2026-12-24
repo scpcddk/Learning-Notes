@@ -127,7 +127,7 @@ Spring 的 `org.springframework.http.HttpStatus` 用**枚举常量表示 HTTP �
 
 > Java 对象转 JSON，后来 SpringMVC 会自动帮我们完成（`@RestController` 功劳）
 
-[JSON详细笔记](../../../../../前端基础/JavaScript/JSON.md)
+[JSON详细笔记](../../../../前端基础/JavaScript/JSON.md)
 
 ---
 

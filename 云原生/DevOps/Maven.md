@@ -74,11 +74,11 @@ $tempSettings = New-TemporaryFile
 
 在 IDEA 中打开 **设置 → 构建、执行、部署 → 构建工具 → Maven**，勾选 **用户设置文件（User settings file）** 旁的 **重写（Override）**，选用独立的长期配置文件，例如 `~/.m2/settings-central.xml`，再重新加载 Maven 项目。终端构建用 `-s` 指向同一个文件。 [IDEA Maven 设置](https://www.jetbrains.com/help/idea/maven.html) · [重新加载 Maven 项目](https://www.jetbrains.com/help/idea/delegate-build-and-run-actions-to-maven.html)
 
-**选课系统实测。** IDEA 排查时使用含阿里云镜像的用户配置。终端使用临时配置从 Maven Central 下载，并以 `-DskipTests package` 得到 `BUILD SUCCESS`。随后确认 IDEA 端依赖解析已恢复。阿里云镜像是否缺少对应依赖仍待单独验证。
+**如何判断依赖解析失败的原因？** 若终端切换配置后构建成功，先对照两端实际使用的镜像、代理和本地仓库。切换配置也可能同时更新本地缓存，仅凭一次成功构建无法确认原镜像缺少依赖。
 
 #### IDEA 字节码目标与项目 JDK
 
-选课系统已确认项目 SDK 为 OpenJDK 21.0.7，项目语言级别为 Java 21，模块 SDK 继承项目设置。针对 IDEA 报出的模块目标 `5` 和回退 SDK `17`，下一项是核对 **模块 → 源 → 语言级别**。旧目标的来源以及重建结果待确认。 [IDEA 项目设置与语言级别](https://www.jetbrains.com/help/idea/project-settings-and-structure.html)
+当项目 SDK 与编译报错中的字节码目标不一致时，分别核对项目、模块和 Maven 的配置。下文以期望目标为 Java 21 的项目为例。[IDEA 项目设置与语言级别](https://www.jetbrains.com/help/idea/project-settings-and-structure.html)
 
 1. 在 **文件 → 项目结构 → 项目** 中将语言级别显式设为 21。再到 **模块 → 依赖** 核对模块使用项目 SDK（JDK 21），到 **模块 → 源** 核对语言级别为 21 或继承项目。保存、重新加载 Maven 项目并重建。 [IDEA SDK 设置](https://www.jetbrains.com/help/idea/sdk.html) · [IDEA 模块语言级别](https://www.jetbrains.com/help/idea/configure-modules.html)
 2. 若仍报旧目标，用 `.\mvnw.cmd -v` 确认 Maven 运行时的 JDK，用 `.\mvnw.cmd help:effective-pom` 核对实际生效的编译目标。目标缺失时，可在 POM 的 `<properties>` 显式设置 `<maven.compiler.release>21</maven.compiler.release>`。继承 `spring-boot-starter-parent` 的项目可能已有这个属性，以有效 POM 为准。 [Maven 编译目标](https://maven.apache.org/guides/mini/guide-java-target.html) · [Spring Boot 父 POM](https://docs.spring.io/spring-boot/maven-plugin/using.html)
@@ -195,9 +195,9 @@ Starter 替我们省掉了哪些依赖声明见 [Spring Boot 1.2 Starter 机制]
 | --- | --- |
 | 仓库根目录下的单 Maven 工程 | 根目录直接放 `pom.xml` 和 `src/`，与 `docs/`、`database/` 并列。 |
 | 放在子目录里的单 Maven 工程 | 唯一的工程放在 `backend/`，由 `backend/pom.xml` 构建 `backend/src/`。 |
-| Maven 多模块 | 聚合 POM 用 `<modules>` 声明子模块，例如 `student/` 和 `teaching/`，各模块有自己的 `pom.xml`。 |
+| Maven 多模块 | 聚合 POM 用 `<modules>` 声明子模块，例如 `api/` 和 `core/`，各模块有自己的 `pom.xml`。 |
 
-**学生选课系统采用仓库根目录下的单 Maven 工程。** 学生、课程、排课按 `src/main/java/` 下的业务包划分，作为一个 Spring Boot 应用一起测试和打包。配置 Maven Wrapper 后，在仓库根目录即可执行 `./mvnw package`。
+**Java 包与 Maven 模块是两种组织方式。** 即使 `src/main/java/` 下分别有 `user` 和 `order` 两个包，只要它们共用同一模块的 `pom.xml`，就可以一起编译、测试和打包。
 
 ---
 

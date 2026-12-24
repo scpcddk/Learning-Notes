@@ -523,7 +523,7 @@ public String encrypt(String plain) {
 | `@Primary` | 标注优先注入的实现类 | 多实现类默认注入 |
 
 > [!WARNING] **构造器依赖的 Bean 不存在时，应用启动即失败**
-> 报错形如 `Parameter 0 of constructor in ...StudentService required a bean of type 'java.time.Clock' that could not be found`。这不是业务代码问题，而是"谁负责注册这个对象"没有落实：`Clock` 要靠自己的 `@Bean` 提供，Mapper 接口则靠 `@Mapper`/`@MapperScan` 交给 MyBatis 生成代理。排查顺序：先确认类型确实在容器里（`@Bean` 方法是否被扫描到、启动类或 `@Configuration` 类是否在扫描路径内），再确认依赖它的类本身有没有被扫描到。
+> 报错形如 `Parameter 0 of constructor in ...AccountService required a bean of type 'java.time.Clock' that could not be found`。这不是业务代码问题，而是"谁负责注册这个对象"没有落实：`Clock` 要靠自己的 `@Bean` 提供，Mapper 接口则靠 `@Mapper`/`@MapperScan` 交给 MyBatis 生成代理。排查顺序：先确认类型确实在容器里（`@Bean` 方法是否被扫描到、启动类或 `@Configuration` 类是否在扫描路径内），再确认依赖它的类本身有没有被扫描到。
 
 启动类上的 `@SpringBootApplication` 既是配置入口（读取其中的 `@Bean` 方法），也是扫描起点（从所在包向下发现 `@Service` 等组件），所以把少量 `@Bean` 直接写在启动类里最省事；配置变多再拆到独立的 `@Configuration` 类，效果相同。
 
@@ -583,6 +583,7 @@ LocalDateTime changedAt = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UT
 - **不要把 `Clock.systemUTC()` 直接写在 Service 里**：那样运行时能取到时间，但测试走到这一行仍然用真实时钟，无法验证"时间恰好是某个值"。差别不在能否取时间，而在时钟由谁创建。
 - `Clock.systemUTC()` 让取到的时间基准统一为 UTC，本地展示时再转时区，避免服务器时区变化影响落库值。
 - 配合 `@RequiredArgsConstructor`，`private final Clock clock;` 会自动加入构造器，不需要手写注入。
+- `java.time` 常用类型与 `Clock.fixed` 复现截止时刻的用法见 [JDK 新特性 13.4 使用 Clock 复现截止时刻](../../Java基础语法/补充理解/JDK新特性.md#134-使用-clock-复现截止时刻)。
 
 ### 3.5 条件注解速查表（★ v4.0 新增）
 | 注解 | 条件 | 典型使用场景 |
@@ -723,7 +724,7 @@ Optional<User> findByIdWithDepartment(@Param("id") Long id);
 ```
 
 > [!TIP]
-> **选型建议**：复杂 SQL、多表关联用 MyBatis-Plus；简单单表 CRUD、快速原型用 JPA。
+> **选型建议**：复杂 SQL、多表关联用 MyBatis-Plus；简单单表 CRUD、快速原型用 JPA。Repository 查询单个可能为空的结果时，`Optional` 的链式转换与 `orElseThrow` / `orElseGet` 区别见 [JDK 新特性 7. Optional](../../Java基础语法/补充理解/JDK新特性.md#7-optional可能为空的结果--jdk-8)。
 
 #### 4.2.2 事务传播行为（@Transactional 必知）
 
@@ -782,17 +783,18 @@ public void doCriticalBusiness() {
 
 #### 5.1.2 请求 DTO 与持久化实体分离
 
-普通 CRUD 可用同一个 `Student` 实体完成新增、查询和更新。请求 DTO 按各场景允许提交的字段与校验规则设计。
+普通 CRUD 可用同一个 `Account` 实体完成新增、查询和更新。请求 DTO 按各场景允许提交的字段与校验规则设计。
 
-| 对比项 | 请求 DTO `CreateStudentRequest` | 持久化实体 `Student` |
+| 对比项 | 请求 DTO `CreateAccountRequest` | 持久化实体 `Account` |
 | --- | --- | --- |
 | 职责 | 定义调用方可提交的字段 | 表示待持久化的数据 |
 | 主键 `id` | 省略 | 由数据库生成 |
-| 学籍状态 | 字符串 `"NORMAL"`，可省略 | 数字状态码 `1` |
+| 账号状态 | 字符串 `"ACTIVE"`，可省略 | 数字状态码 `1` |
 
-- **字段映射。** Service 只映射允许写入的字段，校验并转换学籍状态，省略时按业务规则补默认值。
+- **字段映射。** Service 只映射允许写入的字段，校验并转换账号状态，省略时按业务规则补默认值。
 - **状态双向映射。** API 使用含义明确的字符串，数据库存固定数字码。请求入库时把字符串转为数字码，组装响应时把数字码转回接口约定的字符串。两个方向共用枚举中显式定义的映射，数据库编码保持独立于常量的声明顺序。
-- **新增与部分更新。** `CreateStudentRequest` 要求入学年份必填。部分更新可用路径里的 `{id}` 定位学生，`UpdateStudentRequest` 只声明可修改的字段。若学号不可改，更新 DTO 省略 `studentNo`。
+- **新增与部分更新。** `CreateAccountRequest` 要求账号编号必填。部分更新可用路径里的 `{id}` 定位账号，`UpdateAccountRequest` 只声明可修改的字段。若编号不可改，更新 DTO 省略 `code`。
+- 用不可变数据载体定义请求/响应 DTO 见 [JDK 新特性 1. record（记录类）](../../Java基础语法/补充理解/JDK新特性.md#1-record记录类--jdk-16)；枚举类的核心规则见 [Java 补充理解 二.3 枚举](../../Java基础语法/补充理解/补充理解.md#3-枚举enum)。
 
 > **未知 JSON 字段。** Spring Boot 3 默认忽略。启用 `spring.jackson.deserialization.fail-on-unknown-properties` 可拒绝额外字段。[Jackson 配置](https://docs.spring.io/spring-boot/3.4/how-to/spring-mvc.html#howto.spring-mvc.customize-jackson-objectmapper)
 
@@ -810,7 +812,7 @@ public class AppUser {
     private String passwordHash;
 }
 // System.out.println(appUser) 输出：
-// AppUser(id=10, username=T2026001, passwordHash=$2a$10$...)
+// AppUser(id=10, username=demo, passwordHash=$2a$10$...)
 ```
 
 | 泄露路径 | 触发方式 | 有效处理 |
@@ -828,10 +830,10 @@ public class AppUser {
 > 答：分层的核心目的是**职责隔离和可测试性**。Controller 只关心 HTTP 协议转换，Service 只关心业务规则，Mapper 只关心数据持久化。即使项目很小，也建议至少保留 Controller + Service + Mapper 三层，否则业务逻辑散落在 Controller 中会导致：① 单元测试困难（需要启动 Web 容器）；② 代码复用率低；③ 后期扩展时重构成本极高。
 
 **Q：状态变更为什么写成一对同名重载方法？**
-> 答：两个重载面向的调用方不同。`String` 版本对外：请求体里的状态是 `"SUSPENDED"`，在这里做空值校验并转成状态码；`int` 版本对内：只做规则判断和写入，集成测试可以直接传状态码，不必经过字符串转换。好处是转换逻辑与业务规则各在一处，不在每个入口重复一遍。两个重载都标 `@Transactional` 不会开出两笔事务——Controller 从类外调 `String` 版时由它开启事务，内部转调 `int` 版是自调用，注解被忽略，写入沿用同一笔事务（判定规则见 [Spring Core 六.2 事务失效清单](../Spring%20Core/Spring%20Core(IOC+AOP).md#2-事务失效清单面试必问)）。参数用基本类型时 Controller 仍然只调字符串版本，整数版本留给内部与测试。
+> 状态变更可以提供两个入口。字符串版本校验输入并转换为枚举，再委托给接收枚举的版本执行状态转换和写入。在默认代理模式下，同类内部调用不会再次经过事务代理。若外层方法已经开启事务，内部写入通常沿用该事务。见 [Spring Core 事务失效清单](../Spring%20Core/Spring%20Core(IOC+AOP).md#2-事务失效清单面试必问)。
 
-**Q：Controller 的方法名和路由怎么定？**
-> 答：方法名与 Service 保持一致（都叫 `changeEnrollmentStatus`），调用链一眼可读。路由用子资源表达状态变更事件：`@PostMapping("/{studentId}/status-changes")`，把状态流水当成可新增的资源，而不是 `/changeStatus` 这类动词路径。操作人从认证上下文取（`@AuthenticationPrincipal LoginIdentity identity` → `identity.userId()`），不从请求体读操作人字段，否则审计记录可被伪造。失败按原因分状态码：目标状态为空 `400`、学生不存在 `404`、状态机不允许的转换 `409`。
+**Q：如何设计状态变更接口？**
+> 如果每次状态变更都要产生一条流水，可以把它建模为子资源，例如 `POST /accounts/{id}/status-changes`。目标状态由请求提供，操作人从认证上下文取得。接口可约定参数无效返回 `400`，账号不存在返回 `404`，状态转换冲突返回 `409`。
 
 ---
 
@@ -872,7 +874,7 @@ public interface UserMapper {
 
 `@RestControllerAdvice` + `@ExceptionHandler` 全局拦截异常，配合 `spring-boot-starter-validation` 实现请求参数自动校验。
 
-异常向上抛到哪一层被接住、多个处理器的匹配顺序与优先级见 [Spring MVC 8. 全局异常处理](../Spring%20MVC/Markdown/Spring%20MVC.md#8-全局异常处理)。
+异常向上抛到哪一层被接住、多个处理器的匹配顺序与优先级见 [Spring MVC 8. 全局异常处理](../Spring%20MVC/Spring%20MVC.md#8-全局异常处理)。
 
 - **重复键与 HTTP `409`。** 并发写入的唯一性由数据库唯一约束保证，两次请求可能同时通过写入前的查重。MyBatis-Spring 可将重复键错误翻译为 `DuplicateKeyException`，它涵盖主键和唯一键冲突。请求与已有数据冲突时可返回 `409 Conflict`。确认冲突对应的约束后，再返回具体字段的重复提示。[MyBatis-Spring 异常翻译](https://mybatis.org/spring/apidocs/org/mybatis/spring/MyBatisExceptionTranslator.html) · [Spring DuplicateKeyException](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/dao/DuplicateKeyException.html) · [RFC 9110 §15.5.10](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.10)
 - **更新零行与 HTTP `404`。** 普通 `UPDATE` 在 MySQL Connector/J 中默认返回匹配行数。设置 `useAffectedRows=true` 后返回实际变更行数，重复写入相同值也可能返回 `0`。更新接口需要返回资源时，可在同一事务内按主键回读。查不到资源时返回 `404`，查到时可用 `200` 返回当前资源。[Connector/J 连接属性](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-connection.html) · [MySQL `ROW_COUNT()`](https://dev.mysql.com/doc/refman/8.4/en/information-functions.html#function_row-count)
@@ -1112,22 +1114,88 @@ public class UserDTO {
 }
 ```
 
-**学生新增请求的字段校验与业务校验**
+##### 5.3.4.1 用 `@Pattern` 校验定长编号
 
-- **学号 `studentNo`**（`String`）用 `@NotBlank` 拒绝 `null`、空串和纯空白，用 `@Pattern(regexp = "[0-9]{8}")` 要求恰好 8 位 ASCII 数字。`@Pattern` 放行 `null`，必填字段需组合校验。
-- **姓名 `name`**（`String`）用 `@NotBlank` 要求至少一个非空白字符。对应数据库的 `VARCHAR(100)`，用 `@Size(max = 100)` 检查原始字符串长度。
-- **`majorId` 和 `entryYear`** 使用数值包装类型并加 `@NotNull`，让缺失字段或显式传入的 `null` 触发必填校验。字段约束从 `jakarta.validation.constraints` 导入，Spring Boot 项目可通过 `spring-boot-starter-validation` 引入校验支持。
-- **字段校验**在 Controller 执行前完成。`@RequestBody` 将 JSON 绑定为 `CreateStudentRequest`，`@Valid` 触发字段约束。Controller 通过构造器注入 `StudentService`，字段校验通过后调用 Service。
-- **跨字段业务校验**在 Service 中比较 `studentNo.substring(0, 4)` 和 `String.valueOf(entryYear)`。取前四位依赖上游保证学号为 8 位数字，入学年份由 `@NotNull` 保证非空。`"20260001"` 配 `2025` 时两个字段各自合法，组合应返回 `400`。年份匹配后，再按 `majorId` 检查专业是否存在及其招生状态。
-- `ResponseStatusException(HttpStatus.BAD_REQUEST, ...)` 可由 Spring MVC 映射为 HTTP `400`。已有统一业务异常映射时可沿用项目约定。[Spring 异常解析器](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/annotation/ResponseStatusExceptionResolver.html)
-- `reason` 是否出现在响应体中取决于异常处理方式。Spring Boot 3 的默认 `/error` 响应省略 `message`（`server.error.include-message=never`）。[Spring Boot 错误配置](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/#application-properties.server.server.error.include-message)
-- **MockMvc 字段校验用例**覆盖合法请求回显学号，以及学号含字母、姓名全空格、缺少 `majorId`、缺少 `entryYear` 各返回 `400`。还可用七位学号和末尾带空格的学号验证正则边界。最初的合法用例断言 `201`，仅校验并回显的版本应断言 `200`。
-- **验证范围**：上述 5 个用例覆盖 Controller 和 DTO。用 MockMvc 验证跨字段规则时需执行真实 Service。完整 Maven 打包因本地依赖 JAR 访问错误未完成，错误原因待确认。[Spring MockMvc 文档](https://docs.spring.io/spring-framework/reference/testing/mockmvc.html)
+定长编号需要保留前导零，适合用 `String` 接收。Spring Boot 3 项目可引入 `spring-boot-starter-validation`，从 `jakarta.validation.constraints` 导入以下约束。
+
+```java
+@NotBlank(message = "编号不能为空")
+@Pattern(regexp = "[0-9]{8}", message = "编号必须为 8 位数字")
+private String code;
+```
+
+`[0-9]` 匹配一个 ASCII 数字，`{8}` 要求前面的字符类恰好重复 8 次。Hibernate Validator 对整个值执行 [`matches()`](https://github.com/hibernate/hibernate-validator/blob/main/engine/src/main/java/org/hibernate/validator/internal/constraintvalidators/bv/PatternValidator.java)，这里可以省略首尾锚点 `^` 和 `$`。
+
+| 传入值 | `@NotBlank` | `@Pattern` | 判断依据 |
+| --- | --- | --- | --- |
+| `null` | 失败 | 通过 | 正则约束允许空引用 |
+| `""` 或纯空格 | 失败 | 失败 | 缺少非空白字符，也不符合八位数字格式 |
+| `"00123456"` | 通过 | 通过 | 前导零保留，仍为八位 |
+| `"1234567"`、`"123456789"` | 通过 | 失败 | 长度不符 |
+| `"1234567a"`、`"12345678 "` | 通过 | 失败 | 含字母或额外空格 |
+
+若编号是可选筛选条件，启用 Spring MVC 6.1+ 内置方法校验后，可在 Controller 方法参数上直接声明格式约束。
+
+```java
+@RequestParam(name = "code", required = false)
+@Pattern(regexp = "[0-9]{8}") String code
+```
+
+> [!TIP]
+> **省略参数与传入空串的结果不同。** 默认绑定下，省略参数得到 `null`，传入 `?code=` 得到空串，后者校验失败。若配置了空串转 `null`，则按转换后的值校验。
+
+单独写 `@Validated @RequestParam String code` 没有声明格式约束。`message` 指定约束违反时的提示，客户端能否看到该提示取决于异常处理器如何组装响应。[Jakarta Bean Validation 3.0 规范](https://jakarta.ee/specifications/bean-validation/3.0/jakarta-bean-validation-spec-3.0.html) · [Spring MVC 参数校验](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html)
+
+##### 5.3.4.2 新增请求的字段校验与业务校验
+
+以创建账号为例，先验证请求本身，再处理字段之间的关系和依赖数据库的业务规则。
+
+| 校验层次 | 示例规则 | 如何验证 |
+| --- | --- | --- |
+| 单个字段 | 编号符合 §5.3.4.1 的格式，名称非空白且不超过 100 个字符 | 用 MockMvc 分别提交缺失、空白、超长和合法输入 |
+| 字段组合 | 若同时指定生效和失效时间，失效时间必须晚于生效时间 | 让两个字段单独合法，再覆盖相等、逆序和正序 |
+| 业务状态 | 指定的所属组织必须存在且可用 | 执行真实 Service 逻辑，分别验证组织存在、缺失和停用 |
+
+Controller 用 `@Valid @RequestBody CreateAccountRequest request` 触发 DTO 校验。跨字段规则可以用类级约束或 Service 校验。若测试替换了整个 Service，就无法证明其中的业务判断正确。[Spring MockMvc 文档](https://docs.spring.io/spring-framework/reference/testing/mockmvc.html)
+
+> [!TIP]
+> **明确长度校验与规范化的先后顺序。** 若只在 Service 调用 `trim()`，DTO 的 `@Size` 会先计入首尾空格。如果接口按去除首尾空格后的长度校验，应在校验前完成规范化。
+
+字段校验失败通常返回 `400`。业务异常可由统一异常处理器映射，也可使用 [`ResponseStatusException`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/annotation/ResponseStatusExceptionResolver.html)。Spring Boot 3 默认错误响应是否包含消息由 [`server.error.include-message`](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/#application-properties.server.server.error.include-message) 控制，默认值为 `never`。
+
+##### 5.3.4.3 查询 DTO 的可选条件与分页默认值
+
+设计请求 DTO 时，先确定**每个参数省略时意味着什么**。当新增和查询对同一字段的必填规则或默认值有不同要求时，分别定义 DTO，可以让两套规则独立变化。
+
+| 参数 | 新增时省略 | 查询时省略 |
+| --- | --- | --- |
+| 名称 `name` | 若为必填字段，拒绝请求 | 不按名称筛选 |
+| 启用状态 `enabled` | 可按业务规则设置初始状态 | 同时查询启用和停用的记录 |
+| 页码 `page`、每页条数 `size` | 无需提供 | 使用接口约定的分页默认值 |
+
+GET 接口可用 `@Valid @ModelAttribute ListQuery query` 接收查询参数。示例用 Lombok 生成访问方法。Spring MVC 创建对象后按名称绑定参数，再执行校验。[模型属性绑定与校验](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/modelattrib-method-args.html)
+
+```java
+@Getter @Setter
+public class ListQuery {
+    @Size(max = 100) private String name;
+    private Boolean enabled;
+    @NotNull @Min(1) private Integer page = 1;
+    @NotNull @Min(1) @Max(100) private Integer size = 20;
+}
+```
+
+- **可选文本**。省略 `name` 时保留 `null`。`@Size(max = 100)` 允许 `null` 和空串。若约定空白输入表示不筛选，查询前应将空白字符串统一转为 `null`。
+- **分页参数**。省略时保留字段初始值，`?page=3&size=50` 则覆盖为第 3 页、每页 50 条。`@Min` 和 `@Max` 包含边界，也允许 `null`。若显式传空经绑定得到 `null`，由 `@NotNull` 拒绝。
 
 > [!WARNING]
-> **姓名先校验长度，再去掉首尾空格。** `@Size` 会计入首尾空格。即使去掉首尾空格后符合长度限制，原值超长也会在进入 Service 前被拒绝。校验通过后，Service 可在入库前调用 `request.getName().trim()`。
+> **可选布尔条件需要区分三种状态。** `Boolean` 的 `null` 表示不筛选，`true` 表示只查启用项，`false` 表示只查停用项。若使用基本类型 `boolean`，省略参数时默认得到 `false`，会意外漏掉启用项。
+>
+> MyBatis 动态 SQL 应用 `<if test="enabled != null">` 判断是否追加条件。若只判断 `enabled` 是否为真，用户显式传入的 `false` 就会被忽略。
 
-字符串长度用 `@Size` 校验，`@Min` 和 `@Max` 校验的是数值大小。
+**超过分页上限如何处理？** 本例选择严格校验，`size=500` 违反 `@Max(100)`，按 [Spring MVC 默认异常映射](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/support/DefaultHandlerExceptionResolver.html) 返回 `400`，便于调用方发现错误。若接口约定自动截到 100，需在范围校验前完成调整，响应中也应返回实际采用的页容量。
+
+偏移量计算与筛选条件复用见 [MyBatis §55.1 手动分页](../../MyBatis/知识笔记/MyBatis基础篇/MyBatis基础篇.md#551-手动分页)。
 
 ---
 
@@ -1206,7 +1274,7 @@ public class LogAspect {
 
 请求进入 Controller 前的"安检门"，用于鉴权、日志、限流等横切逻辑。
 
-拦截器在请求链路中的位置、与 `HandlerExecutionChain` 的配合方式见 [Spring MVC 7. 拦截器](../Spring%20MVC/Markdown/Spring%20MVC.md#7-拦截器)。
+拦截器在请求链路中的位置、与 `HandlerExecutionChain` 的配合方式见 [Spring MVC 7. 拦截器](../Spring%20MVC/Spring%20MVC.md#7-拦截器)。
 
 #### 6.1.2 典型代码模板
 
@@ -1302,7 +1370,7 @@ public class CorsConfig {
 ### 7.1 RestClient / WebClient 封装 AI 接口
 
 #### 核心原理
-`WebClient` 基于 Reactor Netty，非阻塞 I/O，适合高并发。`RestClient`（Spring Boot 3.2+）是同步客户端，替代已标记为弃用的 `RestTemplate`。
+`WebClient` 基于 Reactor Netty，非阻塞 I/O，适合高并发。`RestClient`（Spring Boot 3.2+）是同步客户端，替代已标记为弃用的 `RestTemplate`。不依赖 Spring 框架时的 JDK 标准库调用方式见 [JDK 新特性 14. HttpClient](../../Java基础语法/补充理解/JDK新特性.md#14-httpclient--jdk-11)。
 
 #### 典型代码模板
 
@@ -1460,13 +1528,13 @@ class AppUserMapperTest {
     @BeforeEach
     void verifyTestDatabase() {
         String actualDatabase = jdbc.queryForObject("SELECT DATABASE()", String.class);
-        assertEquals("course_selection_test", actualDatabase);
+        assertEquals("app_test", actualDatabase);
     }
 
     @Test
     void returnsNullForMissingAccount() {
         AppUser actualUser =
-                appUserMapper.selectByUsername("__missing_app_user_mapper_test__");
+                appUserMapper.selectByUsername("__missing_user__");
         assertNull(actualUser);
     }
 }
@@ -1477,22 +1545,22 @@ class AppUserMapperTest {
 - **`@Autowired` 注入。** `JdbcTemplate` 由 Spring 按当前测试上下文的数据源构造后赋给字段，字段名 `jdbc` 只是变量名；之后通过 `jdbc.queryForObject(...)` 执行 SQL。
 - **`@BeforeEach`。** JUnit 在本类每个 `@Test` 方法执行前调用一次 `verifyTestDatabase()`，无返回值写作 `void`。
 - **`queryForObject(sql, String.class)`。** 执行查询并读取单行单列结果；`SELECT DATABASE()` 返回当前连接使用的库名，`String.class` 指定按字符串接收。
-- **`assertEquals(期望值, 实际值)`。** 期望值在前、实际值在后。若实际连到 `course_selection_dev`，断言失败，后续测试方法不会执行。
+- **`assertEquals(期望值, 实际值)`。** 期望值在前、实际值在后。若实际连到 `app_dev`，断言失败，后续测试方法不会执行。
 - **`assertNull(实际值)`。** MyBatis 单条查询查不到记录时返回 `null`，用于验证"查不到即返回空"这一契约；测试用户名使用刻意构造的哨兵值，避免与示例数据冲突。
 - **断言对象选择。** 校验数据库环境用 `JdbcTemplate`；验证账号查询逻辑调用 `appUserMapper`，因为 Mapper 才是被测代码。
 
 #### 8.3.4 `queryForObject` 的参数与返回值
 
-| 位置 | 写什么 | 本项目示例 |
+| 位置 | 写什么 | 示例 |
 | --- | --- | --- |
-| 第一个参数 | SQL 语句，`?` 是占位符 | `SELECT COUNT(*) FROM student_status_event WHERE student_id = ?` |
+| 第一个参数 | SQL 语句，`?` 是占位符 | `SELECT COUNT(*) FROM account_event WHERE account_id = ?` |
 | 第二个参数 | 结果类型 `Xxx.class` | `Integer.class` |
-| 之后的参数 | 按 `?` 出现顺序绑定实参 | `studentId` |
+| 之后的参数 | 按 `?` 出现顺序绑定实参 | `accountId` |
 
-- **占位符按顺序绑定。** 几个 `?` 就依次传几个值，由驱动负责转义，不把变量拼进字符串。两个占位符对应 `queryForObject(sql, Integer.class, studentId, 3)`。
+- **占位符按顺序绑定。** 几个 `?` 就依次传几个值，由驱动负责转义，不把变量拼进字符串。两个占位符对应 `queryForObject(sql, Integer.class, accountId, 3)`。
 - **类型按列选。** 姓名为 `String.class`，主键为 `Long.class`，状态码和计数为 `Integer.class`。`.class` 取的是类型的 `Class` 对象，框架据此把结果集的值转成目标类型。
 - **返回值可自动拆箱。** `queryForObject` 返回 `Integer`，方法声明为 `int` 时 Java 直接拆箱，因此能 `return` 一句写完；若该列可能为 `NULL`，先用 `Integer` 接住再判空，否则拆箱抛 `NullPointerException`。
-- **要求恰好一行。** 0 行抛 `EmptyResultDataAccessException`，多行抛 `IncorrectResultSizeDataAccessException`。`COUNT(*)` 和按主键查单列天生只有一行，属于安全用法；可能查不到时改用 `query` 系列或先确认记录存在。
+- **要求恰好一行。** 0 行抛 `EmptyResultDataAccessException`，多行抛 `IncorrectResultSizeDataAccessException`。无分组和 `HAVING` 的简单 `COUNT(*)` 即使没有匹配行也返回一行，按主键查询则最多一行；可能查不到时改用 `query` 系列或先确认记录存在。
 
 #### 8.3.5 `JdbcTemplate` 常用方法与测试中的定位
 
@@ -1513,11 +1581,11 @@ class AppUserMapperTest {
 ```java
 // 单列多行：每行一个 String
 List<String> names = jdbc.queryForList(
-        "SELECT name FROM student", String.class);
+        "SELECT name FROM account", String.class);
 
 // 多列多行：每行一个 Map，键为列名
 List<Map<String, Object>> rows = jdbc.queryForList(
-        "SELECT id, name FROM student");
+        "SELECT id, name FROM account");
 ```
 
 - **`queryForList` 有两种形态。** 传 `String.class` 得到单列列表；不传类型时每行一个 `Map`，键为列名。
@@ -1525,18 +1593,18 @@ List<Map<String, Object>> rows = jdbc.queryForList(
 - **`update` 一名三用。** `INSERT`、`UPDATE`、`DELETE` 都走它，统一返回受影响行数，测试中可直接 `assertEquals(1, rows)`。
 - **`query` 交给 `RowMapper` 映射。** `(rs, rowNum) -> {...}` 中，`rs` 是当前行结果集，`rowNum` 是行号，返回一个实体。
 
-**多列写法为什么不用传类型。** 因为这里调的是另一个重载：`<T> List<T> queryForList(String sql, Class<T> elementType)` 靠你传入的 `String.class` 决定 `T`；而 `List<Map<String, Object>> queryForList(String sql)` 没有类型参数，返回类型由 Spring 固定成 `Map` 列表。所以左边的 `List<Map<String, Object>>` 只是变量声明，负责接收，不参与结果转换——写成 `List<Student>` 会编译失败，因为无法把 `List<Map>` 赋给 `List<Student>`。
+**多列写法为什么不用传类型。** 因为这里调的是另一个重载：`<T> List<T> queryForList(String sql, Class<T> elementType)` 靠你传入的 `String.class` 决定 `T`；而 `List<Map<String, Object>> queryForList(String sql)` 没有类型参数，返回类型由 Spring 固定成 `Map` 列表。所以左边的 `List<Map<String, Object>>` 只是变量声明，负责接收，不参与结果转换——写成 `List<Account>` 会编译失败，因为无法把 `List<Map>` 赋给 `List<Account>`。
 
-每行对应一个 `Map`：键是列名（`"id"`、`"name"`），值是列值，统一装进 `Object`，所以取出来常是 `Long`、`String`，取第一名学生的姓名写作 `students.get(0).get("name")`。返回类型已经确定，也可以用 `var students = jdbc.queryForList(...)` 让编译器推断。**记住分工：右边的方法决定返回什么，左边的变量只负责接住。**
+每行对应一个 `Map`：键是列名（`"id"`、`"name"`），值是列值，统一装进 `Object`，所以取出来常是 `Long`、`String`，取第一条记录的名称写作 `rows.get(0).get("name")`。返回类型已经确定，也可以用 `var rows = jdbc.queryForList(...)` 让编译器推断。**记住分工：右边的方法决定返回什么，左边的变量只负责接住。**
 
 **测试为什么用独立 SQL 查库。** 若 MyBatis 的 SQL 本身写错，再用同一个 Mapper 复验，错误会被同一份映射重复确认两遍；用 `JdbcTemplate` 直接查，验证依据与被测代码分离，才能发现映射或条件写错这类问题。
 
 | 对比 | `JdbcTemplate` | MyBatis |
 | --- | --- | --- |
 | SQL 位置 | Java 字符串 | XML、注解或 Provider |
-| 占位符 | `?` | `#{studentId}` |
+| 占位符 | `?` | `#{accountId}` |
 | 结果映射 | 手写 `RowMapper` 或映射工具 | 自动映射、`resultMap` |
-| 本项目用途 | 测试数据准备、结果核对 | 正式业务的数据访问 |
+| 典型用途 | 测试数据准备、结果核对 | 正式业务的数据访问 |
 
 ---
 
@@ -2017,7 +2085,7 @@ public class TraceIdFilter extends OncePerRequestFilter {
 
 #### 11.4.1 本章核心定位
 
-用 `@EnableAsync` 启用异步方法支持。以 [Spring Boot 3.4](https://docs.spring.io/spring-boot/3.4/reference/features/task-execution-and-scheduling.html) 为例，未自定义 `Executor` 时，默认自动配置 `ThreadPoolTaskExecutor`。在 Java 21+ 上启用虚拟线程后，改用基于虚拟线程的 `SimpleAsyncTaskExecutor`。
+用 `@EnableAsync` 启用异步方法支持。以 [Spring Boot 3.4](https://docs.spring.io/spring-boot/3.4/reference/features/task-execution-and-scheduling.html) 为例，未自定义 `Executor` 时，默认自动配置 `ThreadPoolTaskExecutor`。在 Java 21+ 上启用虚拟线程后，改用基于虚拟线程的 `SimpleAsyncTaskExecutor`（虚拟线程原理、与平台线程对比及下游并发控制见 [JDK 新特性 16. 虚拟线程](../../Java基础语法/补充理解/JDK新特性.md#16-虚拟线程--jdk-21) 与 [17. 并发边界与项目实践](../../Java基础语法/补充理解/JDK新特性.md#17-并发边界与项目实践)）。
 
 未指定执行器且没有自定义默认执行器时，[Spring Framework 6.2](https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/scheduling/annotation/EnableAsync.html) 优先查找唯一的 `TaskExecutor`，再找名为 `taskExecutor` 的 `Executor`，都找不到时才使用 `SimpleAsyncTaskExecutor` 兜底。显式写了 `@Async("batchExecutor")` 就要提供匹配的 Bean，名称写错会导致调用失败。
 
@@ -2369,7 +2437,7 @@ Set-Cookie: JSESSIONID=会话编号; HttpOnly; SameSite=Lax
 
 #### 12.2.7 登录身份保存与授权判断
 
-完整链路可以概括为：登录时确认身份并保存到 Session → 访问接口时从 Session 取出身份 → 按数据库最新状态和角色决定是否放行。
+以下示例采用逐请求复核权限的策略。登录成功后保存身份，后续请求从会话恢复身份，再由授权逻辑检查账号状态和当前权限。
 
 登录成功后，把身份放进 `SecurityContext` 并写入 Session：
 
@@ -2418,13 +2486,13 @@ if (user.getPrincipal() instanceof LoginIdentity identity
 ```
 
 - **`setContext` 与 `saveContext` 分工。** `setContext` 只对当前请求有效，供本次请求内的代码读取；`saveContext` 通过 `SecurityContextRepository` 写入 `HttpSession`，下一个请求凭会话 Cookie 才恢复该身份，业务代码无需手动读取会话。
-- **`getPrincipal()` 返回 `Object`。** 取出后需用 `instanceof` 模式匹配确认类型并转型，匹配成功才可调用具体方法。语法见 [JDK 新特性 9.1](../../Java基础语法/补充理解/JDK新特性.md)。
-- **权限每次请求重新判断。** 授权依据数据库中的最新状态与角色，而非登录时保存的快照，因此账号停用或撤权后，已有会话的下一次管理请求就会被拒绝。
+- **`getPrincipal()` 返回 `Object`。** 取出后需用 `instanceof` 模式匹配确认类型并转型，匹配成功才可调用具体方法。语法见 [JDK 新特性 9.1 instanceof 模式匹配](../../Java基础语法/补充理解/JDK新特性.md#91-instanceof-模式匹配--jdk-16)。
+- **即时撤权的前提。** 示例中的授权服务会在每次管理请求时读取最新的账号状态和角色。若仅依赖登录时保存的权限快照，修改数据库未必会立即影响已有会话。
 - **认证与授权分离。** 登录只负责确认"是谁"，"能做什么"交给每次请求的权限判断，两者不可互相替代。
 
 #### 12.2.8 Security 配置中的 Lambda 与链式调用
 
-配置方法统一是"传入一个配置对象，在 Lambda 里修改它"的形式：
+配置方法统一是"传入一个配置对象，在 Lambda 里修改它"的形式（Lambda 语法、函数式接口与局部变量捕获规则见 [JDK 新特性 3. Lambda 表达式与函数式接口](../../Java基础语法/补充理解/JDK新特性.md#3-lambda-表达式与函数式接口--jdk-8)）：
 
 ```java
 csrf(csrf -> csrf.csrfTokenRepository(csrfRepository))
@@ -2442,9 +2510,9 @@ csrf(settings -> {
 授权规则按"匹配哪些请求、应用什么规则"两部分读：
 
 ```java
-.requestMatchers(HttpMethod.GET, "/health", "/api/v1/auth/csrf").permitAll()
-.requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
-.requestMatchers("/api/v1/admin/**").access((authentication, context) -> { ... })
+.requestMatchers(HttpMethod.GET, "/health", "/csrf").permitAll()
+.requestMatchers(HttpMethod.POST, "/login").permitAll()
+.requestMatchers("/admin/**").access((authentication, context) -> { ... })
 ```
 
 | 片段 | 作用 |
@@ -2724,7 +2792,7 @@ public class LogFilter implements Filter {
 | ------ | ------ |
 | 占位符 | `%X{key}`，key 与 `MDC.put` 保持一致 |
 | 清除 | 必须 `MDC.clear()`，否则线程复用导致日志串了 |
-| 子线程 | MDC 基于 ThreadLocal，子线程默认丢失，需手动传递 `MDC.getCopyOfContextMap()` |
+| 子线程 | MDC 基于 ThreadLocal，子线程默认丢失，需手动传递 `MDC.getCopyOfContextMap()`（跨线程上下文与事务边界见 [JDK 新特性 17.2](../../Java基础语法/补充理解/JDK新特性.md#172-并行流共享状态与事务)） |
 | 已有工具 | Spring Cloud Sleuth / Micrometer Tracing 会自动注入 traceId，无需手动编写 |
 
 ---
@@ -2766,7 +2834,7 @@ public class TraceFilter implements Filter {
 | HTTP 压缩 | `server.compression.enabled=true` | 减少传输体积 |
 | JSON 忽略 null | `spring.jackson.default-property-inclusion=non_null` | 减少响应体大小 |
 | 连接池调优 | HikariCP `maximum-pool-size=20` | 微服务内网/SSD 场景固定 20 左右，不建议公式化（原 PostgreSQL 公式已过时） |
-| 虚拟线程 | `spring.threads.virtual.enabled=true`（Spring Boot 3.2+） | Java 21 轻量级并发 |
+| 虚拟线程 | `spring.threads.virtual.enabled=true`（Spring Boot 3.2+） | Java 21 轻量级并发，原理与适用边界见 [JDK 新特性 16. 虚拟线程](../../Java基础语法/补充理解/JDK新特性.md#16-虚拟线程--jdk-21) |
 
 #### 13.2.3 JVM 与容器优化
 

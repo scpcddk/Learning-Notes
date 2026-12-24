@@ -39,6 +39,8 @@ PRODUCT_BUSINESS_BOARD = "产品与商业思考"
 READER_PATH_MOVES = {
     "java": {
         "MyBatis/MyBatis错题与易错点.md": "MyBatis/MyBatis实践记录/MyBatis错题与易错点.md",
+        "Spring/Spring MVC/Markdown/JavaWeb.md": "Spring/Spring MVC/JavaWeb.md",
+        "Spring/Spring MVC/Markdown/Spring MVC.md": "Spring/Spring MVC/Spring MVC.md",
     },
     "cloud-native": {
         "运维与服务部署/学生选课系统/面试复盘.md": "运维与服务部署/学生选课系统/技术决策与工程实践.md",

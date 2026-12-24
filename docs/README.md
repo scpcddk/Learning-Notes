@@ -87,9 +87,8 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │   │   │   ├── 面向对象程序设计.md
 │   │   │   │   ├── Java集合框架.md
 │   │   │   │   └── 知识点图解.html
-│   │   │   ├── 补充理解/                                       # JDK 新特性、杂项与补充笔记
+│   │   │   ├── 补充理解/                                       # JDK 新特性与补充笔记
 │   │   │   │   ├── JDK新特性.md
-│   │   │   │   ├── 杂项.md
 │   │   │   │   └── 补充理解.md
 │   │   │   ├── 习题/
 │   │   │   │   ├── 面向对象程序设计习题1.md
@@ -128,10 +127,9 @@ https://github.com/user-attachments/assets/440dfdf2-19f5-4a4a-9ecc-cf5bd5a349d5
 │   │   │   ├── Spring Core/                                    # IOC、AOP 与知识图谱
 │   │   │   │   ├── Spring Core(IOC+AOP).md
 │   │   │   │   └── 知识图谱.html
-│   │   │   ├── Spring MVC/
-│   │   │   │   ├── Markdown/                                   # JavaWeb、Spring MVC 笔记
-│   │   │   │   │   ├── JavaWeb.md
-│   │   │   │   │   └── Spring MVC.md
+│   │   │   ├── Spring MVC/                                     # JavaWeb、Spring MVC 笔记
+│   │   │   │   ├── JavaWeb.md
+│   │   │   │   ├── Spring MVC.md
 │   │   │   │   ├── MVC知识图谱.html
 │   │   │   │   └── Image/
 │   │   │   ├── Spring Boot/

@@ -7,7 +7,7 @@ markmap:
 
 > **Java 后端主链路 6/18**
 >
-> 上一站：[Spring Core(IOC+AOP)](../../Spring%20Core/Spring%20Core%28IOC+AOP%29.md)　·　下一站：[Spring Boot](../../Spring%20Boot/Spring%20Boot.md)
+> 上一站：[Spring Core(IOC+AOP)](../Spring%20Core/Spring%20Core%28IOC+AOP%29.md)　·　下一站：[Spring Boot](../Spring%20Boot/Spring%20Boot.md)
 
 > **定位**：面向后端接口开发，贯穿原生 SpringMVC 底层原理，无缝衔接 SpringBoot
 > **环境**：示例以 Spring 5.3.x、`javax.servlet` API 为主。Spring 6 需 Java 17+、Jakarta Servlet 5.0+（如 Tomcat 10+），并将相关导入改为 `jakarta.servlet`；两套 Servlet 命名空间不可混用。使用纯 Java Config，外置 Tomcat（或 Jetty）
@@ -19,7 +19,7 @@ markmap:
 
 ## 1. 核心概念与 Servlet 关系
 
-容器如何创建与管理这些 Bean 见 [Spring Core 一.1 核心思想](../../Spring%20Core/Spring%20Core(IOC+AOP).md#1-核心思想)。
+容器如何创建与管理这些 Bean 见 [Spring Core 一.1 核心思想](../Spring%20Core/Spring%20Core(IOC+AOP).md#1-核心思想)。
 
 ### 1.1 SpringMVC 是什么
 
@@ -49,13 +49,13 @@ markmap:
 
 ---
 
-![alt text](../Image/706F14D83E0F2E8CDFF4553D891DE3D5-1.png)
+![alt text](Image/706F14D83E0F2E8CDFF4553D891DE3D5-1.png)
 
 > 关于视图解析器 `ViewResolver`：前后端分离中我们直接返回 JSON 数据，完全不需要它。只有在返回 JSP/模板页面时才用到，本文仅做概念提及
 
 ---
 
-![alt text](../Image/screen_2026-06-09_164120.png)
+![alt text](Image/screen_2026-06-09_164120.png)
 > 此图为传统SpringMVc流程图
 
 ---
@@ -303,7 +303,7 @@ public class WebConfig implements WebMvcConfigurer {
 
 ## 4. 控制器与请求映射
 
-注解装配的完整清单见 [Spring Core 一.4 常用注解汇总](../../Spring%20Core/Spring%20Core(IOC+AOP).md#4-常用注解汇总方式一专用)。
+注解装配的完整清单见 [Spring Core 一.4 常用注解汇总](../Spring%20Core/Spring%20Core(IOC+AOP).md#4-常用注解汇总方式一专用)。
 
 ### 4.1 编写 REST 控制器
 
@@ -380,7 +380,7 @@ public class UserController {
 
 ## 5. **全套参数绑定**
 
-Spring Boot 里常用的参数注解速查见 [Spring Boot 3.1 请求映射与参数获取](../../Spring%20Boot/Spring%20Boot.md#31-请求映射与参数获取)。
+Spring Boot 里常用的参数注解速查见 [Spring Boot 3.1 请求映射与参数获取](../Spring%20Boot/Spring%20Boot.md#31-请求映射与参数获取)。
 
 ### 5.1 **`@RequestParam`（查询参数 / 表单参数）**
 
@@ -419,7 +419,11 @@ public ModelAndView index(HttpServletRequest request){
 
 ---
 
-### 5.3 实体类绑定（**无需注解**）
+### 5.3 实体类绑定与 `@ModelAttribute`
+
+`@ModelAttribute` 有两种用法：加在**方法参数**上做数据绑定，加在**方法**上向 Model 预填充数据。与 `@RequestParam`、`@RequestBody` 的选择见 5.6 对比区分。
+
+#### (1) 用在方法参数上
 
 ```java
 @GetMapping("/search")
@@ -428,6 +432,38 @@ public String search(UserQuery query) {
 }
 // UserQuery 有属性 name, age。请求 /search?name=Tom&age=20 会自动填充
 ```
+
+```java
+@GetMapping
+public List<User> list(@Valid @ModelAttribute UserQuery query) {
+    return userService.list(query);
+}
+// GET /users?name=张&status=1&page=2&size=10
+```
+
+- 对象参数不写注解即**隐式 `@ModelAttribute`**，按名称从查询参数、表单字段绑定到属性；显式写出的作用主要是表明"这是参数对象"，并方便叠加 `@Valid`。
+- 参数缺失时 Spring 调用**无参构造器**创建空对象（不是 `null`），属性应优先用包装类型 `Integer`，用 `int` 拿到 0 时无法与"未传"区分。
+- 支持级联属性绑定（`address.city` → `getAddress().setCity()`）和类型转换（`Converter` / `ConversionService`）；绑定后对象自动放入 Model，key 默认取类型名首字母小写。
+- `@Valid` 在绑定完成后触发校验，失败默认返回 `400 Bad Request`；`BindingResult` 必须**紧跟**被校验对象，中间不能插入其他参数。
+
+#### (2) 用在方法上
+
+标注在 Controller 方法上时，它会在**该 Controller 每个请求处理方法之前**执行，返回对象自动放入 Model 供视图使用，典型用途是准备下拉框等公共数据。
+
+```java
+@ModelAttribute("countries")
+public List<String> countries() {
+    return List.of("China", "USA", "Japan");
+}
+```
+
+- key 规则：`@ModelAttribute("countries")` 用指定名称；不写名称时取返回类型首字母小写（`User` → `user`）。
+- 返回 `void` 时需要通过 `Model` 参数手动放入；返回 `Map`、`Model` 会合并进 Model。
+- 每个请求都会执行，不要在其中做耗时查询；多个方法返回同名属性会互相覆盖。
+
+#### (3) 底层处理
+
+`ModelAttributeMethodProcessor` 依次完成：反射创建目标对象（或复用 Model 中已有同名对象）→ `WebDataBinder` 把请求参数绑定到属性 → `ConversionService` 做类型转换 → 存在 `@Valid` 时调用 `Validator` → 绑定结果放入 Model。
 
 ---
 
@@ -490,16 +526,17 @@ public Result save(@RequestBody @Valid User user) {
 
 ### 5.6 ==**对比区分**==
 
-#### (1)**对比表格**
+#### (1) ==**对比表格**==
 
-| 对比维度 | @PathVariable（路径变量） | @RequestParam（请求参数） | @RequestBody（请求体） |
-| :--- | :--- | :--- | :--- |
-| **数据位置** | **URL 路径中**（`/users/{id}`） | URL **问号后面**（`?page=1`）<br>或 Form 表单域 | HTTP **请求体（Body）** 中 |
-| **请求方式** | GET / POST / PUT / DELETE 通用 | 通用，**尤其 GET** | **POST / PUT / PATCH** |
-| **真实URL示例** | `GET /users/1001` | `GET /users?id=1001` | `POST /users` <br>(Body: `{"name":"John"}`) |
-| **后端接收方式** | 单个变量（`@PathVariable Long id`） | 单个变量、Map 或对象（若用对象需配合 `@ModelAttribute`） | **完整的实体对象（POJO）**、Map |
-| **必填性** | **路径自带必填**（URL匹配不上直接404） | 默认必填（可设 `required=false`） | 默认必填（可设 `required=false`，但Body为空则对象为null） |
-| **典型应用场景** | **RESTful 资源定位**：<br>查/删/改某个特定 ID 的数据 | **查询过滤 + 分页**：<br>列表筛选、排序、页码控制 | **新增/修改数据**：<br>提交复杂 JSON 表单 |
+| 对比维度 | @PathVariable（路径变量） | @RequestParam（请求参数） | @ModelAttribute（查询参数对象） | @RequestBody（请求体） |
+| :--- | :--- | :--- | :--- | :--- |
+| **数据位置** | **URL 路径中**（`/users/{id}`） | URL **问号后面**（`?page=1`）<br>或 Form 表单域 | URL **问号后面**或表单域，按键值批量绑定到对象属性 | HTTP **请求体（Body）** 中 |
+| **请求方式** | GET / POST / PUT / DELETE 通用 | 通用，**尤其 GET** | **GET**（筛选/分页）、**POST 表单** | **POST / PUT / PATCH** |
+| **真实URL示例** | `GET /users/1001` | `GET /users?id=1001` | `GET /users?name=张&status=1&page=2&size=10` | `POST /users` <br>(Body: `{"name":"John"}`) |
+| **后端接收方式** | 单个变量（`@PathVariable Long id`） | 单个变量或 Map（多参数时不用注解易报 `Parameter 'x' not found`） | **实体对象**（`@ModelAttribute UserQuery query`，或省略注解） | **完整的实体对象（POJO）**、Map |
+| **必填性** | **路径自带必填**（URL匹配不上直接404） | 默认必填（可设 `required=false`） | 对象**总会被创建**，字段是否必填由 `@Valid` + 约束注解决定 | 默认必填（可设 `required=false`，但Body为空则对象为null） |
+| **是否放入 Model** | 否 | 否 | 是（供视图使用，REST 下无实际影响） | 否 |
+| **典型应用场景** | **RESTful 资源定位**：<br>查/删/改某个特定 ID 的数据 | **查询过滤 + 分页**：<br>少量参数、列表筛选 | **多条件筛选、表单提交**：<br>参数较多，装成一个查询对象 | **新增/修改数据**：<br>提交复杂 JSON 表单 |
 
 ---
 
@@ -532,6 +569,13 @@ public class UserController {
     public String createUser(@RequestBody User user) {
         return "新增用户: " + user.getName();
     }
+
+    // 4. @ModelAttribute：多条件筛选，参数装进查询对象
+    // 请求：GET /users/search?name=张&status=1&page=2&size=10
+    @GetMapping("/search")
+    public String searchUsers(@Valid @ModelAttribute UserQuery query) {
+        return "筛选条件: " + query;
+    }
 }
 ```
 
@@ -540,12 +584,13 @@ public class UserController {
 #### (3)**一句口诀**
 
 > [!TIP]
-> **“路径变量定位资源（`@PathVariable`），查询参数过滤筛选（`@RequestParam`），请求体传复杂数据（`@RequestBody`）”**
+> **“路径变量定位资源（`@PathVariable`），单个查询参数用 `@RequestParam`，多个查询参数装对象用 `@ModelAttribute`，请求体传复杂数据（`@RequestBody`）”**
 
 **前端发请求时，你只看 URL 就懂了：**
 
 - 看到 `/users/123` → 后端用 `@PathVariable`
 - 看到 `/users?age=18` → 后端用 `@RequestParam`
+- 看到 `?name=..&status=..&page=..&size=..` 一堆条件 → 后端用对象接，即 `@ModelAttribute`（或省略注解的对象参数）
 - 看到 Body 里有大段 JSON → 后端用 `@RequestBody`
 
 如果后端写错了注解，前端传得再对也收不到。遇到参数为空时，先检查前端传的**位置**和后端写的**注解**是否匹配就对了！
@@ -611,19 +656,19 @@ public String getUser(@SessionAttribute("userId") Long userId) {
 
 `ResponseEntity<Map<String, Object>>` 的 `T` 是整个 `Map<String, Object>`。响应字段名是字符串，各字段的值可以有不同的 Java 类型。
 
-类上的 `@RequestMapping` 指定公共路径，方法上的无路径 `@PostMapping` 直接匹配 **`POST /api/v1/admin/students`**。示例仅验证请求绑定和校验链路，`message` 和 `studentNo` 均为字符串，响应体用 `Map<String, String>` 表达。[Spring 请求映射文档](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html)
+类上的 `@RequestMapping` 指定公共路径，方法上的无路径 `@PostMapping` 直接匹配 **`POST /accounts`**。示例假设编号 `code` 必填，仅验证请求绑定和校验链路，`message` 和 `code` 均为字符串，响应体用 `Map<String, String>` 表达。[Spring 请求映射文档](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html)
 
 ```java
 @RestController
-@RequestMapping("/api/v1/admin/students")
-public class StudentController {
+@RequestMapping("/accounts")
+public class AccountController {
 
     @PostMapping
-    public ResponseEntity<Map<String, String>> createStudent(
-            @Valid @RequestBody CreateStudentRequest request) {
+    public ResponseEntity<Map<String, String>> createAccount(
+            @Valid @RequestBody CreateAccountRequest request) {
         return ResponseEntity.ok(Map.of(
                 "message", "参数校验通过",
-                "studentNo", request.getStudentNo()
+                "code", request.getCode()
         ));
     }
 }
@@ -632,7 +677,7 @@ public class StudentController {
 `Map.of(...)` 从 Java 9 起可用于创建**不可修改的 `Map`**，键和值都必须非空。[Java `Map` API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html#unmodifiable)
 
 > [!IMPORTANT]
-> **资源创建成功后才返回 `201 Created`。** 仅验证参数时可返回 `200 OK`。接入 Service 并成功创建学生后，可用 `ResponseEntity.status(HttpStatus.CREATED).body(...)` 返回学生 ID。有新资源 URI 时，`ResponseEntity.created(uri).body(...)` 会同时设置 `201` 和 `Location` 响应头。[HTTP 201](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.2) · [Spring `ResponseEntity` API](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseEntity.html#created(java.net.URI))
+> **资源创建成功后才返回 `201 Created`。** 仅验证参数时可返回 `200 OK`。接入 Service 并成功创建账号后，可用 `ResponseEntity.status(HttpStatus.CREATED).body(...)` 返回账号 ID。有新资源 URI 时，`ResponseEntity.created(uri).body(...)` 会同时设置 `201` 和 `Location` 响应头。[HTTP 201](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.2) · [Spring `ResponseEntity` API](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseEntity.html#created(java.net.URI))
 
 ---
 
@@ -666,9 +711,9 @@ public class LegacyController {
 
 ## 7. ==**拦截器**==
 
-注册方式与执行顺序的工程写法见 [Spring Boot 6.1 拦截器（HandlerInterceptor）](../../Spring%20Boot/Spring%20Boot.md#61-拦截器handlerinterceptor)。
+注册方式与执行顺序的工程写法见 [Spring Boot 6.1 拦截器（HandlerInterceptor）](../Spring%20Boot/Spring%20Boot.md#61-拦截器handlerinterceptor)。
 
-![alt text](<../Image/屏幕截图 2026-06-10 155619-1.png>)
+![alt text](<Image/屏幕截图 2026-06-10 155619-1.png>)
 
 ---
 
@@ -786,7 +831,7 @@ preHandle-1 → preHandle-2 → 目标方法 → postHandle-2 → postHandle-1 �
 
 ## 8. 全局异常处理
 
-统一响应结构、校验异常与业务异常的映射写法见 [Spring Boot 5.3 全局异常处理与参数校验](../../Spring%20Boot/Spring%20Boot.md#53-全局异常处理与参数校验)。
+统一响应结构、校验异常与业务异常的映射写法见 [Spring Boot 5.3 全局异常处理与参数校验](../Spring%20Boot/Spring%20Boot.md#53-全局异常处理与参数校验)。
 
 ### 8.1 `@ControllerAdvice` + `@ExceptionHandler`
 
@@ -873,7 +918,7 @@ public class GlobalExceptionHandler {
 
 ## 9. SpringMVC 与 SpringBoot 的关联与区别
 
-Boot 侧的核心机制（自动配置、Starter、启动流程）见 [Spring Boot 一、Spring Boot 核心机制](../../Spring%20Boot/Spring%20Boot.md#一spring-boot-核心机制)。
+Boot 侧的核心机制（自动配置、Starter、启动流程）见 [Spring Boot 一、Spring Boot 核心机制](../Spring%20Boot/Spring%20Boot.md#一spring-boot-核心机制)。
 
 ### 9.1 SpringBoot 自动配置了什么
 

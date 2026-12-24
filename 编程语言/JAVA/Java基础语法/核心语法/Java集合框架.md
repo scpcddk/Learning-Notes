@@ -138,7 +138,7 @@ String role = iterator.next();
 - **语法**：`for (元素类型 变量名 : 集合或数组) { ... }`
 - **本质**：遍历 `Iterable` 时转换为迭代器遍历；遍历数组时转换为索引循环
 - **优点**：代码简洁，不易出错
-- **限制**：遍历过程中**不能直接修改集合结构**（增删），否则可能抛出 `ConcurrentModificationException`（除非使用迭代器自身的 `remove`）
+- **限制**：遍历过程中**不能直接修改集合结构**（增删），否则可能抛出 `ConcurrentModificationException`（除非使用迭代器自身的 `remove`，或 JDK 8+ 按条件批量删除时改用 [JDK 新特性 2.5 `Collection.removeIf`](../补充理解/JDK新特性.md#25-按条件安全删除collectionremoveif--jdk-8)）
 - **示例**：
 
 ```java
@@ -255,7 +255,7 @@ for (String s : list) {
   - **打乱**：`shuffle(List<?> list)`
   - **二分查找**：`binarySearch(List<? extends Comparable<? super T>> list, T key)`
   - **线程安全包装**：`synchronizedCollection(Collection<T> c)`、`synchronizedMap(Map<K,V> m)` 等
-  - **不可修改视图**：`unmodifiableList(List<? extends T> list)` 等；底层集合改变仍会反映到视图中，元素对象本身也不因此变为不可变
+  - **不可修改视图**：`unmodifiableList(List<? extends T> list)` 等；底层集合改变仍会反映到视图中，元素对象本身也不因此变为不可变（与 JDK 9/10 `List.of` / `List.copyOf` 快照的差异见 [JDK 新特性 2.2 快照、只读视图与可修改副本](../补充理解/JDK新特性.md#22-快照只读视图与可修改副本)）
   - **空集合**：`emptyList()`、`emptySet()`、`emptyMap()`
 
 ---
@@ -273,6 +273,9 @@ for (String s : list) {
 | ------ | ---------- | -------- | -------- |
 | `Comparable` | 类实现`compareTo()` | 侵入，修改类本身 | 单一排序规则 |
 | `Comparator` | 单独创建比较器，传入集合 | 无侵入 | 可定义多种排序规则 |
+
+> [!TIP]
+> 用 Lambda 与方法引用组合多字段排序（`Comparator.comparingInt(...).thenComparingLong(...)`）见 [JDK 新特性 4.1 方法引用](../补充理解/JDK新特性.md#41-方法引用)。
 
 ---
 
@@ -327,7 +330,7 @@ for (String s : list) {
 - **定义**：普通集合的迭代器检测到未经其允许的结构修改时，可能抛出 `ConcurrentModificationException`；这是尽力检测机制，不保证立即或必然抛出，不能用它保证线程安全
 - **实现原理**：集合内部维护一个 `modCount` 字段，迭代器每次 `next()` 前检查 `modCount` 是否变化
 - **避免方法**：
-  1. 使用迭代器自身的 `remove()` 方法
+  1. 使用迭代器自身的 `remove()` 方法，或 JDK 8+ 的 [`Collection.removeIf`](../补充理解/JDK新特性.md#25-按条件安全删除collectionremoveif--jdk-8)
   2. 使用 `CopyOnWriteArrayList` 等 `fail-safe` 集合（基于副本遍历）
   3. 使用并发集合类
 
@@ -347,6 +350,6 @@ for (String s : list) {
 ### 6.6 `ConcurrentHashMap` 如何实现线程安全？
 
 - JDK 1.7：分段锁（Segment），将数据分成多个段，每个段独立加锁
-- JDK 1.8：`CAS` + `synchronized` 锁住链表头/红黑树根节点，粒度更细，并发度更高
+- JDK 1.8：`CAS` + `synchronized` 锁住链表头/红黑树根节点，粒度更细，并发度更高（`synchronized` 的锁升级与 Monitor 原理见 [Java 补充理解 五.3 synchronized 关键字](../补充理解/补充理解.md#3-synchronized-关键字)）
 
 ---

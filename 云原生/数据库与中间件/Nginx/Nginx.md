@@ -926,6 +926,22 @@ docker inspect -f '{{.Name}} {{json .NetworkSettings.Networks}}' gateway api
 
 先找两个容器共有的自定义网络，再将该网络中 `api` 的 `IPAddress` 与第一步日志中的目标 IP 比较。[容器重建后服务名可保持不变，IP 可能变化](https://docs.docker.com/compose/how-tos/networking/)。若请求仍发往旧 IP，检查配置是否写死地址，或 Nginx 是否只在加载配置时解析过服务名。
 
+> [!WARNING]
+> **Nginx 隐藏暗坑：静态 `proxy_pass` 会缓存 DNS 解析结果**
+> 即使把写死的 IP 换成了容器名或网络别名，写成 `proxy_pass http://api:8080;` 时，Nginx 默认仍只在启动或 `reload` 阶段解析一次 DNS 并长期缓存在内存里。后端容器重建拿到新 IP 后，只要 Nginx 没重载，请求依然会发往旧 IP 并触发 `502`。
+>
+> 在 Docker 自定义网络中要强制按周期重新解析，需显式指定 Docker 内置 DNS `127.0.0.11`，并把上游地址先赋给变量再传给 `proxy_pass`：
+>
+> ```nginx
+> location /api/ {
+>     resolver 127.0.0.11 valid=30s ipv6=off;
+>     set $backend api:8080;
+>     proxy_pass http://$backend;
+> }
+> ```
+>
+> 注意：`proxy_pass` 使用变量且不带 URI 时会原样转发原始请求路径；若需要改写前缀（例如把 `/iot-api/` 重写为 `/api/`），不能依赖静态写法的末尾 `/` 自动替换，需先用 `rewrite ^/iot-api/(.*)$ /api/$1 break;` 再 `proxy_pass http://$backend;`。实战案例见 [换热站 502 事后复盘](../../运维与服务部署/换热站项目/部署与运维手册/云平台部署与运维踩坑手册.md#事后复盘5-个月后重看硬编码-ip-的根因与标准解法)。
+
 ##### 13.5.2.5 验请求，对比直连与代理结果
 
 若代理容器内有 `curl`，先直连后端，再从宿主机复测入口。示例假设入口发布在本机 `8088` 端口。

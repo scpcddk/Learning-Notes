@@ -79,6 +79,28 @@ public class UserService { ... }
 > [!NOTE]
 > 📌 **注意**：派生注解本质就是 `@Component`，只是增加了语义层（`@Service` 标识业务层，`@Repository` 标识数据层）
 
+- **`@Component` 直观对比与构造器注入示例**：把类的创建和管理权交给 Spring 容器（默认单例），无需手动 `new`：
+
+| 场景 | 不加 `@Component` | 加 `@Component` |
+| --- | --- | --- |
+| 创建对象 | 手动 `new` | Spring 自动创建 |
+| 单例与传参 | 自己处理单例或传参 | Spring 保证单例，按需注入 |
+| 依赖注入 | 手动 `new` 或 `setter` 传入 | Spring 自动注入（构造器 / `@Autowired`） |
+
+```java
+@Component
+public class ElixirManager { ... }
+
+@Component
+public class BattleField {
+    private final ElixirManager elixirManager;
+
+    public BattleField(ElixirManager elixirManager) { // 单构造器自动注入，无需手动 new
+        this.elixirManager = elixirManager;
+    }
+}
+```
+
 - **`@ComponentScan`自定义过滤**：有时需要排除某些类或包，避免冲突：
 
 ```java
@@ -142,7 +164,7 @@ public class AppConfig {
 
 ### 4. ==**常用注解汇总**==（方式一专用）
 
-这些注解在 Web 层的落点见 [Spring MVC 4. 控制器与请求映射](../Spring%20MVC/Markdown/Spring%20MVC.md#4-控制器与请求映射)。
+这些注解在 Web 层的落点见 [Spring MVC 4. 控制器与请求映射](../Spring%20MVC/Spring%20MVC.md#4-控制器与请求映射)。
 
 | 优先级 | 注解 | 作用 | 示例 |
 | :------: | ------ | ------ | ------ |
@@ -256,7 +278,7 @@ Spring 通过**三级缓存**解决单例 Bean 的循环依赖（仅限字段注
 
 ### 2. Bean 作用域详解
 
-请求作用域在 Web 层注入时的坑与代理写法见 [Spring MVC 11. 作用域（Scope）快速参考](../Spring%20MVC/Markdown/Spring%20MVC.md#11-作用域scope快速参考)。
+请求作用域在 Web 层注入时的坑与代理写法见 [Spring MVC 11. 作用域（Scope）快速参考](../Spring%20MVC/Spring%20MVC.md#11-作用域scope快速参考)。
 
 | 作用域 | 说明 | 适用场景 |
 | -------- | ------ | ---------- |
@@ -320,7 +342,7 @@ public class UserService {
 }
 ```
 
-- **`@RequiredArgsConstructor`** 由 Lombok 在编译时生成构造器。未在声明时初始化的实例字段，只要声明为 `final` 或标有 `@NonNull`，就会成为构造器参数。Spring 调用构造器完成依赖注入。[Lombok 构造器文档](https://projectlombok.org/features/constructor)
+- **`@RequiredArgsConstructor`** 由 Lombok 在编译时生成构造器。未在声明时初始化的实例字段，只要声明为 `final` 或标有 `@NonNull`，就会成为构造器参数。Spring 调用构造器完成依赖注入（`final` 修饰引用类型的不可变语义见 [Java 补充理解 二.2 final 修饰变量](../../Java基础语法/补充理解/补充理解.md#2-final-修饰变量)）。[Lombok 构造器文档](https://projectlombok.org/features/constructor)
 - **手写构造器与 Lombok**。手写构造器可与 `@RequiredArgsConstructor` 生成的构造器共存，签名相同会导致编译错误。每个正常结束的构造器都必须保证空白 `final` 实例字段已赋值，也可以通过 `this(...)` 委托给另一个构造器。[Lombok 构造器文档](https://projectlombok.org/features/constructor) · [Java 语言规范 §8.3.1.2](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.2)
 
 #### 🔥(3) Setter 注入（可选依赖）
