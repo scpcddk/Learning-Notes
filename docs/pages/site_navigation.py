@@ -102,10 +102,10 @@ def read_article_data(path):
 
 
 HOME_LABS = {
-    7: ("COMPUTER ORGANIZATION", "对照单周期、多周期与流水线数据通路，逐拍观察冒险、前递和停顿。", ("CPU", "五级流水线", "数据冒险")),
-    "docker_network": ("DOCKER NETWORKING", "拖动容器切换网桥，追踪请求与回包，排查跨网访问失败和端口冲突。", ("Docker Bridge", "网络隔离", "端口映射")),
-    "nginx_502_troubleshooting": ("CLOUD NATIVE", "跟踪 502 请求折返，逐层核对 8080 监听、容器网络和 Worker 配置。", ("Nginx 502", "Docker Bridge", "配置重载")),
-    "review_planner_simulation": ("AI ENGINEERING", "回放原判、回看和人工改判三条路径，核对排期、中断恢复与备份回滚。", ("AI 改判", "复习排期", "备份回滚")),
+    "mysql_mvcc_concurrency": ("DATABASE", "在双会话中逐拍追踪 InnoDB 读视图、Undo 版本链、行锁移交与死锁回滚。", ("MVCC", "Read View", "行锁与死锁")),
+    "mybatis_performance": ("JAVA BACKEND", "放慢节奏对照 N+1 与 JOIN/IN、批量写入和深分页，追踪连接池与磁盘扫描。", ("N+1 查询", "批量写入", "深分页")),
+    "agent_four_group_experiment": ("AI ENGINEERING", "动态回放 Codex、Pi、DSH 与 TRAE 的 23 项对照评测，剖析异常契约与沙箱阻断。", ("四组对照", "23项评测", "能力解耦")),
+    "tcp_reliable_transport": ("COMPUTER NETWORKING", "从三次握手到连接释放，手动制造丢包与乱序，对照时序图完成四项可靠传输挑战。", ("三次握手", "滑动窗口", "快重传")),
 }
 CASE_SUBJECTS = {"云原生": "CLOUD NATIVE", "编程语言": "BACKEND", "数据库": "DATABASE", "AI": "AI ENGINEERING"}
 HOME_PRODUCT_ARTICLES = (

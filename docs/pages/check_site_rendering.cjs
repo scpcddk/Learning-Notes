@@ -220,13 +220,31 @@ async function audit() {
 
     await viewport(1440, 1000);
     await navigate(siteUrl);
-    const homeReview = await evaluate(`document.querySelector('a.case-read[aria-label*="ReviewPlanner"]').href`);
-    await navigate(new URL(homeReview));
-    assert.equal(await evaluate(`(() => {
+    const homeCase = await evaluate(`document.querySelector('#cases a.case-read')?.href`);
+    assert.ok(homeCase, 'Homepage should expose featured case links');
+    await navigate(new URL(homeCase));
+    assert.equal(await evaluate(`(async () => {
+      const id = location.hash.slice(1);
       const body = document.querySelector('#note-body');
-      return !body.hidden && body.querySelector('h1')?.id === location.hash.slice(1) &&
-        !body.querySelector('blockquote').textContent.includes('**');
-    })()`), true, 'Homepage review link should open the full article at its title with valid emphasis');
+      for (let i = 0; i < 80 && !body.firstElementChild; i++) await new Promise(r => setTimeout(r, 25));
+      return !body.hidden && (
+        body.querySelector('h1')?.id === id ||
+        Boolean(document.getElementById(id)?.contains(document.querySelector('#doc-title')))
+      );
+    })()`), true, 'Homepage case link should open the full article at its title');
+
+    const reviewEntry = entries.find(entry => entry.title.includes('ReviewPlanner') && entry.url.startsWith('ai/#'));
+    assert.ok(reviewEntry, 'Missing ReviewPlanner article in search index');
+    await navigate(new URL(reviewEntry.url + '-h1', siteUrl));
+    assert.equal(await evaluate(`(async () => {
+      const id = location.hash.slice(1);
+      const body = document.querySelector('#note-body');
+      for (let i = 0; i < 80 && !body.firstElementChild; i++) await new Promise(r => setTimeout(r, 25));
+      return !body.hidden && (
+        body.querySelector('h1')?.id === id ||
+        Boolean(document.getElementById(id)?.contains(document.querySelector('#doc-title')))
+      ) && !body.querySelector('blockquote').textContent.includes('**');
+    })()`), true, 'ReviewPlanner article should open at its title with valid emphasis');
 
     // Run against the real article rather than a fixed-width mock.
     assert.equal(await evaluate(`(() => {

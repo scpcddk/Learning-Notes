@@ -445,7 +445,7 @@ def review_planner():
     art.extend((
         dot(208, 208, 5, "pin"),
         trace("M62 337H578", "engrave"),
-        label(320, 361, "MySQL Read View 作答样本", "review-heading"),
+        label(320, 361, "原判留痕 · 回看巩固 · 人工改判", "review-heading"),
     ))
     return '<g class="art-review-diagram">' + "".join(art) + "</g>"
 
@@ -1299,7 +1299,172 @@ def case_icon(name, x, alert, y=82):
     return f'<g transform="translate({x} {y})">{icon}</g>'
 
 
+def case_nginx_502():
+    art = [
+        # Left: Client
+        box(72, 44, 104, 110, "plate", 8),
+        label(124, 64, "CLIENT", "small"),
+        box(84, 74, 80, 28, "chip", 5), label(124, 92, "GET /api", "micro"),
+        box(84, 110, 80, 30, "plate-alert", 5), label(124, 129, "502 → 200", "fault-note"),
+        # Center: Nginx Proxy (Disk v2 vs Worker v1 + Loopback trap)
+        box(206, 44, 170, 110, "plate", 8),
+        label(291, 64, "NGINX PROXY", "small"),
+        box(218, 74, 68, 38, "region", 5), label(252, 88, "DISK", "micro"), label(252, 105, "v2", "small"),
+        box(296, 74, 68, 38, "plate-alert", 5), label(330, 88, "WORKER", "micro"), label(330, 105, "v1", "fault-note"),
+        box(218, 120, 146, 24, "plate-alert", 5), label(291, 136, "127.0.0.1 ✕ LOOPBACK", "micro"),
+        # Right: Docker Bridge boundary + Spring Boot
+        trace("M408 40H568V158H408Z", "bus"),
+        label(488, 57, "DOCKER BRIDGE", "micro"),
+        box(422, 68, 132, 46, "region", 6), label(488, 86, "SPRING BOOT", "small"), label(488, 104, "TCP :8080", "micro"),
+        box(422, 122, 132, 24, "match", 5), label(488, 138, "RELOAD → 200", "micro"),
+        # Forward + Fault + Recovered signals
+        signal("M176 88H206", "data"),
+        trace("M199 84l7 4-7 4", "data"),
+        signal("M376 88H422", "fault"),
+        dot(396, 88, 8, "fault-pin"),
+        trace("M393 85l6 6m0-6-6 6", "fault"),
+        signal("M422 134H376", "data"),
+        trace("M383 130l-7 4 7 4", "data"),
+        signal("M206 134H176", "data"),
+        trace("M183 130l-7 4 7 4", "data"),
+        # Bottom legend
+        box(114, 176, 412, 34, "legend", 7),
+        dot(134, 193, 4.5, "legend-fault"),
+        label(328, 198, "分层定位 502 · 容器网桥与 Worker 重载", "caption"),
+    ]
+    return "".join(art)
+
+
+def case_heartbeat_regression():
+    art = [
+        # Left: Heartbeat ECG Oscilloscope
+        box(72, 42, 152, 118, "plate", 8),
+        label(148, 62, "HEARTBEAT ECG", "small"),
+        box(84, 72, 128, 46, "chip", 5),
+        signal("M90 96h16l7-14 8 24 8-15 6 5h18l7-14 8 24 8-15 6 5h16", "data"),
+        box(84, 126, 128, 22, "region", 4), label(148, 141, "TTL 10s · ONLINE", "micro"),
+        # Center: A9 & B10 Regression Switches
+        box(244, 42, 156, 54, "plate", 7),
+        label(322, 60, "A9 定时扫描幂等", "micro"),
+        box(254, 68, 56, 20, "plate-alert", 4), label(282, 82, "DUP ×4", "micro"),
+        trace("M312 78h12m-4-3 4 3-4 3", "data"),
+        box(328, 68, 62, 20, "match", 4), label(359, 82, "FIX ×1", "micro"),
+        box(244, 106, 156, 54, "plate-alert", 7),
+        label(322, 124, "B10 事件接口缺陷", "micro"),
+        box(254, 132, 136, 20, "chip", 4), label(322, 146, "createAlarm=false", "micro"),
+        # Right: H2 Alarm Stack Bar Chart
+        box(420, 42, 148, 118, "plate", 8),
+        label(494, 62, "H2 告警回归", "small"),
+        box(436, 84, 22, 50, "plate-alert", 3),
+        box(464, 96, 22, 38, "plate-alert", 3),
+        box(492, 106, 22, 28, "plate-alert", 3),
+        box(526, 78, 26, 56, "match", 3),
+        trace("M430 134H558", "engrave"),
+        label(494, 150, "BEFORE  |  AFTER", "micro"),
+        # Connectors
+        signal("M224 70H244", "data"),
+        signal("M224 132H244", "fault"),
+        signal("M400 70H420", "data"),
+        signal("M400 132H420", "fault"),
+        # Bottom legend
+        box(114, 176, 412, 34, "legend", 7),
+        dot(134, 193, 4.5, "legend-ok"),
+        label(328, 198, "离线检测 · A9 重复告警 · B10 参数回归", "caption"),
+    ]
+    return "".join(art)
+
+
+def case_course_transactions():
+    art = [
+        # Left: Dual-Session Concurrent Lock Timeline
+        box(72, 42, 236, 118, "plate", 8),
+        label(190, 61, "并发停招时序 · MAJ-01", "small"),
+        label(94, 92, "TX A", "micro"),
+        box(116, 75, 114, 24, "region", 4), label(173, 91, "X-LOCK #101", "micro"),
+        box(238, 75, 58, 24, "match", 4), label(267, 91, "COMMIT", "micro"),
+        trace("M234 68V148", "signal"),
+        dot(234, 87, 3.5, "gold"),
+        label(94, 134, "TX B", "micro"),
+        box(144, 117, 86, 24, "chip", 4), label(187, 133, "WAIT LOCK", "micro"),
+        box(238, 117, 58, 24, "plate-alert", 4), label(267, 133, "400 ✕", "fault-note"),
+        # Center-Right: Audit FK Rollback
+        box(326, 42, 118, 118, "plate-alert", 8),
+        label(385, 62, "外键回滚", "small"),
+        trace("M373 92a14 14 0 1 1 5 13M373 82v10h10", "fault"),
+        label(385, 128, "STU-07", "fault-note"),
+        label(385, 146, "UNDO ALL", "micro"),
+        # Far-Right: Real MySQL Verification Counters
+        box(462, 42, 106, 118, "plate", 8),
+        label(515, 61, "实库验收", "small"),
+        box(472, 70, 86, 36, "region", 5), label(515, 84, "student", "micro"), label(515, 100, "+0 ROW", "small"),
+        box(472, 114, 86, 36, "region", 5), label(515, 128, "audit_log", "micro"), label(515, 144, "0 ROW", "small"),
+        # Connectors
+        signal("M308 100H326", "signal"),
+        signal("M444 100H462", "data"),
+        # Bottom legend
+        box(114, 176, 412, 34, "legend", 7),
+        dot(134, 193, 4.5, "legend-ok"),
+        label(328, 198, "并发停招行锁 · 外键审计回滚 · 实库验证", "caption"),
+    ]
+    return "".join(art)
+
+
+def case_llm_stream_recovery():
+    art = [
+        # Left Top: SSE Chunk Stream
+        box(72, 42, 156, 76, "plate", 8),
+        label(150, 61, "SSE CHUNKS", "small"),
+        box(82, 72, 30, 34, "region", 4), label(97, 94, "01", "micro"),
+        box(116, 72, 30, 34, "region", 4), label(131, 94, "02", "micro"),
+        box(150, 72, 30, 34, "match", 4), label(165, 94, "03", "micro"),
+        box(184, 72, 30, 34, "plate-alert", 4), label(199, 94, "✕", "fault-note"),
+        # Left Bottom: 429 Retry-After Backoff
+        box(72, 130, 156, 32, "plate-alert", 7),
+        label(150, 150, "429 · Retry-After", "micro"),
+        signal("M150 130V118", "signal"),
+        trace("M146 123l4-5 4 5", "signal"),
+        # Center: Commit Gate
+        box(256, 56, 122, 90, "plate", 8),
+        label(317, 77, "提交门禁", "small"),
+        box(274, 88, 86, 26, "match", 5), label(317, 105, "DONE + TEXT", "micro"),
+        label(317, 133, "完整性校验", "micro"),
+        # Right Top: Clean History Commit
+        box(412, 42, 156, 56, "region", 7),
+        label(490, 61, "HISTORY · COMMIT", "micro"),
+        box(426, 70, 128, 8, "match", 3),
+        box(426, 82, 92, 8, "chip", 3),
+        # Right Bottom: Rollback Discard
+        box(412, 106, 156, 56, "plate-alert", 7),
+        label(490, 127, "ROLLBACK · 丢弃", "fault-note"),
+        label(490, 148, "0 DIRTY HISTORY", "micro"),
+        # Signals
+        signal("M228 84H256", "data"),
+        trace("M249 80l7 4-7 4", "data"),
+        signal("M256 128l-10 18H228", "fault"),
+        signal("M378 80H412", "data"),
+        trace("M405 76l7 4-7 4", "data"),
+        signal("M378 122H412", "fault"),
+        trace("M405 118l7 4-7 4", "fault"),
+        # Bottom legend
+        box(114, 176, 412, 34, "legend", 7),
+        dot(134, 193, 4.5, "legend-ok"),
+        label(328, 198, "SSE 断流回滚 · 零脏历史 · 429 退避重试", "caption"),
+    ]
+    return "".join(art)
+
+
+CASE_CUSTOM_ART = {
+    "nginx_502": case_nginx_502,
+    "heartbeat_regression": case_heartbeat_regression,
+    "course_transactions": case_course_transactions,
+    "llm_stream_recovery": case_llm_stream_recovery,
+}
+
+
 def case_art(index, diagram):
+    custom = CASE_CUSTOM_ART.get(diagram.get("kind"))
+    if custom:
+        return cover(f"case-{index}", custom(), height=248, variant="case")
     nodes = diagram["nodes"]
     fault = diagram["break"]
     xs = (133, 320, 507)
