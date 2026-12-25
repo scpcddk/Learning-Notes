@@ -16,6 +16,8 @@ MARKDOWN = MarkdownIt("commonmark").enable("table")
 FRONT_MATTER = re.compile(r"\A---\s*\n.*?\n---\s*\n", re.DOTALL)
 CALLOUT = re.compile(r"^\[![A-Za-z]+\][ \t]*[^\n]*\n?")
 METADATA = re.compile(r"^(?:文档路径|修订日期|更新时间|版本|关联笔记|笔记定位|维护人|服务器|环境)\s*[：:]")
+SECTION_NOISE = re.compile(r"\s*§\s*\d+(?:\.\d+)*.*$")
+NUMBERED_PREFIX = re.compile(r"^\d+\.\s+")
 
 
 def note_blocks(markdown):
@@ -46,12 +48,15 @@ def note_summary(blocks, anchor):
         if kind != "paragraph_open":
             continue
         for line in text.splitlines():
-            line = " ".join(line.split())
+            line = NUMBERED_PREFIX.sub("", SECTION_NOISE.sub("", " ".join(line.split()))).strip()
             if (METADATA.match(line) or line.startswith(("运行命令前", "批量命令使用", "在本地执行 SQL"))
                     or len(line) < 12 or not re.search(r"[\u3400-\u9fff]", line)):
                 continue
             for sentence in re.split(r"(?<=[。！？；])", line):
-                excerpt.append(sentence.strip())
+                part = sentence.strip()
+                if not part:
+                    continue
+                excerpt.append(part)
                 description = " ".join(excerpt)
                 if len(description) < 35:
                     continue
@@ -122,7 +127,10 @@ def practice_page(sections, assets, filter_script, masthead=""):
                              f'<a class="case-live" href="{escape(item["lab_url"])}">交互现场 <span aria-hidden="true">→</span></a>'
                              '</div></article>')
             else:
-                cards.append(f'<a class="lab-card" href="{href}">{body}</a>')
+                cards.append(f'<a class="lab-card" href="{href}">{body}'
+                             '<div class="case-actions case-actions--single">'
+                             '<span class="case-read-cue">阅读原笔记 <span aria-hidden="true">→</span></span>'
+                             '</div></a>')
         groups.append(f'<section class="lab-group" id="{group}" aria-labelledby="{group}-title">'
                       f'<div class="practice-heading"><h2 id="{group}-title">{heading}</h2>'
                       f'<span>{len(entries)} 篇</span></div><div class="lab-grid">{"".join(cards)}</div></section>')

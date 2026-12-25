@@ -225,37 +225,42 @@
   }
   .catalog-page:has(.home-intro) #subjects .subject strong span { font-size: 16px; }
   .catalog-page:has(.home-intro) #subjects .quick-index {
-    --index-text-width: 55%;
+    --index-text-width: 60%;
     grid-column: span 2;
     justify-content: center;
     padding: 12px clamp(14px, 1.5vw, 22px);
   }
   .catalog-page:has(.home-intro) #subjects .quick-index::before {
     content: "";
-    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 92%, transparent) 48%, transparent 72%);
+    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 92%, transparent) 52%, transparent 78%);
+  }
+  :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index::before {
+    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 96%, transparent) 54%, color-mix(in srgb, var(--index-surface) 38%, transparent) 84%, transparent);
   }
   .catalog-page:has(.home-intro) #subjects .quick-index-art {
     width: 100%;
     object-position: right center;
-    mask-image: linear-gradient(90deg, transparent 38%, #000 76%);
+    mask-image: linear-gradient(90deg, transparent 42%, #000 80%);
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index-art {
-    mask-image: linear-gradient(90deg, transparent 42%, #000 78%);
+    filter: brightness(.62) contrast(1.06) saturate(.8);
+    mask-image: linear-gradient(90deg, transparent 46%, #000 82%);
   }
   .catalog-page:has(.home-intro) #subjects .index-heading strong {
     font-size: clamp(19px, 1.55vw, 24px);
   }
   .catalog-page:has(.home-intro) #subjects .quick-index ol {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 8px;
+    grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+    gap: 0 10px;
     margin-top: 5px;
   }
   .catalog-page:has(.home-intro) #subjects .quick-index a {
     min-height: 34px;
     gap: 5px;
     padding: 3px 3px;
-    font-size: clamp(.84rem, .98vw, .95rem);
+    font-size: clamp(.82rem, .94vw, .93rem);
     line-height: 1.25;
+    white-space: nowrap;
   }
   .catalog-page:has(.home-intro) #subjects .quick-index a > span {
     font-size: clamp(.72rem, .84vw, .84rem);
@@ -290,18 +295,23 @@
   .catalog-page:has(.home-intro) #subjects .root-catalog { gap: 12px; }
   .catalog-page:has(.home-intro) #subjects .root-catalog .subject {
     display: grid;
-    grid-template-columns: 108px minmax(0, 1fr);
+    grid-template-columns: 124px minmax(0, 1fr);
     align-items: stretch;
   }
   .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art {
     aspect-ratio: auto;
     height: 100%;
-    min-height: 112px;
+    min-height: 108px;
+    padding: 6px;
+    background: #f5f3eb;
     border-bottom: 0;
     border-right: 1px solid var(--line);
   }
+  :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art {
+    background: #1a2720;
+  }
   .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art img {
-    object-fit: cover;
+    object-fit: contain;
     object-position: center;
   }
   .catalog-page:has(.home-intro) #subjects .root-catalog .subject .subject-copy {
@@ -336,6 +346,7 @@
    ========================================================================== */
 .project-page {
   --proj-max-width: 1220px;
+  --home-width: var(--proj-max-width);
   --proj-gold: #8c6d2f;
   --proj-gold-soft: color-mix(in srgb, #8c6d2f 11%, transparent);
   --proj-surface: color-mix(in srgb, var(--sidebar) 64%, var(--paper));
@@ -349,7 +360,7 @@
   --proj-surface: color-mix(in srgb, var(--paper) 78%, #101914);
 }
 .project-page .lab-layout {
-  width: min(var(--proj-max-width), calc(100% - 2 * var(--page-gutter)));
+  width: min(var(--proj-max-width), calc(100% - 2 * var(--home-gutter, var(--page-gutter))));
   max-width: var(--proj-max-width);
 }
 .project-page > .page-ornament { --frame-content-width: var(--proj-max-width, 1220px); }

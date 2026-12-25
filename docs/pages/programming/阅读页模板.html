@@ -71,32 +71,35 @@
       position:relative; aspect-ratio:16/10; padding:12px 14px; overflow:hidden;
       border-bottom:1px solid var(--line);
       background:
-        radial-gradient(ellipse 72% 72% at 36% 16%, rgba(76, 163, 127, .08), transparent 76%),
-        linear-gradient(to right, rgba(120, 150, 135, .13) 1px, transparent 1px) 0 0 / 24px 24px,
-        linear-gradient(to bottom, rgba(120, 150, 135, .13) 1px, transparent 1px) 0 0 / 24px 24px,
-        linear-gradient(135deg, #fbfcf8, #f1f4ec);
+        radial-gradient(ellipse 74% 66% at 80% 18%, rgba(255, 255, 255, .64), transparent 72%),
+        radial-gradient(ellipse 68% 64% at 14% 86%, rgba(114, 158, 190, .18), transparent 72%),
+        radial-gradient(rgba(48, 82, 112, .22) 1px, transparent 1px) 0 0 / 18px 18px,
+        linear-gradient(148deg, #e5eff5 0%, #d8e5ee 54%, #e7edf3 100%);
     }
     html[data-theme=dark] .article-card-art {
       background:
-        radial-gradient(ellipse 72% 72% at 36% 16%, rgba(88, 184, 149, .10), transparent 76%),
-        linear-gradient(to right, rgba(101, 145, 129, .13) 1px, transparent 1px) 0 0 / 24px 24px,
-        linear-gradient(to bottom, rgba(101, 145, 129, .13) 1px, transparent 1px) 0 0 / 24px 24px,
-        linear-gradient(135deg, #1a2821, #121d17);
+        radial-gradient(ellipse 74% 66% at 80% 18%, rgba(112, 178, 224, .14), transparent 72%),
+        radial-gradient(ellipse 68% 64% at 14% 86%, rgba(68, 122, 162, .16), transparent 72%),
+        radial-gradient(rgba(136, 186, 222, .2) 1px, transparent 1px) 0 0 / 18px 18px,
+        linear-gradient(148deg, #162532 0%, #101c27 100%);
     }
     .article-card-art::after {
       content:""; position:absolute; inset:8px; border-radius:6px; pointer-events:none;
-      border:1px solid rgba(184, 155, 94, .30);
+      border:1px solid rgba(54, 92, 124, .34);
       mask-image:
         linear-gradient(to right, #000 22px, transparent 22px, transparent calc(100% - 22px), #000 calc(100% - 22px)),
         linear-gradient(to bottom, #000 16px, transparent 16px, transparent calc(100% - 16px), #000 calc(100% - 16px));
       mask-composite:intersect;
     }
+    html[data-theme=dark] .article-card-art::after {
+      border-color:rgba(146, 194, 228, .34);
+    }
     .article-card-art img {
       display:block; width:100%; height:100%; object-fit:contain;
-      mix-blend-mode:multiply; filter:sepia(.16) saturate(.74) contrast(1.04);
+      mix-blend-mode:multiply; filter:contrast(1.04) saturate(1.04);
     }
     html[data-theme=dark] .article-card-art img {
-      mix-blend-mode:normal; filter:invert(.87) hue-rotate(155deg) saturate(.72) brightness(.94); border-radius:5px;
+      mix-blend-mode:screen; filter:invert(1) hue-rotate(180deg) brightness(.94) contrast(.95);
     }
     .article-card-copy {
       display:flex; flex:1; flex-direction:column; padding:14px 16px 14px;
@@ -230,6 +233,14 @@
         $('catalog').innerHTML=home+(sections.length?'<p class="search-scope">'+(terms.length?'搜索全部 '+escape(config.title)+' 笔记':escape(currentSection?.title||config.title)+' · 按类型筛选')+' · '+found.length+' 项</p>':'')+noteLinks(found,false)+(!found.length?'<p class="empty" role="status">没有找到对应内容，试试其他关键词或选择“全部”。</p>':'');
       }
       document.querySelectorAll('[data-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.filter===filter)));
+      requestAnimationFrame(()=>{
+        const box=$('catalog'), current=box?.querySelector('[aria-current="page"]');
+        if(!box||!current)return;
+        const bRect=box.getBoundingClientRect(), cRect=current.getBoundingClientRect();
+        if(cRect.top<bRect.top+8||cRect.bottom>bRect.bottom-8){
+          box.scrollTop+=cRect.top-bRect.top-bRect.height/2+cRect.height/2;
+        }
+      });
     }
     function sectionLinks(section){
       if(!section.topics?.length)return noteLinks(pages.filter(p=>p.section===section.key),true);

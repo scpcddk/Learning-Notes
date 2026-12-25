@@ -45,8 +45,18 @@
   const source = make('a','');
   source.target = '_blank';
   source.rel = 'noopener';
+  source.hidden = true;
+  const modeToggle = make('button','');
+  modeToggle.type = 'button';
+  modeToggle.hidden = true;
+  modeToggle.onclick = () => {
+    const sw = $('mode-switch');
+    const target = sw?.querySelector('button[aria-pressed="false"]');
+    target?.click();
+    more.open = false;
+  };
   const print = $('print') || $('print-btn');
-  panel.append(source);
+  panel.append(modeToggle, source);
   if (print) {
     print.textContent = '打印';
     panel.append(print);
@@ -56,6 +66,10 @@
   });
   more.addEventListener('toggle', () => {
     if (!more.open) return;
+    const sw = document.querySelector('#document:not([hidden]) #mode-switch:not([hidden])');
+    const nextMode = sw?.querySelector('button[aria-pressed="false"]');
+    modeToggle.hidden = !nextMode;
+    if (nextMode) modeToggle.textContent = '切换到' + nextMode.textContent;
     const link = document.querySelector('#document:not([hidden]) #source:not([hidden]), .chapter-tools .source-link');
     source.hidden = !link;
     if (link) {

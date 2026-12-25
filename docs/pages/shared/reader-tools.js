@@ -425,15 +425,16 @@
 
     function watchSections(entries) {
       const box = Array.isArray(entries) ? entries[0]?.borderBoxSize?.[0] : null;
-      const height = Math.round(box ? box.blockSize : masthead.offsetHeight);
-      if (height && height !== lastHeight) {
-        const defaultHeight = innerWidth <= 1240 ? 110 : 80;
+      const isSticky = getComputedStyle(masthead).position === 'sticky';
+      const height = isSticky ? Math.round(box ? box.blockSize : masthead.offsetHeight) : 0;
+      if (height !== lastHeight) {
+        const defaultHeight = !isSticky ? 0 : innerWidth <= 1240 ? 110 : 80;
         if (lastHeight !== undefined || height !== defaultHeight) {
           catalog.style.setProperty('--home-header-height', `${height}px`);
         }
         lastHeight = height;
       }
-      const nextLine = Math.max(0, Math.min(innerHeight - 2, (lastHeight || 80) + 60));
+      const nextLine = Math.max(0, Math.min(innerHeight - 2, (isSticky ? (lastHeight || 80) : 0) + 60));
       if (nextLine === lastLine && innerHeight === lastInnerHeight && observer) return;
       line = nextLine;
       lastLine = nextLine;

@@ -2196,7 +2196,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
                                   '<span class="ln-search-glyph" aria-hidden="true"></span>'
                                   '<span class="ln-search-title">搜索</span> <kbd>Ctrl+K</kbd></button>'),
                   "HERO_ART": hero_art,
-                  "READING_TIP": "通过各科目的阅读目录查阅笔记、课件与习题。"}
+                  "READING_TIP": '<p class="reading-tip">通过各科目的阅读目录查阅笔记、课件与习题。</p>' if slug else ""}
         text = template
         for key, value in values.items():
             text = text.replace("<!--"+key+"-->", value)
@@ -2364,7 +2364,7 @@ def build_catalogs(output, github, branch, programming, reading_subjects=frozens
         page(slug, path.name, escape(path.name)+'，<br>沿着目录<em>继续探索。</em>', description, child_cards, path, "LEARNING NOTES / "+slug.upper(), (str(len(children))+" 个目录与文件", "原始学习记录"), "directory-catalog", hero="阅读资源/"+catalog_covers[slug] if cover else None)
     index_art = "quick-index-art.webp"
     shutil.copyfile(PAGE_ROOT / "shared" / index_art, output / index_art)
-    quick_index = quick_index_panel("学科分类", "", index_links, quick_index_image(index_art, (1728, 910)))
+    quick_index = quick_index_panel("学科分类", "SUBJECT INDEX", index_links, quick_index_image(index_art, (1728, 910)))
     page("", "学习笔记", '从一本笔记，<br>走向<em>更完整的理解。</em>',
          "专注 Java 后端、云原生基础设施与 AI 应用工程。通过项目、故障复盘与交互实验，记录如何验证工程判断。",
          root_cards, REPO, "Decent · 软件工程学生", ("寻找实习机会",), "root-catalog",
