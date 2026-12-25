@@ -15,8 +15,8 @@
 > [!note] 实践信息
 > - **环境**　项目 `com.example.studentcourse`，真实 MySQL 测试库
 > - **测试类**　`StudentStatusTransactionTest#rejectsGraduationForSuspendedStudent`
-> - **证据**　`src/test/java/com/example/studentcourse/StudentStatusTransactionTest.java`
-> - **状态**　待运行
+> - **证据**　`src/test/java/com/example/studentcourse/StudentStatusTransactionTest.java`；2026-12-25 开发对话通过摘要（未附完整终端输出）
+> - **状态**　已通过（据开发对话摘要）
 
 #### 验证目标
 
@@ -64,7 +64,7 @@ lambda 只有一个表达式时可以省略 `{}` 与结尾分号，写成 `() ->
 
 #### 实际结果
 
-待运行补录。
+2026-12-25 开发对话摘要报告 `StudentStatusTransactionTest` 中 3 个实库用例（含本用例「休学直接毕业返回 `409`」）全部通过。本次记录依据为转述摘要，未附完整终端日志。
 
 > [!note] 这条用例不负责证明回滚
 >
@@ -149,3 +149,52 @@ mockMvc.perform(get("/api/v1/admin/students/{id}", studentId).session(session))
 3. 用仍有权限的管理员和等价测试记录做正向对照，确认合法转换能成功且新增一条流水。对撤权组复用原会话，预期 `403`、学籍不变、成功变更流水数不变。
 
 若两组都返回 `403`，优先检查各自的会话与令牌是否配套。若系统提供拒绝原因，核对命中的是授权检查。[写请求的对照设计](../知识笔记/软件测试体系.md#345-撤权后的写请求如何排除假阳性)
+
+---
+
+<a id="case-005"></a>
+
+### 1.5 案例 005｜学生分页筛选与响应契约实库验收
+
+> [!note] 实践信息
+> - **环境**　项目 `com.example.studentcourse`，`@SpringBootTest` + `@AutoConfigureMockMvc` + `@ActiveProfiles("mysql")` + `@Transactional`，真实 MySQL 测试库 `course_selection_test`
+> - **测试类**　`StudentQueryIntegrationTest`（5 个测试方法）
+> - **证据**　2026-12-25 开发对话中的测试代码与通过摘要（未附完整终端输出）
+> - **状态**　已通过（据开发对话摘要）
+
+**验证目标与覆盖场景**　每个用例通过 `@BeforeEach` 核对当前库名，并在 `@Transactional` 内创建独立临时专业、学生与账号（结束后自动回滚），隔离存量种子数据。
+
+| 场景组 | 核心验证点 |
+|---|---|
+| 默认分页与翻页边界 | 省略分页参数默认 `page=1, size=20` 且按 `id asc` 返回；`size=2` 验证满页、尾页与 `page=3` 超页（空列表且 `total`/`totalPages` 准确），核对 `StudentResponse` 六个字段 |
+| 组合筛选与全状态查询 | 省略 `enrollmentStatus` 返回全部状态；验证学号精确匹配，以及专业 + 入学年份 + 姓名模糊 + 状态的多条件组合筛选 |
+| 非法参数拒绝（`400`） | 覆盖 `page=0`、`size=0`、`size=101`、学号位数不合法、未知状态及纯空白状态（`"   "`） |
+| 权限隔离 | 走完整 Security 过滤链，匿名返回 `401`，非管理员（教师）返回 `403` |
+| 写接口响应契约回归 | 管理员会话串联 `POST`（`201`）→ `GET`（`200`）→ `PATCH`（`200`）→ `POST /status-changes`（`200`），确认统一强类型 6 字段结构一致 |
+
+**实际结果**　2026-12-25 开发对话摘要报告本测试类 5 个实库用例全部通过（未附完整终端日志）。分页与列表断言设计见[分页、组合筛选与列表断言](../知识笔记/软件测试体系.md#325-分页组合筛选与列表断言)。
+
+---
+
+<a id="case-006"></a>
+
+### 1.6 案例 006｜并发休学的行锁与单流水验证
+
+> [!note] 实践信息
+> - **环境**　项目 `com.example.studentcourse`，真实 MySQL 测试库（测试类无 `@Transactional`，由 `@BeforeEach` 真实提交并由 `@AfterEach` 清理）
+> - **测试方法**　`StudentStatusTransactionTest#concurrentSuspensionCommitsSingleEvent`
+> - **证据**　2026-12-25 开发对话中的代码审查与通过摘要（未附完整终端输出）
+> - **状态**　已通过（据开发对话摘要）
+
+**验证目标**　在真实 MySQL 测试库上验证两名并发线程同时对同一在读学生办理休学时，`selectByIdForUpdate`（`SELECT ... FOR UPDATE`）行锁与当前读能确保两线程均成功返回休学状态（`3`），且数据库严格只生成 **1 条**变更流水。
+
+**执行流程与断言**
+
+| 阶段 | 操作与断言 |
+|---|---|
+| 数据准备 | `@BeforeEach` 真实提交插入在读临时学生，查出 `demo-admin` 的 `operatorId` |
+| 同步起跑 | 用 JDK 21 `try (ExecutorService pool = Executors.newFixedThreadPool(2))` 配合 `ready(2)`、`start(1)` 两把 `CountDownLatch`，提交同一 `Callable<Student>` 任务两次，确保两线程同时调用 `changeEnrollmentStatus(studentId, 3, ...)` |
+| 回收结果 | 通过 `f1.get(10, TimeUnit.SECONDS)` 与 `f2.get(10, TimeUnit.SECONDS)` 回收返回值并防止异常静默或死锁，断言两者返回状态均为 `3` |
+| 复查数据库 | 线程池结束后独立查库：`assertEquals(3, readStatus())` 且 `assertEquals(1, countEvents())` |
+
+**实际结果与证据边界**　2026-12-25 开发对话摘要报告本用例在真实 MySQL 测试库一次运行通过（未附完整终端日志）。本用例验证双线程同步起跑下的最终状态与单流水不变量；如需精确观测 InnoDB 行锁等待队列，可另按[用数据库锁控制请求顺序](../知识笔记/软件测试体系.md#453-用数据库锁控制请求顺序)核对 `performance_schema.data_lock_waits`。并发同步起跑原理见[同步起跑与检查最终状态](../知识笔记/软件测试体系.md#452-同步起跑与检查最终状态)。
