@@ -64,11 +64,11 @@
 }
 :root[data-theme="dark"] .hero-stage {
   background:
-    radial-gradient(ellipse 62% 58% at 50% 48%, rgba(101, 214, 179, .16), transparent 72%),
-    repeating-radial-gradient(circle at 50% 44%, transparent 0 58px, rgba(150, 205, 172, .09) 58px 59px),
-    linear-gradient(to right, rgba(150, 205, 172, .085) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(to bottom, rgba(150, 205, 172, .085) 1px, transparent 1px) 0 0 / 28px 28px,
-    #17241d;
+    radial-gradient(ellipse 64% 60% at 50% 48%, rgba(124, 224, 192, .18), transparent 72%),
+    repeating-radial-gradient(circle at 50% 44%, transparent 0 58px, rgba(168, 218, 188, .1) 58px 59px),
+    linear-gradient(to right, rgba(168, 218, 188, .095) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(to bottom, rgba(168, 218, 188, .095) 1px, transparent 1px) 0 0 / 28px 28px,
+    #25342c;
 }
 .hero-stage::before {
   content: "FIG. 01  ·  NOTES → ARCHITECTURE";
@@ -181,17 +181,17 @@
   transition: border-color .18s ease, background-color .18s ease;
 }
 :root[data-theme="dark"] .home-masthead {
-  --masthead-glass: rgba(24, 36, 29, .84);
-  --masthead-line: rgba(190, 216, 196, .24);
-  --pill-glass: rgba(62, 77, 64, .72);
-  --pill-edge: rgba(180, 200, 182, .24);
-  --pill-ink: #c4d2c4;
-  --pill-green: #d3ebda;
-  --pill-hover: #3a5143;
-  --pill-selected: #324b3d;
-  --pill-count: #4a5d4f;
-  --pill-count-selected: #405f4d;
-  --pill-shadow: 0 2px 8px #0c17137a, 0 0 0 1px #d1ead31c;
+  --masthead-glass: rgba(34, 45, 39, .86);
+  --masthead-line: rgba(196, 222, 202, .26);
+  --pill-glass: rgba(74, 92, 79, .74);
+  --pill-edge: rgba(190, 212, 194, .28);
+  --pill-ink: #d4e2d5;
+  --pill-green: #ddf2e2;
+  --pill-hover: #455f50;
+  --pill-selected: #3c5949;
+  --pill-count: #556b5c;
+  --pill-count-selected: #4b6d5a;
+  --pill-shadow: 0 2px 8px #0c171355, 0 0 0 1px #d1ead322;
 }
 :is(.catalog-page, .project-page, .labs-index, .practice-index) .home-masthead > header {
   height: 79px;
@@ -355,10 +355,10 @@
 :root[data-theme="dark"] .catalog-page #all-labs .home-lab-card .collection-art,
 :root[data-theme="dark"] .lab-card-visual {
   background:
-    radial-gradient(ellipse 72% 72% at 36% 16%, rgba(101, 214, 179, .16), transparent 76%),
-    linear-gradient(to right, rgba(105, 153, 137, .16) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(to bottom, rgba(105, 153, 137, .16) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(135deg, #173b32, #0d2422);
+    radial-gradient(ellipse 72% 72% at 36% 16%, rgba(118, 224, 190, .18), transparent 76%),
+    linear-gradient(to right, rgba(120, 170, 152, .18) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(120, 170, 152, .18) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #214b3f, #16332f);
 }
 .catalog-page #cases .case-card .collection-art {
   background:
@@ -369,10 +369,10 @@
 }
 :root[data-theme="dark"] .catalog-page #cases .case-card .collection-art {
   background:
-    radial-gradient(ellipse 72% 72% at 36% 16%, rgba(88, 184, 149, .12), transparent 76%),
-    linear-gradient(to right, rgba(101, 145, 129, .14) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(to bottom, rgba(101, 145, 129, .14) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(135deg, #1a2821, #121d17);
+    radial-gradient(ellipse 72% 72% at 36% 16%, rgba(104, 198, 164, .14), transparent 76%),
+    linear-gradient(to right, rgba(118, 162, 146, .16) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(118, 162, 146, .16) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #273830, #1f2d26);
 }
 .catalog-page :is(#all-labs .home-lab-card, #cases .case-card) .collection-art::after,
 .lab-card-visual::after {
@@ -409,8 +409,8 @@
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art {
   background:
-    radial-gradient(ellipse 80% 70% at 18% 12%, rgba(226, 204, 148, .12), transparent 70%),
-    linear-gradient(155deg, #27332c 0%, #1d2722 100%);
+    radial-gradient(ellipse 80% 70% at 18% 12%, rgba(232, 212, 158, .15), transparent 70%),
+    linear-gradient(155deg, #324139 0%, #28362f 100%);
 }
 .catalog-page #product-business .home-thought-card .collection-art::before {
   content: "";
@@ -424,9 +424,9 @@
   pointer-events: none;
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art::before {
-  background: #14201b;
-  border-color: rgba(214, 194, 140, .28);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+  background: #1f2d26;
+  border-color: rgba(222, 202, 150, .32);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
 }
 .catalog-page #product-business .home-thought-card .collection-art::after {
   content: none;
@@ -668,16 +668,16 @@
   border-color: #dcd0b9; box-shadow: var(--card-shadow);
 }
 :root[data-theme="dark"] .catalog-page:has(.home-intro) .quick-index {
-  --index-surface: #21372d; --index-ink: #eef3e7; --index-accent: #dfc38d; --index-rule: #cad9c34d;
-  --index-veil: linear-gradient(90deg, #1a2f25f8, #1c342af0 42%, #1c342ad8 62%, #172b2280 81%, #172b225c);
-  --index-hover: #e4f2db15;
-  border-color: #425d4b;
+  --index-surface: #2c4438; --index-ink: #f3f7ee; --index-accent: #e5cb94; --index-rule: #d2e0cc54;
+  --index-veil: linear-gradient(90deg, #253d31f5, #284135eb 42%, #284135cf 62%, #22382d76 81%, #22382d4d);
+  --index-hover: #e4f2db1b;
+  border-color: #4f6c5a;
 }
 .quick-index-art {
   position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%;
   object-fit: cover; object-position: right center;
 }
-:root[data-theme="dark"] .quick-index-art { filter: brightness(.81) saturate(.84); }
+:root[data-theme="dark"] .quick-index-art { filter: brightness(.92) saturate(.92); }
 .catalog-page:has(.home-intro) .quick-index::before {
   content: ""; position: absolute; z-index: -1; inset: 0;
   background: var(--index-veil); pointer-events: none;
@@ -716,8 +716,8 @@
   --index-veil: linear-gradient(90deg, #f7f8f318, #f7f8f34d 48%, transparent 57%);
 }
 :root[data-theme="dark"] #cases .quick-index {
-  --index-surface: #17261e;
-  --index-veil: linear-gradient(90deg, #17261e26, #17261e58 48%, transparent 57%);
+  --index-surface: #24352c;
+  --index-veil: linear-gradient(90deg, #24352c26, #24352c52 48%, transparent 57%);
 }
 #cases .quick-index::after {
   content: ""; position: absolute; z-index: -2; inset: 0; pointer-events: none;
@@ -754,11 +754,11 @@
 }
 #product-business .quick-index-art { object-fit: fill; }
 :root[data-theme="dark"] .catalog-page:has(.home-intro) #product-business .quick-index {
-  --index-surface: #162936;
-  --index-accent: #a6d4f2;
-  --index-rule: #a6d4f244;
-  --index-veil: linear-gradient(90deg, #142632f2, #152835cc 42%, #15283552 64%, transparent);
-  border-color: #3a566b;
+  --index-surface: #203747;
+  --index-accent: #b5dcf7;
+  --index-rule: #b5dcf74a;
+  --index-veil: linear-gradient(90deg, #1e3443f0, #203645c8 42%, #2036454e 64%, transparent);
+  border-color: #486880;
 }
 :root[data-theme="dark"] #product-business .quick-index-art {
   mix-blend-mode: screen;

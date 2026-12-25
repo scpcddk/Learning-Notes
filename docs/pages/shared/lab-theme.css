@@ -163,25 +163,25 @@ button.ln-lab-theme:focus-visible {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #e1eade; --muted: #aec0b2; --paper: #17211c; --surface: #1e2b23;
-  --line: #415447; --blue: #9ad1b4; --blue-soft: #243f32;
-  --green: #acd6bb; --green-soft: #213e30; --orange: #f6be90; --orange-soft: #453025;
+  --ink: #eef4ec; --muted: #b8c9bc; --paper: #222d27; --surface: #2b3831;
+  --line: #496052; --blue: #a4dabf; --blue-soft: #2e4b3d;
+  --green: #b7e2ba; --green-soft: #2d4c3c; --orange: #f7c79c; --orange-soft: #503a2d;
 }
 :root[data-lab-kind="coa"][data-theme="dark"] {
-  --bg: #17211c; --panel: #1e2b23; --fg: #e1eade; --dim: #aec0b2;
-  --edge: #415447; --board: #141e18; --trace: #89a896;
-  --up: #9ad1b4; --up-hot: #70d6a8; --up-fill: #243f32;
-  --down: #f6be90; --down-hot: #ffa554; --down-fill: #453025;
-  --bit: #afd3ae; --bit-fill: #243f32;
+  --bg: #222d27; --panel: #2b3831; --fg: #eef4ec; --dim: #b8c9bc;
+  --edge: #496052; --board: #1c2721; --trace: #96b6a3;
+  --up: #a4dabf; --up-hot: #7be0b3; --up-fill: #2e4b3d;
+  --down: #f7c79c; --down-hot: #ffb066; --down-fill: #503a2d;
+  --bit: #b7e2ba; --bit-fill: #2e4b3d;
 }
-:root[data-theme="dark"] :is(.masthead, .top) { background: #14261e; }
+:root[data-theme="dark"] :is(.masthead, .top) { background: #1f3329; }
 :root[data-theme="dark"] .tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); }
 :root[data-theme="dark"] :is(.btn, .control, input, textarea, select, .equations, .metric) {
   background-color: var(--surface); color: var(--ink); border-color: var(--line);
 }
-:root[data-theme="dark"] :is(.btn.primary, .control.primary) { background: #345b46; border-color: #345b46; color: #eff6eb; }
+:root[data-theme="dark"] :is(.btn.primary, .control.primary) { background: #3e6b53; border-color: #3e6b53; color: #f4faf1; }
 :root[data-theme="dark"] :is(.btn, .control):hover:not(:disabled),
-:root[data-theme="dark"] :is(.preset, .control)[aria-pressed="true"] { background: #2a4031; color: #d5edd5; border-color: #628b70; }
+:root[data-theme="dark"] :is(.preset, .control)[aria-pressed="true"] { background: #354e3f; color: #dff2df; border-color: #6f9a7f; }
 :root[data-theme="dark"] .metric.good { color: var(--green); background: var(--green-soft); }
 :root[data-theme="dark"] .metric.bad { color: var(--orange); background: var(--orange-soft); }
 /* The diagrams include literal SVG fills, waveform colors and CSS gradients.

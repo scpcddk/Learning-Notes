@@ -66,11 +66,11 @@ body:has(> .page-ornament) { position: relative; }
             linear-gradient(currentColor 1px, transparent 1px) 0 0 / 32px 32px;
   }
   :root[data-theme="dark"] body:has(> .page-ornament:not(.lab-ornament)) {
-    --ruling: 170 212 191;
-    --edge: #06291f66;
-    --metal: #e6c780;
-    --wire: #7fceaf;
-    --page-light-tint: #38bc91;
+    --ruling: 186 224 204;
+    --edge: #1529202e;
+    --metal: #ebd08c;
+    --wire: #8ed8bb;
+    --page-light-tint: #45ca9f;
   }
   body:has(> .page-ornament:not(.lab-ornament))::before,
   body:has(> .page-ornament:not(.lab-ornament))::after {

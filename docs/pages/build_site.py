@@ -2563,8 +2563,8 @@ def build_404_page(output, github, repository):
       --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     }}
     :root[data-theme="dark"] {{
-      color-scheme: dark; --bg: #17211c; --paper: #1e2b23; --ink: #e1eade; --muted: #a3b6a7;
-      --green: #afd3ae; --soft: #2a4031; --line: #35493b; --gold: #dfc07b;
+      color-scheme: dark; --bg: #222d27; --paper: #2b3831; --ink: #eef4ec; --muted: #b8c9bc;
+      --green: #b7e2ba; --soft: #364f40; --line: #455c4e; --gold: #e4c683;
     }}
     * {{ box-sizing: border-box; }}
     body {{

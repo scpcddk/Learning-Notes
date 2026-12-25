@@ -3,7 +3,7 @@ html[data-theme="light"] {
   --muted:#65736b; --line:#dfe4dc; --soft:#e5ede5;
   --title:#1e352b; --gold:#947741; --listing:#eff2ed;
 }
-html[data-theme="dark"] { --title:#e1eee5; --gold:#d7b979; --listing:#23352d }
+html[data-theme="dark"] { --title:#eff6ef; --gold:#e4c683; --listing:#2f4339 }
 html {scrollbar-gutter:stable;scroll-padding-top:0}
 .reader-page .page-ornament .side-vine,.reader-page .page-ornament img,.reader-page .page-ornament::before,.reading-note-page #document-back,.reading-note-page #doc-meta>span:first-child,.reading-note-page .reading-tools,#mobile-toc,
 :is(#note-body, #main-content article.prose) hr:has(+h2),.top-actions .ln-topbar-links,

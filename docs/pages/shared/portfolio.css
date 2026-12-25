@@ -243,7 +243,7 @@
     mask-image: linear-gradient(90deg, transparent 42%, #000 80%);
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index-art {
-    filter: brightness(.85) contrast(1.06) saturate(1.08);
+    filter: brightness(.92) contrast(1.04) saturate(1.06);
     mask-image: linear-gradient(90deg, transparent 44%, #000 80%);
   }
   .catalog-page:has(.home-intro) #subjects .index-heading strong {
@@ -308,7 +308,7 @@
     border-right: 1px solid var(--line);
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art {
-    background: #1a2720;
+    background: #27362e;
   }
   .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art img {
     object-fit: contain;
@@ -355,9 +355,9 @@
   --proj-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 :root[data-theme="dark"] .project-page {
-  --proj-gold: #dfc07b;
-  --proj-gold-soft: color-mix(in srgb, #dfc07b 14%, transparent);
-  --proj-surface: color-mix(in srgb, var(--paper) 78%, #101914);
+  --proj-gold: #e4c683;
+  --proj-gold-soft: color-mix(in srgb, #e4c683 15%, transparent);
+  --proj-surface: color-mix(in srgb, var(--paper) 82%, #1b2520);
 }
 .project-page .lab-layout {
   width: min(var(--proj-max-width), calc(100% - 2 * var(--home-gutter, var(--page-gutter))));

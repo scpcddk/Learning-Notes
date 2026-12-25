@@ -30,21 +30,21 @@
 
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --page-light-background: #17211c;
+    --page-light-background: #222d27;
     --page-light-tint: #8bfbe9;
-    --page-light-opacity: .28;
+    --page-light-opacity: .30;
     --bg: var(--page-light-background);
-    --paper: #1e2b23;
-    --sidebar: #1a261f;
-    --ink: #e1eade;
-    --muted: #a3b6a7;
-    --green: #afd3ae;
-    --soft: #2a4031;
+    --paper: #2b3831;
+    --sidebar: #26332c;
+    --ink: #eef4ec;
+    --muted: #b8c9bc;
+    --green: #b7e2ba;
+    --soft: #364f40;
     --green-soft: var(--soft);
-    --line: #35493b;
-    --sand: #2c3026;
-    --code: #111e17;
-    --code-ink: #e5eee3;
+    --line: #455c4e;
+    --sand: #394034;
+    --code: #1b2520;
+    --code-ink: #eaf2e8;
     --card-shadow: none;
     --hover-shadow: 0 12px 30px #0002;
   }
@@ -281,13 +281,13 @@
   .subject strong span,
   .portfolio-card-action span { display: inline-block; transition: transform .2s ease; }
   :is(.subject, .portfolio-card):is(:hover, :focus-visible) :is(strong span, .portfolio-card-action span) { transform: translateX(3px); }
-  html[data-theme="dark"] :is(.catalog-cover, .hero img) { mix-blend-mode: normal; opacity: 1; filter: brightness(.88) contrast(1.05) saturate(1.06); }
-  html[data-theme="dark"] .catalog-page .art:not(.collection-art) { position: relative; background: #262f29; }
+  html[data-theme="dark"] :is(.catalog-cover, .hero img) { mix-blend-mode: normal; opacity: 1; filter: brightness(.93) contrast(1.04) saturate(1.06); }
+  html[data-theme="dark"] .catalog-page .art:not(.collection-art) { position: relative; background: #313d36; }
   html[data-theme="dark"] .catalog-page .art:not(.collection-art)::after {
     content: none;
   }
-  html[data-theme="dark"] .catalog-page .art:not(.collection-art) img { opacity: 1; filter: brightness(.88) contrast(1.05) saturate(1.08); }
-  html[data-theme="dark"] .reader-page .section-cover { filter: brightness(.88) contrast(1.05) saturate(1.06); }
+  html[data-theme="dark"] .catalog-page .art:not(.collection-art) img { opacity: 1; filter: brightness(.93) contrast(1.04) saturate(1.07); }
+  html[data-theme="dark"] .reader-page .section-cover { filter: brightness(.93) contrast(1.04) saturate(1.06); }
   html[data-theme="dark"] .brand :is(.brand-icon, .brand-symbol) { color: var(--bg); }
 
   @media (max-width: 1230px) {
