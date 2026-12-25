@@ -340,6 +340,33 @@ mybatis:
 | 批量查询 | 先查主表，再用 `IN` 批量查关联表 | 从 N+1 降到 2 次 |
 | `fetchType="eager"` | 关联数据确定常用时立即加载 | 减少触发次数，但可能浪费 |
 
+**批量查询**这条最实用：先查主表拿到 `id` 列表 → 用 `WHERE class_id IN (...)` 一次取回所有关联行 → 在内存里按 `classId` 分组塞回 VO 的集合属性。关联数据再多也稳定只有 2 条 SQL，而且不经过 JOIN，主表分页不受影响（对比 [MyBatis 基础篇 27 collection](../MyBatis基础篇/MyBatis基础篇.md#27-collection-一对多) 里 JOIN + `LIMIT` 的坑）。
+
+这里的 `ClassVO` 是返回前端的视图对象：`id`、`name` 来自 `clazz` 表，`students` 表里没有，只能查完再塞进去，所以不能直接返回实体类。Entity / DTO / VO 的分工见 [Spring Boot 5.1.1 核心知识点清单](../../Spring/Spring%20Boot/Spring%20Boot.md#511-核心知识点清单)。
+
+```java
+List<ClassVO> classes = classMapper.selectPage(0, 10);              // 第 1 步：只在主表上分页
+List<Long> classIds = classes.stream().map(ClassVO::getId).toList();
+List<Student> students = studentMapper.selectByClassIds(classIds);  // 第 2 步：IN 一次查完
+
+Map<Long, List<Student>> studentMap = students.stream()             // 第 3 步：内存分组回填
+        .collect(Collectors.groupingBy(Student::getClassId));
+classes.forEach(c -> c.setStudents(studentMap.getOrDefault(c.getId(), List.of())));
+```
+
+这 5 行是固定模板：**抽 ID → 分组 → 回填**。`map`、`groupingBy`、`getOrDefault` 的语法和对应的 `for` 循环写法见 [JDK 新特性 5.2 常用中间操作](../../Java基础语法/补充理解/JDK新特性.md#52-常用中间操作) 与 [6.1 分组、计数与求平均值](../../Java基础语法/补充理解/JDK新特性.md#61-分组计数与求平均值)。用 `Map` 按 `classId` 直接取值回填，替代“每遍历一个班就再扫一遍全部学生”的双层循环；`getOrDefault` 兜住查不到学生的班级（例如刚建好的空班），否则集合属性会是 `null`。
+
+```text
+第 1 步  classes     [ClassVO(1, "1班", students=null) …]                  ← 集合属性此时还是 null
+第 2 步  classIds    [1, 2, 3]                                             ← 只留主键，给 IN 用
+第 2 步  students    [张三(classId=1), 李四(classId=1), 王五(classId=2)]   ← 平铺一行一个学生，MySQL 不按班级分组
+第 3 步  studentMap  1 → [张三, 李四]；2 → [王五]                           ← 3 班没有键
+回填后   classes     [ClassVO(1, …, students=[张三, 李四]) …]               ← 3 班取到空列表
+```
+
+> [!warning] `JOIN` + `resultMap` 的边界
+> 只适合**不分页、关联数据量小**的查询：主表字段会随每一行重复传输（1 个班 50 人，班级字段就传 50 遍）；如果再 JOIN 第二个一对多表，行数会相乘形成笛卡尔积，内存和数据库都扛不住。
+
 推荐：**关联数据确定需要时用 JOIN 嵌套结果映射**；关联数据可能不需要时用延迟加载 + 批量查询兜底。
 
 ---

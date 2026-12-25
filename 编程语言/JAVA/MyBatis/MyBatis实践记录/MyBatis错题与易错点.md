@@ -1261,3 +1261,49 @@ studentService.updateById(updateStudent);
 ```
 
 ---
+
+## 42：`<foreach>` 的 `collection` / `item` 分工与空集合穿透
+
+**错误理解**　看到 `<foreach collection="classIds" item="id">` 里的 `#{id}`，认为应该改成 `#{classIds}` 才能对应到集合参数；同时认为 `<if test="classIds != null">` 已经能挡住“没传集合”的情况。
+
+### ① `item` 声明的就是循环变量
+
+`collection` 指要遍历的集合，`item` 指每轮取出的元素名，等价于 Java 的 `for (Long id : classIds)`，所以循环体写 `#{id}` 是正确的。改成 `#{classIds}` 会得到 `Parameter 'classIds' not found`：`classIds` 是集合本身的名字，不是可绑定的参数。
+
+### ② `null` 与空集合是两件事
+
+`classIds` 传空 `List` 时，`<if test="classIds != null">` 仍成立，但 `<foreach>` 一个元素都产不出来，最终拼成：
+
+```sql
+... AND class_id IN
+```
+
+括号和值全空，直接 SQL 语法错误。这与“所有 `<if>` 都不成立→退化全表查询”（第 15 题）是两个方向的问题：一个是条件多拼了半句，一个是条件整段消失。
+
+**正确做法：** 条件写成 `classIds != null and !classIds.isEmpty()`；业务上“空集合表示没有任何允许范围”时，直接在 Java 层返回空结果。
+
+条件判断要看**最终能否产出内容**，不能只看 `null`。机制细节见 [MyBatis 基础篇 21 foreach](../知识笔记/MyBatis基础篇/MyBatis基础篇.md#21-foreach)。
+
+---
+
+## 43：Spring 项目里一级缓存命不命中，取决于有没有事务
+
+**错误理解**　Service 里连续两次 `studentMapper.selectById(1L)`，认为 Mapper 是同一个对象、SQL 和参数都一样，第二次一定命中一级缓存。
+
+### ① 没有 `@Transactional`：每次 Mapper 调用一个 `SqlSession`
+
+`SqlSessionTemplate` 经 `SqlSessionUtils` 去当前线程的事务资源里取 `SqlSession`，取不到就新建，执行完立刻关闭。第二次调用拿到的是全新会话，一级缓存为空，两次都查库。
+
+### ② 有 `@Transactional`：整个事务复用一个 `SqlSession`
+
+Spring 把 `SqlSession`（连同底层 `Connection`）绑定到 `TransactionSynchronizationManager` 的线程资源上，事务内的多次 Mapper 调用复用同一会话，第二次才命中（期间没有增删改、没有 `flushCache`）。
+
+**易错点：**
+
+```text
+Mapper 是同一个对象  ≠  SqlSession 是同一个
+```
+
+一级缓存挂在 `SqlSession` 上，不看 Mapper 是不是同一个。相关机制见 [MyBatis 基础篇 41 一级缓存](../知识笔记/MyBatis基础篇/MyBatis基础篇.md#41-一级缓存) 与 [51 Spring-managed SqlSession / SqlSessionHolder](../知识笔记/MyBatis基础篇/MyBatis基础篇.md#51-spring-managed-sqlsession--sqlsessionholder)。
+
+---

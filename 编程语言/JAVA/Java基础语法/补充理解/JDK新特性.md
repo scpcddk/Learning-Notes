@@ -726,6 +726,8 @@ System.out.println(averages.get("一班"));      // 85.0
 
 `groupingBy` 的第一个参数决定按什么分组，第二个参数决定每组如何处理。省略第二个参数时，默认把每组元素收集为列表。默认产生的 Map 不保证键的遍历顺序。
 
+按外键分组后回填对象集合属性的完整用法（先查主表、`IN` 批量查子表、内存分组）见 [MyBatis 进阶篇 8.2 N+1 问题](../../MyBatis/知识笔记/MyBatis进阶篇.md#82-n1-问题)。
+
 #### 6.2 转成 Map 时处理重复键
 
 ```java
@@ -1123,7 +1125,7 @@ try (reader) {
 }
 ```
 
-JDK 7 已支持自动关闭实现 `AutoCloseable` 的资源。JDK 9 允许直接引用外部已声明且未再次赋值的资源变量。多个资源按声明顺序的逆序关闭。业务逻辑和关闭操作同时抛出异常时，关闭异常通常可以从主异常的 `getSuppressed()` 读取。
+JDK 7 已支持自动关闭实现 `AutoCloseable` 的资源。JDK 9 允许直接引用外部已声明且未再次赋值的资源变量。只有实现了 `AutoCloseable`（唯一方法 `void close() throws Exception`）的类型才能写进圆括号，普通对象放进去会直接编译报错。多个资源按声明顺序的逆序关闭。业务逻辑和关闭操作同时抛出异常时，关闭异常通常可以从主异常的 `getSuppressed()` 读取。
 
 ---
 
@@ -1314,6 +1316,10 @@ try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
 ```
 
 两个任务先分别提交。成绩返回后独立计算是否及格，最终组合姓名和判断结果。`ExecutorService` 从 JDK 19 起支持 try-with-resources，因此整段示例需要 JDK 19 或更高版本。
+
+**为什么必须关**：`newFixedThreadPool` 创建的核心线程默认不会因空闲而销毁，任务跑完后仍驻留等新任务；只创建不关闭，线程越攒越多，就是**线程泄漏**（与文件流、数据库连接不释放同理）。
+
+**JDK 19 之前**：`ExecutorService` 未实现 `AutoCloseable`，只能手写 `finally { pool.shutdown(); }`。现在的 `close()` 等价于先 `shutdown()`（不再接收新任务）再等待已提交任务结束，等待被中断时转为 `shutdownNow()`。
 
 | 方法 | 用途 |
 | --- | --- |

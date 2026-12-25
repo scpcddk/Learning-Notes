@@ -139,6 +139,60 @@ resultType / resultMap 映射
 Java 对象
 ```
 
+上面这条链其实是**两条方向相反的流**：参数从 Java 一路下行变成 `?`，结果从数据库一路上行变回对象，两条流共用 `TypeHandler` 做类型转换。
+
+```mermaid
+flowchart TB
+    subgraph JAVA["☕ Java 侧"]
+        direction TB
+        A(["Mapper 方法调用"]):::entry
+        S["SqlSession<br/><small>一次会话</small>"]:::mybatis
+    end
+
+    subgraph MB["🦅 MyBatis 内部"]
+        direction TB
+        B["Executor<br/><small>执行 SQL、走缓存</small>"]:::mybatis
+        C["StatementHandler<br/><small>创建并执行 Statement</small>"]:::mybatis
+        P["ParameterHandler<br/><small>把参数设进占位符</small>"]:::core
+        R["ResultSetHandler<br/><small>把结果行组装成对象</small>"]:::core
+        T["TypeHandler<br/><small>Java ⇄ JDBC 类型</small>"]:::core
+    end
+
+    subgraph JDBC["🔌 JDBC 层"]
+        direction TB
+        PS["PreparedStatement<br/><small>#{} 已变成 ?</small>"]:::jdbc
+        RS["ResultSet"]:::jdbc
+    end
+
+    DB[("MySQL / Oracle / PostgreSQL")]:::db
+
+    A --> S --> B --> C
+    C -->|"参数下行"| P
+    P -->|"Java → JDBC"| T
+    T --> PS
+    PS ==> DB
+    DB ==> RS
+    RS -->|"JDBC → Java"| T
+    T --> R
+    R -->|"结果上行"| B
+
+    %% ============ 样式 ============
+    classDef entry   fill:#E3F2FD,stroke:#1976D2,stroke-width:2px,color:#0D47A1,rx:20,ry:20;
+    classDef mybatis fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px,color:#E65100;
+    classDef core    fill:#FCE4EC,stroke:#D81B60,stroke-width:2px,color:#880E4F;
+    classDef jdbc    fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20;
+    classDef db      fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#311B92;
+
+    style JAVA fill:#F1F8E9,stroke:#AED581,stroke-dasharray:5 5,color:#33691E
+    style MB   fill:#FFF8E1,stroke:#FFD54F,stroke-dasharray:5 5,color:#E65100
+    style JDBC fill:#E8F5E9,stroke:#A5D6A7,stroke-dasharray:5 5,color:#1B5E20
+    linkStyle default stroke:#90A4AE,stroke-width:1.5px
+```
+
+> [!tip] 按方向定位问题
+> **参数值不对**（`Parameter 'xxx' not found`、类型转换异常）→ 查下行：`@Param` 名称、集合遍历、`TypeHandler`。
+> **字段拿到 `null` 或映射错乱**（查询有值但对象为空）→ 查上行：列名、别名、驼峰映射、`resultMap`。
+
 > [!abstract] 核心组件关系
 
 | 组件 | 职责 |
@@ -726,6 +780,11 @@ ResultSetHandler 把结果映射成 Java 对象
 > 实现包含式模糊查询
 > ```
 
+> [!warning] `#{}` 不能写在引号里面
+> `LIKE '%#{name}%'` 会把占位符包进字符串字面量，最终变成 `LIKE '%?%'`：要么参数索引对不上直接报错，要么把 `?` 当普通字符、永远匹配不到数据。
+>
+> 两种正确写法：`LIKE CONCAT('%', #{name}, '%')`，或先用 `<bind>` 把通配符拼进变量再 `LIKE #{pattern}`（见第 22 节）。
+
 ---
 
 ## 13. INSERT
@@ -1025,6 +1084,10 @@ System.out.println(student.getId()); // 自增 id 已回填
 | `separator` | 分隔符 |
 | `close` | 结束符号 |
 
+> [!warning] 两个高频误判
+> - **`collection` 与 `item` 分工**：`collection` 是要遍历的集合名，`item` 是**循环变量名**（等价 `for (Long id : ids)`），所以循环体里写 `#{id}` 才对，不能写成 `#{ids}`。
+> - **空集合会拼出残缺 SQL**：`<if test="ids != null">` 只挡住了 `null`。传入空 `List` 时条件照样成立，而 `<foreach>` 不产出任何内容，最终拼成 `... AND class_id IN`（无括号、无值），直接报 SQL 语法错误。应写成 `ids != null and !ids.isEmpty()`；空集合若表示“没有任何允许范围”，直接在 Java 层返回空结果更稳妥（见 [MyBatis-Plus 10.1 空集合：先明确业务含义](MyBatis-Plus.md#101-空集合先明确业务含义)）。
+
 ---
 
 ## 22. `<bind>`：创建变量
@@ -1285,6 +1348,10 @@ collection 里面每一个元素
 
 > [!tip] association 与 collection 的区别
 > `association` = 当前对象包含**一个**关联对象；`collection` = 当前对象包含**一组**关联对象。
+
+> [!warning] 嵌套结果映射的两个前提
+> - **列别名必须唯一**：父表与子表都有 `id`、`name` 时，若两边都写 `column="id"`，结果集就会出现两个同名标签，JDBC 按列名取值只会取到第一个，父对象和子元素拿到的是同一个 id；而 `<collection>` 正是靠 `<id>` 判断“这几行是否属于同一个父对象”，于是多条学生会被合并成一条。必须像上面的例子那样给列起 `class_id` / `student_id` 这类唯一别名（另见 [MyBatis 错题与易错点 24](../../MyBatis实践记录/MyBatis错题与易错点.md#24-sql-别名可以解决字段名称冲突)）。
+> - **`LIMIT` 限制的是 JOIN 后的行数，不是主表条数**：一对多 JOIN 后一个班级会展开成多行，两个班各 6 人时 `LIMIT 0, 10` 只截到 1 个完整班加 2 班的前 4 人——**班级数变少，最后一个班的学生还不完整**，`collection` 只能组装出截到的这些行。按班级分页要先把 `LIMIT` 作用在主表（子查询），或先分页查班级再用 `IN` 二次查学生，见 [MyBatis 进阶篇 8.2](../MyBatis进阶篇.md#82-n1-问题)。
 
 ---
 
@@ -2379,11 +2446,14 @@ public class User {
 - `localCacheScope=STATEMENT`。
 
 > [!warning] Spring 中的注意点
-> Spring 中无事务时，每次 Mapper 调用可能新建 `SqlSession`，一级缓存不一定命中。
+> - **没有 `@Transactional`**：每次 Mapper 调用新建 `SqlSession`，用完即关闭 → 两次相同的 `selectById` **不会**命中一级缓存。
+> - **有 `@Transactional`**：整个事务复用同一个 `SqlSession` → 第二次命中（期间没有增删改）。
+>
+> 原理见 [MyBatis 错题与易错点 43](../../MyBatis实践记录/MyBatis错题与易错点.md#43spring-项目里一级缓存命不命中取决于有没有事务)。
 
 > [!tip] 核心规则
 > - 同一个 `SqlSession` + 相同查询 → 可能命中一级缓存。
-> - 执行增删改 → **默认清空**一级缓存。增删改可能影响多个缓存查询结果，因此 MyBatis 默认清空当前 `SqlSession` 的整个一级缓存，避免继续使用可能过期的结果。
+> - 执行增删改 → **默认清空**一级缓存。增删改可能影响多个缓存查询结果，因此 MyBatis 默认清空当前 `SqlSession` 的整个一级缓存（与改的是不是同一行、同一张表无关），避免继续使用可能过期的结果。
 
 **同一个事务中的多次 Mapper 查询，可以使用同一个事务关联的 `SqlSession`，因此可能命中一级缓存**：
 
