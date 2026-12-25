@@ -235,7 +235,7 @@
     background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 92%, transparent) 52%, transparent 78%);
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index::before {
-    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 96%, transparent) 54%, color-mix(in srgb, var(--index-surface) 38%, transparent) 84%, transparent);
+    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 92%, transparent) 50%, transparent 78%);
   }
   .catalog-page:has(.home-intro) #subjects .quick-index-art {
     width: 100%;
@@ -243,8 +243,8 @@
     mask-image: linear-gradient(90deg, transparent 42%, #000 80%);
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index-art {
-    filter: brightness(.62) contrast(1.06) saturate(.8);
-    mask-image: linear-gradient(90deg, transparent 46%, #000 82%);
+    filter: brightness(.85) contrast(1.06) saturate(1.08);
+    mask-image: linear-gradient(90deg, transparent 44%, #000 80%);
   }
   .catalog-page:has(.home-intro) #subjects .index-heading strong {
     font-size: clamp(19px, 1.55vw, 24px);

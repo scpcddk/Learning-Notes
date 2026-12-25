@@ -121,7 +121,7 @@ dialog.ln-media-lightbox::backdrop { background: rgba(14, 24, 19, .76); backdrop
   width: auto; height: auto;
 }
 :root[data-theme="dark"] .ln-lightbox-stage img[src$=".svg"] {
-  filter: invert(1) hue-rotate(180deg) brightness(.94) contrast(.95);
+  filter: invert(1) hue-rotate(180deg) brightness(1.06) contrast(1.04) saturate(1.08);
   mix-blend-mode: screen;
 }
 .ln-reading-columns { min-width: 0; }

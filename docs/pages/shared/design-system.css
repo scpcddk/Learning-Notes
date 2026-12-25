@@ -280,15 +280,13 @@
   .subject strong span,
   .portfolio-card-action span { display: inline-block; transition: transform .2s ease; }
   :is(.subject, .portfolio-card):is(:hover, :focus-visible) :is(strong span, .portfolio-card-action span) { transform: translateX(3px); }
-  html[data-theme="dark"] :is(.catalog-cover, .hero img) { mix-blend-mode: normal; opacity: 1; filter: brightness(.74) contrast(1.06) saturate(.88); }
-  html[data-theme="dark"] .catalog-page .art:not(.collection-art) { position: relative; background: color-mix(in srgb, var(--paper) 76%, #0f1813); }
+  html[data-theme="dark"] :is(.catalog-cover, .hero img) { mix-blend-mode: normal; opacity: 1; filter: brightness(.88) contrast(1.05) saturate(1.06); }
+  html[data-theme="dark"] .catalog-page .art:not(.collection-art) { position: relative; background: #262f29; }
   html[data-theme="dark"] .catalog-page .art:not(.collection-art)::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(to bottom, transparent 58%, color-mix(in srgb, var(--paper) 64%, transparent));
-    box-shadow: inset 0 0 36px rgba(10, 19, 14, .56);
+    content: none;
   }
-  html[data-theme="dark"] .catalog-page .art:not(.collection-art) img { opacity: 1; filter: brightness(.66) contrast(1.06) saturate(.84); }
-  html[data-theme="dark"] .reader-page .section-cover { filter: brightness(.74) contrast(1.06) saturate(.9); }
+  html[data-theme="dark"] .catalog-page .art:not(.collection-art) img { opacity: 1; filter: brightness(.88) contrast(1.05) saturate(1.08); }
+  html[data-theme="dark"] .reader-page .section-cover { filter: brightness(.88) contrast(1.05) saturate(1.06); }
   html[data-theme="dark"] .brand :is(.brand-icon, .brand-symbol) { color: var(--bg); }
 
   @media (max-width: 1230px) {

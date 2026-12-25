@@ -409,8 +409,8 @@
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art {
   background:
-    radial-gradient(ellipse 80% 70% at 18% 12%, rgba(214, 190, 134, .09), transparent 70%),
-    linear-gradient(155deg, #252c27 0%, #1b221e 100%);
+    radial-gradient(ellipse 80% 70% at 18% 12%, rgba(226, 204, 148, .12), transparent 70%),
+    linear-gradient(155deg, #27332c 0%, #1d2722 100%);
 }
 .catalog-page #product-business .home-thought-card .collection-art::before {
   content: "";
@@ -424,9 +424,9 @@
   pointer-events: none;
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art::before {
-  background: #131c18;
-  border-color: rgba(214, 190, 134, .22);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  background: #14201b;
+  border-color: rgba(214, 194, 140, .28);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
 }
 .catalog-page #product-business .home-thought-card .collection-art::after {
   content: none;
@@ -442,7 +442,7 @@
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art img {
   mix-blend-mode: screen;
-  filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.96);
+  filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(1.06) saturate(1.12);
 }
 .catalog-page #product-business .home-thought-card .subject-copy { height: auto; flex: 1; }
 .catalog-page #product-business .home-thought-card strong { margin-top: auto; }
@@ -754,16 +754,16 @@
 }
 #product-business .quick-index-art { object-fit: fill; }
 :root[data-theme="dark"] .catalog-page:has(.home-intro) #product-business .quick-index {
-  --index-surface: #14232f;
-  --index-accent: #9dc9e8;
-  --index-rule: #9dc9e840;
-  --index-veil: linear-gradient(90deg, #12202cf8, #13222fe0 44%, #13222f88 68%, transparent);
-  border-color: #344d60;
+  --index-surface: #162936;
+  --index-accent: #a6d4f2;
+  --index-rule: #a6d4f244;
+  --index-veil: linear-gradient(90deg, #142632f2, #152835cc 42%, #15283552 64%, transparent);
+  border-color: #3a566b;
 }
 :root[data-theme="dark"] #product-business .quick-index-art {
   mix-blend-mode: screen;
-  filter: invert(.92) hue-rotate(180deg) brightness(.88) contrast(.96) saturate(.92);
-  opacity: .9;
+  filter: invert(1) hue-rotate(180deg) brightness(1.14) contrast(1.08) saturate(1.18);
+  opacity: .96;
 }
 .catalog-page:has(.home-intro) #all-labs .quick-index {
   --index-surface: #102e23; --index-ink: #eaf6ed; --index-accent: #dfc38d; --index-rule: #92c2a747;

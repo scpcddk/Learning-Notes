@@ -174,7 +174,7 @@ body.focused #document.document-layout:not([hidden]) {display:block}
 :is(#note-body, #main-content article.prose) :is(img, .mermaid-diagram svg) {cursor:zoom-in}
 :is(#note-body, #main-content article.prose) a img {cursor:pointer}
 html[data-theme="dark"] :is(#note-body, #main-content article.prose) img[src$=".svg"] {
-  filter:invert(1) hue-rotate(180deg) brightness(.94) contrast(.95);
+  filter:invert(1) hue-rotate(180deg) brightness(1.06) contrast(1.04) saturate(1.08);
   mix-blend-mode:screen;
   border-radius:8px;
 }
