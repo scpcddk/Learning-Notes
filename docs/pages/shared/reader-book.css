@@ -27,9 +27,13 @@ html {scrollbar-gutter:stable;scroll-padding-top:0}
 #more {position:relative}
 #more summary {letter-spacing:2px}
 :is(#more,.reading-rail) summary::-webkit-details-marker {display:none}
-#more div {position:absolute;right:0;top:42px;background:var(--bg);border:1px solid var(--line);border-radius:8px;width:180px;padding:8px;box-shadow:0 10px 32px #132f2417}
-#more div > * {display:block;text-align:left;color:var(--ink);border:0;background:none;padding:8px 10px;width:100%;font:13px/1.6 var(--sans)}
-#more div > *:hover {background:var(--soft)}
+#more > div {position:absolute;right:0;top:42px;background:var(--bg);border:1px solid var(--line);border-radius:8px;width:186px;padding:8px;box-shadow:0 10px 32px #132f2417}
+#more > div > :not(.ln-font-row) {display:block;text-align:left;color:var(--ink);border:0;background:none;padding:8px 10px;width:100%;font:13px/1.6 var(--sans);border-radius:5px}
+#more > div > :not(.ln-font-row):hover {background:var(--soft)}
+#more .ln-font-row {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+#more .ln-font-row button {border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--muted);padding:5px 0;font:600 12px/1.4 var(--sans);cursor:pointer;text-align:center}
+#more .ln-font-row button:hover {border-color:var(--green);color:var(--green)}
+#more .ln-font-row button[aria-pressed="true"] {background:var(--soft);border-color:var(--green);color:var(--green)}
 :is(#rail,#reading-rail) {top:102px;border:0;padding:0;max-height:calc(100vh - 126px)}
 :is(#rail,#reading-rail) .rail-label {display:flex;align-items:center;gap:9px;font:600 16px/1.5 var(--serif);padding:6px 0 14px;z-index:1;background:var(--bg);color:var(--title)}
 .rail-label small {color:var(--gold);font:11px Georgia;letter-spacing:1.4px}
@@ -49,7 +53,10 @@ details:not([open]) .rail-label svg {transform:rotate(-90deg)}
 #document .lead {color:var(--muted);font:16px/1.85 var(--sans);margin:0 0 14px}
 .book-tags {display:flex;gap:9px}
 .book-tags span {background:var(--soft);color:var(--green);padding:1px 9px;border-radius:4px;font-size:12px;letter-spacing:.35px}
-:is(#note-body, #main-content article.prose) {font:16px/1.85 var(--sans);color:var(--ink)}
+:root[data-font-size="sm"] { --prose-size: 14.5px }
+:root[data-font-size="md"] { --prose-size: 16px }
+:root[data-font-size="lg"] { --prose-size: 18px }
+:is(#note-body, #main-content article.prose) {font:var(--prose-size, 16px)/1.85 var(--sans);color:var(--ink)}
 :is(#note-body, #main-content article.prose) h2 {font:600 25px/1.5 var(--serif);color:var(--title);border:0;padding:0;margin:42px 0 17px}
 :is(#note-body, #main-content article.prose) h2:first-child {margin-top:0}
 :is(#note-body, #main-content article.prose) h2[data-no]::before {content:attr(data-no);margin-right:14px;color:var(--gold);font:normal 26px/1.4 Georgia;font-variant-numeric:lining-nums}

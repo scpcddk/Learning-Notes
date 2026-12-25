@@ -1766,7 +1766,7 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
                     content = re.sub(r'<(script|style)\b[^>]*>[\s\S]*?</\1>', '', path.read_text(encoding="utf-8-sig"), flags=re.I)
                     page["search"] += " " + html.unescape(re.sub(r'<[^>]+>', ' ', content))
                 resource_field = {"diagram": "embed", "pdf": "pdf"}.get(page["kind"])
-                if path.suffix.lower() == ".zip":
+                if path.suffix.lower() == ".zip" and path.stat().st_size < 5 * 1024 * 1024:
                     resource_field = "download"
                 if resource_field:
                     name = ident + path.suffix.lower()
@@ -2450,7 +2450,8 @@ def build(output, repository, branch):
     optimize_site_covers(output, pages=(output / "index.html", *project_pages))
     optimize_large_webp_assets(output)
     prune_unreferenced_covers(output)
-    inject_social_meta(output, repository)
+    build_manifest(output, repository)
+    inject_social_meta(output, repository, github)
     build_sitemap_and_robots(output, repository)
     build_404_page(output, github, repository)
     validate(output)
@@ -2549,10 +2550,32 @@ def _extract_page_description(text, title):
     return f"{title} — Learning Notes 学习笔记与交互实验", False
 
 
-def inject_social_meta(output, repository):
-    """Add description, Open Graph, Twitter Card, and canonical tags to all published pages."""
+def build_manifest(output, repository):
+    """Generate a basic Web App Manifest for home-screen shortcuts and browser theming."""
+    _, repo_name = repository.split("/", 1)
+    manifest = {
+        "name": "学习笔记 · Learning Notes",
+        "short_name": "学习笔记",
+        "description": "专注 Java 后端、云原生基础设施与 AI 应用工程。通过项目、故障复盘与交互实验，记录如何验证工程判断。",
+        "start_url": f"/{repo_name}/",
+        "scope": f"/{repo_name}/",
+        "display": "standalone",
+        "background_color": "#f7f8f4",
+        "theme_color": "#25634b",
+        "icons": [
+            {"src": "favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        ],
+    }
+    (output / "manifest.webmanifest").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+
+
+def inject_social_meta(output, repository, github=None):
+    """Add description, theme-color, icons, manifest, Open Graph, Twitter Card, canonical, and JSON-LD."""
     owner, repo_name = repository.split("/", 1)
     site_base = f"https://{owner.lower()}.github.io/{repo_name}/"
+    github_url = github or f"https://github.com/{repository}"
     home_text = (output / "index.html").read_text(encoding="utf-8")
     default_img = None
     if m := re.search(r'srcset="[^"]*(shared/home-book-chip-[0-9a-f]{12}-1200\.webp)', home_text):
@@ -2572,6 +2595,8 @@ def inject_social_meta(output, repository):
         title = html.unescape(title_m[1]).strip()
         desc, has_desc = _extract_page_description(text, title)
         page_url = _canonical_page_url(page, output, site_base)
+        rel_root = os.path.relpath(output, page.parent).replace("\\", "/")
+        prefix = "" if rel_root == "." else rel_root + "/"
         image_url = default_img
         for pat in (
             r'<figure class="project-hero-cover">.*?srcset="[^"]*,\s*([^\s"]+)\s+\d+w"',
@@ -2586,6 +2611,12 @@ def inject_social_meta(output, repository):
         tags = []
         if not has_desc:
             tags.append(f'<meta name="description" content="{escape(desc, quote=True)}">')
+        if 'name="theme-color"' not in text:
+            tags.append('<meta name="theme-color" content="#f7f8f4">')
+        if 'rel="apple-touch-icon"' not in text and (output / "favicon.png").is_file():
+            tags.append(f'<link rel="apple-touch-icon" href="{escape(prefix + "favicon.png", quote=True)}">')
+        if 'rel="manifest"' not in text and (output / "manifest.webmanifest").is_file():
+            tags.append(f'<link rel="manifest" href="{escape(prefix + "manifest.webmanifest", quote=True)}">')
         tags.extend([
             f'<link rel="canonical" href="{escape(page_url, quote=True)}">',
             '<meta property="og:type" content="website">',
@@ -2600,6 +2631,44 @@ def inject_social_meta(output, repository):
         if image_url:
             tags.append(f'<meta property="og:image" content="{escape(image_url, quote=True)}">')
             tags.append(f'<meta name="twitter:image" content="{escape(image_url, quote=True)}">')
+        rel_posix = page.relative_to(output).as_posix()
+        ld = None
+        if rel_posix == "index.html":
+            ld = {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "WebSite",
+                        "name": "学习笔记 · Learning Notes",
+                        "url": site_base,
+                        "description": desc,
+                        "inLanguage": "zh-CN",
+                    },
+                    {
+                        "@type": "Person",
+                        "name": "Decent",
+                        "jobTitle": "软件工程学生",
+                        "url": site_base,
+                        "sameAs": [github_url],
+                    },
+                ],
+            }
+        elif rel_posix.startswith("projects/") and page.name == "index.html":
+            ld = {
+                "@context": "https://schema.org",
+                "@type": "SoftwareSourceCode",
+                "name": title,
+                "description": desc,
+                "url": page_url,
+                "codeRepository": github_url,
+                "inLanguage": "zh-CN",
+                "author": {"@type": "Person", "name": "Decent", "url": site_base},
+            }
+            if image_url:
+                ld["image"] = image_url
+        if ld:
+            ld_json = json.dumps(ld, ensure_ascii=False).replace("</", r"<\/")
+            tags.append(f'<script type="application/ld+json">{ld_json}</script>')
         page.write_text(text.replace("</head>", "\n  " + "\n  ".join(tags) + "\n</head>", 1),
                         encoding="utf-8", newline="\n")
 

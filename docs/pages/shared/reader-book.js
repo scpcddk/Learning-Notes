@@ -42,6 +42,30 @@
     <details id="more"><summary aria-label="更多操作" title="更多操作">•••</summary><div></div></details>`);
   const more = $('more');
   const panel = more.querySelector('div');
+  const FONT_KEY = 'learning-notes-font-size';
+  const fontRow = make('div', 'ln-font-row');
+  fontRow.setAttribute('role', 'group');
+  fontRow.setAttribute('aria-label', '正文字号');
+  const fontSizes = [['sm', 'A-'], ['md', '标准'], ['lg', 'A+']];
+  function applyFontSize(size) {
+    const val = ['sm', 'md', 'lg'].includes(size) ? size : 'md';
+    document.documentElement.dataset.fontSize = val;
+    try { localStorage.setItem(FONT_KEY, val); } catch {}
+    for (const btn of fontRow.querySelectorAll('button')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.size === val));
+    }
+  }
+  for (const [id, label] of fontSizes) {
+    const b = make('button', '', label);
+    b.type = 'button';
+    b.dataset.size = id;
+    b.title = id === 'sm' ? '紧凑字号' : id === 'lg' ? '宽松大字号' : '标准字号';
+    b.onclick = event => { event.stopPropagation(); applyFontSize(id); };
+    fontRow.append(b);
+  }
+  let savedFont = 'md';
+  try { savedFont = localStorage.getItem(FONT_KEY) || 'md'; } catch {}
+  applyFontSize(savedFont);
   const source = make('a','');
   source.target = '_blank';
   source.rel = 'noopener';
@@ -56,7 +80,7 @@
     more.open = false;
   };
   const print = $('print') || $('print-btn');
-  panel.append(modeToggle, source);
+  panel.append(fontRow, modeToggle, source);
   if (print) {
     print.textContent = '打印';
     panel.append(print);
@@ -105,7 +129,7 @@
     more.open = false;
   });
   document.addEventListener('click', e => {
-    if (!e.target.closest('#more summary')) more.open = false;
+    if (!e.target.closest('#more summary, #more .ln-font-row')) more.open = false;
     if (!e.target.closest('#outline, .reading-rail') || e.target.closest('#toc a')) setOutline(false);
   });
 

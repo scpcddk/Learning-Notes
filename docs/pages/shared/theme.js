@@ -9,7 +9,20 @@
   const valid = value => value === 'dark' || value === 'light';
   root.dataset.theme = valid(preference) ? preference : system.matches ? 'dark' : 'light';
 
+  function syncThemeColor() {
+    const color = root.dataset.theme === 'dark' ? '#222d27' : '#f7f8f4';
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta && document.head) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.append(meta);
+    }
+    if (meta && meta.content !== color) meta.content = color;
+  }
+  syncThemeColor();
+
   function updateControls() {
+    syncThemeColor();
     const dark = root.dataset.theme === 'dark';
     for (const button of document.querySelectorAll('#theme, #theme-btn, .catalog-theme')) {
       button.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
