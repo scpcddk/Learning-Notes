@@ -87,7 +87,27 @@ def check(site, repo, repository, branch):
             for url in urls:
                 print(f"{page.relative_to(site)}: {url}")
         raise SystemExit(f"{sum(map(len, errors.values()))} broken links")
-    print(f"OK: {len(documents)} HTML files, {count} internal targets, {len(index)} indexed routes.")
+    total_bytes = 0
+    oversized = []
+    warnings = []
+    for artifact in site.rglob("*"):
+        if not artifact.is_file():
+            continue
+        size = artifact.stat().st_size
+        total_bytes += size
+        rel = artifact.relative_to(site).as_posix()
+        if size >= 98 * 1024 * 1024:
+            oversized.append(f"{rel} ({size / 1048576:.1f} MiB)")
+        elif size >= 50 * 1024 * 1024:
+            warnings.append(f"{rel} ({size / 1048576:.1f} MiB)")
+    if warnings:
+        print("WARN large site files (>50 MiB): " + ", ".join(warnings))
+    if oversized or total_bytes >= 980 * 1024 * 1024:
+        raise SystemExit(
+            f"Site size limit exceeded: total={total_bytes / 1048576:.1f} MiB, oversized={oversized}"
+        )
+    print(f"OK: {len(documents)} HTML files, {count} internal targets, {len(index)} indexed routes, "
+          f"total {total_bytes / 1048576:.1f} MiB.")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,26 @@ body { margin: 0; font: 16px/1.65 var(--sans); color: var(--ink); background: va
 .lab-hero { padding: 34px 0 28px; }
 .lab-hero h1 { margin: 0; font: 550 clamp(2.1rem, 5vw, 3.55rem)/1.25 var(--serif); }
 .lab-hero p { color: var(--muted); margin: 12px 0 0; }
-.lab-categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.lab-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px 18px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line);
+}
+.lab-categories { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.toolbar-search { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-left: auto; }
+.inline-filter-box {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); color: var(--muted);
+}
+.inline-filter-box:focus-within { border-color: var(--green); outline: 2px solid color-mix(in srgb, var(--green) 24%, transparent); outline-offset: 0; }
+.inline-filter-box input {
+  width: min(210px, 52vw); border: 0; outline: 0; background: transparent;
+  color: var(--ink); font-size: .85rem; line-height: 1.4;
+}
+.lab-filter-count { margin: 0; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.filter-empty {
+  margin: 8px 0 28px; padding: 20px 22px; border: 1px dashed var(--line);
+  border-radius: var(--radius); background: var(--paper); color: var(--muted); font-size: .92rem;
+}
 .lab-categories a {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; min-height: 36px;
   border: 1px solid var(--line); border-radius: 99px; background: var(--paper); color: var(--green);

@@ -401,45 +401,48 @@
 .catalog-page #product-business .home-thought-card .collection-art {
   aspect-ratio: 5/3;
   max-height: 240px;
-  padding: 14px 16px;
+  padding: 18px 20px;
+  isolation: isolate;
   background:
-    radial-gradient(ellipse 74% 66% at 80% 18%, rgba(255, 255, 255, .64), transparent 72%),
-    radial-gradient(ellipse 68% 64% at 14% 86%, rgba(114, 158, 190, .18), transparent 72%),
-    radial-gradient(rgba(48, 82, 112, .22) 1px, transparent 1px) 0 0 / 18px 18px,
-    linear-gradient(148deg, #e5eff5 0%, #d8e5ee 54%, #e7edf3 100%);
+    radial-gradient(ellipse 80% 70% at 18% 12%, rgba(255, 252, 244, .55), transparent 70%),
+    linear-gradient(155deg, #efe9dc 0%, #e4dccb 100%);
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art {
   background:
-    radial-gradient(ellipse 74% 66% at 80% 18%, rgba(112, 178, 224, .14), transparent 72%),
-    radial-gradient(ellipse 68% 64% at 14% 86%, rgba(68, 122, 162, .16), transparent 72%),
-    radial-gradient(rgba(136, 186, 222, .2) 1px, transparent 1px) 0 0 / 18px 18px,
-    linear-gradient(148deg, #162532 0%, #101c27 100%);
+    radial-gradient(ellipse 80% 70% at 18% 12%, rgba(214, 190, 134, .09), transparent 70%),
+    linear-gradient(155deg, #252c27 0%, #1b221e 100%);
 }
-.catalog-page #product-business .home-thought-card .collection-art::after {
+.catalog-page #product-business .home-thought-card .collection-art::before {
   content: "";
   position: absolute;
-  inset: 9px;
-  border-radius: 7px;
+  inset: 11px 13px;
+  z-index: 0;
+  border-radius: 9px;
+  background: #fffefb;
+  border: 1px solid rgba(140, 122, 86, .24);
+  box-shadow: 0 4px 14px rgba(40, 34, 22, .08), 0 1px 2px rgba(40, 34, 22, .04);
   pointer-events: none;
-  border: 1px solid rgba(54, 92, 124, .34);
-  mask-image:
-    linear-gradient(to right, #000 28px, transparent 28px, transparent calc(100% - 28px), #000 calc(100% - 28px)),
-    linear-gradient(to bottom, #000 20px, transparent 20px, transparent calc(100% - 20px), #000 calc(100% - 20px));
-  mask-composite: intersect;
 }
-:root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art::after {
-  border-color: rgba(146, 194, 228, .34);
+:root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art::before {
+  background: #131c18;
+  border-color: rgba(214, 190, 134, .22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+}
+.catalog-page #product-business .home-thought-card .collection-art::after {
+  content: none;
 }
 .catalog-page #product-business .home-thought-card .collection-art img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: contain;
   mix-blend-mode: multiply;
-  filter: contrast(1.04) saturate(1.04);
+  filter: none;
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art img {
   mix-blend-mode: screen;
-  filter: invert(1) hue-rotate(180deg) brightness(.94) contrast(.95);
+  filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.96);
 }
 .catalog-page #product-business .home-thought-card .subject-copy { height: auto; flex: 1; }
 .catalog-page #product-business .home-thought-card strong { margin-top: auto; }
@@ -739,9 +742,15 @@
   gap: 2px;
   margin-block: 10px 0;
 }
-.catalog-page:has(.home-intro) #product-business .quick-index a {
-  padding: 10px 8px;
-  font-size: clamp(17px, 1.35vw, 20px);
+@media (min-width: 601px) {
+  .catalog-page:has(.home-intro) #product-business .quick-index a {
+    gap: 12px;
+    padding: 14px 8px;
+    font-size: clamp(21px, 1.78vw, 26px);
+  }
+  .catalog-page:has(.home-intro) #product-business .quick-index a > span {
+    font-size: clamp(15px, 1.22vw, 18px);
+  }
 }
 #product-business .quick-index-art { object-fit: fill; }
 :root[data-theme="dark"] .catalog-page:has(.home-intro) #product-business .quick-index {

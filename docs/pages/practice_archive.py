@@ -157,8 +157,12 @@ def practice_page(sections, assets, filter_script, masthead=""):
       </div>
       <div class="practice-toolbar">
         <nav class="practice-groups" aria-label="按分类筛选">{"".join(links)}</nav>
-        <p class="practice-count" role="status">共 {count} 篇</p>
+        <div class="toolbar-search">
+          <label class="inline-filter-box"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5h12L9.5 8.8v3.7l-3 1.2V8.8L2 3.5z"/></svg><input id="practice-filter-input" type="search" placeholder="筛选实战标题或标签…" aria-label="按关键词筛选工程实战"></label>
+          <p class="practice-count" role="status">共 {count} 篇</p>
+        </div>
       </div>
+      <p id="practice-filter-empty" class="filter-empty" role="status" hidden>没有找到匹配的实战记录，请尝试其他关键词或切换全部分类。</p>
       <div class="practice-sections">{"".join(groups)}</div>
       <footer class="ln-colophon">
         <div class="ln-colophon-meta"><span class="ln-colophon-kicker">COLOPHON</span><span>全部工程实战 · 个人学习笔记</span></div>

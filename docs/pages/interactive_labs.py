@@ -187,11 +187,45 @@ def gallery(repo, labs, *, offline):
 <body{body_attr}>{layout_open}
 <main><div class="lab-hero"><h1>交互式实验室</h1>
 <p>{len(labs)} 个模拟器 · {sum(len(lab.tags) for lab in labs)} 个核心模块<br>选择实验，加载预设，逐步观察信号、数据与状态的变化。</p></div>
+<div class="lab-toolbar">
 <nav class="lab-categories" aria-label="实验分类">{"".join(category_links)}</nav>
+<div class="toolbar-search"><label class="inline-filter-box"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5h12L9.5 8.8v3.7l-3 1.2V8.8L2 3.5z"/></svg><input id="lab-filter-input" type="search" placeholder="筛选实验名称或标签…" aria-label="按关键词筛选交互实验"></label><p id="lab-filter-count" class="lab-filter-count" role="status">共 {len(labs)} 项</p></div>
+</div>
+<p id="lab-filter-empty" class="filter-empty" role="status" hidden>没有找到匹配的交互实验，请尝试其他关键词。</p>
 {''.join(groups)}
 <footer class="ln-colophon"><div class="ln-colophon-meta"><span class="ln-colophon-kicker">COLOPHON</span><span>交互式实验室 · 个人学习笔记</span></div><div class="ln-colophon-links"><button class="ln-colophon-btn" type="button" data-contact-trigger aria-haspopup="dialog">打开联系卡片</button><a href="https://github.com/scpcddk" target="_blank" rel="noopener">GitHub 主页 ↗</a></div></footer>
 </main></div>
 <script>
+(() => {{
+  const input = document.getElementById('lab-filter-input');
+  const status = document.getElementById('lab-filter-count');
+  const empty = document.getElementById('lab-filter-empty');
+  const groups = [...document.querySelectorAll('.lab-group')];
+  const entries = groups.map(group => ({{
+    group,
+    items: [...group.querySelectorAll('.lab-card')].map(card => ({{
+      card,
+      haystack: (group.querySelector('h2')?.textContent + ' ' + card.textContent).toLowerCase(),
+    }})),
+  }}));
+  const total = entries.reduce((sum, g) => sum + g.items.length, 0);
+  if (input) input.addEventListener('input', () => {{
+    const terms = input.value.toLowerCase().trim().split(/\\s+/).filter(Boolean);
+    let shown = 0;
+    for (const {{ group, items }} of entries) {{
+      let count = 0;
+      for (const {{ card, haystack }} of items) {{
+        const match = terms.every(t => haystack.includes(t));
+        card.hidden = !match;
+        if (match) count++;
+      }}
+      group.hidden = count === 0;
+      shown += count;
+    }}
+    if (empty) empty.hidden = shown > 0;
+    if (status) status.textContent = terms.length ? `匹配 ${{shown}} / ${{total}} 项` : `共 ${{total}} 项`;
+  }});
+}})();
 if (location.protocol === 'file:') document.addEventListener('click', event => {{
   const card = event.target.closest('a.lab-card');
   if (card) {{ const url = new URL(card.href); url.searchParams.set('theme', document.documentElement.dataset.theme); card.href = url.href; }}

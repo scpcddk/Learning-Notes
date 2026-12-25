@@ -4,6 +4,7 @@
   const scriptUrl = document.currentScript.src;
   const siteRoot = new URL('../', scriptUrl);
   const indexUrl = new URL('search-index.json', scriptUrl);
+  const bodyIndexUrl = new URL('search-index-body.json', scriptUrl);
   const localPreview = location.protocol === 'file:';
   function pageUrl(href, base = location.href) {
     const url = new URL(href, base);
@@ -25,19 +26,19 @@
     }
   }
 
-  async function searchRecords() {
+  async function fetchIndexFile(jsonUrl, jsName, globalKey) {
     if (!localPreview) {
-      const response = await fetch(indexUrl);
+      const response = await fetch(jsonUrl);
       if (!response.ok) throw new Error('搜索索引未能加载');
       return response.json();
     }
     // Browsers block fetch() for file URLs, but can load a local classic script.
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('search-index.js', scriptUrl).href;
+      script.src = new URL(jsName, scriptUrl).href;
       script.onload = () => {
-        const records = window.learningNotesSearchRecords;
-        delete window.learningNotesSearchRecords;
+        const records = window[globalKey];
+        delete window[globalKey];
         script.remove();
         if (Array.isArray(records)) resolve(records);
         else reject(new Error('搜索索引无效'));
@@ -49,6 +50,9 @@
       document.head.append(script);
     });
   }
+
+  const searchRecords = () => fetchIndexFile(indexUrl, 'search-index.js', 'learningNotesSearchRecords');
+  const searchBodies = () => fetchIndexFile(bodyIndexUrl, 'search-index-body.js', 'learningNotesSearchBodies');
 
   const node = (tag, cls, text) => {
     const element = document.createElement(tag);
@@ -123,7 +127,7 @@
     form.append(glyph.cloneNode(), input, close);
     dialog.append(form, info, retry, results);
     document.body.append(dialog);
-    let index, pending, loadFailed = false, active = -1, matches = [], timer, returnFocus;
+    let index, pending, bodiesLoaded = false, bodiesPending = false, loadFailed = false, active = -1, matches = [], timer, returnFocus;
 
     function highlight(container, value, terms) {
       const lower = value.toLowerCase();
@@ -210,6 +214,23 @@
       if (matches.length) { input.setAttribute('aria-expanded', 'true'); select(0, false); }
     }
 
+    async function loadBodies() {
+      if (bodiesLoaded || bodiesPending || !index) return;
+      bodiesPending = true;
+      try {
+        const bodies = await searchBodies();
+        for (let i = 0; i < index.length && i < bodies.length; i++) {
+          if (!bodies[i]) continue;
+          index[i].text = index[i].text ? index[i].text + ' ' + bodies[i] : bodies[i];
+          index[i].bodyKey = index[i].text.toLowerCase();
+        }
+        bodiesLoaded = true;
+        if (dialog.open && input.value.trim()) update();
+      } catch {
+        // Primary title/heading/lead search remains usable if full-body index fails.
+      } finally { bodiesPending = false; }
+    }
+
     async function load() {
       if (index || pending) return;
       loadFailed = false;
@@ -221,6 +242,7 @@
           headingKey: (record.headings || []).join(' ').toLowerCase(),
           subjectKey: record.subject.toLowerCase(), bodyKey: record.text.toLowerCase()}));
         update();
+        loadBodies();
       } catch {
         loadFailed = true;
         update();
@@ -468,7 +490,88 @@
     requestAnimationFrame(onScroll);
   }
 
+  function setupBackToTop() {
+    if (document.body.classList.contains('catalog-page') && !document.querySelector('.home-intro')) return;
+    const btn = node('button', 'ln-back-top');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', '回到顶部');
+    btn.title = '回到顶部';
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3m-4.5 4.5L8 3l4.5 4.5"/></svg>';
+    document.body.append(btn);
+    let visible = false, ticking = false;
+    function sync() {
+      ticking = false;
+      const show = scrollY > 480;
+      if (show !== visible) {
+        visible = show;
+        btn.toggleAttribute('data-visible', show);
+      }
+    }
+    btn.addEventListener('click', () => {
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
+    });
+    addEventListener('scroll', () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(sync); }
+    }, { passive: true });
+    sync();
+  }
+
+  function setupMediaLightbox() {
+    if (!document.body.classList.contains('reader-page')) return;
+    let dlg, stage, caption, returnFocus;
+    function ensure() {
+      if (dlg) return dlg;
+      dlg = node('dialog', 'ln-media-lightbox');
+      dlg.setAttribute('aria-label', '图表原图预览');
+      const bar = node('div', 'ln-lightbox-bar');
+      caption = node('span', 'ln-lightbox-caption', '图表预览');
+      const closeBtn = node('button', 'ln-lightbox-close', '关闭');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('aria-label', '关闭图表预览');
+      bar.append(caption, closeBtn);
+      stage = node('div', 'ln-lightbox-stage');
+      dlg.append(bar, stage);
+      document.body.append(dlg);
+      closeBtn.addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener('close', () => {
+        stage.replaceChildren();
+        if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      });
+      return dlg;
+    }
+    document.addEventListener('click', event => {
+      const img = event.target.closest('#note-body img, article.prose img');
+      if (img && !img.closest('a, .interactive-lab')) {
+        const rect = img.getBoundingClientRect();
+        if (rect.width < 48 && rect.height < 48) return;
+        const modal = ensure();
+        const clone = document.createElement('img');
+        clone.src = img.currentSrc || img.src;
+        clone.alt = img.alt || '';
+        caption.textContent = img.alt || '图片预览';
+        stage.replaceChildren(clone);
+        returnFocus = document.activeElement;
+        modal.showModal();
+        return;
+      }
+      const diagram = event.target.closest('#note-body .mermaid-diagram svg, article.prose .mermaid-diagram svg');
+      if (diagram) {
+        const modal = ensure();
+        const clone = diagram.cloneNode(true);
+        clone.removeAttribute('style');
+        caption.textContent = '流程图预览';
+        stage.replaceChildren(clone);
+        returnFocus = document.activeElement;
+        modal.showModal();
+      }
+    });
+  }
+
   setupSearch();
   setupHomeNavigation();
   setupReading();
+  setupBackToTop();
+  setupMediaLightbox();
 })();

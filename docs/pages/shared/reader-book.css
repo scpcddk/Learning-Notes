@@ -171,6 +171,13 @@ body.focused #document.document-layout:not([hidden]) {display:block}
 .book-own-title #document .document-head {margin-bottom:12px}
 #note-body:empty::after {display:none}
 #note-body img {max-width:100%;height:auto}
+:is(#note-body, #main-content article.prose) :is(img, .mermaid-diagram svg) {cursor:zoom-in}
+:is(#note-body, #main-content article.prose) a img {cursor:pointer}
+html[data-theme="dark"] :is(#note-body, #main-content article.prose) img[src$=".svg"] {
+  filter:invert(1) hue-rotate(180deg) brightness(.94) contrast(.95);
+  mix-blend-mode:screen;
+  border-radius:8px;
+}
 #note-body .short pre {min-width:0}
 #toc a {overflow-wrap:anywhere}
 #document .document-head, #note-body {overflow-wrap:anywhere}

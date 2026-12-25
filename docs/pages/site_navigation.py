@@ -35,7 +35,8 @@ SEARCH_NOISE = re.compile(
     re.S | re.I,
 )
 SEARCH_HEADING_SPLIT = re.compile(r"<h[1-4]\b[^>]*>.*?</h[1-4]>", re.S | re.I)
-SEARCH_MAX_CHARS = 1800
+SEARCH_MAX_CHARS = 900
+SEARCH_LEAD_CHARS = 180
 SPLIT_READER_THRESHOLD = 180_000
 
 
@@ -330,15 +331,19 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
         asset_paths[name] = f"{name}?v={sha256(data).hexdigest()[:12]}"
 
     def assets(prefix, *, reader=False):
-        book = ""
         if reader:
-            book = (f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-book.css"]}">'
-                    f'<script defer src="{prefix}/{asset_paths["reader-book.js"]}"></script>')
+            return (f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
+                    f'<link rel="stylesheet" href="{prefix}/{asset_paths["contact.css"]}">'
+                    f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-book.css"]}">'
+                    f'<script defer src="{prefix}/{asset_paths["reader-book.js"]}"></script>'
+                    f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>'
+                    f'<script defer data-repository="{escape(github, quote=True)}" '
+                    f'src="{prefix}/{asset_paths["contact.js"]}"></script>')
         return (f'<link rel="stylesheet" href="{prefix}/{asset_paths["navigation.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["portfolio.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["reader-tools.css"]}">'
                 f'<link rel="stylesheet" href="{prefix}/{asset_paths["contact.css"]}">'
-                f'{book}<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>'
+                f'<script defer src="{prefix}/{asset_paths["reader-tools.js"]}"></script>'
                 f'<script defer data-repository="{escape(github, quote=True)}" '
                 f'src="{prefix}/{asset_paths["contact.js"]}"></script>')
 
@@ -572,14 +577,22 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     markup = markup.replace("<!--HOME_HERO_ART-->", home_hero_art())
     markup = markup.replace("<!--HOME_PROJECTS-->", home_projects(projects))
     markup = markup.replace("<!--HOME_COLLECTIONS-->", collections).replace("<!--HOME_PRODUCT-->", product)
-    audit_note = "云原生/运维与服务部署/学生选课系统/技术决策与工程实践.md"
-    audit_url = section_routes[audit_note]["2.2 学籍变更与审计回滚"]
     about = (templates / "home-about.html").read_text(encoding="utf-8")
-    markup = markup.replace("<!--HOME_ABOUT-->", about.replace("<!--ABOUT_AUDIT_URL-->", escape(audit_url, quote=True)))
+    markup = markup.replace("<!--HOME_ABOUT-->", about)
     markup = markup.replace("</head>", f'<link rel="stylesheet" href="shared/{asset_paths["about.css"]}"></head>', 1)
     home.write_text(markup, encoding="utf-8", newline="\n")
     share_vendor_assets()
-    search_data = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
+    primary_index = []
+    body_index = []
+    for record in index:
+        full_text = record.get("text", "")
+        lead = trim_text(full_text, SEARCH_LEAD_CHARS)
+        primary_index.append({**record, "text": lead})
+        body_index.append(full_text[len(lead):].lstrip() if len(full_text) > len(lead) else "")
+    search_data = json.dumps(primary_index, ensure_ascii=False, separators=(",", ":"))
     (shared / "search-index.json").write_text(search_data, encoding="utf-8")
     (shared / "search-index.js").write_text(f"window.learningNotesSearchRecords={search_data};\n", encoding="utf-8")
+    body_data = json.dumps(body_index, ensure_ascii=False, separators=(",", ":"))
+    (shared / "search-index-body.json").write_text(body_data, encoding="utf-8")
+    (shared / "search-index-body.js").write_text(f"window.learningNotesSearchBodies={body_data};\n", encoding="utf-8")
     print(f"Indexed {len(index)} routes, {practice_count} practices ({len(features)} featured), and {len(labs)} labs.")

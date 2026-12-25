@@ -25,37 +25,11 @@ def label(x, y, text, style="label"):
 
 
 def cover(key, content, height=400, variant="lab"):
-    background, board, glow, glass, grid = (f"cover-{key}-{part}" for part in ("stone", "board", "glow", "glass", "grid"))
-    bottom = height - 18
-    face = f"M36 18H604L622 36V{bottom-18}L604 {bottom}H36L18 {bottom-18}V36Z"
-    edge = (f"M42 28H131M509 28H598L612 42V55M612 {bottom-55}V{bottom-24}L598 {bottom-10}H568"
-            f"M70 {bottom-10}H42L28 {bottom-24}V{bottom-51}")
-    pads = "".join(
-        dot(x, y, 4, "via") + dot(x, y, 1.4, "via-hole")
-        for x, y in ((34, 38), (606, 38), (34, bottom - 20), (606, bottom - 20))
-    )
-    side_traces = "".join(
-        trace(f"M{x} 58V{y-12}l{bend} 12v{bottom-y-20}", "etch")
-        + dot(x, 58, 2.6, "via") + dot(x + bend, bottom - 20, 2.6, "via")
-        for x, y, bend in ((36, height * .51, 12), (44, height * .40, 13),
-                           (604, height * .47, -12), (596, height * .61, -13))
-    )
+    glass = f"cover-{key}-glass"
     return (f'<svg class="card-illustration art-{variant}-cover" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 {height}"'
-            f' aria-hidden="true" focusable="false" style="--art-glass:url(#{glass});--art-board:url(#{board})">'
-            f'<defs><linearGradient id="{background}" x2="1" y2="1" gradientUnits="objectBoundingBox">'
-            '<stop class="art-stone-light"/><stop class="art-stone-shade" offset="1"/></linearGradient>'
-            f'<linearGradient id="{board}" x2="1" y2="1" gradientUnits="objectBoundingBox">'
-            '<stop class="art-board-light"/><stop class="art-board-shade" offset="1"/></linearGradient>'
-            f'<radialGradient id="{glow}" cx=".36" cy=".16" r=".86" gradientUnits="objectBoundingBox">'
-            '<stop class="art-glow-start"/><stop class="art-glow-end" offset="1"/></radialGradient>'
-            f'<linearGradient id="{glass}" x2=".9" y2="1" gradientUnits="objectBoundingBox">'
-            '<stop class="art-glass-light"/><stop class="art-glass-shade" offset="1"/></linearGradient>'
-            f'<pattern id="{grid}" width="24" height="24" patternUnits="userSpaceOnUse">'
-            '<path class="art-grid-line" d="M0 24V0H24"/><circle class="art-grid-dot" r="1.4"/></pattern></defs>'
-            f'<path fill="url(#{background})" d="M0 0H640V{height}H0z"/>'
-            f'{trace(face, "frame")}<path fill="url(#{glow})" d="{face}"/>'
-            f'<path fill="url(#{grid})" d="{face}"/>'
-            f'{trace(edge, "edge")}{side_traces}{pads}'
+            f' aria-hidden="true" focusable="false" style="--art-glass:url(#{glass})">'
+            f'<defs><linearGradient id="{glass}" x2=".9" y2="1">'
+            '<stop class="art-glass-light"/><stop class="art-glass-shade" offset="1"/></linearGradient></defs>'
             f'<g class="art-schematic">{content}</g></svg>')
 
 
