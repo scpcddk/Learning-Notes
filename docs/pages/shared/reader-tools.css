@@ -28,11 +28,29 @@ dialog.ln-search-dialog {
   border-radius: var(--radius, 1rem); border: 1px solid var(--line);
   box-shadow: 0 22px 80px #0004; background: var(--paper); color: var(--ink);
 }
-.ln-search-dialog::backdrop { background: #18271fd0; opacity: .62; }
+.ln-search-dialog::backdrop { background: rgba(20, 35, 27, .54); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .ln-search-form {
-  position: sticky; top: 0; z-index: 1; display: flex; gap: .85rem; align-items: center;
+  position: sticky; top: 0; z-index: 2; display: flex; gap: .85rem; align-items: center;
   padding: .85rem 1rem; background: var(--paper); border-bottom: 1px solid var(--line);
   color: var(--green);
+}
+.ln-search-tabs {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: .55rem 1rem .25rem;
+  background: var(--paper);
+}
+.ln-search-tabs button {
+  padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--muted); font: 600 .78rem/1.45 var(--sans, system-ui, sans-serif);
+  cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.ln-search-tabs button:hover { border-color: var(--green); color: var(--green); }
+.ln-search-tabs button[aria-pressed="true"] {
+  background: var(--soft); border-color: var(--green); color: var(--green);
+}
+.ln-result-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ln-result-badge {
+  padding: 0 6px; border-radius: 4px; background: var(--sidebar); color: var(--muted);
+  font-size: .7rem; font-weight: 600; line-height: 1.6;
 }
 .ln-search-dialog .ln-query {
   flex: 1; width: 0; min-height: 2rem; padding: .1rem .15rem;

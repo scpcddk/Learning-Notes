@@ -164,7 +164,7 @@ def optimize_site_covers(output, *, pages=None):
     for page in output.rglob('*.html') if pages is None else pages:
         text = page.read_text(encoding='utf-8')
         # Limit rewriting to the website's templates, preserving embedded original HTML.
-        if '<style data-design-system>' not in text:
+        if '<style data-design-system>' not in text and 'class="project-page"' not in text:
             continue
         card_sizes = ('(max-width:600px) calc(100vw - 40px), (max-width:900px) 45vw, (max-width:1159px) 32vw, 320px'
                       if 'class="subjects root-catalog"' in text else
@@ -2446,9 +2446,202 @@ def build(output, repository, branch):
     shutil.copyfile(PAGE_ROOT / "favicon.png", output / "favicon.png")
     (output / ".nojekyll").write_text("", encoding="utf-8")
     build_navigation(output, REPO, PAGE_ROOT, github, branch, DATA, READER_CONFIG, labs)
-    optimize_site_covers(output, pages=(output / "index.html",))
+    project_pages = sorted((output / "projects").glob("*/index.html")) if (output / "projects").is_dir() else []
+    optimize_site_covers(output, pages=(output / "index.html", *project_pages))
+    prune_unreferenced_covers(output)
+    inject_social_meta(output, repository)
+    build_404_page(output, github, repository)
     validate(output)
     print("Validated static resources and page links.")
+
+
+def prune_unreferenced_covers(output):
+    """Remove unreferenced source cover copies in output once responsive variants replace them."""
+    output = output.resolve()
+    referenced = set()
+    for page in output.rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        for attr in re.findall(r'\b(?:src|href)="([^"]+)"', text):
+            parts = urlsplit(html.unescape(attr))
+            if not parts.scheme and not parts.netloc and parts.path:
+                referenced.add((page.parent / unquote(parts.path)).resolve())
+        for srcset in re.findall(r'\bsrcset="([^"]+)"', text):
+            for entry in srcset.split(","):
+                url = entry.strip().split()[0] if entry.strip() else ""
+                if url:
+                    referenced.add((page.parent / unquote(url)).resolve())
+    candidates = [
+        output / "quick-index-art.webp",
+        output / "shared" / "home-book-chip.webp",
+        output / "shared" / "about-bird.webp",
+        output / "shared" / "lab-index-art.webp",
+        output / "shared" / "product-index-art.webp",
+        *list((output / "shared" / "project-covers").glob("*.webp")),
+    ]
+    removed = 0
+    for path in candidates:
+        if path.is_file() and not re.search(r"-[0-9a-f]{12}-\d+\.webp$", path.name) and path.resolve() not in referenced:
+            path.unlink()
+            removed += 1
+    if removed:
+        print(f"Pruned {removed} unreferenced full-size cover copies from output.")
+
+
+def inject_social_meta(output, repository):
+    """Add Open Graph, Twitter Card, and canonical tags to published site pages."""
+    owner, repo_name = repository.split("/", 1)
+    site_base = f"https://{owner.lower()}.github.io/{repo_name}/"
+    home_text = (output / "index.html").read_text(encoding="utf-8")
+    default_img = None
+    if m := re.search(r'srcset="[^"]*(shared/home-book-chip-[0-9a-f]{12}-1200\.webp)', home_text):
+        default_img = site_base + m[1]
+    elif (output / "favicon.png").is_file():
+        default_img = site_base + "favicon.png"
+
+    for page in sorted(output.rglob("index.html")):
+        if "pdfjs" in page.parts:
+            continue
+        text = page.read_text(encoding="utf-8")
+        if 'property="og:title"' in text:
+            continue
+        title_m = re.search(r"<title>(.*?)</title>", text, re.S)
+        desc_m = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', text)
+        if not title_m:
+            continue
+        title = html.unescape(title_m[1]).strip()
+        desc = html.unescape(desc_m[1]).strip() if desc_m else title
+        rel_dir = page.parent.relative_to(output).as_posix()
+        page_url = site_base if rel_dir == "." else f"{site_base}{quote(rel_dir)}/"
+        image_url = default_img
+        for pat in (
+            r'<figure class="project-hero-cover">.*?srcset="[^"]*,\s*([^\s"]+)\s+\d+w"',
+            r'<img[^>]+class="catalog-cover"[^>]+srcset="[^"]*,\s*([^\s"]+)\s+\d+w"',
+            r'<figure class="hero-illustration">.*?srcset="[^"]*,\s*([^\s"]+)\s+\d+w"',
+        ):
+            if im := re.search(pat, text, re.S):
+                resolved = (page.parent / unquote(im[1])).resolve()
+                if resolved.is_relative_to(output) and resolved.is_file():
+                    image_url = site_base + quote(resolved.relative_to(output).as_posix())
+                    break
+        tags = [
+            f'<link rel="canonical" href="{escape(page_url, quote=True)}">',
+            '<meta property="og:type" content="website">',
+            '<meta property="og:site_name" content="Learning Notes · 学习笔记">',
+            f'<meta property="og:title" content="{escape(title, quote=True)}">',
+            f'<meta property="og:description" content="{escape(desc, quote=True)}">',
+            f'<meta property="og:url" content="{escape(page_url, quote=True)}">',
+            '<meta name="twitter:card" content="summary_large_image">',
+            f'<meta name="twitter:title" content="{escape(title, quote=True)}">',
+            f'<meta name="twitter:description" content="{escape(desc, quote=True)}">',
+        ]
+        if image_url:
+            tags.append(f'<meta property="og:image" content="{escape(image_url, quote=True)}">')
+            tags.append(f'<meta name="twitter:image" content="{escape(image_url, quote=True)}">')
+        page.write_text(text.replace("</head>", "\n  " + "\n  ".join(tags) + "\n</head>", 1),
+                        encoding="utf-8", newline="\n")
+
+
+def build_404_page(output, github, repository):
+    """Generate a self-contained themed 404 page that works at any URL depth on GitHub Pages."""
+    _, repo_name = repository.split("/", 1)
+    theme_js = (PAGE_ROOT / "shared" / "theme.js").read_text(encoding="utf-8")
+    repo_url = escape(github, quote=True)
+    html_404 = f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>页面未找到 · 学习笔记</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <script>{theme_js}</script>
+  <style>
+    :root, html[data-theme="light"] {{
+      color-scheme: light; --bg: #f7f8f4; --paper: #fff; --ink: #243a30; --muted: #607267;
+      --green: #25634b; --soft: #e8f0e6; --line: #dce4d9; --gold: #8c6d2f;
+      --serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }}
+    :root[data-theme="dark"] {{
+      color-scheme: dark; --bg: #17211c; --paper: #1e2b23; --ink: #e1eade; --muted: #a3b6a7;
+      --green: #afd3ae; --soft: #2a4031; --line: #35493b; --gold: #dfc07b;
+    }}
+    * {{ box-sizing: border-box; }}
+    body {{
+      margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 28px 20px;
+      background: var(--bg); color: var(--ink); font: 15px/1.8 var(--sans);
+    }}
+    .card {{
+      width: min(640px, 100%); padding: clamp(28px, 4.5vw, 46px);
+      background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(24, 42, 34, .06);
+    }}
+    .kicker {{
+      display: inline-flex; align-items: center; gap: 10px;
+      font: 600 12px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      letter-spacing: .14em; color: var(--gold);
+    }}
+    .kicker::before {{ content: ""; width: 22px; height: 1px; background: currentColor; }}
+    h1 {{ margin: 14px 0 12px; font: 600 clamp(28px, 4vw, 40px)/1.3 var(--serif); }}
+    p {{ margin: 0 0 24px; color: var(--muted); }}
+    .actions {{ display: flex; flex-wrap: wrap; gap: 10px 12px; }}
+    .actions a, .actions button {{
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 42px; padding: 8px 16px; border-radius: 9px;
+      border: 1px solid var(--line); background: var(--paper); color: var(--green);
+      font: 600 14px/1.4 var(--sans); text-decoration: none; cursor: pointer;
+    }}
+    .actions .primary {{ background: var(--green); border-color: var(--green); color: var(--bg); }}
+    .actions a:hover, .actions button:hover {{ border-color: var(--green); background: var(--soft); color: var(--green); }}
+    .actions .primary:hover {{ background: var(--green); color: var(--bg); opacity: .92; }}
+    .links {{
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+      margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line);
+    }}
+    .links a {{
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+      color: var(--ink); font-size: 13.5px; font-weight: 550; text-decoration: none;
+    }}
+    .links a:hover {{ border-color: var(--green); color: var(--green); }}
+    @media (max-width: 520px) {{ .links {{ grid-template-columns: 1fr; }} }}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="kicker">ERROR 404 · NOT FOUND</div>
+    <h1>这页笔记可能已经移动了</h1>
+    <p>你访问的路径在当前站点中不存在。可以从首页重新进入，或直接前往交互式实验室与工程实战目录。</p>
+    <div class="actions">
+      <a class="primary" data-site-link href="./">返回首页</a>
+      <a data-site-link href="labs/">交互式实验室</a>
+      <a data-site-link href="practice/">全部工程实战</a>
+      <button type="button" class="catalog-theme" aria-label="切换深色模式" aria-pressed="false">深色</button>
+    </div>
+    <nav class="links" aria-label="常用入口">
+      <a data-site-link href="projects/student-course/"><span>代表项目</span><span aria-hidden="true">→</span></a>
+      <a data-site-link href="cloud-native/"><span>云原生阅读页</span><span aria-hidden="true">→</span></a>
+      <a data-site-link href="ai/"><span>AI 工程阅读页</span><span aria-hidden="true">→</span></a>
+      <a href="{repo_url}"><span>GitHub 仓库</span><span aria-hidden="true">↗</span></a>
+    </nav>
+  </main>
+  <script>
+    (() => {{
+      const prefix = '/{escape(repo_name, quote=True)}/';
+      if (location.protocol.startsWith('http') && location.pathname.startsWith(prefix)) {{
+        for (const a of document.querySelectorAll('a[data-site-link]')) {{
+          const raw = a.getAttribute('href').replace(/^\\.\\//, '');
+          a.href = prefix + raw;
+        }}
+        const icon = document.querySelector('link[rel="icon"]');
+        if (icon) icon.href = prefix + 'favicon.png';
+      }}
+    }})();
+  </script>
+</body>
+</html>
+"""
+    (output / "404.html").write_text(html_404, encoding="utf-8", newline="\n")
 
 
 def validate(output):

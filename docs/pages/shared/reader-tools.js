@@ -115,6 +115,23 @@
     input.setAttribute('aria-expanded', 'false');
     const close = node('button', 'ln-search-close', '关闭');
     close.type = 'button';
+    const tabs = node('div', 'ln-search-tabs');
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', '按内容类型筛选搜索结果');
+    const tabDefs = [
+      ['all', '全部'],
+      ['lab', '交互实验'],
+      ['project', '项目与实战'],
+      ['note', '笔记与资料'],
+    ];
+    let scope = 'all';
+    for (const [id, label] of tabDefs) {
+      const btn = node('button', '', label);
+      btn.type = 'button';
+      btn.dataset.scope = id;
+      btn.setAttribute('aria-pressed', String(id === 'all'));
+      tabs.append(btn);
+    }
     const info = node('p', 'ln-search-status');
     info.setAttribute('role', 'status');
     const results = node('ul', 'ln-search-results');
@@ -125,9 +142,15 @@
     retry.type = 'button';
     retry.hidden = true;
     form.append(glyph.cloneNode(), input, close);
-    dialog.append(form, info, retry, results);
+    dialog.append(form, tabs, info, retry, results);
     document.body.append(dialog);
     let index, pending, bodiesLoaded = false, bodiesPending = false, loadFailed = false, active = -1, matches = [], timer, returnFocus;
+    const classify = record => {
+      if (record.url.startsWith('labs/') || record.subject.includes('交互式实验室')) return 'lab';
+      if (record.subject === '代表项目' || record.url === 'practice/' || record.url.startsWith('projects/')) return 'project';
+      return 'note';
+    };
+    const kindLabels = { lab: '交互实验', project: '项目/实战', note: '笔记' };
 
     function highlight(container, value, terms) {
       const lower = value.toLowerCase();
@@ -177,6 +200,7 @@
         return;
       }
       for (const record of index) {
+        if (scope !== 'all' && record.kind !== scope) continue;
         let score = 0, first = Infinity;
         for (const term of terms) {
           const titlePos = record.titleKey.indexOf(term), bodyPos = record.bodyKey.indexOf(term);
@@ -207,7 +231,9 @@
         const start = Math.max(0, (Number.isFinite(first) ? first : 0) - 30);
         const snippet = (start ? '…' : '') + record.text.slice(start, start + 120) + (start + 120 < record.text.length ? '…' : '');
         highlight(summary, snippet, terms);
-        link.append(node('span', 'ln-result-subject', record.subject), title, summary);
+        const meta = node('span', 'ln-result-meta');
+        meta.append(node('span', 'ln-result-subject', record.subject), node('span', 'ln-result-badge', kindLabels[record.kind]));
+        link.append(meta, title, summary);
         item.append(link);
         results.append(item);
       });
@@ -238,7 +264,7 @@
       pending = true;
       try {
         const records = await searchRecords();
-        index = records.map(record => ({...record, titleKey: record.title.toLowerCase(),
+        index = records.map(record => ({...record, kind: classify(record), titleKey: record.title.toLowerCase(),
           headingKey: (record.headings || []).join(' ').toLowerCase(),
           subjectKey: record.subject.toLowerCase(), bodyKey: record.text.toLowerCase()}));
         update();
@@ -260,6 +286,14 @@
     }
     trigger.addEventListener('click', open);
     close.addEventListener('click', () => dialog.close());
+    tabs.addEventListener('click', event => {
+      const btn = event.target.closest('button[data-scope]');
+      if (!btn) return;
+      scope = btn.dataset.scope;
+      for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === btn));
+      update();
+      input.focus();
+    });
     retry.addEventListener('click', () => { load(); update(); input.focus(); });
     dialog.addEventListener('click', event => {
       if (event.target === dialog) {

@@ -134,12 +134,25 @@ def embed_lab(lab, href):
             'border:1px solid var(--line);border-radius:12px;background:var(--paper)"></iframe></section>')
 
 
-def link_lab_note(text, href, projects=()):
+def link_lab_note(text, href, projects=(), prev_lab=None, next_lab=None):
     links = [(href, "阅读关联笔记"), *projects]
-    nav = '<nav class="lab-note-link" aria-label="关联笔记与项目">' + "".join(
+    refs = '<div class="lab-note-refs">' + "".join(
         f'<a href="{escape(url, quote=True)}" target="_top">{escape(label)} ↗</a>'
         for url, label in links
-    ) + '</nav>\n'
+    ) + '</div>'
+    pager_links = []
+    if prev_lab:
+        pager_links.append(
+            f'<a class="lab-pager-link" href="{escape(quote(prev_lab.source.name), quote=True)}" target="_top">'
+            f'← 上一个：{escape(prev_lab.title)}</a>'
+        )
+    if next_lab:
+        pager_links.append(
+            f'<a class="lab-pager-link" href="{escape(quote(next_lab.source.name), quote=True)}" target="_top">'
+            f'下一个：{escape(next_lab.title)} →</a>'
+        )
+    pager = f'<div class="lab-note-pager">{"".join(pager_links)}</div>' if pager_links else ""
+    nav = f'<nav class="lab-note-link" aria-label="关联笔记与相邻实验">{refs}{pager}</nav>\n'
     return text.replace("</main>", nav + "</main>", 1)
 
 
@@ -180,6 +193,7 @@ def gallery(repo, labs, *, offline):
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{len(labs)} 个交互式计算机与工程模拟器，覆盖计算机组成原理、网络、算法、AI 工程、MySQL、Java 与云原生排障。">
 <title>交互式实验室 · 学习笔记</title>
 <link rel="icon" href="{favicon}" type="image/png">
 <link rel="stylesheet" href="{shared}design-system.css"><link rel="stylesheet" href="{shared}labs.css">

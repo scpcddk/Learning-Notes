@@ -518,6 +518,9 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
                 text = text.replace(f"<!--HOME_{marker}-->", "")
         page.write_text(with_ornament(text, prefix), encoding="utf-8", newline="\n")
 
+    labs_by_subject = defaultdict(list)
+    for lab in labs:
+        labs_by_subject[lab.subject].append(lab)
     for lab in labs:
         page = output / unquote(lab.url)
         prefix = relative(shared, page.parent)
@@ -528,7 +531,12 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
         reader = relative(output / unquote(route) / "index.html", page.parent)
         project_links = [("../" + project_url(project) + "index.html", "查看项目 · " + project["title"])
                          for project in lab_projects.get(lab.source.stem, ())]
-        text = link_lab_note(page.read_text(encoding="utf-8"), f"{reader}#{fragment}", project_links)
+        siblings = labs_by_subject[lab.subject]
+        pos = siblings.index(lab)
+        prev_lab = siblings[pos - 1] if pos > 0 else None
+        next_lab = siblings[pos + 1] if pos + 1 < len(siblings) else None
+        text = link_lab_note(page.read_text(encoding="utf-8"), f"{reader}#{fragment}",
+                             project_links, prev_lab=prev_lab, next_lab=next_lab)
         text = with_ornament(text, prefix, lab=True)
         page.write_text(text, encoding="utf-8", newline="\n")
         index.append(dict(title=lab.title, subject=lab.subject + " · 交互式实验室",

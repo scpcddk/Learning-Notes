@@ -139,6 +139,7 @@ def practice_page(sections, assets, filter_script, masthead=""):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="共 {count} 篇工程实战记录、故障排障复盘与可复用部署手册，涵盖换热站监控平台、后端与数据库、AI 工程与基础设施。">
   <title>全部工程实战 · 学习笔记</title>
   <link rel="icon" href="../favicon.png" type="image/png">
   <link rel="stylesheet" href="../shared/design-system.css">
