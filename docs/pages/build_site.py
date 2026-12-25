@@ -2448,11 +2448,47 @@ def build(output, repository, branch):
     build_navigation(output, REPO, PAGE_ROOT, github, branch, DATA, READER_CONFIG, labs)
     project_pages = sorted((output / "projects").glob("*/index.html")) if (output / "projects").is_dir() else []
     optimize_site_covers(output, pages=(output / "index.html", *project_pages))
+    optimize_large_webp_assets(output)
     prune_unreferenced_covers(output)
     inject_social_meta(output, repository)
+    build_sitemap_and_robots(output, repository)
     build_404_page(output, github, repository)
     validate(output)
     print("Validated static resources and page links.")
+
+
+def optimize_large_webp_assets(output, max_width=1400, min_bytes=350_000):
+    """Shrink oversized non-responsive WebP hero/section assets in output without altering filenames."""
+    from io import BytesIO
+    from PIL import Image
+
+    optimized = 0
+    saved = 0
+    for path in sorted(output.rglob("*.webp")):
+        if "pdfjs" in path.parts or re.search(r"-[0-9a-f]{12}-\d+\.webp$", path.name):
+            continue
+        orig_len = path.stat().st_size
+        if orig_len < min_bytes:
+            continue
+        try:
+            with Image.open(path) as im:
+                if max(im.size) > max_width:
+                    scale = max_width / max(im.size)
+                    im = im.resize(
+                        (max(1, int(round(im.width * scale))), max(1, int(round(im.height * scale)))),
+                        Image.Resampling.LANCZOS,
+                    )
+                buf = BytesIO()
+                im.save(buf, format="WEBP", quality=82, method=4)
+                data = buf.getvalue()
+        except Exception:
+            continue
+        if len(data) < orig_len * 0.9:
+            path.write_bytes(data)
+            optimized += 1
+            saved += orig_len - len(data)
+    if optimized:
+        print(f"Compressed {optimized} large secondary WebP assets in output (-{saved / 1024 / 1024:.2f} MiB).")
 
 
 def prune_unreferenced_covers(output):
@@ -2487,8 +2523,34 @@ def prune_unreferenced_covers(output):
         print(f"Pruned {removed} unreferenced full-size cover copies from output.")
 
 
+def _canonical_page_url(page, output, site_base):
+    rel = page.relative_to(output).as_posix()
+    if page.name == "index.html":
+        rel_dir = page.parent.relative_to(output).as_posix()
+        return site_base if rel_dir == "." else f"{site_base}{quote(rel_dir)}/"
+    return f"{site_base}{quote(rel)}"
+
+
+def _extract_page_description(text, title):
+    if desc_m := re.search(r'<meta\s+name="description"\s+content="([^"]*)"', text):
+        val = html.unescape(desc_m[1]).strip()
+        if val:
+            return val, True
+    for pat in (
+        r'<p[^>]+class="[^"]*(?:lead|subtitle|sub|intro)[^"]*"[^>]*>(.*?)</p>',
+        r"<main[^>]*>.*?<p[^>]*>(.*?)</p>",
+        r"<p[^>]*>(.*?)</p>",
+    ):
+        if m := re.search(pat, text, re.S):
+            plain = re.sub(r"<[^>]+>", " ", m[1])
+            plain = re.sub(r"\s+", " ", html.unescape(plain)).strip()
+            if len(plain) >= 12:
+                return (plain[:157] + "…") if len(plain) > 160 else plain, False
+    return f"{title} — Learning Notes 学习笔记与交互实验", False
+
+
 def inject_social_meta(output, repository):
-    """Add Open Graph, Twitter Card, and canonical tags to published site pages."""
+    """Add description, Open Graph, Twitter Card, and canonical tags to all published pages."""
     owner, repo_name = repository.split("/", 1)
     site_base = f"https://{owner.lower()}.github.io/{repo_name}/"
     home_text = (output / "index.html").read_text(encoding="utf-8")
@@ -2498,20 +2560,18 @@ def inject_social_meta(output, repository):
     elif (output / "favicon.png").is_file():
         default_img = site_base + "favicon.png"
 
-    for page in sorted(output.rglob("index.html")):
-        if "pdfjs" in page.parts:
+    for page in sorted(output.rglob("*.html")):
+        if "pdfjs" in page.parts or page.name == "404.html":
             continue
         text = page.read_text(encoding="utf-8")
         if 'property="og:title"' in text:
             continue
         title_m = re.search(r"<title>(.*?)</title>", text, re.S)
-        desc_m = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', text)
         if not title_m:
             continue
         title = html.unescape(title_m[1]).strip()
-        desc = html.unescape(desc_m[1]).strip() if desc_m else title
-        rel_dir = page.parent.relative_to(output).as_posix()
-        page_url = site_base if rel_dir == "." else f"{site_base}{quote(rel_dir)}/"
+        desc, has_desc = _extract_page_description(text, title)
+        page_url = _canonical_page_url(page, output, site_base)
         image_url = default_img
         for pat in (
             r'<figure class="project-hero-cover">.*?srcset="[^"]*,\s*([^\s"]+)\s+\d+w"',
@@ -2523,7 +2583,10 @@ def inject_social_meta(output, repository):
                 if resolved.is_relative_to(output) and resolved.is_file():
                     image_url = site_base + quote(resolved.relative_to(output).as_posix())
                     break
-        tags = [
+        tags = []
+        if not has_desc:
+            tags.append(f'<meta name="description" content="{escape(desc, quote=True)}">')
+        tags.extend([
             f'<link rel="canonical" href="{escape(page_url, quote=True)}">',
             '<meta property="og:type" content="website">',
             '<meta property="og:site_name" content="Learning Notes · 学习笔记">',
@@ -2533,12 +2596,35 @@ def inject_social_meta(output, repository):
             '<meta name="twitter:card" content="summary_large_image">',
             f'<meta name="twitter:title" content="{escape(title, quote=True)}">',
             f'<meta name="twitter:description" content="{escape(desc, quote=True)}">',
-        ]
+        ])
         if image_url:
             tags.append(f'<meta property="og:image" content="{escape(image_url, quote=True)}">')
             tags.append(f'<meta name="twitter:image" content="{escape(image_url, quote=True)}">')
         page.write_text(text.replace("</head>", "\n  " + "\n  ".join(tags) + "\n</head>", 1),
                         encoding="utf-8", newline="\n")
+
+
+def build_sitemap_and_robots(output, repository):
+    """Generate sitemap.xml and robots.txt for search engine discovery."""
+    owner, repo_name = repository.split("/", 1)
+    site_base = f"https://{owner.lower()}.github.io/{repo_name}/"
+    urls = []
+    for page in sorted(output.rglob("*.html")):
+        if "pdfjs" in page.parts or page.name == "404.html":
+            continue
+        rel = page.relative_to(output).as_posix()
+        loc = _canonical_page_url(page, output, site_base)
+        priority = "1.0" if rel == "index.html" else "0.8" if (rel.startswith("projects/") or rel in ("labs/index.html", "practice/index.html")) else "0.7"
+        urls.append(f"  <url><loc>{escape(loc)}</loc><priority>{priority}</priority></url>")
+    sitemap = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls)
+        + "\n</urlset>\n"
+    )
+    (output / "sitemap.xml").write_text(sitemap, encoding="utf-8", newline="\n")
+    robots = f"User-agent: *\nAllow: /\n\nSitemap: {site_base}sitemap.xml\n"
+    (output / "robots.txt").write_text(robots, encoding="utf-8", newline="\n")
 
 
 def build_404_page(output, github, repository):

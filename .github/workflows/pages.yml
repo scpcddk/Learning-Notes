@@ -24,8 +24,10 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: docs/pages/requirements.txt
       - name: Install build and test dependencies
-        run: python -m pip install markdown-it-py==4.0.0 Pillow==12.2.0 httpx==0.28.1
+        run: python -m pip install -r docs/pages/requirements.txt
       - name: Check Markdown table columns
         run: python -B docs/pages/check_markdown_tables.py
       - name: Run reading site and AI practice tests

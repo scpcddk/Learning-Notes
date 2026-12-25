@@ -138,11 +138,14 @@
     results.id = 'ln-search-results';
     results.setAttribute('role', 'listbox');
     results.setAttribute('aria-label', '搜索结果');
+    const recentList = node('ul', 'ln-recent-list');
+    recentList.setAttribute('aria-label', '最近浏览');
+    recentList.hidden = true;
     const retry = node('button', 'ln-search-retry', '重新加载');
     retry.type = 'button';
     retry.hidden = true;
     form.append(glyph.cloneNode(), input, close);
-    dialog.append(form, tabs, info, retry, results);
+    dialog.append(form, tabs, info, retry, recentList, results);
     document.body.append(dialog);
     let index, pending, bodiesLoaded = false, bodiesPending = false, loadFailed = false, active = -1, matches = [], timer, returnFocus;
     const classify = record => {
@@ -151,6 +154,43 @@
       return 'note';
     };
     const kindLabels = { lab: '交互实验', project: '项目/实战', note: '笔记' };
+    const RECENT_KEY = 'ln-recent-v1';
+    function readRecent() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+        return Array.isArray(raw) ? raw.filter(x => x && x.url && x.title).slice(0, 6) : [];
+      } catch { return []; }
+    }
+    function writeRecent(list) {
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6))); } catch {}
+    }
+    function recordVisit(entry) {
+      if (!entry || !entry.url || !entry.title) return;
+      const list = readRecent().filter(x => x.url !== entry.url);
+      list.unshift(entry);
+      writeRecent(list);
+    }
+    function currentRelUrl() {
+      try {
+        const base = new URL(siteRoot, location.href);
+        const cur = new URL(location.href);
+        if (cur.origin !== base.origin || !cur.pathname.startsWith(base.pathname)) return '';
+        const rel = cur.pathname.slice(base.pathname.length).replace(/index\.html$/, '') + cur.hash;
+        if (!rel || rel === '404.html') return '';
+        return rel;
+      } catch { return ''; }
+    }
+    function trackCurrentPage() {
+      const url = currentRelUrl();
+      if (!url) return;
+      const h1 = document.querySelector('.document-head h1, .chapter-header h1, main h1, h1');
+      const title = (h1?.textContent || document.title || '').replace(/\s+/g, ' ').trim();
+      if (!title) return;
+      const subject = (document.title.split('·')[0] || '学习笔记').trim();
+      recordVisit({ url, title, subject, kind: classify({ url, subject }) });
+    }
+    setTimeout(trackCurrentPage, 250);
+    addEventListener('hashchange', () => setTimeout(trackCurrentPage, 150));
 
     function highlight(container, value, terms) {
       const lower = value.toLowerCase();
@@ -170,10 +210,16 @@
       }
     }
 
+    function activeList() {
+      return recentList.hidden ? results : recentList;
+    }
+
     function select(position, scroll = true) {
+      const list = activeList();
       results.children[active]?.setAttribute('aria-selected', 'false');
+      recentList.children[active]?.setAttribute('aria-selected', 'false');
       active = position;
-      const item = results.children[active];
+      const item = list.children[active];
       if (!item) { input.removeAttribute('aria-activedescendant'); return; }
       item.setAttribute('aria-selected', 'true');
       input.setAttribute('aria-activedescendant', item.id);
@@ -183,6 +229,8 @@
     function update() {
       const terms = [...new Set(input.value.toLowerCase().trim().split(/\s+/u).filter(Boolean))];
       results.replaceChildren();
+      recentList.replaceChildren();
+      recentList.hidden = true;
       matches = [];
       select(-1);
       input.setAttribute('aria-expanded', 'false');
@@ -192,7 +240,35 @@
         return;
       }
       if (!terms.length) {
-        info.textContent = '输入关键词，可用空格组合多个词。';
+        const recent = readRecent().filter(item => scope === 'all' || (item.kind || classify(item)) === scope);
+        if (recent.length) {
+          info.replaceChildren(node('span', '', '最近浏览 · ↑↓ 选择，Enter 打开'));
+          const clearBtn = node('button', 'ln-recent-clear', '清空');
+          clearBtn.type = 'button';
+          clearBtn.addEventListener('click', () => { writeRecent([]); update(); input.focus(); });
+          info.append(clearBtn);
+          matches = recent.map(record => ({ record, score: 1, first: 0 }));
+          recent.forEach((record, i) => {
+            const item = node('li');
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', 'false');
+            item.id = 'ln-recent-' + i;
+            const link = node('a');
+            link.href = pageUrl(record.url, siteRoot);
+            link.tabIndex = -1;
+            const kind = record.kind || classify(record);
+            const meta = node('span', 'ln-result-meta');
+            meta.append(node('span', 'ln-result-subject', record.subject || '最近访问'), node('span', 'ln-result-badge', kindLabels[kind] || '笔记'));
+            link.append(meta, node('strong', '', record.title));
+            item.append(link);
+            recentList.append(item);
+          });
+          recentList.hidden = false;
+          input.setAttribute('aria-expanded', 'true');
+          select(0, false);
+        } else {
+          info.textContent = '输入关键词，可用空格组合多个词。';
+        }
         return;
       }
       if (!index) {
@@ -302,9 +378,18 @@
       }
     });
     dialog.addEventListener('close', () => { if (returnFocus?.isConnected) returnFocus.focus({preventScroll:true}); });
-    results.addEventListener('click', event => { if (event.target.closest('a')) dialog.close(); });
+    recentList.addEventListener('click', event => { if (event.target.closest('a')) dialog.close(); });
+    results.addEventListener('click', event => {
+      const a = event.target.closest('a');
+      if (!a) return;
+      const idx = [...results.children].indexOf(a.closest('li'));
+      const hit = matches[idx]?.record;
+      if (hit) recordVisit({ url: hit.url, title: hit.title, subject: hit.subject, kind: hit.kind || classify(hit) });
+      dialog.close();
+    });
     input.addEventListener('input', () => {
       clearTimeout(timer);
+      recentList.hidden = true;
       // Drop the previous selection immediately while the next results are computing.
       select(-1);
       timer = setTimeout(update, 70);
@@ -322,7 +407,7 @@
       event.stopImmediatePropagation();
       if (active === -1) { clearTimeout(timer); update(); }
       if (!matches.length) return;
-      if (event.key === 'Enter') { results.children[active]?.querySelector('a').click(); return; }
+      if (event.key === 'Enter') { activeList().children[active]?.querySelector('a')?.click(); return; }
       select((active + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
     }, true);
   }
@@ -358,6 +443,63 @@
     });
   }
 
+  function enhanceAnchors(article) {
+    if (!article) return;
+    let seq = 0;
+    for (const h of article.querySelectorAll('h2, h3')) {
+      if (h.closest('details') || h.querySelector('.ln-anchor-btn') || !h.textContent.trim()) continue;
+      if (!h.id) h.id = 'sec-' + (++seq);
+      const btn = node('button', 'ln-anchor-btn');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', '复制本节链接');
+      btn.title = '复制本节链接';
+      let timer;
+      btn.addEventListener('click', async event => {
+        event.stopPropagation();
+        const isSpaHash = /^#(note|chapter|doc|section|topic|material)-/.test(location.hash);
+        const url = isSpaHash ? location.href : (location.href.split('#')[0] + '#' + encodeURIComponent(h.id));
+        let ok = false;
+        try { await navigator.clipboard.writeText(url); ok = true; } catch {}
+        if (!ok) {
+          const tmp = document.createElement('textarea');
+          tmp.value = url;
+          tmp.style.cssText = 'position:fixed;opacity:0';
+          document.body.append(tmp); tmp.select();
+          try { ok = document.execCommand('copy'); } catch {}
+          tmp.remove();
+        }
+        if (ok) {
+          btn.dataset.copied = 'true';
+          btn.title = '已复制链接';
+          clearTimeout(timer);
+          timer = setTimeout(() => { delete btn.dataset.copied; btn.title = '复制本节链接'; }, 1600);
+        }
+      });
+      h.append(btn);
+    }
+  }
+
+  function updateReadMeta(article) {
+    const existing = document.querySelector('.ln-read-meta');
+    if (!article) { existing?.remove(); return; }
+    const text = (article.textContent || '').replace(/\s+/g, ' ').trim();
+    const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+    const latin = (text.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9_]+/g) || []).length;
+    const count = cjk + latin;
+    if (count < 120) { existing?.remove(); return; }
+    const minutes = Math.max(1, Math.round(count / 350));
+    const host = document.querySelector('.document-head .document-meta, .chapter-header .reading-note, .document-head p');
+    if (!host) { existing?.remove(); return; }
+    const label = `约 ${count.toLocaleString()} 字 · 预计 ${minutes} 分钟`;
+    let badge = host.querySelector('.ln-read-meta');
+    if (!badge) {
+      existing?.remove();
+      badge = node('span', 'ln-read-meta');
+      host.append(badge);
+    }
+    if (badge.textContent !== label) badge.textContent = label;
+  }
+
   function setupReading() {
     if (document.body.classList.contains('catalog-page')) return;
     const main = document.querySelector('main');
@@ -390,6 +532,8 @@
       changes.disconnect();
       enhanceCode(main);
       article = Array.from(main.querySelectorAll('[data-reader-article], #note-body, article.prose')).find(el => !el.closest('[hidden]') && el.textContent.trim());
+      enhanceAnchors(article);
+      updateReadMeta(article);
       const currentHeadings = article ? [...article.querySelectorAll('h2,h3')].filter(h => !h.closest('details') && h.textContent.trim()) : [];
       const long = article && (currentHeadings.length >= 3 || article.textContent.length > 1400);
       if (!nativeProgress && long && !progress) {
@@ -431,7 +575,7 @@
     }
     const changes = new MutationObserver(records => {
       if (scheduled) return;
-      if (records.every(r => r.target.closest?.('mjx-container, .ln-code-bar, .ln-reading-rail, .mermaid-diagram, .copy-code'))) return;
+      if (records.every(r => r.target.closest?.('mjx-container, .ln-code-bar, .ln-reading-rail, .mermaid-diagram, .copy-code, .ln-anchor-btn, .ln-read-meta'))) return;
       scheduled = true; setTimeout(refresh, 0);
     });
     function scroll() {
