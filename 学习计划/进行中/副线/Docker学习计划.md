@@ -350,41 +350,41 @@ docker logs
 
 ### 1. Dockerfile 基础
 
-* [ ] 🔴 Dockerfile 的作用
-* [ ] 🔴 Dockerfile 与镜像的关系
-* [ ] 🔴 构建上下文（Build Context）
-* [ ] 🔴 `docker build`
-* [ ] 🔴 `-t` 标签参数
-* [ ] 🟡 Dockerfile 的执行顺序
-* [ ] 🔴 `.dockerignore`
+* [x] 🔴 Dockerfile 的作用
+* [x] 🔴 Dockerfile 与镜像的关系
+* [x] 🔴 构建上下文（Build Context）
+* [x] 🔴 `docker build`
+* [x] 🔴 `-t` 标签参数
+* [x] 🟡 Dockerfile 的执行顺序
+* [x] 🔴 `.dockerignore`
 
 ### 2. Dockerfile 核心指令
 
-* [ ] 🔴 `FROM`
-* [ ] 🔴 `WORKDIR`
-* [ ] 🔴 `COPY`
-* [ ] 🟡 `ADD`
-* [ ] 🔴 `RUN`
-* [ ] 🔴 `CMD`
-* [ ] 🔴 `ENTRYPOINT`
-* [ ] 🔴 `ENV`
-* [ ] 🟡 `ARG`
-* [ ] 🔴 `EXPOSE`
-* [ ] 🔴 `USER`
-* [ ] 🟡 `HEALTHCHECK`
+* [x] 🔴 `FROM`
+* [x] 🔴 `WORKDIR`
+* [x] 🔴 `COPY`
+* [x] 🟡 `ADD`
+* [x] 🔴 `RUN`
+* [x] 🔴 `CMD`
+* [x] 🔴 `ENTRYPOINT`
+* [x] 🔴 `ENV`
+* [x] 🟡 `ARG`
+* [x] 🔴 `EXPOSE`
+* [x] 🔴 `USER`
+* [x] 🟡 `HEALTHCHECK`
 * [ ] ⚪ `LABEL`
 
 ### 3. 重点机制
 
-* [ ] 🔴 `RUN` 与 `CMD` 的区别
-* [ ] 🔴 `CMD` 与 `ENTRYPOINT` 的区别
-* [ ] 🟡 `COPY` 与 `ADD` 的区别
-* [ ] 🟡 `ARG` 与 `ENV` 的区别
-* [ ] 🔴 Shell Form 与 Exec Form
-* [ ] 🔴 `ENTRYPOINT` 和 `CMD` 组合
-* [ ] 🟡 Dockerfile 中环境变量的作用
-* [ ] 🔴 `EXPOSE` 为什么不等于端口发布
-* [ ] 🟡 `USER` 如何影响程序权限
+* [x] 🔴 `RUN` 与 `CMD` 的区别
+* [x] 🔴 `CMD` 与 `ENTRYPOINT` 的区别
+* [x] 🟡 `COPY` 与 `ADD` 的区别
+* [x] 🟡 `ARG` 与 `ENV` 的区别
+* [x] 🔴 Shell Form 与 Exec Form
+* [x] 🔴 `ENTRYPOINT` 和 `CMD` 组合
+* [x] 🟡 Dockerfile 中环境变量的作用
+* [x] 🔴 `EXPOSE` 为什么不等于端口发布
+* [x] 🟡 `USER` 如何影响程序权限
 
 ### 4. 镜像分层与构建缓存
 
@@ -436,7 +436,7 @@ docker logs
 ## 阶段验收
 
 * [ ] 🔴 不依赖现成模板编写 Dockerfile
-* [ ] 🔴 能解释镜像构建与容器运行的区别
+* [x] 🔴 能解释镜像构建与容器运行的区别
 * [ ] 🔴 能理解镜像层和缓存机制
 * [ ] 🔴 能独立优化镜像构建过程
 * [ ] 🔴 能将 Spring Boot 项目制作为可运行镜像（⚪ Python 项目第二轮补齐）

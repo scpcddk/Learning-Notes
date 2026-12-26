@@ -25,7 +25,7 @@
 - **怎么用**：
 
   ```bash
-  docker build -t my-app .   # 打包成镜像
+  docker build -t my-app .   # 打包成镜像（末尾 . 是构建上下文目录，见 §5.3.1）
   docker run -p 8080:8080 my-app  # 运行
   ```
 
@@ -1297,6 +1297,46 @@ Volume 和 Bind Mount 的数据不属于普通容器可写层，其保留与清�
 
 ## 4. 镜像与容器操作
 
+在查阅具体命令前，先用一张图串联 **Dockerfile、本地镜像、容器、镜像仓库与归档文件** 之间的核心流转关系：
+
+```mermaid
+%%{init: {"htmlLabels":true,"theme":"base","themeVariables":{"fontSize":"15px","lineColor":"#475569","edgeLabelBackground":"#ffffff","darkMode":false,"background":"#ffffff","primaryTextColor":"#172033"},"flowchart":{"diagramPadding":16,"nodeSpacing":44,"rankSpacing":44,"padding":14,"wrappingWidth":660},"themeCSS":"background-color: #ffffff;"}}%%
+flowchart TB
+    DF("<div style='width:180px;text-align:center;line-height:1.5'><b style='font-size:17px'>Dockerfile</b><br/>构建说明与上下文</div>")
+    REG("<div style='width:190px;text-align:center;line-height:1.5'><b style='font-size:17px'>Docker Registry</b><br/>远程仓库（如 Docker Hub）</div>")
+    IMG("<div style='width:210px;text-align:center;line-height:1.5'><b style='font-size:17px'>本地镜像（Images）</b><br/>只读模板 · 流转核心</div>")
+    TAR("<div style='width:180px;text-align:center;line-height:1.5'><b style='font-size:17px'>归档文件（*.tar）</b><br/>离线导出与迁移</div>")
+    CT("<div style='width:210px;text-align:center;line-height:1.5'><b style='font-size:17px'>容器（Containers）</b><br/>运行或已停止的实例</div>")
+
+    DF -->|"build"| IMG
+    IMG -->|"tag"| IMG
+    IMG -->|"push"| REG
+    REG -->|"pull"| IMG
+    IMG -->|"save"| TAR
+    TAR -->|"load"| IMG
+    IMG -->|"run / create"| CT
+    CT -->|"commit"| IMG
+    CT -->|"stop / start / restart"| CT
+
+    classDef df fill:#ffe49e,stroke:#ae7014,color:#172033,stroke-width:1px;
+    classDef reg fill:#b9ebff,stroke:#16789e,color:#172033,stroke-width:1px;
+    classDef img fill:#cfb0ff,stroke:#8050b5,color:#172033,stroke-width:1px;
+    classDef tar fill:#ffd3be,stroke:#b9522e,color:#172033,stroke-width:1px;
+    classDef ct fill:#bdf5d8,stroke:#218555,color:#172033,stroke-width:1px;
+    class DF df;
+    class REG reg;
+    class IMG img;
+    class TAR tar;
+    class CT ct;
+```
+
+> [!TIP]
+> **抓住主线：本地镜像（Images）是整个流转的中心枢纽。**
+>
+> - **镜像来源**：从 `Dockerfile` 构建（`build`）、从仓库拉取（`pull`）、从离线归档导入（`load`），或从容器改动提交（`commit`，仅建议临时调试，生产应使用 `Dockerfile` 可复现构建）。
+> - **镜像分发与标识**：`push` 推送到仓库、`save` 导出为离线归档；`tag` 只新增名称引用，不复制底层文件层（见 [§4.5.2](#452-为本地镜像打标签)）。
+> - **容器运行与控制**：`run`（或 `create` + `start`）从镜像创建容器，后续通过 `stop` / `start` / `restart` 控制同一容器的启停状态（见 [§4.2](#42-docker-run-如何启动应用)）。
+
 <a id="21-基础命令"></a>
 
 ### 4.1 **基础命令**
@@ -1360,7 +1400,7 @@ Volume 和 Bind Mount 的数据不属于普通容器可写层，其保留与清�
 
 | 命令 | `-t` 的含义 |
 | :--- | :--- |
-| `docker build -t myapp:1.0 .` | `-t`（`--tag`）设置镜像引用，`myapp` 是仓库名，`1.0` 是标签。末尾 `.` 指定当前目录为构建上下文。 |
+| `docker build -t myapp:1.0 .` | `-t`（`--tag`）设置镜像引用，`myapp` 是仓库名，`1.0` 是标签。末尾 `.` 指定当前目录为[构建上下文](#531-构建上下文)（不是 Dockerfile 路径）。 |
 | `docker run -t 镜像名` | TTY：为容器分配伪终端。 |
 
 **端口绑定示例**：
@@ -1436,7 +1476,7 @@ docker run my-java-app
 | `docker run` | 创建并启动新容器，分配新的容器 ID。 |
 | `docker restart` | 运行中的容器先停止再启动，已停止的容器直接启动。两种情况都沿用原来的容器 ID。 |
 
-[`docker create` 命令参考](https://docs.docker.com/reference/cli/docker/container/create/) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/) · [`docker restart` 命令参考](https://docs.docker.com/reference/cli/docker/container/restart/) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
+[`docker create` 命令参考](https://docs.docker.com/reference/cli/docker/container/create/) · [`docker start` 命令参考](https://docs.docker.com/reference/cli/docker/container/start/) · [`docker restart` 命令参考](https://docs.docker.com/reference/cli/docker/container/restart/) · [§5.1.2 RUN、CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
 **容器生命周期状态**（对应 `docker ps -a` 的 `STATUS` 列）：
 
@@ -1505,7 +1545,7 @@ docker run hello-world
 Hello from Docker!
 ```
 
-镜像的 `Config.Cmd` 为 `["/hello"]`。Docker 执行容器内的 `/hello` 并把标准输出传给终端。主进程正常结束后，用 `docker ps -a` 查看保留的容器，预期状态为 `Exited (0)`。未指定 `--name` 时，Docker 会自动生成容器名。 [hello-world 官方镜像配置](https://github.com/docker-library/repo-info/blob/master/repos/hello-world/remote/latest.md#hello-worldlatest---linux-amd64) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
+镜像的 `Config.Cmd` 为 `["/hello"]`。Docker 执行容器内的 `/hello` 并把标准输出传给终端。主进程正常结束后，用 `docker ps -a` 查看保留的容器，预期状态为 `Exited (0)`。未指定 `--name` 时，Docker 会自动生成容器名。 [hello-world 官方镜像配置](https://github.com/docker-library/repo-info/blob/master/repos/hello-world/remote/latest.md#hello-worldlatest---linux-amd64) · [§5.1.2 RUN、CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
 | 状态示例 | 如何理解 |
 | :--- | :--- |
@@ -1532,7 +1572,7 @@ docker run --name alpine-lab alpine:latest echo "Hello from Alpine"
 | :--- | :--- |
 | `echo "Hello from Alpine"` | 指定要运行的程序 `echo`，以及包含空格的单个参数 `Hello from Alpine`。 |
 
-镜像名后的命令和参数会覆盖 Alpine 的默认 `CMD`（`["/bin/sh"]`）。如果镜像设有 exec 形式的 `ENTRYPOINT`，这些参数会交给入口程序。 [Alpine 官方镜像配置](https://github.com/docker-library/repo-info/blob/master/repos/alpine/remote/latest.md) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
+镜像名后的命令和参数会覆盖 Alpine 的默认 `CMD`（`["/bin/sh"]`）。如果镜像设有 exec 形式的 `ENTRYPOINT`，这些参数会交给入口程序。 [Alpine 官方镜像配置](https://github.com/docker-library/repo-info/blob/master/repos/alpine/remote/latest.md) · [§5.1.2 RUN、CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
 > [!TIP]
 > 排查启动失败时，先确认实际执行的命令：对照 `docker ps --no-trunc` 的 `COMMAND` 列或镜像的 `Config.Cmd`，检查覆盖后的命令是否符合预期。
@@ -2249,7 +2289,7 @@ docker image inspect --format '{{.Os}}/{{.Architecture}}' hello-world:latest
 
 ##### 4.5.1.3 从配置判断启动行为
 
-Linux 版 `hello-world` 的 `Config.Cmd` 为 `["/hello"]`。运行 `docker run hello-world` 时，Docker 采用这项默认配置，从容器文件系统启动 `/hello`。数组只有一个元素，所以没有额外参数。 [§4.2.1 一次性容器与退出状态](#421-hello-world一次性容器与退出状态) · [§5.1.1 CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
+Linux 版 `hello-world` 的 `Config.Cmd` 为 `["/hello"]`。运行 `docker run hello-world` 时，Docker 采用这项默认配置，从容器文件系统启动 `/hello`。数组只有一个元素，所以没有额外参数。 [§4.2.1 一次性容器与退出状态](#421-hello-world一次性容器与退出状态) · [§5.1.2 RUN、CMD 与 ENTRYPOINT](#312-cmd-vs-entrypoint)
 
 ---
 
@@ -2444,27 +2484,141 @@ docker inspect -f 'restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.St
 ### 5.1 **常用指令详解**
 
 | 指令 | 作用 | 示例 |
-| ------ | ------ | ------ |
-| **FROM** | **指定基础镜像** | `FROM eclipse-temurin:21-jre-alpine` |
-| **WORKDIR** | **设置工作目录**，后续指令在此目录下执行 | `WORKDIR /app` |
-| **COPY** | **从宿主机复制文件**到镜像（推荐用 COPY，不用 ADD） | `COPY target/*.jar app.jar` |
-| **RUN** | 构建 ==镜像== 时**执行命令**（安装依赖、配置） | `RUN apk add --no-cache curl` |
-| **ENV** | **设置环境变量**，运行时可用 `-e` 覆盖 | `ENV JAVA_OPTS="-Xmx512m"` |
-| **EXPOSE** | 声明容器内**服务端口**（仅文档作用） | `EXPOSE 8080` |
-| **CMD** | ==容器== 启动时的**默认命令**，可被 `docker run` 后面的命令覆盖（如果需要运行命令过多，可以创建**启动脚本**，直接运行脚本，如：CMD ["./start.sh"]） | `CMD ["java", "-jar", "app.jar"]` |
-| **ENTRYPOINT** | 容器启动时的**入口命令**，可用 `--entrypoint` 覆盖；exec 形式可接收追加参数 | `ENTRYPOINT ["java", "-jar", "app.jar"]` |
+| :--- | :--- | :--- |
+| **FROM** | **指定基础镜像**（常规首行指令） | `FROM eclipse-temurin:21-jre-alpine` |
+| **WORKDIR** | **设置工作目录**，不存在则自动创建，后续指令在此目录下执行 | `WORKDIR /app` |
+| **COPY** | **从构建上下文复制文件/目录**到镜像（日常一律优先用 `COPY`） | `COPY target/*.jar app.jar` |
+| **ADD** | 复制文件，且支持本地 tar 归档自动解压与远程 URL 下载 | `ADD app.tar.gz /app/` |
+| **RUN** | 构建 ==镜像== 时**执行命令**（安装依赖、编译、配置），结果固化进镜像层 | `RUN apk add --no-cache curl` |
+| **ARG** | **构建期参数**（仅 `docker build` 阶段有效，运行时不可见） | `ARG APP_VER=1.0` |
+| **ENV** | **设置环境变量**（构建期与运行期均有效，运行时可用 `-e` 覆盖） | `ENV JAVA_OPTS="-Xmx512m"` |
+| **EXPOSE** | 声明容器内**监听端口**（仅元数据与文档作用，不自动发布到宿主机） | `EXPOSE 8080` |
+| **USER** | 切换后续 `RUN`、`CMD`、`ENTRYPOINT` 的**执行用户**（最小权限） | `USER app` |
+| **HEALTHCHECK** | 定义周期性**健康探测命令**，识别进程存活但业务假死的状态 | `HEALTHCHECK CMD curl -f http://localhost:8080/health \|\| exit 1` |
+| **CMD** | ==容器== 启动时的**默认命令或默认参数**，可被 `docker run` 后面的内容覆盖 | `CMD ["java", "-jar", "app.jar"]` |
+| **ENTRYPOINT** | 容器启动时的**固定主程序入口**，可用 `--entrypoint` 覆盖；exec 形式可接收追加参数 | `ENTRYPOINT ["java", "-jar", "app.jar"]` |
+
+---
+
+#### 5.1.1 基础与文件指令：`FROM`、`WORKDIR`、`COPY` vs `ADD`
+
+- **`FROM`**：指定基础镜像（如 `eclipse-temurin:21-jre-alpine`、`python:3.11-slim`）。常规 Dockerfile 以 `FROM` 开头（之前仅允许用于参数化基础镜像版本的 `ARG`）。
+- **`WORKDIR`**：切换后续 `RUN`、`COPY`、`ADD`、`CMD`、`ENTRYPOINT` 的默认工作目录；目标目录不存在时会**自动创建**。
+
+> [!WARNING]
+> **不要用 `RUN cd /app` 代替 `WORKDIR /app`。** 每条 `RUN` 都在独立的临时进程中执行，指令结束后工作目录变更随即失效，不会延续到下一条指令。
+
+**`COPY` 与 `ADD` 的区别：**
+
+| 指令 | 行为范围 | 选用建议 |
+| :--- | :--- | :--- |
+| **`COPY`** | 仅把[构建上下文](#531-构建上下文)中的文件或目录原样复制到镜像，行为透明。 | **日常场景一律优先使用**。 |
+| **`ADD`** | 除复制外，遇到本地可识别的归档包（如 `.tar`、`.tar.gz`）会自动解压，也支持远程 URL 下载。 | 仅在明确需要“复制本地归档并自动解压”时使用；下载远程文件建议用 `RUN curl` 并在同层清理缓存。 |
+
+[Dockerfile 最佳实践：ADD 或 COPY](https://docs.docker.com/build/building/best-practices/#add-or-copy)
 
 ---
 
 <a id="312-cmd-vs-entrypoint"></a>
 
-#### 5.1.1 CMD vs ENTRYPOINT
+#### 5.1.2 执行时机与启动指令：`RUN`、`CMD` 与 `ENTRYPOINT`
 
-`CMD` 保存的是容器启动时采用的默认值。创建容器时确定启动配置，启动容器时才按该配置运行程序。 [§4.2 `docker run` 如何启动应用](#42-docker-run-如何启动应用)
+区分这三条指令只需抓住**执行时机**与**运行时是否可被覆盖**两个维度：
 
-未设置 `ENTRYPOINT` 时，`CMD` 的 JSON 数组第一项是程序，后续各项是参数。使用 exec 形式的 `ENTRYPOINT` 时，`CMD` 提供默认参数，追加到入口命令之后。`docker run` 在镜像名后提供的命令或参数会替换 `CMD`。 [Dockerfile `CMD` 参考](https://docs.docker.com/reference/dockerfile/#cmd) · [§4.5.1 查看镜像元数据](#451-查看镜像元数据)
+| 指令 | 执行时机 | 核心作用 | `docker run 镜像 <附加内容>` 时的行为 |
+| :--- | :--- | :--- | :--- |
+| **`RUN`** | `docker build` 构建镜像时 | 安装依赖、系统配置、编译代码（结果固化进镜像层） | 无关（构建完成后已固定） |
+| **`CMD`** | `docker run` 启动容器时 | 指定容器默认启动命令或默认参数（多条时仅最后一条生效） | **整体被替换** |
+| **`ENTRYPOINT`** | `docker run` 启动容器时 | 固定容器主程序入口（多条时仅最后一条生效） | **不被替换**，附加内容作为参数追加到入口后（需 `--entrypoint` 才可覆盖） |
 
-- Spring Boot 容器推荐：**只用 ENTRYPOINT**，避免误覆盖启动命令
+> [!TIP]
+> **安装依赖（如 `pip install -r requirements.txt`、`mvn dependency:go-offline`）必须写在 `RUN` 中。** 依赖属于构建期准备，写入 `RUN` 会固化到镜像层并复用构建缓存；若错写进 `CMD`，每次启动容器都会重复下载安装。
+
+##### 5.1.2.1 Shell Form 与 Exec Form（两种写法对比）
+
+`RUN`、`CMD`、`ENTRYPOINT` 三条指令均支持两种语法：
+
+- **Shell Form（字符串格式）**：直接写命令（如 `CMD java -jar app.jar`）。
+- **Exec Form（JSON 数组格式）**：用方括号和**双引号**拆分可执行文件与参数（如 `CMD ["java", "-jar", "app.jar"]`；单引号不是合法 JSON）。
+
+| 对比维度 | Shell Form（`CMD java -jar app.jar`） | Exec Form（`CMD ["java", "-jar", "app.jar"]`） |
+| :--- | :--- | :--- |
+| **底层实际执行** | Docker 自动套壳：`/bin/sh -c "java -jar app.jar"` | 直接启动目标程序，**不经过 Shell** |
+| **PID 1 与优雅停机** | **`sh` 成为 PID 1**，`java` 是子进程；`sh` 不转发 `SIGTERM` 时，`docker stop` 等满超时后被 `SIGKILL` 强杀（`137`） | **`java` 直接成为 PID 1**，可直接接收 `SIGTERM` 实现优雅停机（`0` 或 `143`） |
+| **变量（`$VAR`）与管道（`\|` / `&&`）** | 支持（由 Shell 解析展开） | **不支持**（如 `["echo", "$APP_MODE"]` 会原样输出字面量 `$APP_MODE`） |
+
+> [!TIP]
+> **实战选型原则：**
+>
+> - **`CMD` 与 `ENTRYPOINT` 优先用 Exec Form**：保证应用主进程直接为 PID 1，正常响应 `docker stop`。若确实需要 Shell 展开环境变量（如 `$JAVA_OPTS`），显式写 `["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]`，用 `exec` 让应用取代 Shell 成为 PID 1（原理见 [§4.2.9](#429-docker-stop-的信号与-pid-1) 与 [§5.5](#34--实战模板spring-boot-生产级-dockerfile已修复优雅停机)）。
+> - **`RUN` 日常用 Shell Form**：构建期常需 `&&`、`||` 或环境变量拼接，且 `RUN` 在构建完成即结束，不涉及运行期优雅停机问题。
+
+##### 5.1.2.2 `ENTRYPOINT` 与 `CMD` 的组合用法
+
+`CMD` 保存容器启动时的默认配置；当存在 exec 形式的 `ENTRYPOINT` 时，`CMD` 提供默认参数并追加到入口之后，`docker run` 镜像名后的附加参数会替换 `CMD`。 [§4.2 `docker run` 如何启动应用](#42-docker-run-如何启动应用) · [Dockerfile `CMD` 参考](https://docs.docker.com/reference/dockerfile/#cmd) · [§4.5.1 查看镜像元数据](#451-查看镜像元数据)
+
+```dockerfile
+ENTRYPOINT ["echo", "Hello,"]
+CMD ["World"]
+```
+
+- `docker run --rm demo:1.0` → 走默认 `CMD`，预期输出 `Hello, World`
+- `docker run --rm demo:1.0 Docker` → `Docker` 替换 `CMD` 并追加到 `ENTRYPOINT` 后，预期输出 `Hello, Docker`
+
+> [!NOTE]
+> **`ENTRYPOINT` 锁定主程序的两个常见实战价值：**
+>
+> - **防止主程序被误覆盖，同时允许动态改参数**：如服务镜像设 `ENTRYPOINT ["java", "-jar", "app.jar"]` + `CMD ["--spring.profiles.active=dev"]`，上线时执行 `docker run myapp:1.0 --spring.profiles.active=prod` 既保证仍运行该 JAR，又能按环境切换参数。
+> - **把容器封装为命令行工具**：如设 `ENTRYPOINT ["curl"]`，调用时只需 `docker run --rm my-curl https://example.com`，无需每次重复写程序名。
+
+---
+
+#### 5.1.3 配置、端口、安全与健康检查：`ENV` vs `ARG`、`EXPOSE`、`USER`、`HEALTHCHECK`
+
+**1. `ARG`（构建参数）vs `ENV`（环境变量）**
+
+| 对比维度 | `ARG`（构建参数） | `ENV`（环境变量） |
+| :--- | :--- | :--- |
+| **生效时机** | 仅在 `docker build` **构建期**有效 | **构建期 + 容器运行期**均有效 |
+| **容器运行后是否可见** | 不可见（构建结束即不进入容器环境） | 可见（`printenv` 可查，程序可直接读取） |
+| **外部覆写方式** | `docker build --build-arg VER=2.0 .` | `docker run -e APP_MODE=prod ...`（见 [§4.3](#311--e)） |
+| **典型用途** | 版本号、软件源地址等构建期临时变量 | 时区（`TZ=Asia/Shanghai`）、JVM 参数、应用默认配置 |
+
+`ENV` 的核心价值是为镜像设定一套**合理默认值**：运行时未通过 `-e` 覆写时，容器可直接按默认值启动。
+
+```dockerfile
+ARG BUILD_VER=1.0
+ENV APP_MODE=prod
+# 容器启动后，进程读取 $BUILD_VER 为空，读取 $APP_MODE 为 prod
+```
+
+> [!WARNING]
+> 虽然 `ARG` 不会保留到运行时的容器环境中，但其值可能残留在镜像构建历史（`docker history`）或构建缓存里，**切勿用 `ARG` 传递密码、API Key 等敏感凭证**。 [Dockerfile `ARG` 参考](https://docs.docker.com/reference/dockerfile/#arg)
+
+**2. `EXPOSE` 只是端口声明，不等于端口发布**
+
+- **`EXPOSE` 与 `-p` 相互独立**：`EXPOSE 8080` 仅声明“容器内应用监听 8080”，**不会**自动把端口暴露给宿主机；实际发布仍由运行时的 `-p 宿主机端口:容器端口` 决定。两者端口可以不同（如 `EXPOSE 8080` 配 `-p 9090:8080`），即使未写 `EXPOSE`，`-p` 照样生效，详见 [§6.5](#444--p-绑定-ip127001-vs-0000)。
+- **为什么不直接用 `#` 注释代替**：`#` 注释在构建完成后就会丢失，只有镜像而无 Dockerfile 时无从查看；`EXPOSE` 则会写入镜像元数据（`Config.ExposedPorts`），既可通过 `docker image inspect` 查询，也能被 `docker run -P`（大写 `P` 随机映射已声明端口）及各类部署平台自动识别。
+
+**3. `USER`：最小权限与目录归属**
+
+容器默认以 **`root`** 运行；一旦应用存在漏洞被攻破，攻击者在容器内直接拥有高权限。`USER <用户名>`（如 `USER nobody` 或新建普通用户 `USER app`）会将**该行之后**的 `RUN`、`CMD`、`ENTRYPOINT` 切换为非特权用户执行。
+
+> [!WARNING]
+> **高频易错点：`Permission denied` 与 `chown` / `USER` 的先后顺序。** Dockerfile 前半段默认以 `root` 执行，`WORKDIR`、`COPY` 创建的目录和文件归属均为 `root`。切换为普通用户后，应用写入这些目录会报权限不足。
+>
+> **顺序不可颠倒**：必须先趁 `root` 身份将目标目录归属转交给普通用户（`RUN chown -R app:app /app`），再执行 `USER app`；若先切普通用户再执行 `chown`，普通用户本身无权修改 `root` 目录的归属，构建阶段就会直接报错（完整写法见 [§5.5](#34--实战模板spring-boot-生产级-dockerfile已修复优雅停机)）。
+
+**4. `HEALTHCHECK`：识别“进程活着但业务假死”**
+
+`docker ps` 显示 `Up` 只代表 PID 1 进程尚未退出，无法识别死锁、卡死或关键依赖断连等“假死”状态。配置 `HEALTHCHECK` 后，Docker 会按周期在容器内执行探测命令，并在 `docker ps` 的 `STATUS` 列标出 `(healthy)` 或 `(unhealthy)`：
+
+```dockerfile
+HEALTHCHECK --interval=30s --timeout=3s \
+  CMD wget -qO- http://localhost:8080/health || exit 1
+```
+
+各探测参数含义见 [§5.6](#35-实战模板-2python-ai-推理服务-dockerfile)。需注意 `HEALTHCHECK` 仅上报健康状态，单靠 `--restart` 不会因 `unhealthy` 自动重启容器（见 [§4.8.2](#482-排查重启循环)）。
 
 ---
 
@@ -2488,9 +2642,9 @@ ENTRYPOINT ["java", "-jar", "app.jar"] # 设置启动元数据
 ```
 
 - **关键规则：**
-  - 镜像层是**只读**的。创建容器时，Docker 默认在镜像层上添加容器自己的**可写层**。 [Docker 镜像层与容器层](https://docs.docker.com/engine/storage/drivers/#container-and-layers)
-  - 某一层变化后，**该层之后的所有层缓存失效**，需重新构建
-  - **优化技巧**：将变化频率低的指令放前面（如依赖安装），变化高的放后面（如代码 COPY）
+  - **严格自上而下逐行执行**：镜像层是**只读**的，创建容器时 Docker 默认在镜像层之上添加容器自己的**可写层**。 [Docker 镜像层与容器层](https://docs.docker.com/engine/storage/drivers/#container-and-layers)
+  - **缓存命中与失效传导**：指令和所涉及文件内容未变时直接复用缓存（构建输出标记 `CACHED`）；某一层变化后，**该层及之后的所有层缓存全部失效**，需从变化处重新往下执行。
+  - **优化技巧**：将变化频率低的指令放前面（如依赖安装），变化高的放后面（如代码 COPY）。
 
 - **最佳实践示例（优化前 vs 优化后）：**
 
@@ -2510,9 +2664,49 @@ ENTRYPOINT ["java", "-jar", "app.jar"] # 设置启动元数据
 
 <a id="38--dockerignore-文件按构建方式选择"></a>
 
-### 5.3 📁 `.dockerignore` 文件（按构建方式选择）
+### 5.3 构建上下文（Build Context）与 `.dockerignore`
 
-在项目根目录新建 `.dockerignore`，防止把本地编译产物和 IDE 配置误拷进镜像，导致缓存失效或镜像臃肿：
+<a id="531-构建上下文"></a>
+
+#### 5.3.1 什么是构建上下文（末尾的 `.` 不是 Dockerfile 路径）
+
+执行 `docker build -t myapp:1.0 .` 时，末尾的 `.` **不是 `Dockerfile` 的路径**，而是**构建上下文（Build Context）**的根目录（这里指当前目录）。 [Docker Build Context 官方文档](https://docs.docker.com/build/concepts/context/)
+
+之所以常被误认为是 `Dockerfile` 路径，是因为省略 `-f`（`--file`）时，Docker 默认到构建上下文根目录里寻找名为 `Dockerfile` 的文件。
+
+**理解构建上下文需要抓住三条机制：**
+
+- **为什么必须指定上下文（Client / Daemon 分离）**：你在终端调用的 Docker CLI（Client）与负责构建镜像的后台服务（Docker Daemon / BuildKit，如 Windows 上位于 WSL 2 后台，或远程主机）是分离的两个进程（见 [§2.1 Docker Engine](#21-docker-engine)），服务端不能随意访问客户端硬盘。执行 `docker build` 时，必须由 Client 指定一个目录作为本次构建的“原材料范围”（传统引擎先打包发送整目录，BuildKit 按 `.dockerignore` 过滤后按需传输所需文件）。
+- **`COPY` / `ADD` 不能越出上下文**：`Dockerfile` 中 `COPY`、`ADD` 的源路径一律相对构建上下文根目录解析，无法通过 `../` 读取上下文之外的宿主机文件。
+- **`Dockerfile` 与上下文可以分离**：`Dockerfile` 不在上下文根目录、或文件名不叫 `Dockerfile` 时，用 `-f`（`--file`）单独指定 `Dockerfile` 路径，末尾参数仍指定构建上下文目录。
+
+| `docker build` 组成部分 | 作用与默认规则 |
+| :--- | :--- |
+| `-t 名称:标签`（`--tag`） | 指定镜像仓库名与标签；省略 `:标签` 时默认 `:latest`；不加 `-t` 也能构建成功，但镜像无名称，只能按镜像 ID 引用。 |
+| `-f 路径`（`--file`） | 显式指定 `Dockerfile` 路径；省略时默认查找构建上下文根目录下的 `Dockerfile`。 |
+| 末尾路径（如 `.`） | 指定构建上下文根目录，决定构建器可访问的文件边界。 |
+
+```bash
+# ✅ 常见写法：当前目录为构建上下文，默认读取 ./Dockerfile
+docker build -t myapp:1.0 .
+
+# ✅ 分离写法：Dockerfile 在子目录，但构建上下文仍是项目根目录（.）
+#    Dockerfile 中的 COPY pom.xml . 与 COPY src ./src 仍相对项目根目录查找
+docker build -f docker/Dockerfile.prod -t myapp:1.0 .
+
+# ❌ 常见误用：把 Dockerfile 所在子目录当成末尾参数
+#    此时上下文缩小为 ./docker，Dockerfile 无法 COPY 上层目录的 pom.xml 或 src/
+docker build -t myapp:1.0 ./docker
+```
+
+> [!WARNING]
+> **切勿把过大的无关目录设为构建上下文**（例如直接在 `/`、`C:\` 或用户家目录执行 `docker build .`）。无关文件进入上下文会拖慢扫描与传输、频繁破坏构建缓存，还可能把本机敏感文件暴露给构建过程；应始终配合下面的 `.dockerignore` 精确收敛上下文内容。
+
+---
+
+#### 5.3.2 `.dockerignore` 文件（按构建方式选择）
+
+在构建上下文根目录（通常为项目根目录）新建 `.dockerignore`（语法与 `.gitignore` 类似）。它在 **Client 将上下文提交给构建器之前**即生效，被匹配的文件根本不会进入构建过程——既避免打包传输大量无关文件，也防止 `.env`、密钥等敏感文件被 `COPY . .` 误打进镜像：
 
 ```dockerignore
 # 适用于容器内多阶段 Maven 构建；外部构建后 COPY JAR 时不可排除该产物
@@ -2528,7 +2722,9 @@ target/
 .vscode/
 .DS_Store
 
-# 日志和本地配置
+# 敏感配置与日志
+.env
+.env.*
 logs/
 *.log
 application-local.yml
