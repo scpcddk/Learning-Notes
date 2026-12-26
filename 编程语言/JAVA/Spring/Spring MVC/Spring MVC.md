@@ -884,14 +884,56 @@ public class GlobalExceptionHandler {
 }
 ```
 
-- `@RestControllerAdvice` 使得所有异常处理方法都默认带 `@ResponseBody`
-- 建议定义统一返回体 `Result`，而非散装 Map
+**异常分诊流程**
+
+```text
+前端请求 → Controller → Service 抛异常（BusinessException / 参数校验失败）
+                         │ 异常一路向上冒出 Controller
+                         ▼
+              @RestControllerAdvice 分诊台接住
+        ┌────────────────┼────────────────┐
+        ▼                ▼                ▼
+@ExceptionHandler   @ExceptionHandler   @ExceptionHandler
+(BusinessException) (参数校验失败)       (Exception 兜底)
+→ 按 ErrorCode 返回  → 400 + 字段错误    → log.error 记录堆栈
+  对应状态码与错误码                        → 对外固定文案
+```
+
+**四条匹配规则**
+
+1. **`@RestControllerAdvice` = `@ControllerAdvice` + `@ResponseBody`**：贴在类上，监听所有 Controller 抛出的异常，并把处理方法的返回值自动序列化成 JSON 写回前端。统一返回体建议用 `Result`，而不是散装 `Map`。
+2. **`@ExceptionHandler(X.class)`**：贴在方法上，抛出 `X` 或其**子类**异常时进入该方法；多个处理器都能匹配时选**最具体**的那个，`BusinessException` 优先命中自己的方法，不会落到 `Exception` 兜底。
+3. **参数校验失败抛 `MethodArgumentNotValidException`**：`@Valid` 校验 `@RequestBody` / `@ModelAttribute` 参数不通过时抛出（它是 `BindException` 的子类）。用 `ex.getBindingResult().getFieldErrors()` 取出每个出错字段名（如 `size`）与文案（如"每页数量不能超过100"），拼成 errors 列表返回；该异常本身就是 `BindingResult`，直接调 `getFieldErrors()` 等价。
+4. **兜底方法绝不回传 `ex.getMessage()`**：原因与正确写法见下方说明。
+
+> [!WARNING] 兜底方法不要回传 `e.getMessage()`
+> 上面的兜底写法把 `e.getMessage()` 直接返给了前端，只适合本地演示。意料之外的异常（SQL 语法错、连接失败、空指针）消息里常带表名、字段名甚至连接串信息，等于对外泄露内部结构。
+> 生产写法：`log.error("未预期异常", e)` 在后台记录完整堆栈，对外只返回固定文案（如“服务器内部错误”）和统一错误码。
+
+**常见异常到状态码的映射**
+
+| 异常 | 触发场景 | 建议响应 |
+| --- | --- | --- |
+| `MethodArgumentNotValidException` / `BindException` | `@Valid` 校验 `@RequestBody`、`@ModelAttribute` 失败 | 400 + 字段错误列表 |
+| `MethodArgumentTypeMismatchException` | 路径或查询参数类型不符，如 `/students/abc` | 400 |
+| `HttpMessageNotReadableException` | 请求体不是合法 JSON、字段类型对不上 | 400 |
+| `NoResourceFoundException` | 路径或静态资源不存在（Spring 6.1+ 会抛它） | 404；不单独处理会落到 `Exception` 兜底变成 500 |
+| `ResponseStatusException` | 迁移期旧代码直接抛 HTTP 状态（如 `new ResponseStatusException(NOT_FOUND)`） | 按状态码映射到对应错误码，保证响应结构统一 |
+| `Exception` | 其余未预期异常 | 500 + 后台日志，不回传原始 message |
+
+一个方法可以同时声明多个异常：`@ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})`，方法形参写父类型 `BindException` 即可接住子类异常（与规则 2 的“父类型接子类”同一条机制）。
+
+> [!tip] 不必背这些类名，按**四类场景**记即可：
+> 
+> ① 自己抛的业务错误（`BusinessException`）→ 按 `ErrorCode` 返 400/404/409；
+> ② `@Valid` 校验失败 → 400 + 字段明细；
+> ③ 请求本身格式坏了（参数类型不符、JSON 不合法）→ 400；> ④ 其余未预期 → 日志记录堆栈，对外 500 + 通用文案。写代码时靠 IDE 补全找具体类名即可。
 
 ---
 
 ### 8.2 **异常处理原理简述**
 
-`@ControllerAdvice` 注解的类会被 `ExceptionHandlerExceptionResolver` 扫描并内置，发生异常时按类型匹配最近的 `@ExceptionHandler` 方法，通过参数解析器注入异常对象，通过返回值处理器将结果输出
+`@ControllerAdvice` 注解的类会被 `ExceptionHandlerExceptionResolver` 扫描并内置，发生异常时按异常类型的继承关系匹配**最具体**的 `@ExceptionHandler` 方法（如 `BusinessException` 优先命中它自己的处理方法，不会落到 `Exception` 兜底）；反过来，没有更具体的处理器时，父类型（如 `@ExceptionHandler(Exception.class)`）会接住它的所有子类异常，这就是兜底方法能生效的前提。匹配到方法后，通过参数解析器注入异常对象，通过返回值处理器将结果输出
 
 ---
 
@@ -907,6 +949,15 @@ public class GlobalExceptionHandler {
 | **返回格式** | 难以统一，A 接口返 `code`，B 接口返 `msg` | **强制统一**，所有异常返回相同 JSON 结构 |
 | **维护成本** | 改一个错误码，要翻遍所有 Controller | 只需改全局处理类中的一个方法 |
 | **核心原则** | 违背“单一职责” | 完美践行“AOP（面向切面编程）”思想 |
+
+**为什么业务异常通常继承 `RuntimeException` 而不是 `Exception`**
+
+1. **不污染方法签名**：非受检异常不需要在每层 `throws` 声明，`Service` 里直接 `throw new BusinessException(...)` 也能编译通过；受检异常则要求调用链上有人 `catch` 或逐层 `throws`。
+2. **默认就能回滚**：`@Transactional` 默认只对 `RuntimeException` 和 `Error` 回滚，业务异常直接继承 `RuntimeException` 即可生效；受检异常还要额外配 `rollbackFor`。
+3. **统一转换更省事**：异常没人捕获时会一路冒泡到 `DispatcherServlet`，再由 `@ExceptionHandler` / `@RestControllerAdvice` 转成统一错误响应。
+
+> [!NOTE]
+> 第 3 点的“交给全局处理器”是 **Spring 的异常解析机制（`ExceptionHandlerExceptionResolver`）**完成的，不是 Java 语言把异常自动转交给 `@RestControllerAdvice`；语言层面只负责沿调用栈向上抛出。
 
 
 > [!NOTE]

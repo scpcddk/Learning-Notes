@@ -3,7 +3,7 @@ markmap:
   initialExpandLevel: 2
 ---
 
-# Spring Boot 后端开发核心知识框架（升级版 v4.1）
+# Spring Boot 后端开发核心知识框架
 
 > **版本说明**：基于 v3.0 全面优化，基于 Spring Boot 3.3.x + Java 21，最后更新 2026-07
 > 补全了全章节面试问答闭环，修正了 RestTemplate/WebClient 技术描述，新增分布式定时、配置加密、优雅停机、Security 6 新写法等生产必备知识。Mermaid 时序图替代 ASCII，避坑指南增加"发现办法"列
@@ -2595,6 +2595,62 @@ public ProblemDetail handleBusiness(BusinessException e) {
 
 > **选型建议**：内部系统继续使用自定义 `Result<T>` 统一包裹；对外暴露的 OpenAPI 推荐使用 `ProblemDetail` 符合 RFC 规范。
 
+#### 12.3.1 过滤器层的 401 / 403 为什么绕过全局异常处理
+
+Spring Security 的过滤器链在 `DispatcherServlet` **之前**执行。未认证或无权限时，`ExceptionTranslationFilter` 直接在链里终止请求，请求根本没进 DispatcherServlet，`@RestControllerAdvice` 的 `HandlerExceptionResolver` 也就不会运行。所以业务异常、校验失败、404 都有统一 JSON，而 401 / 403 的响应体往往是空的。
+
+| 情形 | 触发条件 | 默认处理器 | 默认结果 |
+| --- | --- | --- | --- |
+| 未登录、凭证无效或已过期 | 匿名访问受保护资源 | `AuthenticationEntryPoint#commence` | 401 |
+| 已登录但权限不足；CSRF 校验失败 | 角色/权限不匹配 | `AccessDeniedHandler#handle` | 403 |
+
+要让“门口保安”也返回同样的 JSON 结构，实现这两个接口并在 `exceptionHandling` 里注册（一个类可以同时 `implements` 多个接口，但只能 `extends` 一个类）：
+
+```java
+@Component
+@RequiredArgsConstructor
+public class ApiSecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
+
+    private final ObjectMapper objectMapper;
+    private final Clock clock;
+
+    @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response,
+                         AuthenticationException authException) throws IOException {
+        writeError(response, ErrorCode.AUTHENTICATION_REQUIRED);
+    }
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response,
+                       AccessDeniedException accessDeniedException) throws IOException {
+        writeError(response, ErrorCode.ACCESS_DENIED);
+    }
+
+    private void writeError(HttpServletResponse response, ErrorCode errorCode) throws IOException {
+        response.setStatus(errorCode.getHttpStatus().value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        var body = ApiErrorResponse.of(errorCode, errorCode.getDefaultMessage(), clock.instant());
+        response.getWriter().write(objectMapper.writeValueAsString(body));
+    }
+}
+```
+
+```java
+http.exceptionHandling(ex -> ex
+        .authenticationEntryPoint(apiSecurityErrorHandler)
+        .accessDeniedHandler(apiSecurityErrorHandler));
+```
+
+- 手写响应的三个设置缺一不可：`setStatus` 决定 401/403，`setContentType` 让前端按 JSON 解析，`setCharacterEncoding` 避免中文提示乱码。
+- 与全局异常处理的分工：**过滤器层**用入口点/拒绝处理器输出 401、403；**进入 DispatcherServlet 之后**的业务异常、校验失败、404 才交给 `@RestControllerAdvice`。两者共用同一套 `ApiErrorResponse` 结构，前端只需按一套规则解析。
+- Jackson 3（Spring Boot 4）的 `ObjectMapper` 包名是 `tools.jackson.databind.ObjectMapper`；Spring Boot 3 及更早版本是 `com.fasterxml.jackson.databind.ObjectMapper`，迁移时注意导入来源。
+
+> [!WARNING] 单例 Bean 里不要存 `request` / `response`
+> `@Component` 默认是单例，整个应用只有一个对象却要同时处理成百上千个请求。把 `HttpServletRequest` / `HttpServletResponse` 写成字段，会被并发请求互相覆盖，也可能长期持有请求对象造成泄漏；它们只能在**每次调用时作为方法参数传入**，用完即弃。
+> 确实需要在其他方法里拿当前请求时，用 `RequestContextHolder.getRequestAttributes()` 或在方法签名上注入，不要存成字段。
+> 另外，实现接口的方法必须把参数列表写全（少一个参数就不是同一个方法签名，编译不通过），但方法体里可以只用其中一部分：这里只用 `response` 写回 JSON，`request` 与异常对象不使用完全合法；异常信息也刻意不回传前端，避免泄露鉴权细节。
+
 ---
 
 ### 12.4 原生镜像（GraalVM）
@@ -2743,7 +2799,24 @@ public class UserService {
 }
 ```
 
-- 日志级别从低到高分为 TRACE < DEBUG < INFO < WARN < ERROR (SLF4J（Spring Boot 默认）不包含 FATAL)，Logback 将严重错误归入 ERROR。Spring Boot 默认打印 INFO 及以上级别
+> [!note] 日志级别从低到高分为:
+> **TRACE < DEBUG < INFO < WARN < ERROR**
+> (SLF4J（Spring Boot 默认）不包含 FATAL)，Logback 将严重错误归入 ERROR
+> Spring Boot 默认打印 INFO 及以上级别
+
+**为什么用 `Logger` 而不是 `System.out.println`**
+
+| 维度 | `System.out.println` | `Logger`（SLF4J + Logback） |
+| --- | --- | --- |
+| 元信息 | 只有内容本身 | 自带时间、线程、类名、日志级别 |
+| 级别控制 | 没有 | TRACE～ERROR 分级，线上只留 INFO/ERROR |
+| 输出目标 | 仅控制台 | 控制台、文件、按天归档、异步 Appender |
+| 线上开关 | 只能改代码重发 | 配置或 Actuator 实时调整 |
+| 性能 | 内部同步锁，高并发容易成为瓶颈 | 支持异步 Appender，`{}` 占位符按需拼接 |
+
+- 手写 `private static final Logger log = LoggerFactory.getLogger(Xxx.class);` 与类上贴 `@Slf4j` **完全等价**：Lombok 在编译期生成的就是这一行，日志名取自当前类名，所以两种写法的输出归属一致。
+- 用 `{}` 占位符而不是 `+` 拼接：级别不足时连字符串都不会创建。
+- 要打印堆栈，异常对象必须作为**最后一个参数**传入（`log.error("未预期异常", e)`）；写成 `log.error("未预期异常：" + e.getMessage())` 只有一行消息，堆栈丢失。
 
 > [!TIP]
 > **生产技巧**：通过 Actuator `/actuator/loggers` 实时调整日志级别，无需重启排查线上问题

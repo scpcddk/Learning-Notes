@@ -169,6 +169,32 @@ System.out.println(article.tags().contains("后端")); // false
 
 ---
 
+#### 1.6 嵌套 record 与静态工厂方法
+
+**嵌套 record**：只为外层结构服务的“小数据块”可以写在外层类型里，不必单独建文件。
+
+```java
+public record ApiErrorResponse(String code, String message, List<FieldErrorItem> errors) {
+    public record FieldErrorItem(String field, String reason) {}
+}
+```
+
+外部引用时写全名 `ApiErrorResponse.FieldErrorItem`；转 JSON 后就是 `errors` 数组里的 `{ "field": "size", "reason": "…" }`。嵌套 record 同样是隐式 `static`，不持有外层实例。
+
+**静态工厂方法**：把构造时重复的动作（拼错误码、空集合兜底）收进一个 `static` 工厂，调用处只需 `ApiErrorResponse.of(...)`。
+
+```java
+public static ApiErrorResponse of(ErrorCode code, String message) {
+    return new ApiErrorResponse(code.name(), message, List.of(), Instant.now());
+}
+```
+
+- 两个同名 `of` 靠**方法重载**区分：参数个数/类型不同即视为不同方法，编译器自动选；参数个数相同但类型相近时（如 `int` / `Integer`）才会有歧义。
+- 常见命名：`of` 组装本类、`from` 从其他类型转换、`valueOf` 解析字符串；名字一致但语义不同的工厂不要混用。`of` **不是 Java 关键字**，改成 `create`、`build` 效果完全相同，叫 `of` 只是与 JDK 的 `List.of(...)` 保持一致的命名习惯。
+- 构造器私有 + 静态工厂的好处是能返回缓存实例或子类型，也能把 `List.of()` 这类兜底逻辑只写一次。
+
+---
+
 ### 2. 集合工厂、视图与 Map 操作 · JDK 8、9、10、21
 
 #### 2.1 创建集合
@@ -433,6 +459,7 @@ entities.removeIf(entity -> {
 | 静态方法 | `s -> Integer.parseInt(s)` | `Integer::parseInt` |
 | 指定对象的实例方法 | `s -> System.out.println(s)` | `System.out::println` |
 | 由第一个参数提供调用对象 | `s -> s.length()` | `String::length` |
+| 当前对象的实例方法 | `e -> this.toItem(e)` | `this::toItem` |
 | 构造方法 | `() -> new ArrayList<>()` | `ArrayList::new` |
 | 数组构造 | `len -> new int[len]` | `int[]::new` |
 
@@ -552,6 +579,17 @@ System.out.println(names); // [王五, 张三]
 | 终止 | `toList` | 收集为 `List<String>` |
 
 中间操作通常是惰性的，终止操作触发计算。每个流只能消费一次，需要再次计算时从数据源重新创建流。中间操作可能被优化掉，避免用 `peek` 执行必须发生的写库、计数或审计操作。
+
+**日常固定的流水线顺序**：
+
+```text
+集合 → .stream() → .filter(...) → .map(...) → .toList()
+       建流        先筛掉不要的     再把元素变成另一种类型   打包成新集合
+```
+
+顺序按“先筛后改”写即可：先把范围缩小，再对留下的元素做转换，能少做无用计算。业务代码 95% 的用法都落在这条链上，其余中间操作（`sorted`、`distinct`、`flatMap`）按需插在 `filter` 与 `map` 之间。
+
+写不动时不必硬凑：先用普通 `for` 循环写通，再在 IDE 里把光标放到循环上按 `Alt + Enter`，选择转换为 Stream（IntelliJ 提供 “Replace with collect/toList” 一类意图操作），对照生成结果看几遍即可熟悉映射关系。
 
 #### 5.2 常用中间操作
 
