@@ -385,14 +385,17 @@
     repeating-linear-gradient(to bottom, rgba(140, 229, 208, .26) 0 1px, transparent 1px 12px) left 4px top 14px / 6px calc(100% - 28px) no-repeat,
     repeating-linear-gradient(to bottom, rgba(140, 229, 208, .26) 0 1px, transparent 1px 12px) right 4px top 14px / 6px calc(100% - 28px) no-repeat;
 }
-.catalog-page #cases .case-card .collection-art {
+.catalog-page #cases .case-card .collection-art,
+.practice-card-visual {
+  position: relative;
   background:
     radial-gradient(ellipse 72% 72% at 36% 16%, rgba(76, 163, 127, .09), transparent 76%),
     linear-gradient(to right, rgba(120, 150, 135, .14) 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(to bottom, rgba(120, 150, 135, .14) 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(135deg, #fcfcfa, #f2f5ee);
 }
-:root[data-theme="dark"] .catalog-page #cases .case-card .collection-art {
+:root[data-theme="dark"] .catalog-page #cases .case-card .collection-art,
+:root[data-theme="dark"] .practice-card-visual {
   background:
     radial-gradient(ellipse 72% 72% at 36% 16%, rgba(104, 198, 164, .14), transparent 76%),
     linear-gradient(to right, rgba(118, 162, 146, .16) 1px, transparent 1px) 0 0 / 24px 24px,
@@ -414,10 +417,12 @@
     linear-gradient(to bottom, #000 18px, transparent 18px, transparent calc(100% - 18px), #000 calc(100% - 18px));
   mask-composite: intersect;
 }
-.catalog-page #cases .case-card .collection-art::after {
+.catalog-page #cases .case-card .collection-art::after,
+.practice-card-visual::after {
   content: "";
   position: absolute;
   inset: 9px;
+  z-index: 2;
   border-radius: 7px;
   pointer-events: none;
   border: 1px solid rgba(184, 155, 94, .32);
@@ -427,15 +432,17 @@
   mask-composite: intersect;
 }
 .catalog-page :is(#all-labs .home-lab-card, #cases .case-card) .card-illustration > :is(path, circle),
-.lab-card-visual .card-illustration > :is(path, circle) {
+:is(.lab-card-visual, .practice-card-visual) .card-illustration > :is(path, circle) {
   display: none;
 }
 .catalog-page #all-labs .home-lab-card .art-schematic,
 .lab-card-visual .art-schematic { --art-scale: 1.01; transform: scale(var(--art-scale)); }
 .catalog-page #all-labs .home-lab-card:is(:hover, :focus-visible) .art-schematic,
 .lab-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.035); }
-.catalog-page #cases .case-card .art-schematic { --art-scale: 1.06; transform: scale(var(--art-scale)); }
-.catalog-page #cases .case-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.085); }
+.catalog-page #cases .case-card .art-schematic,
+.practice-card-visual .art-schematic { --art-scale: 1.06; transform: scale(var(--art-scale)); }
+.catalog-page #cases .case-card:is(:hover, :focus-visible) .art-schematic,
+.practice-index .lab-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.085); }
 .catalog-page :is(#all-labs .home-lab-card, #cases .case-card):hover { transform: none; }
 .catalog-page #product-business .home-thought-card .collection-art {
   --thought-frame: rgba(54, 96, 76, .30);
@@ -684,6 +691,7 @@
 .card-illustration .art-node { font: 650 16px var(--sans); letter-spacing: .01em; }
 .card-illustration .art-caption { fill: var(--art-legend-ink); font: 600 17.5px var(--sans); letter-spacing: .03em; }
 .lab-card-visual { overflow: hidden; aspect-ratio: 16/10; border-radius: var(--radius-sm); margin-bottom: 14px; }
+.practice-card-visual { overflow: hidden; aspect-ratio: 640/248; border-radius: var(--radius-sm); margin-bottom: 12px; }
 .interactive-badge,.interactive-lab .lab-badge {
   background: var(--soft); color: var(--green); font-weight: 650;
   border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: .81rem;

@@ -6,6 +6,8 @@ from urllib.parse import quote
 
 from markdown_it import MarkdownIt
 
+from card_art import case_art
+
 GROUPS = {
     "heat-station": ("物联网与云原生全栈实战（换热站项目）", "换热站项目"),
     "backend": ("后端服务与数据库系统工程", "后端与数据库"),
@@ -92,8 +94,9 @@ def collect_practices(repo, config, features, routes, source_prefix, labs_by_sou
             href = "../" + routes[name] if name in routes else source_prefix + quote(name)
             labs = labs_by_source.get(name, ())
             lab_url = "../" + labs[0].url if labs else ""
+            diagram = note.get("diagram") or feature.get("diagram")
             sections[group].append(dict(title=title, href=href, label=note["label"], summary=summary, tags=tags,
-                                        lab_url=lab_url))
+                                        lab_url=lab_url, diagram=diagram))
             seen.add(digest)
             included.add(name)
     if missing := featured.keys() - included:
@@ -105,6 +108,7 @@ def practice_page(sections, assets, filter_script, masthead=""):
     count = sum(map(len, sections.values()))
     links = [f'<a href="#all" aria-current="location">全部显示 <span>{count}</span></a>']
     groups = []
+    art_index = 0
     for group, entries in sections.items():
         if not entries:
             continue
@@ -115,8 +119,12 @@ def practice_page(sections, assets, filter_script, masthead=""):
         links.append(f'<a href="#{group}">{short} <span>{len(entries)}</span></a>')
         cards = []
         for item in entries:
+            art_index += 1
+            visual = (f'<div class="practice-card-visual">{case_art(art_index, item["diagram"])}</div>'
+                      if item.get("diagram") else "")
             tags = "".join(f"<li>{escape(tag)}</li>" for tag in item["tags"])
-            body = (f'<span class="practice-location">{escape(item["label"])}</span>'
+            body = (f'{visual}'
+                    f'<span class="practice-location">{escape(item["label"])}</span>'
                     f'<h3>{escape(item["title"])}</h3>'
                     f'<p class="lab-summary">{escape(item["summary"])}</p>'
                     f'<ul class="lab-tags">{tags}</ul>')

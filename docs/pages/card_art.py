@@ -1254,10 +1254,70 @@ CASE_ICONS = {
     "Seed SQL": "M-13-16h17l9 9v23h-26zM4-16v9h9M-8 0H8M-8 6H8M-8 12h8",
     "Rollback": "M-13-4a14 14 0 1 1 4 15M-13-13v9h9",
     "Nginx 502": "M-15-12h30v24h-30zM-8 6V-6l16 12V-6M-20-5h5m-5 10h5M15-5h5m-5 10h5",
+    "Nginx": "M-15-12h30v24h-30zM-8 6V-6l16 12V-6M-20-5h5m-5 10h5M15-5h5m-5 10h5",
     "Docker": "M-18 0h36l-4 8-7 5H-9l-7-6zM-12 0v-6h6v6m0 0v-6h6v6m0 0v-6h6v6m-6-6v-6h6v6m12 6v-6l4 2",
     "MQTTX": "M-17-12h34v24h-34zM-11 5v-10l6 6 6-6v10m4-9h7m-4 0v9",
     "WebSocket": "M-16-6H16M10-12l6 6-6 6M16 8H-16m6-6l-6 6 6 6",
     "EMQX": "M0-12L14 9H-14ZM0-12V0M-14 9L0 0 14 9",
+    "Jetson": "M-10-10h20v20h-20zM-4-4h8v8h-8zM-15-5h5m-5 10h5M10-5h5m-5 10h5M-5-15v5m10-5v5M-5 10v5m10-5v5",
+    "云端平台": "M-11 10a7 7 0 0 1-2-13 10 10 0 0 1 20-2 7.5 7.5 0 0 1 2 15ZM-6 3h12M0-2v8",
+    "PLC / RTU": "M-14 8a14 14 0 1 1 28 0ZM0 8l7-9M-9 2h3m12 0h3",
+    "业务订阅": "M-16-10h32v20h-32zM-16-10L0 2 16-10M-8 10h16",
+    "MinIO": "M-12-8h24l-3 20h-18zM-7-8a7 6 0 0 1 14 0M-7 1h14",
+    "边缘截图": "M-15-8h8l3-4h8l3 4h8v18h-30zM-5 1a5 5 0 1 0 10 0a5 5 0 1 0-10 0",
+    "S3 持久化": "M-14-11h28v7h-28zM-14-2h28v7h-28zM-14 7h28v7h-28zM8-7h2M8 2h2M8 11h2",
+    "摄像头": "M-16-9h21v18h-21zM5-3l11-6v18L5 3M-10 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+    "SRS": "M-6-10l16 10-16 10zM-14-7a12 12 0 0 0 0 14M-19-11a18 18 0 0 0 0 22",
+    "HLS 播放": "M-16-11h32v16h-32zM-4-7l9 4-9 4zM-16 10h9m4 0h8m4 0h7",
+    "systemd": "M0-6a6 6 0 1 0 0 12a6 6 0 1 0 0-12M0-14v4M0 10v4M-14 0h4M10 0h4M-10-10l3 3M7 7l3 3M10-10l-3 3M-7 7l-3 3",
+    "Vue 3": "M-16-11L0 14 16-11h-6L0 4-10-11ZM-7-11L0 0 7-11",
+    "v-model": "M-15-5H15M9-10l6 5-6 5M15 6H-15m6-5-6 5 6 5",
+    "组件状态": "M-6-13h12v8H-6zM-16 5h11v8h-11zM5 5h11v8H5zM0-5v5m-10 0h20v5m-20-5v5",
+    "表单输入": "M-17-9h34v18h-34zM-11-4v8M-6 0h16",
+    "数据校验": "M0-14l13 4v10c0 8-5 12-13 15-8-3-13-7-13-15v-10zM-5 1l4 4 7-8",
+    "API 请求": "M-16-10h22v20h-22zM-11-3h12M-11 3h8M6 0h11m-4-4 4 4-4 4",
+    "GitHub Pages": "M0-13a13 13 0 1 0 0 26a13 13 0 1 0 0-26M-13 0h26M0-13c5 4 5 22 0 26M0-13c-5 4-5 22 0 26",
+    "多路后端": "M-16 0h12M-4 0l10-10h10M-4 0h20M-4 0l10 10h10M13-13l3 3-3 3M13-3l3 3-3 3M13 7l3 3-3 3",
+    "选课规则": "M-14-12h28v24h-28zM-9-6h18M-9 0h18M-9 6h11M6 4l3 3 5-5",
+    "权限模型": "M-10-2h20v14h-20zM-6-2v-5a6 6 0 0 1 12 0v5M0 3v4",
+    "成绩管理": "M-16 11h32M-12 11V1h6v10M-3 11V-7h6v18M6 11V-12h6v23",
+    "SQL 查询": "M-3-2a9 9 0 1 0 0-.1zM4 4l10 10M-8-2h6",
+    "执行计划": "M-6-13h12v7H-6zM-16 6h10v7h-10zM6 6h10v7H6zM0-6v6M-11 6V0h22v6",
+    "Mapper": "M-8-7l-7 7 7 7M8-7l7 7-7 7M3-10l-6 20",
+    "MyBatis": "M-16-10h32v6h-32zM-16 0h32v6h-32zM-16 10h20v4h-20zM10 10l6 2-6 2",
+    "Wrapper": "M-15-11h30L4 1v10l-8 3V1z",
+    "乐观锁": "M-10-1h20v13h-20zM-6-1v-5a6 6 0 0 1 12 0v5M-4 5l3 3 5-5",
+    "N+1 查询": "M-14-6h22l-4-4m4 4-4 4M14 6H-8l4-4m-4 4 4 4M-15 0h30",
+    "JOIN / IN": "M-5 0a9 9 0 1 0 0 .1zM5 0a9 9 0 1 0 0 .1z",
+    "索引扫描": "M-5-13h10v6H-5zM-16-1h9v6h-9zM7-1h9v6H7zM-16 9h32M0-7v6m-11 0V-4h22v3",
+    "动态 SQL": "M0-13L13 0 0 13-13 0ZM-5 0h10M0-5v10",
+    "分层边界": "M-16-11h32v6h-32zM-16-3h32v6h-32zM-16 5h32v6h-32z",
+    "事务控制": "M-12 0a12 12 0 0 1 22-6m2 0v-6m0 6h-6M12 0a12 12 0 0 1-22 6m-2 0v6m0-6h6",
+    "对象链接": "M-3 3l6-6M-9 1l-3 3a5 5 0 0 0 7 7l3-3M9-1l3-3a5 5 0 0 0-7-7l-3 3",
+    "依赖排查": "M-14-10h10v8h-10zM4-10h10v8H4zM-5 4h10v8H-5zM-4-6h8M0-6v10",
+    "API 契约": "M-13-13h18l8 8v18h-26zM5-13v8h8M-7 0h14M-7 6h10",
+    "日志追踪": "M-15-10h18M-15-3h14M-15 4h10M6 3a6 6 0 1 0 0-.1zM10 8l6 6",
+    "任务拆解": "M-15-11h12v22h-12zM3-11h12v10H3zM3 3h12v8H3zM-11-5h4m-4 5h4",
+    "Agent": "M0-13L12-6v12L0 13-12 6V-6zM0-5a5 5 0 1 0 0 10a5 5 0 1 0 0-10",
+    "四组对照": "M-14-12h11v10h-11zM3-12h11v10H3zM-14 2h11v10h-11zM3 2h11v10H3z",
+    "23 项评测": "M-14-12h28v24h-28zM-9-4l3 3 5-5M-9 5l3 3 5-5M4-3h5M4 6h5",
+    "主干会话": "M-15-11h30v17h-18l-7 6v-6h-5zM-9-4h18M-9 1h12",
+    "会话分支": "M-8-12v24M-8 0c0-6 16-4 16-10M-8 10a3 3 0 1 0 0 .1M-8-10a3 3 0 1 0 0 .1M8-10a3 3 0 1 0 0 .1",
+    "证据决策": "M0-13v25M-12-6h24M-12-6l-4 9h8zM12-6l-4 9h8zM-7 12h14",
+    "WSL2": "M-17-12h34v24h-34zM-11-4l5 4-5 4M-1 4h10",
+    "CLI 工具": "M-16-11h32v22h-32zM-10-3l5 4-5 4M-1 5h8M-16-5h32",
+    "环境联调": "M-15 0h9M6 0h9M-6-6v12M6-6v12M-6-3h12M-6 3h12",
+    "Linux": "M-15-12h30v24h-30zM-9-3l4 3-4 3M-1 3h8M-15-6h30",
+    "APT / RPM": "M0-14L14-7V7L0 14-14 7V-7ZM-14-7L0 0 14-7M0 0V14",
+    "Windows": "M-13-11h11v9h-11zM2-11h11v9H2zM-13 2h11v9h-11zM2 2h11v9H2z",
+    "系统服务": "M-14-10h28v8h-28zM-14 2h28v8h-28zM8-6h2M8 6h2M-8-6h8M-8 6h8",
+    "Ubuntu": "M0-10a10 10 0 1 0 0 20a10 10 0 1 0 0-20M0-13a3 3 0 1 0 0 .1M-11 6a3 3 0 1 0 0 .1M11 6a3 3 0 1 0 0 .1",
+    "容器运行": "M-15-10h30v20h-30zM-4-5l10 5-10 5z",
+    "GHCR": "M-15-11h30v7h-30zM-15-2h30v7h-30zM-15 7h30v5h-30zM-9-7h8M-9 2h12",
+    "版本回退": "M-12-3a12 12 0 1 1 3 13M-12-11v8h8M0-4v6l5 3",
+    "RTMP 推流": "M-16 6h7l4-10 5 16 4-8h6M10-8l6 4-6 4",
+    "WebRTC": "M-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0M-12-7a11 11 0 0 0 0 14M12-7a11 11 0 0 1 0 14",
+    "隔离恢复": "M-13-12h26v24h-26zM-13-4h26M-5 4l4 4 7-7",
 }
 
 
@@ -1440,7 +1500,7 @@ def case_art(index, diagram):
     if custom:
         return cover(f"case-{index}", custom(), height=248, variant="case")
     nodes = diagram["nodes"]
-    fault = diagram["break"]
+    fault = diagram.get("break")
     xs = (133, 320, 507)
     art = []
     for i, x in enumerate(xs[:-1]):
@@ -1455,7 +1515,7 @@ def case_art(index, diagram):
             art.extend((signal(f"M{start} 91h12l9 9h{end-start-21}", "data"),
                         trace(f"M{end-8} 95l7 5-7 5", "data")))
     for i, (x, name) in enumerate(zip(xs, nodes)):
-        alert = name == "Nginx 502"
+        alert = name == "Nginx 502" or diagram.get("alert") == i
         art.extend((trace(f"M{x-53} 49h106l11 11v65l-11 11h-106l-11-11v-65z", "plate-alert" if alert else "plate"),
                     trace(f"M{x-51} 59h19m64 67h19", "inlay"),
                     box(x - 24, 61, 48, 43, "chip", 6), case_icon(name, x, alert),
@@ -1463,7 +1523,7 @@ def case_art(index, diagram):
                     trace(f"M{x} 137v13l{10 if i == 0 else -10 if i == 2 else 0} 10", "bus"),
                     label(x, 123, name, "node")))
     art.extend((trace("M143 160H497", "bus"), dot(143, 160, 3, "via"), dot(497, 160, 3, "via"),
-                box(124, 175, 392, 36, "legend", 7),
-                dot(147, 193, 4.5, "legend-ok" if fault is None else "legend-fault"),
-                label(331, 199, diagram["caption"], "caption")))
+                box(114, 175, 412, 36, "legend", 7),
+                dot(134, 193, 4.5, "legend-ok" if fault is None else "legend-fault"),
+                label(328, 199, diagram["caption"], "caption")))
     return cover(f"case-{index}", "".join(art), height=248, variant="case")
