@@ -204,8 +204,81 @@ public class HelloServlet extends HttpServlet {
 
 ## 3. Tomcat 容器
 
-**一句话**：Tomcat 是一个**独立运行的Web容器**，负责接受网络请求、找到对应的 Servlet、返回响应，帮你屏蔽底层网络通信细节
-> SpringBoot 内置了 Tomcat，所以启动时直接就能对外提供 HTTP 服务
+> [!NOTE] 一句话定位
+> **Apache Tomcat** 是开源的 **Servlet 容器（轻量级 Web 服务器）**，充当 Java Web 应用的“运行宿主”：负责监听端口、解析 HTTP、把请求交给 Servlet / Filter 处理，再将响应返回客户端。
+
+---
+
+### 3.1 实现的规范与边界
+
+Tomcat 实现了 Jakarta EE 中的 Web 相关子集规范：
+
+- **Jakarta Servlet**：处理 HTTP 请求与响应的核心规范
+- **Jakarta JSP**：服务端页面模板引擎
+- **Jakarta EL**：表达式语言
+- **Jakarta WebSocket**：全双工 WebSocket 通信支持
+
+> [!IMPORTANT] 轻量级 Web 容器 vs 完整应用服务器
+> Tomcat **不是**完整的 Jakarta EE 应用服务器，不提供 EJB、JMS、JTA 等企业级规范（完整实现通常是 WildFly、WebLogic、WebSphere）。它的定位是轻量级 Web 容器，专注 **HTTP + Servlet** 主线。
+
+---
+
+### 3.2 核心架构：Connector + Container
+
+Tomcat 内部可拆成两层核心职责，分别由 **Coyote** 与 **Catalina** 承担（另有 **Jasper** 负责 JSP 编译引擎）：
+
+| 核心层 | 核心组件 | 职责 |
+| --- | --- | --- |
+| **Connector（连接器）** | **Coyote** | 监听端口、建立 TCP 连接、解析协议（默认 `8080` 的 HTTP/1.1、HTTP/2、AJP），并封装为容器可识别的请求对象 |
+| **Container（容器）** | **Catalina** | 管理 Servlet 生命周期，并按层级把请求精准路由到目标 Servlet |
+
+Container 内部采用四层嵌套结构，请求自上而下逐级定位：
+
+```text
+Engine（Servlet 容器总入口）
+ └── Host（虚拟主机，按域名区分）
+      └── Context（单个 Web 应用，通常对应一个 WAR 包或部署目录）
+           └── Wrapper（单个 Servlet 的封装，管理加载、初始化与销毁）
+```
+
+---
+
+### 3.3 请求流转与线程模型
+
+一次 HTTP 请求在 Tomcat 中的完整流转路径如下：
+
+```text
+客户端 HTTP 请求
+  └─▶ Connector（Coyote）监听端口、解析 HTTP
+        └─▶ Engine → Host → Context → Wrapper
+              └─▶ Filter 链 / Servlet 处理业务
+                    └─▶ 响应经 Connector 返回客户端
+```
+
+> [!TIP] 与 Spring MVC、Spring Security 的运行衔接
+> - **过滤链位置**：Spring MVC 的 `DispatcherServlet` 运行在 `Wrapper` 中，而 **Spring Security 的过滤器链运行在 Tomcat 的 Servlet Filter 链中**（执行时机早于 `DispatcherServlet`）。
+> - **请求线程与 `ThreadLocal`**：Tomcat 为每个请求分配一个工作线程，`SecurityContextHolder` 默认通过 `ThreadLocal` 绑定在该线程上；请求结束线程归还线程池时上下文随即清理（详见 [Spring Boot §12.2.11](../Spring%20Boot/Spring%20Boot.md#12211-securitycontextholder-与-usernamepasswordauthenticationtoken-机制详解)）。
+
+---
+
+### 3.4 两种常见使用方式
+
+| 方式 | 部署形态 | 启动与典型场景 |
+| --- | --- | --- |
+| **独立部署** | 应用打成 **WAR 包**放入 `webapps/` 目录 | 执行 `bin/startup.sh`（或 `startup.bat`）启动外部 Tomcat 自动解压部署，常见于传统多应用共享容器场景 |
+| **嵌入式运行** | Tomcat 作为依赖内嵌在应用中，打成**可执行 JAR** | Spring Boot 默认内嵌 Tomcat，通过 `SpringApplication.run(...)` 拉起容器并直接 `java -jar` 运行，契合云原生与容器化部署 |
+
+---
+
+### 3.5 与其他常见服务器的定位对比
+
+| 服务器 | 核心定位与常见角色 |
+| --- | --- |
+| **Tomcat** | 轻量级 Servlet 容器 / Web 服务器，专注 HTTP + Servlet/JSP，Spring Boot 默认内嵌容器 |
+| **Jetty** | 同样是轻量级 Servlet 容器，内存占用更小，常用于嵌入式场景 |
+| **Undertow** | Red Hat 开源的高性能 Web 服务器，Spring Boot 可选内嵌容器 |
+| **WildFly / WebLogic / WebSphere** | 完整 Jakarta EE 应用服务器，支持 EJB、JMS、JTA 等企业级特性 |
+| **Nginx / Apache httpd** | 通用 Web 服务器与反向代理，通常部署在 Tomcat **前面**承担静态资源托管、TLS 终结与负载均衡 |
 
 ---
 

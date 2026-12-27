@@ -43,9 +43,12 @@ public enum ErrorCode {
 
 ---
 
-### 3. `record`、嵌套类型、静态工厂方法 `of/from` 与方法重载
+### 3. `record`、不可变替换、嵌套类型、静态工厂方法与重载
 
-- **`record`**：自动生成 `private final` 字段、全参构造器和同名读取方法（如 `item.field()`）。适合只读 DTO/响应对象（如 `StudentResponse`、`PageResult<T>`）。
+- **`record`**：自动生成 `private final` 字段、全参构造器和同名读取方法（如 `item.field()`）。适合只读 DTO、响应对象与会话快照（如 `UserSession`、`PageResult<T>`）。
+- **不可变“换新不改旧”与 `Set.copyOf(...)`**：
+  - `record` 字段天生 `final` 无 setter，更新某个字段时**不改旧对象，而是 `new` 一个新实例替换旧引用**，避免同一账号并发请求时读到改了一半的脏状态。
+  - 唯一且无需保留顺序的集合（如角色集合）优先用 `Set` 而非 `List`（自动去重、`contains()` 平均 `O(1)`），在构造时用 `Set.copyOf(roles)` 生成只读快照；外部尝试 `.add()` 会直接抛 `UnsupportedOperationException`（详见 [Java集合框架](../../../编程语言/JAVA/Java基础语法/核心语法/Java集合框架.md) 与 [JDK新特性](../../../编程语言/JAVA/Java基础语法/补充理解/JDK新特性.md#14-紧凑构造方法)）。
 - **嵌套 `record`**：只服务于主类的小数据结构（如 `ApiErrorResponse.FieldErrorItem`），直接写在主类里面，避免文件太碎。
 - **静态工厂方法（`of` / `from`）**：不是 Java 关键字，只是行业起名习惯（单参数转换常叫 `from`，多参数组装常叫 `of`），本质是自己写的 `public static` 工具方法，封装重复构造细节。
 - **方法重载（Overload）**：同一个类里方法名相同，但**参数个数或类型不同**；调用时编译器按实参自动匹配。
@@ -158,3 +161,18 @@ try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
 
 - `private static final Logger log = LoggerFactory.getLogger(当前类.class);`（Lombok 可简写为 `@Slf4j`）。
 - `Logger` 支持时间、级别开关（`INFO/WARN/ERROR`）、`{}` 占位符、自动打印异常堆栈 `log.error("msg", ex)` 与日志文件按天归档；`System.out.println` 没级别、不可关、且带同步锁影响高并发性能。
+
+---
+
+### 14. Spring Security 登录或切换角色后，为什么必须调用 `saveContext(...)`？
+
+```java
+var auth = UsernamePasswordAuthenticationToken.authenticated(updatedSession, null, List.of());
+var context = SecurityContextHolder.createEmptyContext();
+context.setAuthentication(auth);
+SecurityContextHolder.setContext(context);                 // 1. 写入当前请求线程
+contextRepository.saveContext(context, request, response); // 2. 持久化到 HttpSession（核心）
+```
+
+- `SecurityContextHolder.setContext(context)` 只作用于**当前请求线程**；`contextRepository.saveContext(...)` 才会把新的安全上下文写进 `HttpSession`。
+- **高频静默坑**：不仅登录成功，**切换角色或刷新会话身份**后也必须补全这 4 步；若漏掉 `saveContext(...)`，本次请求仍返回 `200`，但下一次请求进来时 Session 恢复的仍是切换前的旧身份（详见 [Spring Boot §12.2.7](../../../编程语言/JAVA/Spring/Spring%20Boot/Spring%20Boot.md#1227-登录身份保存与授权判断)）。

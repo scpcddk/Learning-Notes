@@ -161,7 +161,16 @@ System.out.println(article.tags().contains("后端")); // false
 
 - record 隐式为 `final`，直接父类固定为 `java.lang.Record`，可以实现接口。
 - 类体中不能添加额外实例字段，可以定义静态字段、静态方法和实例方法。
-- 需要改变某个组件时，通常构造一个新对象。需要长期维护同一个对象并频繁改变其内部状态时，普通类更自然。
+- 需要改变某个组件时，采用**“换新不改旧”**模式：不修改原对象，而是构造一个新实例替换旧引用。当同一份状态快照（如会话身份）可能被多个并发请求同时读取时，这种不可变替换能避免一个线程只改了一半、另一个线程读到中间脏数据。
+
+  ```java
+  record UserSession(long userId, Set<String> roles, String activeRole) {}
+
+  // 切换当前角色时构造新实例替换旧引用，不原地修改
+  UserSession updated = new UserSession(current.userId(), latestRoles, "ADMIN");
+  ```
+
+  如果需要长期维护同一个对象并频繁原地修改其内部状态，普通类更自然。
 - 用作框架映射对象时，确认框架能按构造方法映射参数。依赖无参构造和 Setter 逐项赋值的写法不能直接照搬：
   - **Jackson（2.12+，Spring Boot 3 默认内置）**：原生支持 `record` 序列化与反序列化，可直接用作 `@RequestBody` / 响应 DTO；
   - **MyBatis（3.5.7+）**：支持通过规范构造方法映射 `record`（编译需保留参数名 `-parameters`，或在 XML 中显式配置 `<constructor>`）；

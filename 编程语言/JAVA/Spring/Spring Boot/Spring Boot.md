@@ -2416,7 +2416,7 @@ Set-Cookie: JSESSIONID=会话编号; HttpOnly; SameSite=Lax
 
 - **登录成功后写入会话。** 账号校验通过后，把身份对象（如 `LoginIdentity`）放进 `HttpSession`，后续请求由容器按 Cookie 中的会话 ID 找回。
 - **登录后更换会话 ID。** 认证成功时重建或替换会话 ID，防止会话固定攻击（攻击者预先给受害者一个已知 ID 再复用）。Spring Security 默认会在认证成功后更换。
-- **与无状态方案的区别。** JWT 方案常用 `SessionCreationPolicy.STATELESS` 并关闭 CSRF；服务端 Session 方案不能设为 `STATELESS`，CSRF 防护也要保留——`same-site: lax` 只覆盖跨站场景，站内请求与子域仍需 token 校验。[Spring Security 会话管理](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html)
+- **与无状态方案的区别。** JWT 方案常用 `SessionCreationPolicy.STATELESS` 并关闭 CSRF；服务端 Session 方案不能设为 `STATELESS`，CSRF 防护也要保留——`same-site: lax` 只覆盖跨站场景，站内请求与子域仍需 token 校验（前后端分离场景下 Session 与 JWT 的选型权衡及端到端恢复链路见 [12.2.11](#12211-securitycontextholder-与-usernamepasswordauthenticationtoken-机制详解)）。[Spring Security 会话管理](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html)
 
 #### 12.2.6 CSRF 防护
 
@@ -2461,6 +2461,21 @@ contextRepository.saveContext(context, request, response); // 写入 Session，�
 
 权限列表为空不代表无法访问管理接口：放行与否只取决于 `canAccessAdmin()` 的返回值，Spring Security 自带的 `authorities` 机制在这里没有使用。
 
+**三层存储模型与 `@AuthenticationPrincipal` 注入来源：**
+
+```text
+SecurityContextHolder（当前请求线程专属容器，底层 ThreadLocal）
+  └── SecurityContext（安全上下文）
+        └── Authentication（认证对象，如 UsernamePasswordAuthenticationToken）
+              ├── principal（当事人，如 UserSession / LoginIdentity）
+              ├── credentials（凭证，验完置 null，避免内存留存明文密码）
+              ├── authorities（权限集合）
+              └── authenticated（是否已认证）
+```
+
+- **构造已认证对象必须用 `authenticated(...)`**（或三参构造器）：两参构造器代表“未认证”状态，误用会导致后续受保护请求仍被拦截为未登录（两种构造语义及自定义认证陷阱见下文 [12.2.11](#12211-securitycontextholder-与-usernamepasswordauthenticationtoken-机制详解)）。
+- **`@AuthenticationPrincipal` 原理**：请求进入过滤链时，Spring Security 从 `HttpSession` 恢复 `SecurityContext` 放入当前线程的 `SecurityContextHolder`；Controller 参数声明 `@AuthenticationPrincipal UserSession session` 时，框架直接从中取出 `Authentication.getPrincipal()` 注入。
+
 四步顺序：创建空上下文 → 放入认证对象 → 设为当前请求的上下文 → 保存到 Session。
 
 登录成功后处理会话与旧 token：
@@ -2485,10 +2500,32 @@ if (user.getPrincipal() instanceof LoginIdentity identity
 }
 ```
 
-- **`setContext` 与 `saveContext` 分工。** `setContext` 只对当前请求有效，供本次请求内的代码读取；`saveContext` 通过 `SecurityContextRepository` 写入 `HttpSession`，下一个请求凭会话 Cookie 才恢复该身份，业务代码无需手动读取会话。
+- **`setContext` 与 `saveContext` 分工（Spring Security 6 变化）。** `setContext` 基于 `ThreadLocal`（默认 `MODE_THREADLOCAL` 策略）只对当前请求线程有效，请求结束线程归还线程池后即被清空；**Spring Security 6 默认改用 `SecurityContextHolderFilter`（取代旧版 `SecurityContextPersistenceFilter`），不再在请求结束时自动回写会话**，因此必须显式调用 `contextRepository.saveContext(context, request, response)` 写入 `HttpSession`，后续请求才能凭会话 Cookie 恢复身份。
 - **`getPrincipal()` 返回 `Object`。** 取出后需用 `instanceof` 模式匹配确认类型并转型，匹配成功才可调用具体方法。语法见 [JDK 新特性 9.1 instanceof 模式匹配](../../Java基础语法/补充理解/JDK新特性.md#91-instanceof-模式匹配--jdk-16)。
 - **即时撤权的前提。** 示例中的授权服务会在每次管理请求时读取最新的账号状态和角色。若仅依赖登录时保存的权限快照，修改数据库未必会立即影响已有会话。
 - **认证与授权分离。** 登录只负责确认"是谁"，"能做什么"交给每次请求的权限判断，两者不可互相替代。
+
+> [!WARNING] 会话内变更身份同样必须调用 `saveContext(...)`
+> 不只是初次登录，凡是在已有会话中更新身份快照（例如多角色切换、刷新当前身份），都必须按上述 4 步重新写入 `SecurityContext` 并调用 `contextRepository.saveContext(context, request, response)`。
+>
+> 如果只调用了 `SecurityContextHolder.setContext(context)` 而漏掉 `saveContext(...)`，**本次请求依然会正常返回 `200`**（当前请求线程内能读到新身份），但下一次请求从 `HttpSession` 恢复出来的仍是修改前的旧身份，问题非常隐蔽。
+
+**安全登出（彻底清理 3 步）：**
+
+与登录写入对称，登出时依次清理线程上下文、CSRF token 与服务端会话，使旧 Cookie 立即失效（后续请求返回 `401`），接口返回 `204 No Content`：
+
+```java
+SecurityContextHolder.clearContext();                           // 1. 清空当前请求线程上下文
+csrfTokenRepository.saveToken(null, request, response);         // 2. 清除旧 CSRF token
+HttpSession session = request.getSession(false);
+if (session != null) {
+    session.invalidate();                                       // 3. 销毁服务端会话
+}
+```
+
+> [!TIP] 当前身份查询接口（如 `GET /api/v1/me`）的两条防护习惯
+> - **SQL 层只查必要列**：查询当前用户概况时显式省略 `password_hash` 等敏感字段，从持久层杜绝泄露。
+> - **禁止响应缓存**：返回当前身份信息时附加 `Cache-Control: no-store`（如 `ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(profile)`），避免浏览器或中间代理缓存敏感数据。
 
 #### 12.2.8 Security 配置中的 Lambda 与链式调用
 
@@ -2564,6 +2601,146 @@ csrf(settings -> {
 
 - **同一请求多处失败时，最先拦住的那步决定状态码。** 例如既漏传 CSRF token 又缺少密码，得到的是 403 而非 400——请求在过滤链就被拦下，还没走到字段校验。
 - **排查顺序与请求路径一致**：先看是否 403（CSRF 或授权），再看 400（参数校验），最后看 401（凭证）。
+
+#### 12.2.11 SecurityContextHolder 与 UsernamePasswordAuthenticationToken 机制详解
+
+> [!NOTE] 一句话分工
+> **`SecurityContextHolder`** 是存放当前请求认证信息的**线程级容器**；**`UsernamePasswordAuthenticationToken`** 是承载用户名/密码认证数据的**载体**（`Authentication` 接口的常用实现）。
+>
+> 整个认证流程的终点，就是把校验通过后的已认证 Token 放入 `SecurityContextHolder` 中。
+
+##### 1. `SecurityContextHolder`：线程级容器与 `ThreadLocal` 生命周期
+
+`SecurityContextHolder` 默认采用 `MODE_THREADLOCAL` 策略，通过 `ThreadLocal` 把 `SecurityContext` 绑定到当前处理请求的线程上。
+
+- **同请求免传参**：在一次 HTTP 请求的整条调用链（Filter → Controller → Service）中，任意位置都能读取当前身份，无需将用户对象作为参数层层传递。
+- **生命周期边界**：`ThreadLocal` 仅存活于当前请求线程。请求结束后过滤器会清空上下文、线程归还线程池，下一次请求到来时上下文默认为空——**这就是“只设了上下文却跨请求失效”的根源**。
+
+| 核心 API | 作用 | 使用时机 |
+| --- | --- | --- |
+| `getContext()` | 获取当前线程绑定的 `SecurityContext` | 读取当前认证信息（不推荐直接原地覆盖写入） |
+| `createEmptyContext()` | 创建一个全新的空 `SecurityContext` | 手动写入认证信息前创建干净容器 |
+| `setContext(context)` | 将上下文绑定到当前线程 | 认证成功或自定义过滤器解析 Token 后写入 |
+| `clearContext()` | 清除当前线程的上下文 | 安全登出或请求结束清理线程状态，防线程池串号 |
+
+> [!TIP] 写入时优先用 `createEmptyContext()` 而非 `getContext().setAuthentication(...)`
+> 直接修改现有 `SecurityContext` 实例在多线程/并发场景下存在竞态风险；先创建全新空容器、装入 `Authentication`，再整体调用 `setContext(context)` 替换引用，是 Spring Security 官方推荐的线程安全写法。
+
+---
+
+##### 2. `UsernamePasswordAuthenticationToken`：未认证（问题）vs 已认证（答案）
+
+该类封装了 `principal`（主体）、`credentials`（凭证）、`authorities`（权限集）与 `authenticated`（是否已认证）四个要素，并用**两组构造方式**严格区分认证前后的语义：
+
+```java
+// ① 未认证（两参构造器 / unauthenticated）：isAuthenticated() == false
+var unauthenticated = UsernamePasswordAuthenticationToken.unauthenticated(username, rawPassword);
+
+// ② 已认证（三参构造器 / authenticated）：isAuthenticated() == true，验完擦除凭证
+var authenticated = UsernamePasswordAuthenticationToken.authenticated(userDetails, null, authorities);
+```
+
+> [!IMPORTANT] 核心心智模型：“问题”与“答案”
+> 未认证的 Token 是**“问题”**（客户端提交的待校验账号密码），已认证的 Token 是**“答案”**（校验通过后附带完整用户对象与权限的结果）。认证管理器（`AuthenticationManager`）的职责，就是把“问题”转化为“答案”。
+
+以标准表单登录为例，二者协作链路如下：
+
+```text
+客户端提交 username / password
+  └─▶ UsernamePasswordAuthenticationFilter 拦截并构造未认证 Token (authenticated=false)
+        └─▶ AuthenticationManager.authenticate(token) → 委托 DaoAuthenticationProvider 查库并验密
+              └─▶ 返回已认证 Token (principal=UserDetails, credentials=null, authorities, authenticated=true)
+                    └─▶ 写入 SecurityContextHolder（后续授权判断、@PreAuthorize、@AuthenticationPrincipal 均从此读取）
+```
+
+---
+
+##### 3. 自定义认证手动写入上下文（JWT / 短信 / 第三方登录）
+
+当业务不走内置表单登录（如自定义登录接口、JWT 鉴权、短信验证码或第三方登录）时，需要在业务层校验通过后，手动构建已认证 Token 并写入当前线程上下文：
+
+```java
+// 1. 业务校验通过后，加载完整用户对象
+UserDetails user = userDetailsService.loadUserByUsername(username);
+
+// 2. 构造已认证 Token（credentials 置 null，避免内存中留存凭证）
+var auth = UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities());
+
+// 3. 创建空上下文并绑定到当前线程
+SecurityContext context = SecurityContextHolder.createEmptyContext();
+context.setAuthentication(auth);
+SecurityContextHolder.setContext(context);
+```
+
+> [!WARNING] 自定义认证最容易踩的 2 个陷阱
+> - **`principal` 误传用户名字符串**：若写成 `authenticated(username, null, authorities)`，`getPrincipal()` 返回的是 `String`。下游 `@PreAuthorize` 或业务代码按 `UserDetails` / 自定义用户对象强转时，会直接抛出 `ClassCastException`。应始终放入完整用户对象。
+> - **忽略 `ThreadLocal` 的单次请求边界**：在登录接口里只调 `setContext(context)` 而不做跨请求持久化，本次请求线程结束即失效；下一次请求到达时上下文为空，所有受保护接口与 `@PreAuthorize` 均会拒绝访问。
+
+---
+
+##### 4. 跨请求保持认证的两种架构路径：有状态 Session vs 无状态 JWT
+
+认证语境下的**“状态”**，指的是**服务端是否单独记一份会话账本**（记录当前谁在线、角色是什么）。既然 `ThreadLocal` 无法自动跨请求存活，不同架构需要在下一次请求到达时通过对应机制恢复上下文：
+
+- **有状态（Stateful，如 Session）**：**服务端记账**。客户端只保存无业务含义的会话编号（如 `JSESSIONID`），真实身份保存在服务端，每次请求凭编号查表还原。
+- **无状态（Stateless，如纯 JWT）**：**服务端不记账**。服务端把用户标识、角色与过期时间直接写入令牌并用密钥签名发给客户端，任意节点只要验签通过且未过期即直接放行。
+
+| 维度 | 有状态（Session 模式） | 无状态（JWT 模式） |
+| --- | --- | --- |
+| 跨请求恢复机制 | 登录或改身份时显式存入 `HttpSession`，后续请求由过滤链凭 Cookie 自动恢复 | 不依赖 Session，每个请求由自定义过滤器解析 JWT，验签并重建上下文 |
+| 核心优劣权衡 | **控制力强**（登出/撤权/切角色可立刻生效）；多机扩容时需借助 Redis 等共享会话 | **天生适合多机集群**、不占服务端内存；但**凭证发出去在过期前收不回来**（强行做即时吊销需维护黑名单，又退回有状态） |
+| 会话策略与 CSRF | 保留服务端 Session 与 CSRF 防护 | `SessionCreationPolicy.STATELESS`，无 Cookie 依赖时通常关闭 CSRF |
+| 典型场景 | 同源部署的浏览器 Web 系统（含前后端分离的后台管理）/ 需支持即时登出、撤权与切角色 | 原生 App、小程序等无 Cookie 客户端 / 跨域多端接入 / 不便共享会话的多机集群 |
+
+> [!IMPORTANT] 破除常见误区：“前后端分离” ≠ “不能用 Session”
+> 前后端分离只指交互形态（前端发 JSON、后端返回 JSON，不渲染 HTML 模板），关闭的只是服务端网页表单登录页，而非 Session 认证机制。
+>
+> 只要是**同源部署的浏览器 Web 系统**（例如通过 Nginx 将前后端代理在同一域名下），**JSON 接口 + `HttpOnly` Cookie Session + CSRF** 就是非常规范且安全的方案。
+
+**选型权衡：同源 Web 系统为何常优先选 Session + Cookie？**
+
+- **即时失效更自然**：纯无状态 JWT 在过期前难以主动吊销，若要实现“立即登出 / 立即撤权 / 立即切角色”，往往仍需加 Redis 黑名单——绕一圈又变回“有状态”。服务端 Session 调用 `session.invalidate()` 或覆盖上下文即可即时生效，单机阶段零额外依赖。
+- **更防 XSS 窃取凭证**：JWT 存放在前端 `localStorage` 时，一旦页面被注入恶意脚本就会直接被读走；Session ID 放在 `HttpOnly` + `SameSite=Lax` 的 Cookie 里，前端 JS 无法读取，再配合 CSRF token 防跨站伪造，安全边界更稳固。
+- **单体零依赖，集群可平滑演进**：首版单实例使用内置 Session 无需引入外部组件；未来扩展多机部署时，接入 `spring-session-data-redis` 即可将会话托管至 Redis，业务代码几乎无需改动。
+
+**有状态（Session 模式）的端到端 4 步恢复闭环：**
+
+Spring Security 6 默认用 `SecurityContextHolderFilter` 取代了旧版 `SecurityContextPersistenceFilter`，**不再在请求结束时自动把上下文写回 Session**。手动登录或切换角色后，必须通过官方 `SecurityContextRepository.saveContext(context, request, response)` 显式持久化（不要手写 `session.setAttribute(...)` 绕开框架约定）：
+
+```text
+1. 登录存盘：saveContext(...) 写入服务端 Session → 容器生成 JSESSIONID 并下发 Set-Cookie (HttpOnly; SameSite=Lax)
+2. 自动带回：浏览器后续每次向同源后端发 JSON 请求，自动附上 Cookie: JSESSIONID=...（无需前端手拼 Authorization 头）
+3. 自动还原：请求进入 Security 过滤链，HttpSessionSecurityContextRepository 按 JSESSIONID 取出 SecurityContext 放入当前线程
+4. 下游直用：授权过滤器直接判定权限（未登录拦 401），Controller 通过 @AuthenticationPrincipal 自动注入身份对象
+```
+
+**无状态（JWT 模式）：**
+
+在 Security 过滤链中注册继承自 `OncePerRequestFilter` 的自定义过滤器，每次请求解析 Header 中的 JWT，校验通过后重建已认证 `UsernamePasswordAuthenticationToken` 并写入当前线程上下文：
+
+```java
+public class JwtAuthFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                    FilterChain chain) throws ServletException, IOException {
+        String token = resolveBearerToken(request);
+        if (token != null && jwtService.isValid(token)
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+            UserDetails user = userDetailsService.loadUserByUsername(jwtService.extractSubject(token));
+            var auth = UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities());
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(auth);
+            SecurityContextHolder.setContext(context);
+        }
+        chain.doFilter(request, response);
+    }
+}
+```
+
+> [!WARNING] 自定义 JWT 认证必须用 `OncePerRequestFilter`，不能用 Spring MVC 拦截器
+> Spring Security 过滤器链运行在 `DispatcherServlet` **之前**，而 Spring MVC 的 `HandlerInterceptor` 运行在 `DispatcherServlet` **之后**。
+>
+> 如果把解析 JWT 与写入 `SecurityContextHolder` 放进 MVC 拦截器，执行时机已晚于 Security 过滤链的鉴权阶段，路由授权规则与 `@PreAuthorize` 都将无法生效。
 
 ---
 
