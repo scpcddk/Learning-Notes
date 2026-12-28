@@ -582,6 +582,7 @@ LocalDateTime changedAt = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UT
 - 注入 `Clock` 后，测试可用 `Clock.fixed(Instant.parse("2026-03-01T00:00:00Z"), ZoneOffset.UTC)` 固定时间，断言流水时间不必再容差。
 - **不要把 `Clock.systemUTC()` 直接写在 Service 里**：那样运行时能取到时间，但测试走到这一行仍然用真实时钟，无法验证"时间恰好是某个值"。差别不在能否取时间，而在时钟由谁创建。
 - `Clock.systemUTC()` 让取到的时间基准统一为 UTC，本地展示时再转时区，避免服务器时区变化影响落库值。
+- **同一业务动作共用一个时间戳变量**：一次操作需要同时写主记录和审计流水表时，只从 `clock` 取一次 `LocalDateTime now` 传入多条写入，避免多次调用产生毫秒级偏差，导致主记录时间与审计日志时间对不上。
 - 配合 `@RequiredArgsConstructor`，`private final Clock clock;` 会自动加入构造器，不需要手写注入。
 - `java.time` 常用类型与 `Clock.fixed` 复现截止时刻的用法见 [JDK 新特性 13.4 使用 Clock 复现截止时刻](../../Java基础语法/补充理解/JDK新特性.md#134-使用-clock-复现截止时刻)。
 

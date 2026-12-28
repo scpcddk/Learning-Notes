@@ -251,6 +251,22 @@ System.out.println(editable);  // [Java, Docker]
 
 `Set.copyOf`、`Map.copyOf` 同样适合做快照。`copyOf` 允许复用符合条件的不可修改集合，不能依赖它一定产生新对象。三种写法都可能共享元素引用，元素内部仍需单独考虑。
 
+> **注意：用可修改副本做“变更试算”时，别漏传原集合；写库后若复用内存集合返回，记得同步变更**
+>
+> 需要在写库前校验“新增或移除一项后是否满足业务约束（如角色互斥）”时，应基于原集合做拷贝试算，而不是新建空集合：
+>
+> ```java
+> // ❌ 错误：漏传 currentRoles，副本只含新角色，既绕过互斥校验又丢失原有角色
+> // Set<String> nextRoles = new HashSet<>();
+>
+> // ✅ 正确：先拷贝原集合再试算；校验不通过时原集合也不会被污染
+> Set<String> nextRoles = new HashSet<>(currentRoles);
+> nextRoles.add(role); // 撤销场景对应 nextRoles.remove(role)
+> validateRoleRules(nextRoles);
+> ```
+>
+> 同理，执行删除/撤销写库后，如果不重新查库而是直接用内存集合组装返回值，必须同步从返回集合中移除该元素，否则响应结果会与数据库实际状态不一致。
+
 #### 2.3 有序集合接口 · JDK 21
 
 具备明确遍历顺序的集合可以使用 `SequencedCollection`、`SequencedSet` 和 `SequencedMap` 的统一操作。这里的“有序”指能确定第一个、最后一个以及遍历顺序，元素未必按大小排列。
