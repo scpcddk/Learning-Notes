@@ -340,7 +340,7 @@ mybatis:
 | 批量查询 | 先查主表，再用 `IN` 批量查关联表 | 从 N+1 降到 2 次 |
 | `fetchType="eager"` | 关联数据确定常用时立即加载 | 减少触发次数，但可能浪费 |
 
-**批量查询**这条最实用：先查主表拿到 `id` 列表 → 用 `WHERE class_id IN (...)` 一次取回所有关联行 → 在内存里按 `classId` 分组塞回 VO 的集合属性。关联数据再多也稳定只有 2 条 SQL，而且不经过 JOIN，主表分页不受影响（对比 [MyBatis 基础篇 27 collection](../MyBatis基础篇/MyBatis基础篇.md#27-collection-一对多) 里 JOIN + `LIMIT` 的坑）。
+**批量查询**这条最实用：先查主表拿到 `id` 列表 → 用 `WHERE class_id IN (...)` 一次取回所有关联行 → 在内存里按 `classId` 分组塞回 VO 的集合属性。关联数据再多也稳定只有 2 条 SQL，而且不经过 JOIN，主表分页不受影响（对比 [MyBatis 基础篇 27 collection](MyBatis基础篇/MyBatis基础篇.md#27-collection-一对多) 里 JOIN + `LIMIT` 的坑）。
 
 这里的 `ClassVO` 是返回前端的视图对象：`id`、`name` 来自 `clazz` 表，`students` 表里没有，只能查完再塞进去，所以不能直接返回实体类。Entity / DTO / VO 的分工见 [Spring Boot 5.1.1 核心知识点清单](../../Spring/Spring%20Boot/Spring%20Boot.md#511-核心知识点清单)。
 
