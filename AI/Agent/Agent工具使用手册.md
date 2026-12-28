@@ -2,7 +2,7 @@
 
 > 回答“Agent 工具如何安装、配置、启动、日常操作、管理会话、控制权限、排查问题”。任务设计见 [Agent工作流指南](./Agent实践案例/Agent工作流指南.md)，真实案例见 [Agent实践记录](./Agent实践案例/Agent实践记录.md)，工作原理见 [Agent原理与开发](./Agent原理与开发.md)。
 >
-> **更新时间**：2026-12-22。主要环境为 Windows + Windows Terminal + PowerShell，WSL2 按需使用。
+> **更新时间**：2026-12-28。主要环境为 Windows + Windows Terminal + PowerShell，WSL2 按需使用。
 >
 > **内容范围**：工具用途、操作命令、参数说明、配置方法和故障排查。示例路径按实际项目替换，命令随版本变化，优先查看 `<工具> --help` 和交互菜单。
 
@@ -315,6 +315,8 @@ Codex 会根据任务读取文件、选择工具、返回分析结果。**是否
 - **查执行范围**。在终端会话记录中展开成组的命令。以 Maven 测试为例，先看命令中的模块和 `-Dtest` 选择器，再对照测试报告中的类名、执行数和跳过数，确认目标用例确实运行。
 - **查权限变化**。同一条命令从沙箱内改到沙箱外重试时，需要单独审批。先核对失败原因、工作目录和读写范围。若失败来自测试断言，扩大权限无法解决问题。
 
+**默认自动审批审查（0.180.0）**：满足条件的 `workspace-write` 会话（如使用 OpenAI 端点、审批策略为 `on-request` 或 `granular` 且未显式指定审查方）默认改由自动审批审查处理。若仍希望逐条由本人确认，可在 `~/.codex/config.toml` 中显式设置 `approvals_reviewer = "user"`；升级后先用 `/status` 核对当前审批策略。[Codex CLI 0.180.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.180.0)
+
 ### 4.5 三种常见任务怎么操作
 
 **A. 只读分析**
@@ -396,6 +398,8 @@ codex exec --sandbox read-only "概括当前项目目录和主要文件，不要
 从 0.171.0 起，`codex exec --remote <ADDR>` 可在已运行的 App Server 上启动或恢复非交互会话。执行位置和权限以该服务器的环境及配置为准。[Codex CLI 0.171.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
 
 从 0.172.0 起，`codex exec resume` 默认沿用会话保存的沙箱权限、工作目录与工作区根目录。显式传入的设置可以覆盖保存值。[Codex CLI 0.172.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
+
+从 0.180.0 起，`codex exec` 与 `codex review` 新增 `--effort` 控制推理强度（优先于 `-c model_reasoning_effort=...`）；`codex exec` 另增 `--approvals-reviewer` 与 `--web-search`，便于在脚本中显式控制审批审查方与联网搜索行为。[Codex CLI 0.180.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.180.0)
 
 #### 会话分叉与子 Agent
 
@@ -498,6 +502,8 @@ pi
 
 **Pi 1.6.0** 在 `openai`、`azure`、`openai-codex` 三个提供商中新增 GPT-6.2 Astra 和 Sol，并将 Sol 设为默认。该版本修复了提供商报 `Connection closed.` 时未触发自动重试的问题，也将 `undici` 更新到 8.12.4 以修复依赖安全问题。HTTP 429、5xx 和其他连接错误仍需按各自的重试规则判断。[Pi 1.6.0 发布说明](https://github.com/earendil-works/pi/releases/tag/v1.6.0)
 
+**Pi 1.11.0** 支持在 `models.json` 中通过 `"type": "classifier"` 或 `"type": "image"` 声明决策/分类与图像模型（可用 `classifierModelOverrides` / `imageModelOverrides` 覆盖内置默认），并新增 Claude 5.6 与 Gemini Helium；状态栏对 Radius 显示 `(sub)` / `(payg)` 计费状态，切至按量计费时会给出预警。[Pi 1.11.0 发布说明](https://pi.dev/changelog/releases/1.11.0)
+
 Pi 1.5.2 找不到可用的 `fd` 或 `rg`（ripgrep）时，会在支持的平台上尝试自动下载，默认放在 `~/.pi/agent/bin/`。遇到 `not found` 后先看是否接着显示安装路径，再用实际的文件搜索任务检查工具能否运行。[Pi 1.5.2 工具管理源码](https://raw.githubusercontent.com/earendil-works/pi/v1.5.2/packages/coding-agent/src/utils/tools-manager.ts) · [路径定义](https://raw.githubusercontent.com/earendil-works/pi/v1.5.2/packages/coding-agent/src/config.ts)
 
 **只读任务示例（自然语言要求不能代替系统权限）**：
@@ -540,6 +546,8 @@ Pi 1.5.2 找不到可用的 `fd` 或 `rg`（ripgrep）时，会在支持的平�
 - `/resume`：从已有会话中选择；退出后在相同目录用 `pi --continue` 继续最近会话。
 
 **`find` 路径匹配（1.6.0）** 含 `/` 的模式相对于搜索目录匹配。例如 `src/*.ts` 匹配 `src/a.ts`，搜索任意深度的 `src` 目录用 `**/src/*.ts`。不含 `/` 的模式仍在任意深度按文件名匹配。[Pi 1.6.0 发布说明](https://github.com/earendil-works/pi/releases/tag/v1.6.0)
+
+**`@` 补全与长会话渲染（1.11.0）**：输入框的 `@` 文件补全改为直接插入纯路径（不含前导 `@`），同时优化了长会话的流式渲染与滚动响应。[Pi 1.11.0 发布说明](https://pi.dev/changelog/releases/1.11.0)
 
 > [!warning] `!` 会执行真实命令
 > 从 Pi 内执行 `!` 会调用真实 Shell，运行权限取决于进程与隔离环境。
@@ -924,6 +932,9 @@ dsh --version
 
 `latest` 是发布者维护的标签，可以指向预发布版本。要明确安装该标签对应的版本，执行 `npm install -g @deepseek-ai/dsh@latest`。复现实验时，可用 `npm install -g '@deepseek-ai/dsh@<版本号>'` 指定已确认的版本。全局更新可能把较新的预发布版本换回标签指向的较低版本，更新前应先对照版本。[npm update 文档](https://docs.npmjs.com/cli/v11/commands/npm-update/#updating-globally-installed-packages) · [npm 发布标签文档](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/)
 
+> [!warning] 升级到 `0.4.0-rc.1` 前先备份工作区存储与配置
+> `0.4.0-rc.1` 启动时会将 `<DSH_HOME>/storages/workspace.json` 从 schema v2 **不可逆**升级到 v3（降级后旧版无法读取），并移除多处旧插件 API、加强插件 schema 校验。升级前先备份 `<DSH_HOME>/storages/` 与自定义配置，再在独立环境核对旧插件兼容性。[0.4.0-rc.1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1)
+
 ### 6.2 DSH Web UI 第一次应该怎样用
 
 按上一节启动服务后，参考官方指南配置模型和选择工作区。步骤 4～6 用于验证本地环境和核对任务结果。[DSH 官方 Web UI 指南](https://deepseek-harness.github.io/deepseek-harness/) · [中文指南原文](https://raw.githubusercontent.com/deepseek-ai/deepseek-harness/master/docs/user/guide/index.zh.md)
@@ -951,6 +962,7 @@ dsh --version
 - 同版的 worktree 支持自定义分支名、选择远程基分支，并在发送首条消息后创建。核对会话实际工作目录，再结合 Timeline 跟进任务，最后以 diff 和测试结果验收。MCP 支持 OAuth 与凭据自动刷新，可选用按需加载工具以减少上下文占用。[Alpha 1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.1)
 - `0.2.3-alpha.3` 的重试记录可通过检查入口直接打开「轨迹」中的对应模型请求。排查项目内 `httpx` 请求时，查看项目客户端日志。[Alpha 3 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3)
 - `0.3.0-alpha.1` 让评审评论可定位到对应代码行，审查改动时可直接回到评论位置，减少手动搜索；该功能先出现在 Alpha 1，随后汇入 `0.3.0-rc.1`。[0.3.0 Alpha 1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-alpha.1)
+- `0.4.0-rc.1` 新增会话全文搜索（覆盖标题、消息、思考内容与工具调用）、按任务配置辅助模型（标题生成、翻译、Timeline、自动审查等）、多目录工作区，以及从 Antigravity 等来源导入 MCP；Windows 侧修复了多进程创建会话失败与 Python SDK 在非系统盘运行时定位内置模块的问题。涉及不可逆存储格式迁移与旧插件 API 移除，升级前注意见[第 6.1 节](#61-全局安装启动与更新)。[0.4.0-rc.1 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1)
 
 ### 6.3 DSH CLI / 运行配置（Profile）基础
 
