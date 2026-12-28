@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520">
+  <defs>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#7c8798"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#4f6fd8"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="1120" height="520" rx="14" fill="#ffffff" stroke="#e5e9f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="560" y="46" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" fill="#1e293b">研发周期、评价周期与资源投入周期的解耦机制</text>
+  <text x="560" y="74" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" fill="#64748b">不以单一固定年限“一刀切”，而是基于阶段性知识增量动态决定项目去留与人才保留</text>
+
+  <!-- Row 1: R&D Cycle -->
+  <text x="48" y="132" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" fill="#1e293b">1. 研发周期</text>
+  <text x="48" y="154" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" fill="#64748b">按项目客观规律</text>
+
+  <rect x="200" y="104" width="872" height="64" rx="10" fill="#dceafe" stroke="#4f78d8" stroke-width="1.8"/>
+  <text x="636" y="131" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15.5" font-weight="700" fill="#1e293b">从启动到最终突破的完整周期（可能是数月、数年或十年以上，不强行统一）</text>
+  <text x="636" y="154" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" fill="#475569">关注点：技术路径探索、核心假设验证、长期能力沉淀</text>
+
+  <!-- Row 2: Evaluation Cycle -->
+  <text x="48" y="238" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" fill="#1e293b">2. 评价周期</text>
+  <text x="48" y="260" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" fill="#64748b">定期专业审查</text>
+
+  <!-- Horizontal dashed timeline -->
+  <line x1="200" y1="244" x2="1064" y2="244" stroke="#8b96a6" stroke-width="2" stroke-dasharray="6,6" marker-end="url(#arrow-gray)"/>
+
+  <!-- T1 Card -->
+  <rect x="278" y="210" width="166" height="68" rx="8" fill="#ffffff" stroke="#4c8ec9" stroke-width="1.8"/>
+  <text x="361" y="238" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" fill="#1e293b">阶段审查 T1</text>
+  <text x="361" y="260" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#475569">排除路线 A / 记录证据</text>
+
+  <!-- T2 Card -->
+  <rect x="540" y="210" width="166" height="68" rx="8" fill="#ffffff" stroke="#4c8ec9" stroke-width="1.8"/>
+  <text x="623" y="238" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" fill="#1e293b">阶段审查 T2</text>
+  <text x="623" y="260" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#475569">明确边界 / 修正假设</text>
+
+  <!-- T3 Card -->
+  <rect x="802" y="210" width="166" height="68" rx="8" fill="#ffffff" stroke="#4c8ec9" stroke-width="1.8"/>
+  <text x="885" y="238" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" fill="#1e293b">阶段审查 T3</text>
+  <text x="885" y="260" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#475569">验证原型 / 评估价值</text>
+
+  <!-- Vertical blue arrows -->
+  <line x1="361" y1="278" x2="361" y2="328" stroke="#4f6fd8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="623" y1="278" x2="623" y2="328" stroke="#4f6fd8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="885" y1="278" x2="885" y2="328" stroke="#4f6fd8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Row 3: Resource Allocation Cycle -->
+  <text x="48" y="368" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" fill="#1e293b">3. 资源投入周期</text>
+  <text x="48" y="390" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13" fill="#64748b">动态配置与解耦</text>
+
+  <!-- Green Card -->
+  <rect x="200" y="334" width="270" height="92" rx="10" fill="#eefaf2" stroke="#45a86b" stroke-width="1.8"/>
+  <rect x="216" y="346" width="84" height="24" rx="5" fill="#45a86b"/>
+  <text x="258" y="363" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">有效进展</text>
+  <text x="216" y="392" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13.5" font-weight="600" fill="#1e293b">继续 / 追加资源投入</text>
+  <text x="216" y="413" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#475569">认可知识与能力阶段性成果</text>
+
+  <!-- Amber Card -->
+  <rect x="501" y="334" width="270" height="92" rx="10" fill="#fef8ec" stroke="#df9c2c" stroke-width="1.8"/>
+  <rect x="517" y="346" width="128" height="24" rx="5" fill="#e29b29"/>
+  <text x="581" y="363" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">证伪 / 路线不可行</text>
+  <text x="517" y="392" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13.5" font-weight="600" fill="#1e293b">终止项目，但保留人才</text>
+  <text x="517" y="413" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#475569">沉淀失败文档，转入新方向</text>
+
+  <!-- Red Card -->
+  <rect x="802" y="334" width="270" height="92" rx="10" fill="#fef1f1" stroke="#d94f4f" stroke-width="1.8"/>
+  <rect x="818" y="346" width="90" height="24" rx="5" fill="#df4848"/>
+  <text x="863" y="363" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">低效 / 失职</text>
+  <text x="818" y="392" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13.5" font-weight="600" fill="#1e293b">及时止损并追究责任</text>
+  <text x="818" y="413" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#475569">防止长期主义沦为无效借口</text>
+
+  <!-- Bottom Principle Banner -->
+  <rect x="48" y="448" width="1024" height="52" rx="8" fill="#f6f8fa" stroke="#cfd6de" stroke-width="1.2"/>
+  <text x="560" y="470" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14.5" font-weight="700" fill="#1e293b">核心原则：将“项目去留”与“员工个人评价”解耦</text>
+  <text x="560" y="490" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.5" fill="#64748b">既避免短期排名误伤高难度探索，也避免缺乏阶段性审查导致资源无限期空耗</text>
+</svg>

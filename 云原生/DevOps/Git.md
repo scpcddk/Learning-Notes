@@ -4,8 +4,8 @@
 
 ## 零、工程流程导航
 
-| 任务 | 章节 |
-|---|---|
+| 任务场景 | 对应章节 |
+| :--- | :--- |
 | 接手项目、确认仓库边界、配置身份和远程 | [一、仓库接入与基础](#一仓库接入与基础) |
 | 修改代码、检查差异、拆分和提交变更 | [二、日常开发与提交](#二日常开发与提交) |
 | 同步分支、审查 PR/MR、整合变更和解决冲突 | [三、分支协作与代码审查](#三分支协作与代码审查) |
@@ -21,59 +21,47 @@
 
 #### 1.1.1 确认位置并初始化
 
-- **`git --version` 检查 Git 是否可用**。
-- `git rev-parse --show-toplevel` **显示当前工作树的根目录**，属于只读查询。
-  - 返回上级目录时，当前命令使用上级仓库，文件的跟踪状态需另查。
-  - `rev-parse`：Git 的底层查询命令，可以**解析引用或查询仓库信息**。
-  - `--show-toplevel`：要求**显示当前工作区的顶层目录**。
+- **`git --version`**：检查 Git 是否可用。
+- **`git rev-parse --show-toplevel`**：只读查询，**显示当前工作树的根目录**。
+  - 返回上级目录时，说明当前命令作用于上级仓库，文件的跟踪状态需另查。
+  - `rev-parse` 是 Git 的底层解析命令，用于解析引用或查询仓库信息；`--show-toplevel` 指定输出工作区顶层目录。
   - 若提示 `not a git repository`，可在确认目录后为需要独立版本管理的项目初始化仓库。[Git rev-parse 文档](https://git-scm.com/docs/git-rev-parse)
 
 父子目录都已初始化时，以当前目录实际找到的仓库为准，见[嵌套仓库与项目组织](#14-嵌套仓库与项目组织)。
 
-`git init` 创建本地仓库。普通仓库的对象、引用及其他管理数据通常放在 `.git/` 目录中。
+`git init` 创建本地仓库；普通仓库的对象、引用及其他管理数据通常保存在 `.git/` 目录中。
 
 | 命令 | 新仓库的初始分支名 |
-|---|---|
-| `git init` | 取 `init.defaultBranch` 设置的值。未设置时，使用当前 Git 版本的内置默认名。 |
-| `git init -b main` | 明确指定为 `main`。`-b` 是 `--initial-branch` 的简写，长写法为 `git init --initial-branch=main`。 |
+| :--- | :--- |
+| `git init` | 取 `init.defaultBranch` 设置的值；未设置时使用当前 Git 版本的内置默认名 |
+| `git init -b main` | 明确指定为 `main`（`-b` 是 `--initial-branch` 的简写，完整写法为 `git init --initial-branch=main`） |
 
-#### 1.1.1.1 设置或查询默认初始分支
+##### 1.1.1.1 设置或查询默认初始分支
 
-显式 `-b` 指定优先于 `init.defaultBranch`。`main` 和 `master` 都是普通的分支名，按项目约定选用。
+显式 `-b` 指定优先于 `init.defaultBranch`。`main` 和 `master` 都是普通的分支名，按项目约定选用即可。
 
 | 命令 | 作用 |
-|---|---|
-| `git config --global init.defaultBranch main` | 设置当前用户级默认初始分支为 `main`，影响此后所有 `git init`。 |
-| `git config --global init.defaultBranch` | 查询用户级配置值。无输出表示未设置，Git 回退到自身内置默认名。 |
-| `git config --show-origin --get init.defaultBranch` | 跨 system/global/local 三层查询并显示实际生效值及其来源文件。 |
+| :--- | :--- |
+| `git config --global init.defaultBranch main` | 设置当前用户级默认初始分支为 `main`，影响此后所有 `git init` |
+| `git config --global init.defaultBranch` | 查询用户级配置值；无输出表示未设置，Git 回退到内置默认名 |
+| `git config --show-origin --get init.defaultBranch` | 跨 system / global / local 三层查询，并显示实际生效值及其来源文件 |
 
 > [!warning] 全局配置的边界
 >
-> `init.defaultBranch` **只影响新建仓库**，不会重命名任何已有仓库的初始分支。
->
-> Windows Git 与 WSL Ubuntu Git 各自读取自己的全局配置路径，同一项配置在两端独立存储，不会互相同步。[配置来源](#1141-windows-git-与-wsl-ubuntu-的配置来源)
+> - `init.defaultBranch` **只影响新建仓库**，不会重命名任何已有仓库的初始分支。
+> - Windows Git 与 WSL Ubuntu Git 各自读取自己的全局配置路径，同一项配置在两端独立存储，不会互相同步（详见[配置来源](#1141-windows-git-与-wsl-ubuntu-的配置来源)）。
 
-> [!example] 边界验证：已有仓库 vs 新建仓库
->
-> 假设 `LearningNotes` 仓库当前分支是 `master`，此时执行：
->
-> ```bash
-> git config --global init.defaultBranch develop
-> ```
->
-> 1. `LearningNotes` 的 `master` **保持不变**。配置写的是全局设置，不会反向改写任何已有仓库的分支名。
-> 2. 以后直接 `git init` 的新仓库，初始分支是 `develop`。
-> 3. 以后执行 `git init -b main` 的新仓库，初始分支是 **`main`**（显式 `-b` 优先，见本节开头）。
->
-> 如果 `git config --global init.defaultBranch` 没输出，说明用户级未设置；此时先用跨层查询确认：
->
-> ```bash
-> git config --show-origin --get init.defaultBranch
-> ```
->
-> 仍然没输出时，Git 回退到自身内置默认名。
+**边界验证：已有仓库 vs 新建仓库**
 
-`-b` 也可以指定 `dev`、`develop` 等其他名称。[Git init 文档](https://git-scm.com/docs/git-init)
+假设已有仓库当前分支是 `master`，此时执行 `git config --global init.defaultBranch develop`：
+
+1. 已有仓库的 `master` **保持不变**，全局配置不会反向改写任何已有仓库的分支名；
+2. 以后直接 `git init` 的新仓库，初始分支为 `develop`；
+3. 以后执行 `git init -b main` 的新仓库，初始分支为 **`main`**（显式 `-b` 优先）。
+
+若 `git config --global init.defaultBranch` 无输出，说明用户级未设置；先用 `git config --show-origin --get init.defaultBranch` 跨层核对，仍无输出则回退到 Git 内置默认名。
+
+`-b` 也可指定 `dev`、`develop` 等其他名称。[Git init 文档](https://git-scm.com/docs/git-init)
 
 ```bash
 # 在需要建立独立仓库的目录中执行。
@@ -81,7 +69,7 @@ git init -b main
 git status
 ```
 
-首次提交前，`git status` 的英文输出开头通常如下。
+首次提交前，`git status` 的英文输出开头通常如下：
 
 ```text
 On branch main
@@ -91,13 +79,15 @@ No commits yet
 
 > [!note] 首次提交建立分支引用
 >
-> 此时 `HEAD` 已指向 `main` 这个分支名，`main` 还没有指向任何提交。首次成功提交后，`main` 才指向新的根提交。
+> 此时 `HEAD` 已指向 `main` 分支名，但 `main` 尚未指向任何提交；首次成功提交后，`main` 才真正指向新的根提交。
 
 文件经暂存和提交后进入本地历史，推送是独立的远程操作。[首次提交的输出](#251-读懂首次提交的输出) · [Git 术语表](https://git-scm.com/docs/gitglossary)
 
 #### 1.1.2 克隆已有工程
 
-接手已有工程时从远程克隆。`git clone` 通常配置 `origin`，并检出远程默认分支。项目有子模块时，见[嵌套仓库与项目组织](#14-嵌套仓库与项目组织)。已有本地提交和已有远程提交时，先 `fetch` 查清双方历史，再决定如何整合。[Git clone 文档](https://git-scm.com/docs/git-clone)
+- 接手已有工程时从远程克隆：`git clone` 通常自动配置 `origin` 并检出远程默认分支。
+- 若项目包含子模块，见[嵌套仓库与项目组织](#14-嵌套仓库与项目组织)。
+- 已有本地提交且远程也有提交时，先 `fetch` 查清双方历史再决定如何整合。[Git clone 文档](https://git-scm.com/docs/git-clone)
 
 ---
 
@@ -130,87 +120,71 @@ No commits yet
 
 启用了独立工作树配置时，`worktree` 层优先于 `local`。`git -c` 提供的命令级配置还可覆盖这些文件中的值。[Git config](https://git-scm.com/docs/git-config)
 
-##### 1.1.3.1.1 用 `--list` 查看配置
+**（1）用 `--list` 查看全量配置**
 
-`git config --list` **逐层展开读取到的所有配置键值对，不去重**。配合范围参数可过滤单层。
+`git config --list` **逐层展开读取到的所有配置键值对，不去重**；配合范围参数可过滤单层。
 
 | 命令 | 输出 |
-|---|---|
-| `git config --list` | 展开 system → global → local（→ worktree）各层全部配置。单值键在多层都出现时，会重复列出。 |
-| `git config --system --list` | 只展开系统层。 |
-| `git config --global --list` | 只展开用户层。 |
-| `git config --local --list` | 只展开仓库层，需位于 Git 仓库中。 |
+| :--- | :--- |
+| `git config --list` | 展开 system → global → local（→ worktree）各层全部配置；单值键在多层出现时会重复列出 |
+| `git config --system --list` | 只展开系统层 |
+| `git config --global --list` | 只展开用户层 |
+| `git config --local --list` | 只展开仓库层（需位于 Git 仓库中） |
 
 > [!warning] `--list` 不去重，重复出现是正常现象
 >
-> 假设三层都配置了 `user.name`，`git config --list` 会三行全列出来。这不是配置异常。
->
-> 要查某键**实际生效的值**，直接 `git config user.name`（省略范围时 Git 按优先级选最高层），不要用 `--list` 去数哪行排最下。
+> 三层都配置了 `user.name` 时，`git config --list` 会三行全列出来，这不是配置异常。查某键**实际生效的值**请直接用 `git config user.name`，不要在 `--list` 里手动数哪行排最下。
 
-##### 1.1.3.1.2 用 `--show-origin` 看来源
+**（2）用 `--show-origin` 看来源文件**
 
-`--show-origin` 可与 `--list` 组合，**每行前缀 `file:<路径>`，直接看出配置来自哪个文件**。范围参数仍然适用。
+`--show-origin` 可与 `--list` 组合，**每行前缀 `file:<路径>`**，直接定位配置来自哪个文件：
 
 | 命令 | 输出 |
-|---|---|
-| `git config --show-origin --list` | 每行都带 `file:` 路径前缀，覆盖 system → global → local 全部配置。 |
-| `git config --global --show-origin --list` | 只展开用户层及其来源文件。 |
+| :--- | :--- |
+| `git config --show-origin --list` | 每行带 `file:` 路径前缀，覆盖 system → global → local 全部配置 |
+| `git config --global --show-origin --list` | 只展开用户层及其来源文件 |
 
-典型的 Windows 输出如下：
+典型的 Windows 输出示例：
 
 ```text
 file:C:/Program Files/Git/etc/gitconfig  core.autocrlf=true
-file:C:/Users/Lenovo/.gitconfig          user.name=Developer
-file:C:/Users/Lenovo/.gitconfig          user.email=dev@example.com
+file:C:/Users/用户名/.gitconfig          user.name=Developer
+file:C:/Users/用户名/.gitconfig          user.email=dev@example.com
 file:.git/config                          user.name=Student
 ```
 
-> [!tip] 路径 → 级别速查（Windows）
->
-> | 路径模式 | 配置级别 |
-> |---|---|
-> | `file:C:/Program Files/Git/etc/gitconfig` | system |
-> | `file:C:/Users/用户名/.gitconfig` | global |
-> | `file:.git/config` | local（相对于当前仓库） |
->
-> 上述样例中 `user.name` 在 global 和 local 各一份，实际生效的是 local 的 `Student`。
+**路径 → 配置级别速查（Windows）**
 
-> [!example] 排查场景：全局正确但仓库作者不对
->
-> 假设全局 `user.name` 已正确设置，但某个项目提交的作者却是另一人。
->
-> ```bash
-> git config --show-origin --list
-> ```
->
-> 第一眼看 `file:.git/config` 那行有没有覆盖 `user.name` 或 `user.email`。如果仓库级确实配置了，删掉或改对就能让全局设置生效。
+| 路径模式 | 配置级别 | 说明 |
+| :--- | :--- | :--- |
+| `file:C:/Program Files/Git/etc/gitconfig` | `system` | 整台机器的 Git 默认配置 |
+| `file:C:/Users/用户名/.gitconfig` | `global` | 当前用户的默认配置 |
+| `file:.git/config` | `local` | 当前仓库（上例中 `user.name` 最终生效为 `Student`） |
 
-分页界面按 `q` 退出；输出中若有令牌、密码等敏感信息，分享前遮盖。
+> [!example] 排查场景：全局正确但某仓库作者不对
+>
+> 运行 `git config --show-origin --list`，第一眼检查 `file:.git/config` 那行是否覆盖了 `user.name` 或 `user.email`；删除或改对仓库级配置即可恢复全局生效。
 
-##### 1.1.3.1.3 用 `--show-origin --get <键>` 查单键来源
+分页界面按 `q` 退出；输出中若含令牌、密码等敏感信息，分享前先遮盖。
 
-`--list` 是全量展开，`--get` 则**只取指定键实际生效的那一条**。`--show-origin` 可以和 `--get` 组合，输出该键的值及来源文件。
+**（3）用 `--show-origin --get <键>` 查单键来源**
+
+`--list` 是全量展开，`--get` 则**只取指定键实际生效的那一条**，搭配 `--show-origin` 可一行定位值与来源文件：
 
 | 命令 | 输出 |
-|---|---|
-| `git config --get user.email` | 只输出生效值，不带来源。 |
-| `git config --show-origin --get user.email` | 输出一行：`file:<来源路径> 生效值`。 |
-| `git config --global --show-origin --get user.email` | 范围参数叠加：只在 global 层查该键，忽略 local/system。 |
+| :--- | :--- |
+| `git config --get user.email` | 只输出生效值，不带来源 |
+| `git config --show-origin --get user.email` | 输出一行：`file:<来源路径> 生效值` |
+| `git config --global --show-origin --get user.email` | 范围参数叠加：只在 global 层查该键，忽略 local / system |
 
-> [!tip] `--list` vs `--get` 何时用哪个
+> [!tip] `--list` vs `--get` 怎么选
 >
-> - **全面排查配置**：`--show-origin --list`，一眼看清所有层的所有键及其来源。
-> - **只关心一个键**（比如 user.name / user.email）：`--show-origin --get <键>`，Git 直接帮你按优先级选好最终生效的那个，避免全量里眼花缭乱。
+> - **全面排查配置**：用 `--show-origin --list`，一眼看清所有层级及其来源。
+> - **只核对单个键**（如 `user.name` / `user.email`）：用 `--show-origin --get <键>`，Git 直接按优先级给出最终生效值。
 
-> [!example] 双环境作者不一致
->
-> Windows PowerShell 和 WSL Ubuntu 各自读取自己的 `~/.gitconfig`。如果发现同一份代码在两个环境提交的邮箱不同，分别执行：
->
-> ```bash
-> git config --show-origin --get user.email
-> ```
->
-> 看两个终端的 `file:` 路径指向是不是同一个文件，还是各自的全局配置。
+**常见排查：双环境作者不一致**
+
+Windows PowerShell 与 WSL Ubuntu 各自读取自己的 `~/.gitconfig`。发现同一份代码在两端提交邮箱不同时，分别在两个终端执行 `git config --show-origin --get user.email`，核对 `file:` 路径是否指向同一文件。
 
 ##### 1.1.3.2 设置和核对提交身份
 
@@ -341,9 +315,10 @@ origin  https://gitee.com/example/demo.git (push)
 git remote add origin https://github.com/你的用户名/你的仓库名.git
 ```
 
-上面的 `git remote add` 命令**只写入本地远程配置**。将本地提交发送到远程，需要另行执行 `git push`。
+上面的 `git remote add` 命令**只写入本地远程配置**；将本地提交发送到远程需要另行执行 `git push`。
 
-HTTPS 可以用受支持的凭证助手管理凭证。SSH 方式需要在平台登记公钥，并验证服务端主机身份。令牌和私钥交给本地凭证系统管理，远程 URL 使用普通仓库地址。[Git remote](https://git-scm.com/docs/git-remote) · [Git 凭证](https://git-scm.com/docs/gitcredentials) · [GitHub SSH](https://docs.github.com/en/authentication/connecting-to-github-with-ssh)
+- **HTTPS 认证**：使用受支持的凭证助手管理令牌，远程 URL 保持普通仓库地址即可；
+- **SSH 认证**：在托管平台登记公钥，并验证服务端主机身份，私钥交由本地凭证系统保管。[Git remote](https://git-scm.com/docs/git-remote) · [Git 凭证](https://git-scm.com/docs/gitcredentials) · [GitHub SSH](https://docs.github.com/en/authentication/connecting-to-github-with-ssh)
 
 ---
 
@@ -373,7 +348,8 @@ git push -u origin main
 | `python-practice/` | `python-practice` |
 | `python-practice/AI_API/` | `python-practice/AI_API` |
 
-两个本地仓库可以分别推送到 GitHub 和 Gitee。一个本地仓库也可以配置多个远程名，例如 `origin` 指向 GitHub，`gitee` 指向 Gitee。用 `git remote -v` 查看当前仓库的远程配置，推送时显式指定目标。[Git rev-parse](https://git-scm.com/docs/git-rev-parse) · [Git remote](https://git-scm.com/docs/git-remote)
+- 两个独立本地仓库可分别推送到不同平台（如 GitHub、Gitee）；
+- 单个本地仓库也可配置多个远程名（例如 `origin` 指向 GitHub、`gitee` 指向 Gitee），用 `git remote -v` 核对并在推送时显式指定目标。[Git rev-parse](https://git-scm.com/docs/git-rev-parse) · [Git remote](https://git-scm.com/docs/git-remote)
 
 #### 1.4.2 Commit ID 指定一个版本
 
@@ -404,9 +380,10 @@ Git 对**对象头和完整的提交内容**计算哈希，得到十六进制的
 | 独立仓库，`HEAD` 指向提交 | 通常警告 `adding embedded git repository`，添加模式 `160000` 的 gitlink，保存当前检出的 commit ID。 |
 | 独立仓库，`HEAD` 尚无提交 | 报错 `does not have a commit checked out`，该路径的暂存失败。 |
 
-首次提交前，子仓库即使已有文件和暂存内容，仍缺少 gitlink 所需的提交。遇到这个错误时，Git 会保留仓库边界，子目录中的文件不会被自动暂存。有效 gitlink 所指向的文件树和历史由子仓库提供。[Git add](https://git-scm.com/docs/git-add) · [Git 子模块](https://git-scm.com/docs/gitsubmodules)
-
-从上级用 `git ls-files --stage -- AI_API` 核对索引。**单条 `160000` 记录表示提交引用**。逐个列出的普通文件说明上级索引直接跟踪了这些文件。后来在子目录运行 `git init` 时，上级原有的跟踪记录仍会保留。[Git ls-files](https://git-scm.com/docs/git-ls-files)
+- **首次提交前无法生成 gitlink**：子仓库即使已有文件和暂存内容，只要尚未创建提交，仍缺少 gitlink 所需的 commit ID。遇此报错时，Git 会保留仓库边界，不会自动暂存子目录里的普通文件。
+- **核对上级索引**：在上级运行 `git ls-files --stage -- AI_API`：
+  - 仅出现**单条 `160000` 记录** → 上级只保存了对子仓库的提交引用（gitlink）；
+  - 逐个列出普通文件 → 上级索引直接跟踪了子目录文件（即使后来在子目录 `git init`，上级原有跟踪记录仍会保留）。[Git add](https://git-scm.com/docs/git-add) · [Git 子模块](https://git-scm.com/docs/gitsubmodules) · [Git ls-files](https://git-scm.com/docs/git-ls-files)
 
 > [!important] 公开前核对上级仓库
 >
@@ -712,11 +689,9 @@ git show --stat HEAD              # 只读查看当前提交的信息和文件�
 
 ##### 2.2.2.5 IDEA 项目树的文件状态颜色
 
-IDEA 可用文件名颜色标记版本控制状态。默认配色中，棕色或柔红色常表示 **未跟踪（Unversioned）**，蓝色表示 **已修改（Modified）**，绿色表示 **已添加（Added）**。颜色随主题和配置变化，可在 **设置 → 版本控制 → 文件状态颜色** 核对。 [IDEA 文件状态](https://www.jetbrains.com/help/idea/adding-files-to-version-control.html)
-
-新建 Spring Boot 项目时，如果 `src/` 下的文件变色，可以用 `git status --short --untracked-files=all -- src/` 查看具体文件，`??` 表示该文件尚未被 Git 跟踪。
-
-Maven 依赖解析则看 `pom.xml` 中的具体报错和 IDEA 的 Maven 同步结果。终端的 `BUILD SUCCESS` 对应该次命令行构建。 [Git 状态输出](https://git-scm.com/docs/git-status#_short_format) · [IDEA Maven 排查](./Maven.md#idea-和终端使用同一份-maven-配置)
+- **常见默认配色**（随主题变化，可在「设置 → 版本控制 → 文件状态颜色」核对）：棕色/柔红色表示**未跟踪（Unversioned）**，蓝色表示**已修改（Modified）**，绿色表示**已添加（Added）**。[IDEA 文件状态](https://www.jetbrains.com/help/idea/adding-files-to-version-control.html)
+- **终端核对**：若新建工程 `src/` 下文件变色，用 `git status --short --untracked-files=all -- src/` 核对，`??` 表示尚未跟踪。
+- **构建与 Git 区分**：Maven 依赖解析看 `pom.xml` 报错与 IDEA 的 Maven 同步结果；终端的 `BUILD SUCCESS` 仅对应该次命令行构建。[Git 状态输出](https://git-scm.com/docs/git-status#_short_format) · [IDEA Maven 排查](./Maven.md#idea-和终端使用同一份-maven-配置)
 
 ---
 
@@ -760,13 +735,10 @@ index 0000000..7a60b85
 
 #### 2.2.5 审查配置与认证代码
 
-- **配置和调用代码**。`git diff --cached -- config.py` 用于检查配置改动，`git diff --cached -- main.py` 用于检查调用代码。公开接口、模型名和超时值通常属于普通配置。变量名引用和动态构造认证头可以进入代码，**真实凭证应由运行环境提供**。
-
-- **测试目录**。`git diff --cached -- tests/` 将审查限定在测试目录。检查测试数据、调试打印和失败输出中的真实凭证与私人信息。模拟测试使用 `"mock-test-key"` 之类的虚构值。检查环境变量时，只显示是否读取到非空值。凭证能否通过认证由实际服务响应判断。
-
-- **暂存内容和凭证**。`.gitignore` 按路径匹配。已暂存代码中的真实 API Key、Token 和密码，需要在本地审查差异时发现并处理。分享差异前先遮盖敏感内容。
-
-- **查看暂存版本全文**。差异展示相对旧版本的改动。输出截断时，判断范围以实际看到的内容为准。要读完整的暂存版本，可在本地用 `git show :config.py` 读取索引中的文件。[Git 差异格式](https://git-scm.com/docs/diff-format) · [Git 索引路径语法](https://git-scm.com/docs/gitrevisions)
+- **配置与调用代码**：分别用 `git diff --cached -- config.py` 和 `git diff --cached -- main.py` 核对改动；公开地址、模型名、超时值属普通配置，**真实凭证一律由运行环境注入**。
+- **测试目录**：用 `git diff --cached -- tests/` 排查测试数据、调试打印和失败输出是否带入真实凭证或隐私信息，模拟测试统一用 `"mock-test-key"` 等虚构值。
+- **暂存区凭证兜底**：`.gitignore` 仅按路径过滤未跟踪文件；若代码正文硬编码了真实 API Key、Token 或密码，必须在本地审 diff 时发现并移除，外发差异前先脱敏。
+- **读取暂存版全文**：差异输出被截断时只按可见范围判断；如需查看完整暂存内容，本地执行 `git show :config.py` 读取索引中的整份文件。[Git 差异格式](https://git-scm.com/docs/diff-format) · [Git 索引路径语法](https://git-scm.com/docs/gitrevisions)
 
 ---
 
@@ -813,9 +785,11 @@ git commit -m "fix: handle empty model response"
 
 ### 2.4 提交说明（Conventional Commits）
 
-使用统一的提交标签可以使项目历史更清晰，便于自动化生成更新日志。
+使用统一的提交标签能让项目历史清晰可读，也便于自动生成更新日志。[Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 
-常见格式是 `type(scope): summary`，例如 `fix(api): handle empty model response`。正文可交代原因、验证方式与兼容影响。破坏性变更用 `!` 或 `BREAKING CHANGE:` 标明，版本编号见[版本发布与生产回滚](#四版本发布与生产回滚)。[Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+- **标准格式**：`type(scope): summary`（例如 `fix(api): handle empty model response`）；
+- **正文补充**：说明改动原因、验证方式与兼容影响；
+- **破坏性变更**：在类型后加 `!` 或在脚注写 `BREAKING CHANGE:`（版本递增规则见[版本发布与生产回滚](#四版本发布与生产回滚)）。
 
 #### 2.4.1 常用类型
 
@@ -854,13 +828,13 @@ git status
 
 ##### 2.5.1.1 提交记录与工作区状态
 
-- 提交摘要形如 `[main (root-commit) a1b2c3d] Initial commit: CLI AI Chat`。`main` 是分支，`root-commit` 表示没有父提交，`a1b2c3d` 是示意的提交 ID 缩写。
-- 分支是**指向提交的可移动引用**。`HEAD` 表示当前检出位置，通常指向当前分支。
-- `git log --oneline -1` 显示最近一条提交的 ID 缩写和说明。`HEAD -> main` 表示 `HEAD` 指向当前分支 `main`，该分支再指向其最新提交。可加 `--decorate` 明确显示引用名。
-- 在 `main` 上创建普通提交 D 时，D 将原分支顶端记为父提交，Git 把 `main` 更新到 D。此时的引用关系是 **`HEAD` → `main` → D**。
-- 默认的 `git status` 若显示 `working tree clean`，表示索引与当前提交一致，工作区也没有未暂存的已跟踪变更或未忽略的未跟踪文件。[Git log](https://git-scm.com/docs/git-log) · [Git status](https://git-scm.com/docs/git-status)
+- **提交摘要**：形如 `[main (root-commit) a1b2c3d] Initial commit: CLI AI Chat`——`main` 为当前分支，`root-commit` 表示首个无父提交的根提交，`a1b2c3d` 为提交 ID 缩写。
+- **引用关系**：分支是指向提交的可移动引用，`HEAD` 表示当前检出位置；新建普通提交 D 后，引用链推进为 **`HEAD` → `main` → D**。
+- **单行查看**：`git log --oneline -1` 显示最近提交缩写与说明（`HEAD -> main` 表示指针归属，可加 `--decorate` 显式展示）。
+- **干净工作区**：`git status` 显示 `working tree clean` 时，说明索引与 `HEAD` 一致，且无未暂存修改或未忽略的未跟踪文件。[Git log](https://git-scm.com/docs/git-log) · [Git status](https://git-scm.com/docs/git-status)
 
-遇到 `Author identity unknown` 时，先核对当前仓库生效的 `user.name` 和 `user.email`，确认要用于项目历史的身份后再配置。
+> [!tip] 遇到 `Author identity unknown`
+> 先核对当前仓库生效的 `user.name` 和 `user.email`，确认身份后再按[设置和核对提交身份](#1132-设置和核对提交身份)配置。
 
 ##### 2.5.1.2 文件统计与大小
 
@@ -1110,6 +1084,8 @@ git rebase origin/main   # 仅在允许重写本地提交时选择
 
 临时收起改动后，可在确认更新成功时用 `git stash apply` 恢复并检查。[Git pull](https://git-scm.com/docs/git-pull) · [Git diff](https://git-scm.com/docs/git-diff) · [Git log](https://git-scm.com/docs/git-log)
 
+---
+
 #### 3.3.2 快进与三方合并
 
 本地 `main` 的顶端 C 是待整合提交 D 的祖先时，允许快进的合并会**直接将 `main` 移到已有提交 D**，并更新索引和工作区。[Git 快进合并](https://git-scm.com/docs/git-merge#_fast_forward_merge)
@@ -1147,9 +1123,10 @@ flowchart LR
 
 > [!important] 拉取前检查未提交改动
 >
-> 采用合并方式拉取时，不重叠的未暂存改动通常可以保留。更新会覆盖本地未提交的内容时，Git 通常会中止整合。已暂存的改动也可能阻止合并。[Git 合并前检查](https://git-scm.com/docs/git-merge#_pre_merge_checks)
->
-> 变基通常要求索引和工作区干净。拉取前先用 `git status` 检查，必要时[暂存工作现场](#26-暂存工作现场stash)。[Git rebase](https://git-scm.com/docs/git-rebase)
+> - **合并拉取**：不重叠的未暂存改动通常可保留；若更新会覆盖本地未提交内容（或存在冲突的已暂存改动），Git 会中止整合。[Git 合并前检查](https://git-scm.com/docs/git-merge#_pre_merge_checks)
+> - **变基拉取**：通常要求索引和工作区干净；拉取前先 `git status`，必要时[暂存工作现场](#26-暂存工作现场stash)。[Git rebase](https://git-scm.com/docs/git-rebase)
+
+---
 
 #### 3.3.3 合并与变基后的分支指向
 
@@ -1172,13 +1149,25 @@ flowchart LR
 
 > [!tip] 用这张图理解拉取方向
 >
-> 假设获取后 `origin/main` 指向 D，当前本地分支指向 G。两种拉取都更新**当前本地分支**。选择合并时，它指向新提交 M（第一父提交为 G，第二父提交为 D，与中图的合并方向相反）。选择变基时，它指向 G′。两种情况下 `origin/main` 都留在 D。
+> 假设获取后 `origin/main` 指向 D，当前本地分支指向 G。两种拉取都更新**当前本地分支**（`origin/main` 均留在 D）：选择合并时当前分支指向新提交 M（第一父提交为 G，第二父提交为 D，与中图方向相反）；选择变基时指向 G′。
 
-> [!tip] 如何选择
->
-> - **个人任务分支**尚未共享，想跟上主分支并保持线性历史时，可用变基。需要整理零碎提交时，见[重写个人分支历史](#361-重写个人分支历史)。
-> - **已有队友基于旧提交开发**，优先合并。若重写并重新发布该分支，队友的提交仍接在旧历史上，后续同步可能需要重新整合。本地独有只表示当前上游没有这些提交，不能据此判断是否已共享。
-> - **需要保留功能合入边界**时，选择合并提交。以后可相对指定的主线父提交[撤销整次合入](#55-撤销已推送到远程的提交)。
+**合并 vs 变基怎么选**
+
+- **个人任务分支尚未共享**：想跟上主分支并保持线性历史时用变基；整理零碎提交见[重写个人分支历史](#361-重写个人分支历史)。
+- **已有队友基于旧提交开发**：优先合并。本地独有仅表示当前上游没有这些提交，不能据此判断是否已共享。
+- **需要保留功能合入边界**：选择合并提交，后续可相对主线父提交[撤销整次合入](#55-撤销已推送到远程的提交)。
+
+**为什么 `git pull --rebase` 通常安全，而严禁变基已共享提交？**
+
+Git 识别提交**只认哈希（ID），不看代码内容是否相同**。对照上图 `E、F、G → E′、F′、G′`：
+
+| 场景 | 被改写哈希的提交 | 队友手里是否有旧提交 | 后果 |
+| :--- | :--- | :--- | :--- |
+| **`git pull --rebase`** | 仅本机尚未 `push` 的提交（`E、F、G`）；远程提交（`D` 及之前）不动 | 没有（从未离开本机） | 安全，重放成 `E′、F′、G′` 后可直接正常 `git push` |
+| **对已 `push` 共享分支做 `rebase`** | 已推送给团队的公共提交（`E、F、G`） | 有（队友已基于 `G` 继续开发） | 强推后队友同步时，Git 将哈希不同的 `E、F、G` 与 `E′、F′、G′` 视为两拨无关提交，引发重复冲突；若队友以默认合并解冲突并推送，旧提交会被**重新带回远程**，导致两份内容重复的提交并存 |
+
+> [!warning] 一句话红线
+> 未 `push` 的提交只属于本机，怎么 `rebase` 改哈希都安全；一旦 `push` 到多人共享分支，就成了团队的公共地基，绝不能再去改写它的哈希。
 
 ---
 
@@ -1231,29 +1220,17 @@ flowchart LR
 
 若在 `main` 上执行 `git merge issue3`，两个分支都在本地。发生同类冲突时，上半块来自 `main`，下半块来自 `issue3`，结束标记为 `>>>>>>> issue3`。[Git 合并冲突标记](https://git-scm.com/docs/git-merge#_how_conflicts_are_presented)
 
-1. **先用 `git status` 盘点冲突文件**。它会显示当前操作及所处阶段，`Unmerged paths` 列出尚未解决的路径，`both modified` 表示双方都修改了该路径。
+**标准解冲突四步流程**
 
-   普通 `git diff` 适合查看具体差异。只要未解决的文件清单时，用 `git diff --name-only --diff-filter=U`，其中 `U` 表示未合并。[Git diff](https://git-scm.com/docs/git-diff)
-
-   一方删除、另一方修改时，文件中可能没有文本标记。判断冲突是否解决，应以索引记录的状态为准。
-
-2. 阅读双方改动，编辑成预期结果，处理新增、删除、重命名等路径冲突。文本冲突需要清理 `<<<<<<<`、`=======`、`>>>>>>>`。
-
-3. 用 `git add -- 路径` 暂存编辑结果并**标记该路径已解决**，确认删除时用 `git rm -- 路径`。
-
-   再次用 `git status` 核对剩余冲突，再用 `git diff --cached --check` 检查暂存内容并运行受影响的测试。
-
-4. 普通合并中，`All conflicts fixed but you are still merging.` 表示所有冲突路径已标记解决，合并正在等待提交。
-
-   根据进行中的操作选择命令。
-
-   - 普通合并用 `git merge --continue`，也可用 `git commit` 创建合并提交。
-   - 变基用 `git rebase --continue`。
-   - 拣选用 `git cherry-pick --continue`。
-
-   `git merge --abort` 中止进行中的合并，并**尝试恢复到合并前的状态**。合并前已有未提交改动时，恢复可能不完整。
-
-   在干净工作区开始整合，便于回到起点。变基或拣选使用各自的 `--abort`。[Git merge](https://git-scm.com/docs/git-merge) · [Git rebase](https://git-scm.com/docs/git-rebase) · [Git cherry-pick](https://git-scm.com/docs/git-cherry-pick)
+1. **盘点冲突文件**：先执行 `git status` 查看当前阶段与 `Unmerged paths`（`both modified` 表示双方均修改）；只看未解决文件清单用 `git diff --name-only --diff-filter=U`（`U` 表示未合并）。[Git diff](https://git-scm.com/docs/git-diff)
+   - 一方删除、另一方修改时文件中可能无文本标记，是否解决一律以索引状态为准。
+2. **编辑并清理标记**：按业务需求保留目标内容，彻底清理 `<<<<<<<`、`=======`、`>>>>>>>` 冲突标记，并处理新增、删除、重命名等路径冲突。
+3. **标记已解决并自检**：编辑后用 `git add -- 路径` 标记已解决（确认删除用 `git rm -- 路径`），再用 `git status`、`git diff --cached --check` 复核并运行受影响的测试。
+4. **继续或中止整合**：当提示 `All conflicts fixed but you are still merging.` 时，按当前操作收尾：
+   - 合并：`git merge --continue`（或 `git commit`）；放弃合并用 `git merge --abort`。
+   - 变基：`git rebase --continue`；放弃用 `git rebase --abort`。
+   - 拣选：`git cherry-pick --continue`；放弃用 `git cherry-pick --abort`。
+   - **提醒**：`--abort` 会尝试回到操作前状态；在干净工作区开始整合最容易安全回退。[Git merge](https://git-scm.com/docs/git-merge) · [Git rebase](https://git-scm.com/docs/git-rebase) · [Git cherry-pick](https://git-scm.com/docs/git-cherry-pick)
 
 > [!note] 按改动内容解决冲突
 >
@@ -1735,11 +1712,9 @@ $bytes / 1KB
 
 ### 6.4 跨平台文件规则与提交检查
 
-工程仓库通常跟踪源码、自动化测试、README、随代码更新的配置模板以及适用的依赖锁文件。README 要说明启动和验证入口。公共发行项目还要明确许可证和第三方依赖的授权。编译输出由流水线按版本生成。
-
-项目级规则用 `.gitignore` 随代码共享。个人的临时文件可写入 `.git/info/exclude`，跨项目的个人规则可通过 `core.excludesFile` 配置。
-
-`git check-ignore -v -- 路径` 可定位匹配的规则来源。若文件已经被跟踪，需要专门验证规则是否匹配时，加 `--no-index`。[Git ignore](https://git-scm.com/docs/gitignore) · [Git check-ignore](https://git-scm.com/docs/git-check-ignore)
+- **应跟踪什么**：源码、自动化测试、README（含启动与验证入口）、随代码更新的配置模板及依赖锁文件；公开项目还需包含许可证与第三方依赖授权。编译产物交由流水线按版本生成。
+- **三层忽略规则**：项目共享规则放 `.gitignore`；个人本地临时忽略写 `.git/info/exclude`；跨项目个人规则通过 `core.excludesFile` 配置。
+- **定位生效规则**：`git check-ignore -v -- 路径` 查哪条规则命中；文件已被跟踪但想单独测试规则匹配时加 `--no-index`。[Git ignore](https://git-scm.com/docs/gitignore) · [Git check-ignore](https://git-scm.com/docs/git-check-ignore)
 
 #### 6.4.1 用 .gitattributes 描述文件
 
@@ -1816,12 +1791,8 @@ git worktree list
 
 #### 6.6.1 迁移托管平台
 
-1. 盘点默认分支、受保护分支、标签与 LFS 对象，明确迁移起点，并保留旧仓库备份。
-
-2. 将所需分支和标签同步到新仓库。在两端用 `git ls-remote --heads --tags <仓库地址>` 核对引用，再从新地址独立克隆，验证检出和构建。`git push --mirror` 会按本地引用**覆盖或删除远程引用**，适用于明确接受镜像覆盖的目标仓库。
-
-3. 单独迁移或重建托管平台的 PR/MR、议题、发布附件、权限、分支规则、CI 凭证和 Webhook。若子模块地址改变，更新 `.gitmodules`，并在切换后核对子仓库访问。
-
-4. 验收后切换协作者和流水线的远程地址，按项目安排保留旧仓库用于回查。[Git push](https://git-scm.com/docs/git-push) · [Git ls-remote](https://git-scm.com/docs/git-ls-remote)
-
----
+1. **盘点基线**：梳理默认分支、受保护分支、标签与 LFS 对象，明确迁移起点并保留旧仓库备份。
+2. **同步引用并独立验证**：推送所需分支与标签后，在两端用 `git ls-remote --heads --tags <仓库地址>` 核对引用，再从新地址独立克隆验证检出与构建。
+   - **注意**：`git push --mirror` 会按本地引用**覆盖或删除远程引用**，仅适用于明确接受镜像覆盖的目标仓库。
+3. **补建平台协作配置**：单独迁移或重建 PR/MR、议题、发布附件、权限、分支规则、CI 凭证和 Webhook；若子模块地址变动，同步更新 `.gitmodules` 并验证子仓库可访问。
+4. **切换与留存**：验收通过后切换协作者与流水线远程地址，按项目安排保留旧仓库用于回查。[Git push](https://git-scm.com/docs/git-push) · [Git ls-remote](https://git-scm.com/docs/git-ls-remote)
