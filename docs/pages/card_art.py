@@ -1209,6 +1209,60 @@ def agent_four_group_experiment():
     return "".join(art)
 
 
+
+def review_mips():
+    art = [trace("M60 300H580", "bus"), label(320, 342, "DATAPATH", "small")]
+    for index, (stage, device) in enumerate((("IF", "IMEM"), ("ID", "REGS"), ("EX", "ALU"),
+                                             ("MEM", "DMEM"), ("WB", "MUX"))):
+        x = 70 + 104 * index
+        art.extend((box(x, 120, 80, 116, "plate", 9), label(x + 40, 106, stage),
+                    label(x + 40, 182, device, "small"), dot(x, 300), dot(x + 80, 300)))
+        if device == "ALU":
+            art.append(trace(f"M{x+16} 138L{x+66} 151V197L{x+16} 211V186L{x+28} 175L{x+16} 164z", "match"))
+        else:
+            art.append(box(x + 14, 138, 52, 66, "chip", 5))
+        if index < 4:
+            art.extend((signal(f"M{x+80} 178h24", "data"),))
+    art.extend((signal("M550 236V300", "data"), label(430, 92, "+EXT", "micro"),
+                box(388, 66, 84, 26, "legend", 5), label(430, 84, "NEW OP", "small")))
+    return "".join(art)
+
+
+def review_wave():
+    art = [box(60, 70, 520, 280, "plate", 12), label(96, 112, "CLK", "small"),
+           label(96, 176, "D", "small"), label(96, 240, "Q", "small")]
+    art.append(trace("M140 128h40v-24h40v24h40v-24h40v24h40v-24h40v24h40v-24h40v24h40", "signal"))
+    art.append(trace("M140 192h40v-24h80v24h80v-24h80v24h80", "signal"))
+    art.append(signal("M180 256h40v-24h120v24h120", "data"))
+    art.extend((trace(f"M{x} 92V336", "inlay") for x in (180, 220, 300, 340, 420, 460, 540)))
+    art.extend((dot(180, 256, 4, "active-pin"), dot(460, 232, 4, "active-pin"),
+                label(430, 372, "SETUP / HOLD", "small")))
+    return "".join(art)
+
+
+def review_exam():
+    art = [box(140, 56, 360, 300, "plate", 12)]
+    for index in range(5):
+        y = 96 + index * 52
+        art.extend((dot(186, y, 9, "pin"), box(216, y - 12, 220, 24, "chip", 5),
+                    label(160, y + 6, str(1 + index), "small")))
+    art.extend((signal("M178 148l6 6 12-14", "data"), box(186, 330, 120, 40, "legend", 6),
+                label(246, 355, "100 PTS", "small"),
+                trace("M470 120h60M470 172h60M470 224h60", "engrave")))
+    return "".join(art)
+
+
+def review_pencil():
+    art = [box(96, 60, 448, 300, "plate", 12), label(140, 100, "A4", "small")]
+    art.extend((trace("M140 150h160v120h-160z", "inlay"),
+                trace("M340 150h160", "inlay"), trace("M340 190h160", "inlay"),
+                trace("M340 230h120", "inlay"), trace("M340 270h90", "inlay")))
+    art.extend((signal("M170 190l60 40", "data"), dot(268, 250, 4, "gold"),
+                trace("M480 330l56-96 28 16-56 96z", "match"),
+                label(520, 396, "REDRAW", "small")))
+    return "".join(art)
+
+
 LAB_ART = {
     "tcp_reliable_transport": tcp_transport,
     "mysql_bplus_tree": mysql_bplus_tree,
@@ -1226,6 +1280,7 @@ LAB_ART = {
     "algo_floyd_shortest_path": algo_floyd_shortest_path,
     "agent_four_group_experiment": agent_four_group_experiment,
     1: cmos, 2: karnaugh, 3: clock_fsm, 5: prefix_tree, 6: mips, 7: pipeline, 8: cache,
+    9: review_mips, 10: review_wave, 11: review_exam, 12: review_pencil,
     "llm_stream_recovery": stream_recovery,
     "review_planner_simulation": review_planner,
     "mysql_mvcc_concurrency": mysql_concurrency,

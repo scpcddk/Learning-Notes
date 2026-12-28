@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html data-lab-kind="coa" lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab-note" content="../笔记/章节笔记/阅读指南.md">
+<meta name="lab-tags" content="手画图,MIPS数据通路,时序波形,FSM,A4打印">
+<meta name="lab-summary" content="6 页 A4 默写册：数据通路、控制器、时序波形与 FSM，支持默写/核对双模式打印。">
+<meta name="lab-order" content="12">
+<meta name="lab-badge" content="期末复习">
+<title>考前手画图默写模板 · 计算机组成原理</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#eef1ec;color:#243a30;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* ---------- 顶部工具栏（仅屏幕） ---------- */
+.toolbar{position:sticky;top:0;z-index:99;background:#163126;color:#f4f8f5;display:flex;align-items:center;
+  gap:16px;padding:9px 20px;font-size:13px;flex-wrap:wrap;border-bottom:1px solid rgba(220,238,228,.18);box-shadow:0 2px 6px rgba(18,40,31,.22)}
+.toolbar .ttl{font-weight:700;letter-spacing:.5px}
+.switch{display:inline-flex;border:1.5px solid rgba(204,224,212,.45);border-radius:999px;overflow:hidden;background:#0f241b}
+.switch button{appearance:none;border:0;background:transparent;color:#cce0d4;font:inherit;font-weight:600;
+  padding:6px 16px;cursor:pointer;white-space:nowrap}
+.switch button.on{background:#f7f8f4;color:#1e4d3b}
+.toolbar .tip{font-size:12px;color:#b9d4c4}
+.toolbar .state{font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;background:rgba(228,240,232,.18);color:#a4dabf}
+body.quiz .toolbar .state{background:rgba(168,81,36,.35);color:#ffd7a8}
+
+/* ---------- A4 页面 ---------- */
+.page{width:210mm;height:297mm;padding:8mm 10mm 5.5mm;background:#fff;margin:7mm auto;
+  box-shadow:0 4px 16px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.8px solid #000;
+  padding-bottom:1.6mm;margin-bottom:2mm;flex:none}
+.ph h2{margin:0;font-size:13.5pt;font-weight:800;letter-spacing:.2px}
+.ph .pg{font-size:9pt;font-weight:700;white-space:nowrap;padding-left:8px}
+.ph .sub{font-size:8pt;color:#222;margin-left:6px;font-weight:400}
+svg{display:block;width:100%;height:auto;flex:none}
+figure{margin:0;flex:none}
+figcaption{font-size:7.6pt;color:#111;margin-top:.6mm;line-height:1.35}
+.note{font-size:7.6pt;line-height:1.45;margin:1.2mm 0 0}
+
+/* ---------- SVG 通用样式 ---------- */
+svg text{font-family:"Microsoft YaHei",Arial,sans-serif;fill:#000;
+  paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:round}
+.s8{font-size:8px}.s85{font-size:8.5px}.s9{font-size:9px}.s95{font-size:9.5px}.s10{font-size:10px}.s65{font-size:6.5px}.s7{font-size:7px}.s75{font-size:7.5px}.s11{font-size:11px}.s12{font-size:12px}.s13{font-size:13px}
+.mid{text-anchor:middle}.st{text-anchor:start}.en{text-anchor:end}
+.cb{dominant-baseline:central}
+.b{font-weight:700}
+.bx{fill:#fff;stroke:#000;stroke-width:2}
+.bx1{fill:#fff;stroke:#000;stroke-width:1.6}
+.w{fill:none;stroke:#000;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.wt{fill:none;stroke:#000;stroke-width:1.4}
+.wd{fill:none;stroke:#000;stroke-width:1.3;stroke-dasharray:5 3}
+.gr{fill:none;stroke:#9aa0a6;stroke-width:.9;stroke-dasharray:3 3}
+.grid line{stroke:#c3c8ce;stroke-width:.7;stroke-dasharray:3 3}
+gw{stroke-width:2}
+.ghost{fill:#fff;stroke:#8a9099;stroke-width:1.4}
+.gw{fill:none;stroke:#8a9099;stroke-width:1.2}
+.qmark{fill:none;stroke:#000;stroke-width:1.1;stroke-dasharray:3 2.5}
+
+/* ---------- 任务卡 / 填空 ---------- */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:2.4mm;margin-top:1.6mm;flex:none}
+.card{border:1.3px solid #000;border-radius:1.6mm;padding:1.4mm 2mm;font-size:7.4pt;line-height:1.42}
+.card h4{margin:0 0 .7mm;font-size:8.4pt;font-weight:800}
+.card ol{margin:0;padding-left:4.2mm}
+.card .lines{margin-top:.8mm;height:12mm;background-image:repeating-linear-gradient(to bottom,transparent 0 4.1mm,#b9bec4 4.1mm 4.3mm)}
+.fillrow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2.4mm;margin-top:1.8mm;flex:none}
+.fillcell{border-left:1.1px solid #000;padding-left:1.6mm;font-size:7.4pt;line-height:1.4}
+.fillcell:first-child{border-left:0;padding-left:0}
+.fillcell b{font-size:7.8pt}
+.fillcell .u{display:block;border-bottom:1.1px dotted #000;height:5.2mm;margin-top:.4mm}
+.fillcell .u2{display:block;border-bottom:1.1px dotted #000;height:5.2mm}
+
+/* ---------- 真值表 ---------- */
+.tables{display:flex;gap:3mm;margin-top:1.6mm;align-items:flex-start;flex:none;justify-content:space-between}
+.tt{border-collapse:collapse;font-size:6.9pt;line-height:1.15;font-family:Consolas,"Microsoft YaHei",monospace}
+.tt th,.tt td{border:1px solid #000;padding:.7mm .35mm;text-align:center;white-space:nowrap}
+.tt td.k{padding-left:.6mm}
+.tt th{background:#edf0f3;font-weight:700;font-family:"Microsoft YaHei",Arial,sans-serif;font-size:6.8pt}
+.tt td.k{font-family:"Microsoft YaHei",Arial,sans-serif;font-weight:700;text-align:left;padding-left:1mm}
+.tt caption{caption-side:top;text-align:left;font-size:8.2pt;font-weight:700;padding-bottom:.8mm}
+
+/* ---------- 默写自检清单 ---------- */
+.chk{margin-top:auto;border-top:1.4px dashed #000;padding-top:1.4mm;flex:none}
+.chk h3{margin:0 0 .8mm;font-size:8.6pt;font-weight:800}
+.chk ul{margin:0;padding:0;list-style:none;columns:2;column-gap:7mm;font-size:7.3pt;line-height:1.42}
+.chk li{break-inside:avoid}
+.chk li::before{content:"□ ";font-weight:700}
+
+/* ---------- 模式切换 ---------- */
+body.quiz .ans{display:none}
+body.quiz td .ans,body.quiz th .ans{display:inline;visibility:hidden}
+body:not(.quiz) .qonly{display:none}
+.blankq{fill:#fff;stroke:#8a9099;stroke-width:1;stroke-dasharray:3 2}
+
+.masthead{background:linear-gradient(135deg,#1b3b2e,#12281f);color:#f4f8f5;padding:26px 0 22px}
+.masthead .wrap{width:min(1240px,100% - 44px);margin:0 auto}
+.masthead .course{font-size:.875rem;letter-spacing:.07em}
+.masthead h1{font-family:'Noto Serif SC','Songti SC','STSong','SimSun',serif;font-weight:650;letter-spacing:.015em;font-size:clamp(1.6rem,3.4vw,2.3rem);margin-top:4px}
+/* ---------- 窄屏适配（打印布局不变） ---------- */
+@media (max-width:760px){
+  .page{width:calc(100% - 12px);height:auto;min-height:0;margin:6mm auto}
+  .toolbar{flex-wrap:wrap}
+}
+
+/* ---------- 打印 ---------- */
+@page{size:A4;margin:0}
+@media print{
+  body{background:#fff}
+  .no-print{display:none!important}
+  .masthead,#theme,.ln-lab-theme,.lab-note-link{display:none!important}
+  .page{margin:0;box-shadow:none;break-after:page;page-break-after:always;break-inside:avoid}
+  .page:last-of-type{break-after:auto;page-break-after:auto}
+}
+</style>
+<style data-lab-theme>
+.lab-note-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin: 1.4rem 0 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line, #dce4d9);
+  font: 500 .9rem/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.lab-note-refs,
+.lab-note-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.lab-note-link a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.lab-note-pager a {
+  padding: 4px 10px;
+  border: 1px solid var(--line, #dce4d9);
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: .84rem;
+}
+.lab-note-pager a:hover,
+.lab-note-pager a:focus-visible {
+  border-color: var(--blue, #25634b);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+/* Unify COA 01-08 labs with the site's ink-green editorial drafting palette. */
+:root[data-lab-kind="coa"] {
+  --ink: #243a30; --muted: #5c6f64; --paper: #f7f8f4; --surface: #ffffff;
+  --line: #dce4d9; --blue: #25634b; --blue-soft: #e8f0e6;
+  --green: #1e4d3b; --green-soft: #e4f0e8; --orange: #a85124; --orange-soft: #faf0e4;
+  --bg: #f7f8f4; --panel: #ffffff; --fg: #243a30; --dim: #5c6f64;
+  --edge: #dce4d9; --board: #f4f6f0; --trace: #6c8376;
+  --up: #25634b; --up-hot: #2f7d5f; --up-fill: #e8f0e6;
+  --down: #a85124; --down-hot: #c9612d; --down-fill: #faf0e4;
+  --bit: #1e4d3b; --bit-fill: #e4f0e8;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+:root[data-lab-kind="coa"] :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:root[data-lab-kind="coa"] :is(.masthead, .top) {
+  background: linear-gradient(135deg, #1b3b2e, #12281f);
+  color: #f4f8f5;
+}
+:root[data-lab-kind="coa"] :is(.masthead .course, .top .eyebrow) { color: #b9d4c4; }
+:root[data-lab-kind="coa"] :is(.masthead h1, .top h1) {
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  font-weight: 650;
+  letter-spacing: .015em;
+}
+:root[data-lab-kind="coa"] .tabs button { color: #cce0d4; }
+:root[data-lab-kind="coa"] .tabs button:not([aria-selected="true"]):hover {
+  background: rgba(255, 255, 255, .11);
+  color: #fff;
+}
+:root[data-lab-kind="coa"] .tabs button[aria-selected="true"] {
+  background: var(--paper);
+  color: var(--green);
+}
+:root[data-lab-kind="coa"] :is(.btn, .control) { border-color: #cbd7ca; }
+:root[data-lab-kind="coa"] :is(.btn, .control):hover:not(:disabled),
+:root[data-lab-kind="coa"] :is(.preset, .control)[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--green);
+}
+:root[data-lab-kind="coa"] :is(.btn.primary, .control.primary) {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+:root[data-lab-kind="coa"] :is(.btn.primary, .control.primary):hover:not(:disabled) {
+  background: #1a4b38;
+  border-color: #1a4b38;
+  color: #fff;
+}
+:root[data-lab-kind="coa"] :is(input, select, textarea) {
+  border-color: #cbd7ca;
+  background: #f8faf6;
+}
+:root[data-lab-kind="coa"] .canvas {
+  background-color: #f8faf6;
+  background-image: radial-gradient(#d3ded2 1px, transparent 1px);
+}
+:root[data-lab-kind="coa"] .equations { background: #f4f7f2; }
+:root[data-lab-kind="coa"] .card { border-color: #d4dfd4; }
+:root[data-lab-kind="coa"] .card.read { background: var(--blue-soft); border-color: #8ab89f; color: var(--green); }
+:root[data-lab-kind="coa"] .net.on { stroke: #25634b; }
+:root[data-lab-kind="coa"] .unit.on { fill: #e8f0e6; stroke: #2f7d5f; }
+:root[data-lab-kind="coa"] .pipe td { border-color: #d4dfd4; }
+:root[data-lab-kind="coa"] .pipe td.fwd { background: #e8f0e6; border-color: #8ab89f; color: #1e4d3b; }
+:root[data-lab-kind="coa"] .pipe tr.active td { box-shadow: inset 0 -2px #25634b; }
+:root[data-lab-kind="coa"] .pipe tr.active th { color: #25634b; }
+:root[data-lab-kind="coa"] .bar i { background: #3b8064; }
+:root[data-lab-kind="coa"] .bar.on { background: #e8f0e6; border-color: #8ab89f; }
+:root[data-lab-kind="coa"] .trail li.active { outline-color: #25634b; }
+:root[data-lab-kind="coa"] progress { accent-color: var(--blue); }
+
+/* COA header theme toggle button */
+button.ln-lab-theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 3px 10px;
+  border: 1px solid rgba(220, 238, 228, .32);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .08);
+  color: #e8f4eb;
+  font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+button.ln-lab-theme:hover,
+button.ln-lab-theme:focus-visible {
+  background: rgba(255, 255, 255, .18);
+  border-color: rgba(220, 238, 228, .65);
+  color: #fff;
+}
+
+/* Keep register hex values on one line and provide horizontal scroll cues on narrow screens. */
+:root[data-lab-kind="coa"] .cards {
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+}
+:root[data-lab-kind="coa"] .card b {
+  white-space: nowrap;
+  font-size: .86rem;
+}
+:root[data-lab-kind="coa"] .scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+@media (max-width: 960px) {
+  :root[data-lab-kind="coa"] .scroll:has(.diagram, .hardware, .pipe, .path-diagram, .hazard-net, .wave-plot, .bit-grid, .word-grid) {
+    position: relative;
+    padding-bottom: 6px;
+    background: linear-gradient(to left, rgba(37, 99, 75, .09), transparent 18px);
+    border-radius: 8px;
+  }
+  :root[data-lab-kind="coa"] .scroll:has(.diagram, .hardware, .pipe, .path-diagram, .hazard-net, .wave-plot, .bit-grid, .word-grid)::before {
+    content: "← 左右滑动查看完整视图 →";
+    display: block;
+    position: sticky;
+    left: 0;
+    margin-bottom: 6px;
+    font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: var(--muted, #5c6f64);
+    text-align: right;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eef4ec; --muted: #b8c9bc; --paper: #222d27; --surface: #2b3831;
+  --line: #496052; --blue: #a4dabf; --blue-soft: #2e4b3d;
+  --green: #b7e2ba; --green-soft: #2d4c3c; --orange: #f7c79c; --orange-soft: #503a2d;
+}
+:root[data-lab-kind="coa"][data-theme="dark"] {
+  --bg: #222d27; --panel: #2b3831; --fg: #eef4ec; --dim: #b8c9bc;
+  --edge: #496052; --board: #1c2721; --trace: #96b6a3;
+  --up: #a4dabf; --up-hot: #7be0b3; --up-fill: #2e4b3d;
+  --down: #f7c79c; --down-hot: #ffb066; --down-fill: #503a2d;
+  --bit: #b7e2ba; --bit-fill: #2e4b3d;
+}
+:root[data-theme="dark"] :is(.masthead, .top) { background: #1f3329; }
+:root[data-theme="dark"] .tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] :is(.btn, .control, input, textarea, select, .equations, .metric) {
+  background-color: var(--surface); color: var(--ink); border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.btn.primary, .control.primary) { background: #3e6b53; border-color: #3e6b53; color: #f4faf1; }
+:root[data-theme="dark"] :is(.btn, .control):hover:not(:disabled),
+:root[data-theme="dark"] :is(.preset, .control)[aria-pressed="true"] { background: #354e3f; color: #dff2df; border-color: #6f9a7f; }
+:root[data-theme="dark"] .metric.good { color: var(--green); background: var(--green-soft); }
+:root[data-theme="dark"] .metric.bad { color: var(--orange); background: var(--orange-soft); }
+/* The diagrams include literal SVG fills, waveform colors and CSS gradients.
+   Transform their light palette as a group to retain every state distinction. */
+:root[data-theme="dark"] .canvas {
+  color-scheme: light;
+  --ink: #172535; --muted: #526476; --paper: #eef3f7; --surface: #fff;
+  --line: #d7e0e8; --blue: #195bbb; --blue-soft: #e8f1ff;
+  --green: #14664f; --green-soft: #e3f4ed; --orange: #984217; --orange-soft: #fff0df;
+  color: var(--ink); filter: invert(.9) hue-rotate(180deg);
+}
+</style>
+<script data-lab-theme>
+// Embedded in standalone labs so downloaded HTML works without a server.
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames still follow their browser preference. */ }
+
+  function syncButtons() {
+    const dark = root.dataset.theme === 'dark';
+    for (const btn of document.querySelectorAll('#theme, .ln-lab-theme')) {
+      btn.setAttribute('aria-pressed', String(dark));
+      btn.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
+      btn.title = dark ? '切换浅色模式' : '切换深色模式';
+      btn.textContent = dark ? '浅色' : '深色';
+    }
+  }
+
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light'
+      ? value : darkDefault ? 'dark' : 'light';
+    syncButtons();
+  }
+
+  function toggleTheme() {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem(key, next); } catch {}
+    syncButtons();
+  }
+
+  function mountCoaThemeToggle() {
+    if (root.dataset.labKind !== 'coa' || document.getElementById('theme')) return;
+    const headerWrap = document.querySelector('header.masthead > .wrap, header.top > .wrap');
+    if (!headerWrap) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'theme';
+    btn.className = 'ln-lab-theme';
+    btn.addEventListener('click', toggleTheme);
+    const links = headerWrap.querySelector('.ln-topbar-links');
+    if (links) {
+      links.prepend(btn);
+    } else {
+      const label = headerWrap.querySelector('.course, .eyebrow');
+      if (label) {
+        let row = headerWrap.querySelector('.ln-lab-top-row');
+        if (!row) {
+          row = document.createElement('div');
+          row.className = 'ln-lab-top-row';
+          label.before(row);
+          row.append(label);
+        }
+        row.append(btn);
+      } else {
+        headerWrap.prepend(btn);
+      }
+    }
+    syncButtons();
+  }
+
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(syncButtons).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  document.addEventListener('DOMContentLoaded', () => {
+    mountCoaThemeToggle();
+    syncButtons();
+  });
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../../../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../../../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="wrap"><p class="course">计算机组成原理 · 期末冲刺复习</p><h1>考前手画图 A4 默写模板</h1></div></header>
+
+<main>
+<div class="toolbar no-print">
+  <span class="ttl">计算机组成原理 · 考前手画图默写册</span>
+  <span class="switch" role="group" aria-label="模式切换">
+    <button type="button" id="btnQuiz" onclick="setMode('quiz')">默写模式（挖空版 · 打印手画）</button>
+    <button type="button" id="btnAns" class="on" onclick="setMode('ans')">核对模式（完整答案版）</button>
+  </span>
+  <span class="state" id="modeState">当前：核对模式</span>
+  <span class="tip">打印：先切到「默写模式」→ Ctrl+P → 纸张 A4、缩放 100%、边距「无」、勾选「背景图形」。</span>
+</div>
+
+<!-- ============================================================ -->
+<!-- 第 1 页：单周期 MIPS 数据通路 + 两级控制器                      -->
+<!-- ============================================================ -->
+<section class="page" id="p1">
+  <header class="ph">
+    <h2>① 单周期 MIPS 数据通路 + 两级控制器<span class="sub">黑笔手画：连线 / 位宽 / 4 个 MUX 的 0·1 端口 / 控制信号名</span></h2>
+    <span class="pg">1 / 6</span>
+  </header>
+
+  <figure>
+  <svg viewBox="0 0 700 700" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a1" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#000"/></marker>
+      <marker id="a1g" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8a9099"/></marker>
+    </defs>
+
+    <!-- ========== 1. 数据/地址连线（答案版） ========== -->
+    <g class="ans">
+      <path class="w" d="M145 277H225" marker-end="url(#a1)"/>
+      <path class="w" d="M100 255V192" marker-end="url(#a1)"/>
+      <path class="w" d="M35 176H55" marker-end="url(#a1)"/>
+      <path class="w" d="M100 150V120H425V108H440" marker-end="url(#a1)"/>
+      <path class="w" d="M368 120V100" marker-end="url(#a1)"/>
+      <path class="w" d="M300 79H330" marker-end="url(#a1)"/>
+      <path class="w" d="M416 79H430V134H440" marker-end="url(#a1)"/>
+      <path class="w" d="M474 118H486V38H32V275H55" marker-end="url(#a1)"/>
+      <path class="w" d="M400 425V285H405V275" marker-end="url(#a1)"/>
+      <path class="w" d="M433 255H452V151" marker-end="url(#a1)"/>
+      <path class="w" d="M425 478H448V638H489" marker-end="url(#a1)"/>
+      <path class="w" d="M440 478V450H495" marker-end="url(#a1)"/>
+      <path class="w" d="M615 465H635V612H489" marker-end="url(#a1)"/>
+      <path class="w" d="M455 625H430V665H40V500H55" marker-end="url(#a1)"/>
+      <path class="w" d="M279 505H290V490H330" marker-end="url(#a1)"/>
+      <path class="w" d="M185 510H225V495H245" marker-end="url(#a1)"/>
+      <path class="w" d="M215 510V560H470V490H495" marker-end="url(#a1)"/>
+      <path class="w" d="M200 620H190V515H245" marker-end="url(#a1)"/>
+      <path class="w" d="M355 365H375V572H252V600" marker-end="url(#a1)"/>
+      <path class="w" d="M355 290H360V400H110V390" marker-end="url(#a1)"/>
+      <path class="w" d="M355 315H390V425H249" marker-end="url(#a1)"/>
+      <path class="w" d="M355 340H415V450H249" marker-end="url(#a1)"/>
+      <path class="w" d="M185 472H330" marker-end="url(#a1)"/>
+      <path class="w" d="M355 262H372V215H475" marker-end="url(#a1)"/>
+      <path class="w" d="M375 540H460V340H475" marker-end="url(#a1)"/>
+      <!-- 控制信号（虚线） -->
+      <path class="wd" d="M378 245H395" marker-end="url(#a1)"/>
+      <path class="wd" d="M525 295V308" marker-end="url(#a1)"/>
+      <path class="wd" d="M510 360V405H420V420" marker-end="url(#a1)"/>
+      <path class="wd" d="M232 470V461" marker-end="url(#a1)"/>
+      <path class="wd" d="M262 541V530" marker-end="url(#a1)"/>
+      <path class="wd" d="M472 668V657" marker-end="url(#a1)"/>
+      <path class="wd" d="M150 562V551" marker-end="url(#a1)"/>
+      <path class="wd" d="M530 526V512" marker-end="url(#a1)"/>
+      <path class="wd" d="M575 526V512" marker-end="url(#a1)"/>
+    </g>
+
+    <!-- ========== 2. 部件方框 ========== -->
+    <g class="ans">
+      <rect class="bx" x="55" y="255" width="90" height="45"/>
+      <rect class="bx" x="55" y="150" width="90" height="42"/>
+      <rect class="bx" x="215" y="58" width="86" height="42"/>
+      <rect class="bx" x="330" y="58" width="86" height="42"/>
+      <polygon class="bx" points="440,85 474,97 474,143 440,155"/>
+      <path class="bx" d="M395 235 H414 A20 20 0 0 1 414 275 H395 Z"/>
+      <rect class="bx" x="225" y="245" width="130" height="130"/>
+      <rect class="bx" x="475" y="165" width="140" height="130"/>
+      <rect class="bx" x="475" y="310" width="140" height="50"/>
+      <rect class="bx" x="55" y="390" width="130" height="160"/>
+      <polygon class="bx" points="245,475 279,487 279,523 245,535"/>
+      <rect class="bx" x="330" y="425" width="95" height="70"/>
+      <rect class="bx" x="495" y="415" width="120" height="95"/>
+      <polygon class="bx" points="249,405 249,465 215,453 215,417"/>
+      <polygon class="bx" points="489,595 489,655 455,643 455,607"/>
+      <rect class="bx" x="200" y="600" width="105" height="40"/>
+    </g>
+
+    <!-- ========== 3. 默写版：只留部件外框与“待画”提示 ========== -->
+    <g class="qonly">
+      <rect class="ghost" x="55" y="255" width="90" height="45"/>
+      <rect class="ghost" x="55" y="150" width="90" height="42"/>
+      <rect class="ghost" x="215" y="58" width="86" height="42"/>
+      <rect class="ghost" x="330" y="58" width="86" height="42"/>
+      <polygon class="ghost" points="440,85 474,97 474,143 440,155"/>
+      <path class="ghost" d="M395 235 H414 A20 20 0 0 1 414 275 H395 Z"/>
+      <rect class="ghost" x="225" y="245" width="130" height="130"/>
+      <rect class="ghost" x="475" y="165" width="140" height="130"/>
+      <rect class="ghost" x="475" y="310" width="140" height="50"/>
+      <rect class="ghost" x="55" y="390" width="130" height="160"/>
+      <polygon class="ghost" points="245,475 279,487 279,523 245,535"/>
+      <rect class="ghost" x="330" y="425" width="95" height="70"/>
+      <rect class="ghost" x="495" y="415" width="120" height="95"/>
+      <polygon class="ghost" points="249,405 249,465 215,453 215,417"/>
+      <polygon class="ghost" points="489,595 489,655 455,643 455,607"/>
+      <rect class="ghost" x="200" y="600" width="105" height="40"/>
+    </g>
+
+    <!-- ========== 4. 部件名（两版都显示，作为手画提示） ========== -->
+    <g>
+      <text class="s13 b mid cb" x="100" y="277">PC</text>
+      <text class="s105 mid cb" x="100" y="171">Adder</text>
+      <text class="s95 mid cb" x="258" y="70">Shift</text>
+      <text class="s95 mid cb" x="258" y="86">left 2</text>
+      <text class="s105 mid cb" x="373" y="79">Adder</text>
+      <text class="s95 mid cb" x="453" y="120">MUX</text>
+      <text class="s10 mid cb" x="283" y="300">Instruction</text>
+      <text class="s10 mid cb" x="283" y="315">memory</text>
+      <text class="s11 b mid cb" x="545" y="181">Control unit</text>
+      <text class="s85 mid cb" x="545" y="196">主译码器 Main Decoder</text>
+      <text class="s10 mid cb" x="545" y="329">ALU control</text>
+      <text class="s85 mid cb" x="545" y="345">ALU 译码器</text>
+      <text class="s13 b mid cb" x="377" y="460">ALU</text>
+      <text class="s105 mid cb" x="555" y="458">Data memory</text>
+      <text class="s10 mid cb" x="120" y="470">Register file</text>
+      <text class="s85 st cb" x="60" y="414">32 × 32</text>
+      <text class="s85 en cb" x="181" y="428">Write register</text>
+      <text class="s85 en cb" x="181" y="470">Read data 1</text>
+      <text class="s85 en cb" x="181" y="504">Read data 2</text>
+      <text class="s85 st cb" x="60" y="497">Write data</text>
+      <text class="s10 mid cb" x="252" y="615">Sign extend</text>
+      <text class="s85 mid cb" x="252" y="630">16 → 32</text>
+    </g>
+
+    <!-- ========== 5. 控制单元输出清单（答案版） ========== -->
+    <g class="ans s85 mid">
+      <text x="545" y="213">输入 op[31:26]</text>
+      <text x="545" y="227">RegDst　RegWrite</text>
+      <text x="545" y="241">ALUSrc　MemRead</text>
+      <text x="545" y="255">MemWrite　MemtoReg</text>
+      <text x="545" y="269">Branch　ALUOp[1:0]</text>
+    </g>
+    <g class="qonly">
+      <rect class="blankq" x="490" y="205" width="110" height="76" rx="2"/>
+      <text class="s85 mid" x="545" y="240">(在此写出全部控制信号)</text>
+    </g>
+
+    <!-- ========== 6. 标注：位宽 / 端口号 / 控制信号名（答案版） ========== -->
+    <g class="ans">
+      <text class="s95 st" x="358" y="258">31:26</text>
+      <text class="s95 st" x="358" y="286">25:21</text>
+      <text class="s95 st" x="358" y="311">20:16</text>
+      <text class="s95 st" x="358" y="336">15:11</text>
+      <text class="s95 st" x="358" y="361">15:0</text>
+      <text class="s95 en" x="362" y="535">5:0</text>
+      <text class="s85 st" x="155" y="270">32</text>
+      <text class="s85 st" x="292" y="465">32</text>
+      <text class="s85 st" x="640" y="560">32</text>
+      <text class="s85 mid" x="300" y="660">32</text>
+      <text class="s85 st" x="378" y="505">16</text>
+      <text class="s85 mid" x="44" y="166">4</text>
+      <!-- 4 个 MUX 的 0/1 端口 -->
+      <text class="s95 st" x="446" y="106">0</text>
+      <text class="s95 st" x="446" y="142">1</text>
+      <text class="s95 st" x="251" y="491">0</text>
+      <text class="s95 st" x="251" y="521">1</text>
+      <text class="s95 st" x="220" y="422">0</text>
+      <text class="s95 st" x="220" y="448">1</text>
+      <text class="s95 st" x="461" y="611">0</text>
+      <text class="s95 st" x="461" y="641">1</text>
+      <!-- 控制信号名 -->
+      <text class="s95 st" x="460" y="176">PCSrc</text>
+      <text class="s95 mid" x="222" y="482">RegDst</text>
+      <text class="s95 mid" x="262" y="553">ALUSrc</text>
+      <text class="s95 mid" x="472" y="678">MemtoReg</text>
+      <text class="s95 mid" x="150" y="573">RegWrite</text>
+      <text class="s85 mid" x="528" y="537">MemWrite</text>
+      <text class="s85 mid" x="578" y="537">MemRead</text>
+      <text class="s95 en" x="386" y="241">Branch</text>
+      <text class="s95 en" x="398" y="415">Zero</text>
+      <text class="s85 st" x="530" y="305">ALUOp[1:0]</text>
+      <text class="s85 st" x="515" y="397">ALUControl[3:0]</text>
+      <text class="s85 en" x="700" y="16">── 数据/地址　┄┄ 控制信号　未标注位宽者均为 32 位</text>
+    </g>
+    <!-- 默写版提示 -->
+    <g class="qonly">
+      <text class="s85 en" x="700" y="16">── 数据/地址　┄┄ 控制信号　未标注位宽者均为 32 位</text>
+      <text class="s85 st" x="358" y="258">?:?</text>
+      <text class="s85 st" x="358" y="286">?:?</text>
+      <text class="s85 st" x="358" y="311">?:?</text>
+      <text class="s85 st" x="358" y="336">?:?</text>
+      <text class="s85 st" x="358" y="361">?:?</text>
+      <text class="s85 st" x="530" y="305">?[1:0]</text>
+      <text class="s85 st" x="515" y="397">?[3:0]</text>
+      <text class="s85 st" x="446" y="106">?</text>
+      <text class="s85 st" x="446" y="142">?</text>
+      <text class="s85 st" x="251" y="491">?</text>
+      <text class="s85 st" x="251" y="521">?</text>
+      <text class="s85 st" x="220" y="422">?</text>
+      <text class="s85 st" x="220" y="448">?</text>
+      <text class="s85 st" x="461" y="611">?</text>
+      <text class="s85 st" x="461" y="641">?</text>
+    </g>
+  </svg>
+  <figcaption>图 1　单周期 MIPS 完整数据通路 + 两级控制器：<b>主译码器</b>吃 op[31:26] 出 9 个控制信号，其中 ALUOp[1:0] 与 funct[5:0] 再送 <b>ALU control</b>；<b>PCSrc = Branch · Zero</b>（与门），beq 成立时 PC ← PC+4 + (SignExt(imm)﹤﹤2)。</figcaption>
+  </figure>
+
+  <!-- 右下角空白真值表 -->
+  <div class="tables">
+    <table class="tt">
+      <caption>主译码器真值表（Main Decoder）　—— 默写模式请手填</caption>
+      <thead>
+        <tr><th>指令</th><th>op[31:26]</th><th>RegDst</th><th>ALUSrc</th><th>MemtoReg</th><th>RegWrite</th><th>MemRead</th><th>MemWrite</th><th>Branch</th><th>ALUOp[1:0]</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="k">R 型</td><td><span class="ans">000000</span></td><td><span class="ans">1</span></td><td><span class="ans">0</span></td><td><span class="ans">0</span></td><td><span class="ans">1</span></td><td><span class="ans">0</span></td><td><span class="ans">0</span></td><td><span class="ans">0</span></td><td><span class="ans">10</span></td></tr>
+        <tr><td class="k">lw</td><td><span class="ans">100011</span></td><td><span class="ans">0</span></td><td><span class="ans">1</span></td><td><span class="ans">1</span></td><td><span class="ans">1</span></td><td><span class="ans">1</span></td><td><span class="ans">0</span></td><td><span class="ans">0</span></td><td><span class="ans">00</span></td></tr>
+        <tr><td class="k">sw</td><td><span class="ans">101011</span></td><td><span class="ans">X</span></td><td><span class="ans">1</span></td><td><span class="ans">X</span></td><td><span class="ans">0</span></td><td><span class="ans">0</span></td><td><span class="ans">1</span></td><td><span class="ans">0</span></td><td><span class="ans">00</span></td></tr>
+        <tr><td class="k">beq</td><td><span class="ans">000100</span></td><td><span class="ans">X</span></td><td><span class="ans">0</span></td><td><span class="ans">X</span></td><td><span class="ans">0</span></td><td><span class="ans">0</span></td><td><span class="ans">0</span></td><td><span class="ans">1</span></td><td><span class="ans">01</span></td></tr>
+      </tbody>
+    </table>
+    <table class="tt">
+      <caption>ALU 译码器真值表（ALU Decoder）　—— 手填</caption>
+      <thead>
+        <tr><th>ALUOp[1:0]</th><th>funct[5:0]</th><th>ALU 运算</th><th>ALUControl[3:0]</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="ans">00</span></td><td><span class="ans">xxxxxx</span></td><td><span class="ans">加 add</span></td><td><span class="ans">0010</span></td></tr>
+        <tr><td><span class="ans">01</span></td><td><span class="ans">xxxxxx</span></td><td><span class="ans">减 sub（判零）</span></td><td><span class="ans">0110</span></td></tr>
+        <tr><td><span class="ans">10</span></td><td><span class="ans">100000</span></td><td><span class="ans">加 add</span></td><td><span class="ans">0010</span></td></tr>
+        <tr><td><span class="ans">10</span></td><td><span class="ans">100010</span></td><td><span class="ans">减 sub</span></td><td><span class="ans">0110</span></td></tr>
+        <tr><td><span class="ans">10</span></td><td><span class="ans">100100</span></td><td><span class="ans">与 and</span></td><td><span class="ans">0000</span></td></tr>
+        <tr><td><span class="ans">10</span></td><td><span class="ans">100101</span></td><td><span class="ans">或 or</span></td><td><span class="ans">0001</span></td></tr>
+        <tr><td><span class="ans">10</span></td><td><span class="ans">101010</span></td><td><span class="ans">小于置位 slt</span></td><td><span class="ans">0111</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chk">
+    <h3>默写自检清单（第 1 页）</h3>
+    <ul>
+      <li>PC → Instruction memory 的连线画出并标 32 位</li>
+      <li>PC+4 加法器：输入 PC 与常量 4，输出回 PCSrc MUX 的 0 端</li>
+      <li>分支加法器：输入 PC+4 与 (SignExt(imm)≪2)，输出进 PCSrc MUX 的 1 端</li>
+      <li>4 个 MUX 的 0/1 端口与控制信号名：RegDst / ALUSrc / MemtoReg / PCSrc</li>
+      <li>Write register 的来源：20:16 与 15:11 经 RegDst 选择</li>
+      <li>Sign extend 输入 15:0，输出 32 位送 ALUSrc MUX 的 1 端</li>
+      <li>ALU：A 端=Read data 1，B 端=ALUSrc MUX，输出 Zero → 与 Branch 相与</li>
+      <li>Data memory：地址=ALU 结果，写数据=Read data 2，读数据送 MemtoReg MUX</li>
+      <li>两级译码：主译码器(31:26)→ALUOp[1:0]，ALU control 再结合 funct[5:0]</li>
+      <li>主译码器 9 个输出逐一填对（含 X 无关项）</li>
+      <li>ALU 译码器 7 行填对（00→0010，01→0110 等）</li>
+      <li>回写路径：MemtoReg MUX → Write data（32 位）</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 第 2 页：扩展新指令画布（addi / ori / j / jal）                 -->
+<!-- ============================================================ -->
+<section class="page" id="p2">
+  <header class="ph">
+    <h2>② 扩展新指令：addi / ori / j / jal<span class="sub">灰色底图＝已给单周期通路，空白与虚线框＝现场添线改造</span></h2>
+    <span class="pg">2 / 6</span>
+  </header>
+
+  <figure>
+  <svg viewBox="0 0 700 400" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a2" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8a9099"/></marker>
+    </defs>
+    <!-- 灰色基础通路 -->
+    <g class="gw">
+      <path d="M80 150V120" marker-end="url(#a2)"/>
+      <path d="M80 90V72H250" marker-end="url(#a2)"/>
+      <path d="M110 167H170" marker-end="url(#a2)"/>
+      <path d="M170 120H155V215" marker-end="url(#a2)"/>
+      <path d="M130 250H250" marker-end="url(#a2)"/>
+      <path d="M330 255H400" marker-end="url(#a2)"/>
+      <path d="M505 265H520V300H381" marker-end="url(#a2)"/>
+      <path d="M330 275H368V300" marker-end="url(#a2)"/>
+      <path d="M355 319H20V240H30" marker-end="url(#a2)"/>
+      <path d="M120 318H190" marker-end="url(#a2)"/>
+      <path d="M216 300V285H250" marker-end="url(#a2)"/>
+      <path d="M278 82H310V140H14V167H30" marker-end="url(#a2)"/>
+    </g>
+    <g class="ghost">
+      <rect x="30" y="150" width="80" height="34"/>
+      <rect x="30" y="90" width="80" height="30"/>
+      <rect x="150" y="60" width="80" height="30"/>
+      <rect x="170" y="95" width="110" height="90"/>
+      <rect x="30" y="215" width="100" height="70"/>
+      <rect x="30" y="305" width="90" height="26"/>
+      <rect x="250" y="230" width="80" height="55"/>
+      <rect x="400" y="220" width="105" height="65"/>
+      <rect x="430" y="90" width="110" height="50"/>
+      <rect x="430" y="155" width="110" height="28"/>
+      <polygon points="250,60 278,68 278,96 250,104"/>
+      <rect x="145" y="240" width="26" height="38"/>
+      <rect x="190" y="300" width="26" height="38"/>
+      <rect x="355" y="300" width="26" height="38"/>
+    </g>
+    <g fill="#555">
+      <text class="s95 mid cb" x="70" y="167">PC</text>
+      <text class="s9 mid cb" x="70" y="105">Adder</text>
+      <text class="s9 mid cb" x="190" y="75">Adder</text>
+      <text class="s95 mid cb" x="225" y="133">Instruction</text>
+      <text class="s95 mid cb" x="225" y="147">memory</text>
+      <text class="s95 mid cb" x="80" y="246">Register file</text>
+      <text class="s9 mid cb" x="75" y="318">Sign extend</text>
+      <text class="s11 b mid cb" x="290" y="261">ALU</text>
+      <text class="s95 mid cb" x="452" y="248">Data</text>
+      <text class="s95 mid cb" x="452" y="262">memory</text>
+      <text class="s95 mid cb" x="485" y="112">Control unit</text>
+      <text class="s85 mid cb" x="485" y="126">主译码器</text>
+      <text class="s9 mid cb" x="485" y="170">ALU control</text>
+      <text class="s8 mid cb" x="264" y="54">MUX</text>
+      <text class="s8 mid cb" x="158" y="236">MUX</text>
+      <text class="s8 mid cb" x="203" y="296">MUX</text>
+      <text class="s8 mid cb" x="368" y="296">MUX</text>
+    </g>
+
+    <!-- 留白改造区 -->
+    <g class="qmark">
+      <rect x="545" y="58" width="140" height="120"/>
+      <rect x="30" y="342" width="290" height="50"/>
+      <rect x="350" y="342" width="335" height="50"/>
+    </g>
+    <g>
+      <text class="s95 b mid" x="615" y="76">① j / jal 改造区</text>
+      <text class="s8 mid" x="615" y="92">PC 下一地址逻辑</text>
+      <text class="s8 mid" x="615" y="105">26 位拼接 · 3 选 1</text>
+      <text class="s95 b mid" x="175" y="360">② addi / ori 改造区</text>
+      <text class="s8 mid" x="175" y="376">立即数扩展 + ALU 输入</text>
+      <text class="s95 b mid" x="517" y="360">③ jal 改造区</text>
+      <text class="s8 mid" x="517" y="376">PC+4 回写 $31（新增 MUX / 写使能）</text>
+      <text class="s9 st" x="30" y="30">灰色＝已给基础通路；虚线框与空白处＝用红笔／黑笔现场添线、加框、标信号名</text>
+    </g>
+  </svg>
+  <figcaption>图 2　改造画布：<b>addi</b> 只需改控制 + 复用符号扩展；<b>ori</b> 必须新增零扩展（或扩展 Sign extend 加控制）；<b>j</b> 要新增 26 位拼接与 Jump 信号；<b>jal</b> 还要多一路「PC+4 → $31」的回写。</figcaption>
+  </figure>
+
+  <div class="cards">
+    <div class="card">
+      <h4>① addi rt, rs, imm</h4>
+      <ol>
+        <li>立即数用<b>符号扩展</b>还是零扩展？为什么？</li>
+        <li>主译码器新增这一行：RegDst / ALUSrc / MemtoReg / RegWrite / MemRead / MemWrite / Branch / ALUOp 各取什么？</li>
+        <li>ALUOp 取什么？要不要改 ALU 译码器？ALUControl = ?</li>
+        <li>连线：15:0 → Sign extend → ALUSrc MUX 的 1 端 → ALU B。</li>
+      </ol>
+      <div class="lines"></div>
+    </div>
+    <div class="card">
+      <h4>② ori rt, rs, imm</h4>
+      <ol>
+        <li>ori 的 imm 是 0～65535 无符号数，为什么不能直接用符号扩展？</li>
+        <li>ALUOp = ?　ALUControl = ?（OR 是哪 4 位）</li>
+        <li>新增 Zero-extend 单元与 2 选 1 MUX，选择信号叫什么？画在 Sign extend 旁。</li>
+        <li>主译码器新增行里哪些是 X（无关）？</li>
+      </ol>
+      <div class="lines"></div>
+    </div>
+    <div class="card">
+      <h4>③ j target</h4>
+      <ol>
+        <li>目标地址 = { PC+4[31:28], instr[25:0], 2'b00 }，共 32 位（拼接，不是相加）。</li>
+        <li>新增 <b>Jump</b> 信号：PCSrc MUX 由 2 选 1 变 3 选 1（或再加一级 MUX）。</li>
+        <li>画出 25:0 → 左移 2 → 与 PC+4 高 4 位拼接 → PC 的连线；标出位宽。</li>
+      </ol>
+      <div class="lines"></div>
+    </div>
+    <div class="card">
+      <h4>④ jal target</h4>
+      <ol>
+        <li>跳转同时把 <b>PC+4</b> 写入 <b>$31</b>（返回地址）。</li>
+        <li>RegDst 需 3 选 1（rt / rd / 31）；MemtoReg 需 3 选 1（ALU / 存储器 / PC+4）。</li>
+        <li>新增 JumpAndLink 信号；画出 $31 的写使能与 PC+4 回写通路。</li>
+      </ol>
+      <div class="lines"></div>
+    </div>
+  </div>
+
+  <div class="chk">
+    <h3>默写自检清单（第 2 页）</h3>
+    <ul>
+      <li>addi：Sign extend + ALUSrc=1 + RegDst=0 + MemtoReg=0 + RegWrite=1，ALUOp=10（加）</li>
+      <li>addi 也可 ALUOp=00 直接让 ALU 做加法（此时不需 funct）</li>
+      <li>ori：零扩展 + ALUOp=10 + funct 不能直接用（ori 无 funct）→ 必须由主译码器给 ALUOp 特值或用 ALUOp=11</li>
+      <li>j：目标地址是拼接（PC+4 高 4 位 + 26 位左移 2），无符号扩展、无加法器</li>
+      <li>j：Jump=1 时 PCSrc 的第 3 路输入被选中，Branch/Zero 结果被忽略</li>
+      <li>jal：写 $31 需要把 31 作为一个新 MUX 输入（RegDst 变 2 位控制）</li>
+      <li>jal：MemtoReg 增加 PC+4 一路，注意 PC+4 已在 PC+4 加法器处可用</li>
+      <li>所有新增控制信号都要回到主译码器，并在真值表里补一行</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 第 3 页：时序逻辑器件 + 波形                                   -->
+<!-- ============================================================ -->
+<section class="page" id="p3">
+  <header class="ph">
+    <h2>③ 常用时序逻辑器件 + 波形默写<span class="sub">符号、触发条件、Q 波形三件套</span></h2>
+    <span class="pg">3 / 6</span>
+  </header>
+
+  <figure>
+  <svg viewBox="0 0 700 148" xmlns="http://www.w3.org/2000/svg">
+    <!-- ① D 锁存器 -->
+    <rect class="bx" x="55" y="40" width="80" height="72"/>
+    <text class="s85 mid cb" x="95" y="76">D</text>
+    <text class="s8 mid cb" x="95" y="90">Latch</text>
+    <path class="w" d="M22 56H55" marker-end="url(#a1)"/>
+    <path class="w" d="M22 94H55" marker-end="url(#a1)"/>
+    <path class="w" d="M135 56H168" marker-end="url(#a1)"/>
+    <path class="w" d="M135 94H168" marker-end="url(#a1)"/>
+    <text class="s95 st" x="26" y="50">D</text>
+    <text class="s95 st" x="26" y="88">EN</text>
+    <text class="s95 st" x="171" y="50">Q</text>
+    <text class="s95 st" x="171" y="88">/Q</text>
+    <text class="s95 b mid" x="95" y="24">① D 锁存器</text>
+
+    <!-- ② 上升沿 DFF -->
+    <rect class="bx" x="220" y="40" width="80" height="72"/>
+    <text class="s85 mid cb" x="260" y="76">D</text>
+    <text class="s8 mid cb" x="260" y="88">FF</text>
+    <path class="w" d="M187 52H220" marker-end="url(#a1)"/>
+    <path class="w" d="M187 88H212" marker-end="url(#a1)"/>
+    <polygon class="bx" points="220,80 220,96 232,88"/>
+    <path class="w" d="M300 56H333" marker-end="url(#a1)"/>
+    <path class="w" d="M300 94H333" marker-end="url(#a1)"/>
+    <text class="s95 st" x="190" y="46">D</text>
+    <text class="s95 st" x="178" y="82">CLK</text>
+    <text class="s95 st" x="336" y="50">Q</text>
+    <text class="s95 st" x="336" y="88">/Q</text>
+    <text class="s95 b mid" x="260" y="24">② 上升沿 D 触发器</text>
+
+    <!-- ③ 带 EN 的 DFF -->
+    <rect class="bx" x="385" y="40" width="80" height="72"/>
+    <text class="s85 mid cb" x="425" y="76">D</text>
+    <text class="s8 mid cb" x="425" y="88">FF</text>
+    <path class="w" d="M352 52H385" marker-end="url(#a1)"/>
+    <path class="w" d="M352 70H385" marker-end="url(#a1)"/>
+    <path class="w" d="M352 94H377" marker-end="url(#a1)"/>
+    <polygon class="bx" points="385,86 385,102 397,94"/>
+    <path class="w" d="M465 56H498" marker-end="url(#a1)"/>
+    <path class="w" d="M465 94H498" marker-end="url(#a1)"/>
+    <text class="s95 st" x="355" y="46">D</text>
+    <text class="s95 en" x="350" y="64">EN</text>
+    <text class="s95 en" x="348" y="88">CLK</text>
+    <text class="s95 st" x="501" y="50">Q</text>
+    <text class="s95 st" x="501" y="88">/Q</text>
+    <text class="s95 b mid" x="425" y="24">③ 带使能 EN 的 DFF</text>
+
+    <!-- ④ 同步/异步复位 DFF -->
+    <rect class="bx" x="560" y="40" width="80" height="72"/>
+    <text class="s85 mid cb" x="600" y="72">D</text>
+    <text class="s85 mid cb" x="600" y="96">FF</text>
+    <text class="s95 st" x="528" y="116">RST</text>
+    <path class="w" d="M527 50H560" marker-end="url(#a1)"/>
+    <path class="w" d="M527 74H552" marker-end="url(#a1)"/>
+    <polygon class="bx" points="560,66 560,82 572,74"/>
+    <path class="w" d="M527 102H560" marker-end="url(#a1)"/>
+    <path class="w" d="M640 56H673" marker-end="url(#a1)"/>
+    <path class="w" d="M640 94H673" marker-end="url(#a1)"/>
+    <text class="s95 st" x="530" y="44">D</text>
+    <text class="s95 en" x="524" y="68">CLK</text>
+    <text class="s95 st" x="528" y="116">RST</text>
+    <text class="s95 st" x="676" y="50">Q</text>
+    <text class="s95 st" x="676" y="88">/Q</text>
+    <text class="s9 b mid" x="600" y="24">④ 同步 / 异步复位 DFF</text>
+    <text class="s85 st" x="700" y="142">▷ = 时钟输入（边沿触发）；/Q 为反相输出</text>
+  </svg>
+  </figure>
+
+  <div class="fillrow">
+    <div class="fillcell"><b>① D 锁存器</b>
+      <div class="ans" style="margin-top:.6mm">EN = <b>1</b> 时透明（Q 跟随 D）；EN = <b>0</b> 时保持。<br>Q(t+1) = <b>EN·D + EN̄·Q</b></div>
+      <div class="qonly" style="margin-top:.6mm">EN = ______ 时透明（Q 跟随 D）；<br>EN = ______ 时保持。<br>Q(t+1) = __________________</div>
+      <span class="u"></span><span class="u2"></span>
+    </div>
+    <div class="fillcell"><b>② 上升沿 DFF</b>
+      <div class="ans" style="margin-top:.6mm">Q 只在 CLK 的 <b>上升沿（↑）</b> 采样 D，其余时刻保持。<br>Q(t+1) = <b>D</b>（仅 ↑ 沿）</div>
+      <div class="qonly" style="margin-top:.6mm">Q 只在 CLK 的 ________ 沿更新。<br>Q(t+1) = ______________</div>
+      <span class="u"></span><span class="u2"></span>
+    </div>
+    <div class="fillcell"><b>③ 带 EN 的 DFF</b>
+      <div class="ans" style="margin-top:.6mm">EN = 0 → Q <b>保持</b>；EN = 1 → 在 <b>↑ 沿</b> 采样 D。</div>
+      <div class="qonly" style="margin-top:.6mm">EN = 0 → Q __________；<br>EN = 1 → 在 ________ 沿采样 D。</div>
+      <span class="u"></span><span class="u2"></span>
+    </div>
+    <div class="fillcell"><b>④ 复位 DFF</b>
+      <div class="ans" style="margin-top:.6mm">同步复位：RST=1 且来 <b>↑ 沿</b> 时清零；<br>异步复位：RST=1 <b>立即</b> 清零（不等时钟）。</div>
+      <div class="qonly" style="margin-top:.6mm">同步：在 ________ 沿清零；<br>异步：RST=1 时 ________ 清零。</div>
+      <span class="u"></span><span class="u2"></span>
+    </div>
+  </div>
+
+  <figure style="margin-top:2mm">
+  <svg viewBox="0 0 700 348" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a3" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7.5" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#000"/></marker>
+  </defs>
+  <g stroke="#c9ced4" stroke-width="0.8" stroke-dasharray="2 3">
+    <line x1="95.0" y1="14" x2="95.0" y2="334"/>
+    <line x1="123.8" y1="14" x2="123.8" y2="334"/>
+    <line x1="152.5" y1="14" x2="152.5" y2="334"/>
+    <line x1="181.2" y1="14" x2="181.2" y2="334"/>
+    <line x1="210.0" y1="14" x2="210.0" y2="334"/>
+    <line x1="238.8" y1="14" x2="238.8" y2="334"/>
+    <line x1="267.5" y1="14" x2="267.5" y2="334"/>
+    <line x1="296.2" y1="14" x2="296.2" y2="334"/>
+    <line x1="325.0" y1="14" x2="325.0" y2="334"/>
+    <line x1="353.8" y1="14" x2="353.8" y2="334"/>
+    <line x1="382.5" y1="14" x2="382.5" y2="334"/>
+    <line x1="411.2" y1="14" x2="411.2" y2="334"/>
+    <line x1="440.0" y1="14" x2="440.0" y2="334"/>
+    <line x1="468.8" y1="14" x2="468.8" y2="334"/>
+    <line x1="497.5" y1="14" x2="497.5" y2="334"/>
+    <line x1="526.2" y1="14" x2="526.2" y2="334"/>
+    <line x1="555.0" y1="14" x2="555.0" y2="334"/>
+    <line x1="583.8" y1="14" x2="583.8" y2="334"/>
+    <line x1="612.5" y1="14" x2="612.5" y2="334"/>
+    <line x1="641.2" y1="14" x2="641.2" y2="334"/>
+    <line x1="670.0" y1="14" x2="670.0" y2="334"/>
+  </g>
+  <g stroke="#8f959c" stroke-width="0.9" stroke-dasharray="5 3">
+    <line x1="95.0" y1="14" x2="95.0" y2="334"/>
+    <line x1="210.0" y1="14" x2="210.0" y2="334"/>
+    <line x1="325.0" y1="14" x2="325.0" y2="334"/>
+    <line x1="440.0" y1="14" x2="440.0" y2="334"/>
+    <line x1="555.0" y1="14" x2="555.0" y2="334"/>
+  </g>
+  <g stroke="#c9ced4" stroke-width="0.8">
+    <line x1="95.0" y1="42" x2="670.0" y2="42"/>
+    <line x1="95.0" y1="82" x2="670.0" y2="82"/>
+    <line x1="95.0" y1="122" x2="670.0" y2="122"/>
+    <line x1="95.0" y1="162" x2="670.0" y2="162"/>
+    <line x1="95.0" y1="202" x2="670.0" y2="202"/>
+    <line x1="95.0" y1="242" x2="670.0" y2="242"/>
+    <line x1="95.0" y1="282" x2="670.0" y2="282"/>
+    <line x1="95.0" y1="322" x2="670.0" y2="322"/>
+  </g>
+  <text class="s75 mid" x="95.0" y="346">0</text>
+  <text class="s75 mid" x="210.0" y="346">4</text>
+  <text class="s75 mid" x="325.0" y="346">8</text>
+  <text class="s75 mid" x="440.0" y="346">12</text>
+  <text class="s75 mid" x="555.0" y="346">16</text>
+  <text class="s75 mid" x="670.0" y="346">20</text>
+  <text class="s75 st" x="20" y="346">时间片</text>
+  <text class="s75 st" x="213.0" y="12">↑ 上升沿</text>
+  <text class="s85 en cb" x="86" y="32">CLK</text>
+  <path class="w" d="M95.0 22.0 H152.5 V42.0 H210.0 V22.0 H267.5 V42.0 H325.0 V22.0 H382.5 V42.0 H440.0 V22.0 H497.5 V42.0 H555.0 V22.0 H612.5 V42.0 H670.0"/>
+  <text class="s85 en cb" x="86" y="72">D</text>
+  <path class="w" d="M95.0 82.0 H123.8 V62.0 H238.8 V82.0 H353.8 V62.0 H468.8 V82.0 H583.8 V62.0 H670.0"/>
+  <text class="s85 en cb" x="86" y="112">EN</text>
+  <path class="w" d="M95.0 102.0 H267.5 V122.0 H382.5 V102.0 H670.0"/>
+  <text class="s85 en cb" x="86" y="152">RST</text>
+  <path class="w" d="M95.0 162.0 H325.0 V142.0 H353.8 V162.0 H670.0"/>
+  <text class="s85 en cb" x="86" y="192">① Q（锁存器）</text>
+  <path class="w ans" d="M95.0 202.0 H123.8 V182.0 H238.8 V202.0 H382.5 V182.0 H468.8 V202.0 H583.8 V182.0 H670.0"/>
+  <text class="s85 en cb" x="86" y="232">② Q（上升沿FF）</text>
+  <path class="w ans" d="M95.0 242.0 H210.0 V222.0 H325.0 V242.0 H440.0 V222.0 H555.0 V242.0 H670.0"/>
+  <text class="s85 en cb" x="86" y="272">③ Q（EN-FF）</text>
+  <path class="w ans" d="M95.0 282.0 H210.0 V262.0 H555.0 V282.0 H670.0"/>
+  <text class="s85 en cb" x="86" y="312">④ Q（RST-FF）</text>
+  <path class="w ans" d="M95.0 322.0 H210.0 V302.0 H325.0 V322.0 H440.0 V302.0 H555.0 V322.0 H670.0"/>
+  </svg>
+  <figcaption>图 3　已知 CLK / D / EN / RST，手画 4 条 Q 波形：① D 锁存器（EN 高电平透明）② 上升沿 DFF ③ 带 EN 的 DFF（EN=1 才在 ↑ 沿更新）④ 异步复位 DFF（RST 高有效，立即清零）。竖直浅灰虚线为时钟上升沿参考位置。</figcaption>
+  </figure>
+
+  <div class="chk">
+    <h3>默写自检清单（第 3 页）</h3>
+    <ul>
+      <li>锁存器是电平触发，DFF 是边沿触发——符号上 DFF 的 CLK 端一定带三角</li>
+      <li>Q(t+1) 表达式与「保持/透明/采样」三种状态分清</li>
+      <li>带 EN 的 DFF：EN=0 期间即使有 ↑ 沿也不更新</li>
+      <li>同步复位只在 ↑ 沿生效，异步复位与时钟无关（波形上立刻掉到 0）</li>
+      <li>Q 波形只能在与时钟沿对齐处跳变（锁存器除外）</li>
+      <li>RST 撤销后 Q 要等下一个 ↑ 沿才恢复跟随 D</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 第 4 页：74LS138 主存扩展 + 4 体低位交叉                       -->
+<!-- ============================================================ -->
+<section class="page" id="p4">
+  <header class="ph">
+    <h2>④ 74LS138 主存扩展与 CPU 连接 + 4 体低位交叉<span class="sub">片选、片内地址、数据线、读写控制线全部手画</span></h2>
+    <span class="pg">4 / 6</span>
+  </header>
+
+  <figure>
+  <svg viewBox="0 0 700 380" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#000"/></marker>
+    </defs>
+
+    <!-- 已给外框 -->
+    <g class="bx">
+      <rect x="16" y="40" width="136" height="240"/>
+      <rect x="300" y="60" width="130" height="150"/>
+      <rect x="540" y="44" width="150" height="66"/>
+      <rect x="540" y="118" width="150" height="66"/>
+      <rect x="540" y="192" width="150" height="66"/>
+      <rect x="540" y="266" width="150" height="66"/>
+      <rect x="190" y="272" width="130" height="80"/>
+    </g>
+    <!-- 引脚短桩（已给） -->
+    <g class="wt">
+      <path d="M152 110H200"/><path d="M152 170H200"/><path d="M152 220H178"/><path d="M152 255H184"/>
+      <path d="M282 100H300"/><path d="M282 122H300"/><path d="M282 144H300"/><path d="M282 170H300"/>
+      <path d="M282 190H300"/><path d="M282 206H300"/>
+      <path d="M430 78H448"/><path d="M430 94H448"/><path d="M430 110H448"/><path d="M430 126H448"/>
+      <path d="M430 142H448"/><path d="M430 158H448"/><path d="M430 174H448"/><path d="M430 190H448"/>
+      <path d="M320 295H340"/><path d="M320 325H340"/>
+      <path d="M516 56H540"/><path d="M516 68H540"/><path d="M516 80H540"/><path d="M516 100H540"/>
+      <path d="M516 130H540"/><path d="M516 142H540"/><path d="M516 154H540"/><path d="M516 174H540"/>
+      <path d="M516 204H540"/><path d="M516 216H540"/><path d="M516 228H540"/><path d="M516 246H540"/><path d="M516 256H540"/>
+      <path d="M516 278H540"/><path d="M516 290H540"/><path d="M516 302H540"/><path d="M516 320H540"/><path d="M516 330H540"/>
+    </g>
+
+    <!-- ===== 答案版：连线 ===== -->
+    <g class="ans">
+      <!-- 地址总线：A15~A0 → 片内地址 + 译码输入 -->
+      <path class="w" d="M200 110H250"/>
+      <path class="w" d="M245 94V150"/>
+      <path class="w" d="M245 100H282" marker-end="url(#a4)"/>
+      <path class="w" d="M245 122H282" marker-end="url(#a4)"/>
+      <path class="w" d="M245 144H282" marker-end="url(#a4)"/>
+      <path class="w" d="M215 110V170H282" marker-end="url(#a4)"/>
+      <path class="w" d="M250 110V365H494V60"/>
+      <path class="w" d="M494 68H516"/><path class="w" d="M494 142H516"/><path class="w" d="M494 216H516"/><path class="w" d="M494 290H516"/>
+      <!-- 数据总线 -->
+      <path class="w" d="M200 170V372H508V50"/>
+      <path class="w" d="M508 80H516"/><path class="w" d="M508 154H516"/><path class="w" d="M508 228H516"/><path class="w" d="M508 302H516"/>
+      <!-- 片选 -->
+      <path class="w" d="M448 78H458V56H516" marker-end="url(#a4)"/>
+      <path class="w" d="M448 94H458V130H516" marker-end="url(#a4)"/>
+      <path class="w" d="M448 142H458V204H516" marker-end="url(#a4)"/>
+      <path class="w" d="M448 158H452V278H516" marker-end="url(#a4)"/>
+      <!-- /MREQ → /G2A、控制逻辑；R//W → 控制逻辑 -->
+      <path class="w" d="M178 220H185V190H282" marker-end="url(#a4)"/>
+      <path class="w" d="M185 220V290H190" marker-end="url(#a4)"/>
+      <path class="w" d="M184 255H187V315H190" marker-end="url(#a4)"/>
+      <!-- G2B 接地 -->
+      <path class="w" d="M268 206H282" marker-end="url(#a4)"/>
+      <path class="w" d="M268 206V213"/>
+      <path class="w" d="M260 213H276"/><path class="w" d="M263 217H273"/><path class="w" d="M266 221H270"/>
+      <!-- 读写控制输出 -->
+      <path class="wd" d="M320 295H480V100H516" marker-end="url(#a4)"/>
+      <path class="wd" d="M480 174H516" marker-end="url(#a4)"/>
+      <path class="wd" d="M480 246H516" marker-end="url(#a4)"/>
+      <path class="wd" d="M480 320H516" marker-end="url(#a4)"/>
+      <path class="wd" d="M320 325H470V256H516" marker-end="url(#a4)"/>
+      <path class="wd" d="M470 330H516" marker-end="url(#a4)"/>
+    </g>
+
+    <!-- ===== 两版都显示的固定标注 ===== -->
+    <g>
+      <text class="s11 b mid cb" x="84" y="58">CPU</text>
+      <text class="s85 en" x="148" y="104">A15~A0</text>
+      <text class="s85 en" x="148" y="164">D7~D0</text>
+      <text class="s85 en" x="148" y="214">/MREQ</text>
+      <text class="s85 en" x="148" y="249">R//W</text>
+
+      <text class="s10 b mid cb" x="365" y="76">74LS138</text>
+      <text class="s75 mid cb" x="365" y="88">3-8 译码器</text>
+      <text class="s8 st" x="305" y="103">C</text><text class="s8 st" x="305" y="125">B</text><text class="s8 st" x="305" y="147">A</text>
+      <text class="s8 st" x="305" y="173">G1</text><text class="s8 st" x="305" y="193">/G2A</text><text class="s8 st" x="305" y="209">/G2B</text>
+      <text class="s75 en" x="434" y="81">/Y0</text><text class="s75 en" x="434" y="97">/Y1</text>
+      <text class="s75 en" x="434" y="113">/Y2</text><text class="s75 en" x="434" y="129">/Y3</text>
+      <text class="s75 en" x="434" y="145">/Y4</text><text class="s75 en" x="434" y="161">/Y5</text>
+      <text class="s75 en" x="434" y="177">/Y6</text><text class="s75 en" x="434" y="193">/Y7</text>
+
+      <text class="s85 b en" x="686" y="57">ROM1 8K×8</text>
+      <text class="s75 en" x="686" y="69">8000H~9FFFH</text>
+      <text class="s85 b en" x="686" y="131">ROM2 8K×8</text>
+      <text class="s75 en" x="686" y="143">A000H~BFFFH</text>
+      <text class="s85 b en" x="686" y="205">RAM1 8K×8</text>
+      <text class="s75 en" x="686" y="217">C000H~DFFFH</text>
+      <text class="s85 b en" x="686" y="279">RAM2 8K×8</text>
+      <text class="s75 en" x="686" y="291">E000H~FFFFH</text>
+      <text class="s65 st" x="545" y="59">/CS</text><text class="s65 st" x="545" y="71">A12~A0</text><text class="s65 st" x="545" y="83">D7~D0</text><text class="s65 st" x="545" y="103">/OE</text>
+      <text class="s65 st" x="545" y="133">/CS</text><text class="s65 st" x="545" y="145">A12~A0</text><text class="s65 st" x="545" y="157">D7~D0</text><text class="s65 st" x="545" y="177">/OE</text>
+      <text class="s65 st" x="545" y="207">/CS</text><text class="s65 st" x="545" y="219">A12~A0</text><text class="s65 st" x="545" y="231">D7~D0</text><text class="s65 st" x="545" y="249">/OE</text><text class="s65 st" x="545" y="259">/WE</text>
+      <text class="s65 st" x="545" y="281">/CS</text><text class="s65 st" x="545" y="293">A12~A0</text><text class="s65 st" x="545" y="305">D7~D0</text><text class="s65 st" x="545" y="323">/OE</text><text class="s65 st" x="545" y="333">/WE</text>
+
+      <text class="s9 b st" x="196" y="288">读/写控制逻辑</text>
+      <text class="s75 st" x="196" y="300">（/OE、/WE 由它产生）</text>
+      <text class="s85 mid" x="84" y="362">A15=1 才译码有效</text>
+    </g>
+
+    <!-- 答案版：门电路说明与位号 -->
+    <g class="ans">
+      <text class="s75 st" x="196" y="316">/OE=/(MREQ·R)</text>
+      <text class="s75 st" x="196" y="330">/WE=/(MREQ·/W)</text>
+      <text class="s7 st" x="196" y="344">R//W：1读 0写</text>
+      <text class="s8 st" x="248" y="106">A14</text>
+      <text class="s8 st" x="248" y="128">A13</text>
+      <text class="s8 st" x="248" y="150">A12</text>
+      <text class="s8 st" x="218" y="164">A15</text>
+      <text class="s8 st" x="186" y="196">/MREQ</text>
+      <text class="s75 mid" x="264" y="232">GND</text>
+      <text class="s75 st" x="340" y="292">/OE</text>
+      <text class="s75 st" x="340" y="322">/WE</text>
+    </g>
+    <!-- 默写版：门电路留白 -->
+    <g class="qonly">
+      <rect class="blankq" x="196" y="306" width="122" height="40"/>
+      <text class="s75 mid" x="257" y="329">(手画 /OE、/WE 门电路)</text>
+      <text class="s8 st" x="218" y="164">A1?</text>
+      <text class="s8 st" x="248" y="106">A1?</text>
+      <text class="s8 st" x="248" y="128">A1?</text>
+      <text class="s8 st" x="248" y="150">A1?</text>
+    </g>
+  </svg>
+  <figcaption>图 4-a　8K×8 芯片扩展：<b>片内地址 A12~A0</b> 直连全部芯片；<b>74LS138</b> 以 G1=A15、/G2A=/MREQ、/G2B=GND、C B A = A14 A13 A12 产生 /Y0…/Y7 作片选（/Y0 /Y1 → ROM；/Y4 /Y5 → RAM；其余空）；<b>/OE = /(/MREQ·R)</b>，<b>/WE = /(/MREQ·/W)</b>（只接 RAM）。</figcaption>
+  </figure>
+
+  <figure style="margin-top:1.4mm">
+  <svg viewBox="0 0 700 322" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a4b" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#000"/></marker>
+    </defs>
+    <rect class="bx" x="14" y="36" width="214" height="58"/>
+    <path class="wt" d="M150 36V94"/>
+    <text class="s9 b mid cb" x="82" y="56">A25 ~ A2</text>
+    <text class="s8 mid cb" x="82" y="72">体内地址（24 位）</text>
+    <text class="s9 b mid cb" x="182" y="56">A1 A0</text>
+    <text class="s8 mid cb" x="182" y="72">体号（2 位）</text>
+    <text class="s85 mid" x="121" y="26">CPU 访问地址 26 位（64M 字）</text>
+
+    <rect class="bx" x="160" y="126" width="70" height="56"/>
+    <text class="s85 b mid cb" x="195" y="146">2 : 4</text>
+    <text class="s8 mid cb" x="195" y="160">译码</text>
+    <path class="w" d="M182 94V126" marker-end="url(#a4b)"/>
+
+    <g class="bx">
+      <rect x="330" y="40" width="230" height="52"/>
+      <rect x="330" y="104" width="230" height="52"/>
+      <rect x="330" y="168" width="230" height="52"/>
+      <rect x="330" y="232" width="230" height="52"/>
+    </g>
+    <g class="ans">
+      <text class="s85 b mid cb" x="445" y="58">体 0：2 片 16M×8 位扩展</text>
+      <text class="s8 mid cb" x="445" y="74">16M 字 × 16 位</text>
+      <text class="s85 b mid cb" x="445" y="122">体 1：2 片 16M×8 位扩展</text>
+      <text class="s8 mid cb" x="445" y="138">16M 字 × 16 位</text>
+      <text class="s85 b mid cb" x="445" y="186">体 2：2 片 16M×8 位扩展</text>
+      <text class="s8 mid cb" x="445" y="202">16M 字 × 16 位</text>
+      <text class="s85 b mid cb" x="445" y="250">体 3：2 片 16M×8 位扩展</text>
+      <text class="s8 mid cb" x="445" y="266">16M 字 × 16 位</text>
+    </g>
+    <g class="qonly">
+      <text class="s85 b mid cb" x="445" y="58">体 0：____ 片 16M×8 并联</text>
+      <text class="s8 mid cb" x="445" y="74">（____ 位数据）</text>
+      <text class="s85 b mid cb" x="445" y="122">体 1：____ 片 16M×8 并联</text>
+      <text class="s8 mid cb" x="445" y="138">（____ 位数据）</text>
+      <text class="s85 b mid cb" x="445" y="186">体 2：____ 片 16M×8 并联</text>
+      <text class="s8 mid cb" x="445" y="202">（____ 位数据）</text>
+      <text class="s85 b mid cb" x="445" y="250">体 3：____ 片 16M×8 并联</text>
+      <text class="s8 mid cb" x="445" y="266">（____ 位数据）</text>
+    </g>
+    <g class="ans">
+      <path class="w" d="M230 140H300V56H330" marker-end="url(#a4b)"/>
+      <path class="w" d="M230 148H290V120H330" marker-end="url(#a4b)"/>
+      <path class="w" d="M230 156H280V184H330" marker-end="url(#a4b)"/>
+      <path class="w" d="M230 164H270V248H330" marker-end="url(#a4b)"/>
+      <path class="w" d="M78 94V290H310V40"/>
+      <path class="w" d="M310 66H330"/><path class="w" d="M310 130H330"/><path class="w" d="M310 194H330"/><path class="w" d="M310 258H330"/>
+      <path class="w" d="M560 66H600V258"/>
+      <path class="w" d="M600 130H560"/><path class="w" d="M600 194H560"/><path class="w" d="M600 258H560"/>
+      <path class="w" d="M600 160H640" marker-end="url(#a4b)"/>
+    </g>
+    <g>
+      <text class="s8 en" x="326" y="52">体选 0</text>
+      <text class="s8 en" x="326" y="116">体选 1</text>
+      <text class="s8 en" x="326" y="180">体选 2</text>
+      <text class="s8 en" x="326" y="244">体选 3</text>
+      <text class="s8 st" x="316" y="34">A25~A2</text>
+      <rect class="bx" x="640" y="140" width="54" height="40"/>
+      <text class="s85 b mid cb" x="667" y="155">D15~D0</text>
+      <text class="s75 mid cb" x="667" y="169">16 位</text>
+      <text class="s8 mid" x="640" y="304">4 体轮流 → 带宽 ×4</text>
+    </g>
+    <g class="ans">
+      <text class="s8 st" x="232" y="136">A1A0</text>
+      <text class="s75 st" x="118" y="304">共 8 片 16M×8｜4 体 × 每体 2 片｜总容量 64M 字 × 16 位</text>
+      <text class="s75 st" x="118" y="316">体号 = A1A0（低位交叉）；体内地址 = A25~A2</text>
+    </g>
+    <g class="qonly">
+      <text class="s75 st" x="118" y="304">共 ____ 片 16M×8｜每体 ____ 片｜体号 = A___A___</text>
+      <text class="s75 st" x="118" y="316">体内地址 = A___ ~ A___｜连续访问时 4 体 ____ 启动</text>
+    </g>
+  </svg>
+  <figcaption>图 4-b　4 体低位交叉（16M×8 → 64M×16）：体号取<b>低位 A1A0</b>，体内地址取 A25~A2；每体 2 片做<b>位扩展</b>拼成 16 位；连续地址落在不同体，可流水启动 → 带宽约为单体 4 倍。</figcaption>
+  </figure>
+
+  <div class="chk">
+    <h3>默写自检清单（第 4 页）</h3>
+    <ul>
+      <li>片内地址位数：8K = 2^13 → A12~A0，直连全部芯片</li>
+      <li>74LS138：G1（高有效）接 A15，/G2A 接 /MREQ，/G2B 接地</li>
+      <li>C B A 接 A14 A13 A12，决定 8 个 8K 区段</li>
+      <li>片选：/Y0 /Y1 /Y4 /Y5 分别接 ROM1 ROM2 RAM1 RAM2</li>
+      <li>数据线 D7~D0 双向并联到全部芯片</li>
+      <li>/OE = /( /MREQ · R )；/WE 只接 RAM，= /( /MREQ · /W )</li>
+      <li>ROM 无 /WE；片选与读写不得同时冲突</li>
+      <li>低位交叉：体号 = 低位 A1A0，体内地址 = 高位 A25~A2</li>
+      <li>每体 2 片并联（位扩展）→ 16 位；总片数 8；总容量 64M×16</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 第 5 页：直接映射 vs 2 路组相联 Cache 硬件查找                  -->
+<!-- ============================================================ -->
+<section class="page" id="p5">
+  <header class="ph">
+    <h2>⑤ 直接映射 vs 2 路组相联 Cache 硬件查找<span class="sub">地址拆分 / Tag 比较 / Valid / 与门 / 数据选通 MUX</span></h2>
+    <span class="pg">5 / 6</span>
+  </header>
+
+  <figure>
+  <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#000"/></marker>
+    </defs>
+    <text class="s10 b st" x="14" y="18">（a）直接映射（Direct Mapped）</text>
+    <!-- 地址 -->
+    <rect class="bx" x="14" y="24" width="646" height="40"/>
+    <g class="wt"><path d="M190 24V64"/><path d="M450 24V64"/><path d="M560 24V64"/></g>
+    <g class="ans">
+      <text class="s95 b mid cb" x="100" y="48">Tag</text>
+      <text class="s95 b mid cb" x="320" y="48">Index（行号）</text>
+      <text class="s9 mid cb" x="505" y="48">Block Offset</text>
+      <text class="s9 mid cb" x="610" y="48">Byte Offset</text>
+    </g>
+    <g class="qonly">
+      <text class="s95 b mid cb" x="100" y="48">_______</text>
+      <text class="s95 b mid cb" x="320" y="48">_______</text>
+      <text class="s9 mid cb" x="505" y="48">_______</text>
+      <text class="s9 mid cb" x="610" y="48">_______</text>
+    </g>
+    <!-- 比较器 / 与门 -->
+    <rect class="bx" x="150" y="96" width="80" height="28"/>
+    <rect class="bx" x="270" y="96" width="30" height="28"/>
+    <text class="s95 b mid cb" x="190" y="110">= ?</text>
+    <text class="s12 b mid cb" x="285" y="110">&amp;</text>
+    <rect class="bx" x="40" y="152" width="360" height="80"/>
+    <g class="wt"><path d="M90 152V232"/><path d="M230 152V232"/></g>
+    <text class="s9 mid cb" x="160" y="167">Tag</text>
+    <text class="s9 mid cb" x="315" y="167">Data</text>
+    <text class="s8 mid cb" x="65" y="167">V</text>
+    <g class="wt"><path d="M40 186H400"/><path d="M40 210H400"/></g>
+    <text class="s85 b mid" x="220" y="244">Cache（数据阵列 + 目录）</text>
+
+    <!-- MUX -->
+    <polygon class="bx" points="430,175 462,183 462,217 430,225"/>
+    <text class="s8 mid cb" x="444" y="201">MUX</text>
+
+    <!-- 连线（答案） -->
+    <g class="ans">
+      <path class="w" d="M190 64V96" marker-end="url(#a5)"/>
+      <path class="w" d="M190 152V124" marker-end="url(#a5)"/>
+      <path class="w" d="M230 110H270" marker-end="url(#a5)"/>
+      <path class="w" d="M65 152V132H285V124" marker-end="url(#a5)"/>
+      <path class="w" d="M300 110H330"/>
+      <text class="s95 b st" x="334" y="114">Hit</text>
+      <path class="w" d="M330 64V152" marker-end="url(#a5)"/>
+      <path class="w" d="M400 200H430" marker-end="url(#a5)"/>
+      <path class="w" d="M505 64V160H446V175" marker-end="url(#a5)"/>
+      <path class="w" d="M462 200H488" marker-end="url(#a5)"/>
+      <text class="s9 st" x="492" y="204">数据输出</text>
+      <text class="s8 st" x="152" y="92">Tag 比较</text>
+      <text class="s8 st" x="264" y="92">V 有效位</text>
+      <text class="s8 st" x="466" y="172">Sel</text>
+    </g>
+    <g class="qonly">
+      <text class="s8 st" x="152" y="92">?(比较什么)</text>
+      <text class="s8 st" x="264" y="92">?(与谁相与)</text>
+      <text class="s8 st" x="466" y="172">Sel=?</text>
+    </g>
+    
+  </svg>
+  <figcaption>图 5-a　直接映射：<b>Index 直接选行</b>（无需选择电路），地址 Tag 与该行 Tag 比较，比较结果再与 <b>V</b> 相与得 Hit；行内数据由 Block/Byte Offset 经 MUX 选字。缺省处：行号 = 块号 mod 行数。</figcaption>
+  </figure>
+
+  <figure style="margin-top:1.2mm">
+  <svg viewBox="0 0 700 270" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a5b" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#000"/></marker>
+    </defs>
+    <g transform="translate(0,-270)">
+    <text class="s10 b st" x="14" y="288">（b）2 路组相联（2-Way Set Associative）</text>
+    <rect class="bx" x="14" y="294" width="646" height="40"/>
+    <g class="wt"><path d="M190 294V334"/><path d="M450 294V334"/><path d="M560 294V334"/></g>
+    <g class="ans">
+      <text class="s95 b mid cb" x="100" y="318">Tag</text>
+      <text class="s95 b mid cb" x="320" y="318">Set Index（组号）</text>
+      <text class="s9 mid cb" x="505" y="318">Block Offset</text>
+      <text class="s9 mid cb" x="610" y="318">Byte Offset</text>
+    </g>
+    <g class="qonly">
+      <text class="s95 b mid cb" x="100" y="318">_______</text>
+      <text class="s95 b mid cb" x="320" y="318">_______</text>
+      <text class="s9 mid cb" x="505" y="318">_______</text>
+      <text class="s9 mid cb" x="610" y="318">_______</text>
+    </g>
+    <!-- 两个 way -->
+    <rect class="bx" x="40" y="360" width="270" height="55"/>
+    <rect class="bx" x="40" y="428" width="270" height="55"/>
+    <g class="wt"><path d="M90 360V415"/><path d="M200 360V415"/><path d="M90 428V483"/><path d="M200 428V483"/></g>
+    <text class="s9 b mid cb" x="65" y="374">V</text>
+    <text class="s9 b mid cb" x="145" y="374">Tag</text>
+    <text class="s9 b mid cb" x="255" y="374">Data</text>
+    <text class="s9 b mid cb" x="65" y="442">V</text>
+    <text class="s9 b mid cb" x="145" y="442">Tag</text>
+    <text class="s9 b mid cb" x="255" y="442">Data</text>
+    <text class="s85 b st" x="44" y="354">Way 0</text>
+    <text class="s85 b st" x="44" y="422">Way 1</text>
+    <!-- 比较器 + 与门 -->
+    <rect class="bx" x="345" y="362" width="60" height="28"/>
+    <rect class="bx" x="345" y="428" width="60" height="28"/>
+    <rect class="bx" x="430" y="362" width="30" height="28"/>
+    <rect class="bx" x="430" y="428" width="30" height="28"/>
+    <text class="s105 b mid cb" x="375" y="376">=</text>
+    <text class="s105 b mid cb" x="375" y="442">=</text>
+    <text class="s12 b mid cb" x="445" y="376">&amp;</text>
+    <text class="s12 b mid cb" x="445" y="442">&amp;</text>
+    <!-- OR -->
+    <path class="bx" d="M490 380 H508 A18 18 0 0 1 508 416 H490 Z"/>
+    <text class="s85 b mid cb" x="498" y="398">≥1</text>
+    <!-- MUX -->
+    <polygon class="bx" points="560,470 596,480 596,520 560,530"/>
+    <text class="s8 mid cb" x="576" y="500">MUX</text>
+    <g class="ans">
+      <path class="w" d="M100 334V342H330V448"/>
+      <path class="w" d="M330 370H345" marker-end="url(#a5b)"/>
+      <path class="w" d="M330 440H345" marker-end="url(#a5b)"/>
+      <path class="w" d="M310 380H375V390" marker-end="url(#a5b)"/>
+      <path class="w" d="M310 448H375V456" marker-end="url(#a5b)"/>
+      <path class="w" d="M405 376H430" marker-end="url(#a5b)"/>
+      <path class="w" d="M405 444H430" marker-end="url(#a5b)"/>
+      <path class="w" d="M65 360V352H445V362" marker-end="url(#a5b)"/>
+      <path class="w" d="M65 483V492H455V456" marker-end="url(#a5b)"/>
+      <path class="w" d="M460 376H472V380H490" marker-end="url(#a5b)"/>
+      <path class="w" d="M460 444H478V416H490" marker-end="url(#a5b)"/>
+      <path class="w" d="M526 398H545V460H578V470" marker-end="url(#a5b)"/>
+      <path class="w" d="M310 402V485H560" marker-end="url(#a5b)"/>
+      <path class="w" d="M200 483V502H548V510H560" marker-end="url(#a5b)"/>
+      <path class="w" d="M596 500H620" marker-end="url(#a5b)"/>
+      <text class="s8 st" x="250" y="336">地址 Tag</text>
+      <text class="s8 st" x="452" y="350">V0</text>
+      <text class="s8 st" x="459" y="488">V1</text>
+      <text class="s75 st" x="584" y="466">Sel</text>
+      <text class="s85 b st" x="530" y="392">Hit → 选 Way</text>
+    </g>
+    <text class="s85 b st" x="600" y="504">数据</text>
+    </g>
+  </svg>
+  <figcaption>图 5-b　2 路组相联：<b>Set Index 选组</b>（组内 2 行），地址 Tag 与两行的 Tag <b>分别比较</b>，各自再与 <b>V</b> 相与，两者相「或」得 Hit；哪一路命中就由 <b>2:1 MUX</b> 送出该路数据（缺失 → 按替换算法装入并置 V=1）。</figcaption>
+  </figure>
+
+  <div class="chk">
+    <h3>默写自检清单（第 5 页）</h3>
+    <ul>
+      <li>地址拆分：Tag ｜ Index/Set Index ｜ Block Offset ｜ Byte Offset 从左到右（高位→低位）</li>
+      <li>直接映射：Index 直接选行，无需 MUX 选路；行号 = 块号 mod 行数</li>
+      <li>比较器两个输入：地址 Tag 与 Cache 该行 Tag；输出必须再与 Valid 相与</li>
+      <li>V=0 表示该行无效，即使 Tag 相等也不能算命中</li>
+      <li>直接映射命中只有 1 个比较器；组相联需 2 个比较器 + OR</li>
+      <li>数据选通：块内偏移（Block/Byte Offset）选字，2 路还需 2:1 MUX 选路</li>
+      <li>缺失处理：停流水/取块、按 Index（组号）装入、置 V=1、按替换算法淘汰</li>
+      <li>写策略：写直达 + 写分配 / 写回 + 写不分配（脏位 D）</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 第 6 页：虚拟内存页表 + TLB 地址翻译                            -->
+<!-- ============================================================ -->
+<section class="page" id="p6">
+  <header class="ph">
+    <h2>⑥ 虚拟内存：页表 + TLB 地址翻译流程<span class="sub">VPN / VPO / PPN、TLB 命中与缺失、缺页异常判断</span></h2>
+    <span class="pg">6 / 6</span>
+  </header>
+
+  <figure>
+  <svg viewBox="0 0 700 340" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a6" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="#000"/></marker>
+    </defs>
+
+    <!-- 虚拟地址 -->
+    <rect class="bx" x="14" y="30" width="326" height="50"/>
+    <path class="wt" d="M250 30V80"/>
+    <text class="s95 b mid cb" x="132" y="50">VPN（虚拟页号）</text>
+    <text class="s9 b mid cb" x="295" y="50">VPO（页内偏移）</text>
+    <text class="s75 mid cb" x="132" y="66">→ 查 TLB / 页表</text>
+    <text class="s75 mid cb" x="295" y="66">→ 直接进物理地址</text>
+    <text class="s85 st" x="14" y="22">虚拟地址 VA</text>
+
+    <!-- TLB -->
+    <rect class="bx" x="14" y="140" width="236" height="110"/>
+    <text class="s9 b st" x="14" y="134">TLB（快表，全相联 / 组相联，表项少）</text>
+    <g class="wt"><path d="M110 140V250"/><path d="M190 140V250"/></g>
+    <g class="wt"><path d="M14 176H250"/><path d="M14 208H250"/></g>
+    <text class="s85 b mid cb" x="62" y="156">Tag</text>
+    <text class="s85 b mid cb" x="150" y="156">PPN</text>
+    <text class="s85 b mid cb" x="220" y="156">V</text>
+
+    <!-- 页表 -->
+    <rect class="bx" x="300" y="140" width="220" height="110"/>
+    <text class="s85 b st" x="304" y="154">页表（在主存）</text>
+    <text class="s8 st" x="304" y="166">PTE = V | D | PPN</text>
+    <g class="wt"><path d="M300 180H520"/><path d="M300 210H520"/><path d="M300 240H520"/></g>
+    <text class="s75 en" x="516" y="176">← VPN 作索引</text>
+
+    <!-- PTBR -->
+    <rect class="bx1" x="300" y="96" width="112" height="24"/>
+    <text class="s75 mid cb" x="356" y="112">PTBR 页表基址</text>
+
+    <!-- 缺页异常 -->
+    <rect class="bx" x="300" y="268" width="220" height="48"/>
+    <text class="s95 b mid cb" x="410" y="286">缺页异常 Page Fault</text>
+    <text class="s8 mid cb" x="410" y="302">→ 操作系统调页 / 进程挂起</text>
+
+    <!-- 物理地址 -->
+    <rect class="bx" x="540" y="130" width="150" height="80"/>
+    <text class="s95 b mid cb" x="615" y="162">PA = PPN ∥ VPO</text>
+    <text class="s8 mid cb" x="615" y="178">物理地址</text>
+
+    <!-- 答案版连线 -->
+    <g class="ans">
+      <path class="w" d="M100 80V140" marker-end="url(#a6)"/>
+      <path class="w" d="M200 250V330H560V210" marker-end="url(#a6)"/>
+      <path class="w" d="M250 200H300" marker-end="url(#a6)"/>
+      <path class="w" d="M356 120V140" marker-end="url(#a6)"/>
+      <path class="w" d="M520 175H540" marker-end="url(#a6)"/>
+      <path class="w" d="M410 250V268" marker-end="url(#a6)"/>
+      <path class="w" d="M295 80H560V130" marker-end="url(#a6)"/>
+      <text class="s8 st" x="104" y="100">用 VPN 查</text>
+      <text class="s8 st" x="330" y="324">PPN（TLB 命中）</text>
+      <text class="s8 st" x="256" y="196">TLB 缺失</text>
+      <text class="s8 st" x="524" y="170">PPN</text>
+      <text class="s8 st" x="416" y="262">V = 0</text>
+      <text class="s8 st" x="400" y="74">VPO</text>
+      <text class="s8 st" x="262" y="152">Tag 比较</text>
+    </g>
+    <!-- 默写版：挖空 -->
+    <g class="qonly">
+      <text class="s95 b mid cb" x="132" y="50">__________</text>
+      <text class="s9 b mid cb" x="295" y="50">__________</text>
+      <text class="s8 st" x="104" y="100">? 查 ?</text>
+      <text class="s8 st" x="330" y="324">______（命中时）</text>
+      <text class="s8 st" x="256" y="196">? 缺失</text>
+      <text class="s8 st" x="524" y="170">____</text>
+      <text class="s8 st" x="416" y="262">V = ?</text>
+      <text class="s8 st" x="400" y="74">____</text>
+      <text class="s8 st" x="262" y="152">比什么？</text>
+      <text class="s8 mid" x="615" y="162">PA = ______ ∥ ______</text>
+    </g>
+  </svg>
+  <figcaption>图 6　地址翻译：<b>VA = VPN ｜ VPO</b> → 用 VPN 查 TLB 得 PPN（命中）；TLB 缺失则用 PTBR + VPN 查页表得 PTE，<b>PTE.V=0 → 缺页异常</b>（由 OS 调页）；最后 <b>PA = PPN ｜ VPO</b>（VPO 原样透传，不参与翻译）。</figcaption>
+  </figure>
+
+  <div class="fillrow">
+    <div class="fillcell"><b>① TLB 与 Cache 的区别</b>
+      <div class="ans" style="margin-top:.6mm">TLB 缓存的是<b>页表项</b>（VPN→PPN），Cache 缓存的是<b>数据/指令块</b>；TLB 缺失代价 = 一次页表访问，缺页代价 = 磁盘 IO。</div>
+      <div class="qonly" style="margin-top:.6mm">TLB 缓存什么？Cache 缓存什么？<br>各自缺失的代价量级？</div>
+      <span class="u"></span><span class="u2"></span>
+    </div>
+    <div class="fillcell"><b>② 页表项至少要有</b>
+      <div class="ans" style="margin-top:.6mm"><b>有效位 V</b>（在不在内存）、<b>脏位 D</b>（是否被写过）、<b>物理页号 PPN</b>；还可有访问位、保护位。</div>
+      <div class="qonly" style="margin-top:.6mm">PTE 里至少要有哪几位？<br>分别干什么用？</div>
+      <span class="u"></span><span class="u2"></span>
+    </div>
+    <div class="fillcell"><b>③ 为什么用多级页表</b>
+      <div class="ans" style="margin-top:.6mm">单级页表要连续存放全部 VPN 的表项，太大；多级页表只把<b>用到的页</b>的表放内存，省空间。</div>
+      <div class="qonly" style="margin-top:.6mm">单级页表的问题是什么？<br>多级页表如何省空间？</div>
+      <span class="u"></span><span class="u2"></span>
+    </div>
+    <div class="fillcell"><b>④ VPO 为什么不变</b>
+      <div class="ans" style="margin-top:.6mm">页内偏移在虚拟/物理地址中<b>完全相同</b>（页大小一致），所以 VPO 直接拼到 PPN 后面。</div>
+      <div class="qonly" style="margin-top:.6mm">VPO 在翻译中如何处理？<br>为什么？</div>
+      <span class="u"></span><span class="u2"></span>
+    </div>
+  </div>
+
+  <div class="chk">
+    <h3>默写自检清单（第 6 页）</h3>
+    <ul>
+      <li>VA 拆分：VPN ｜ VPO；PA 拼接：PPN ｜ VPO（VPO 位数不变）</li>
+      <li>TLB 是页表项的 Cache，按 VPN 的 Tag 比较，命中直接得 PPN</li>
+      <li>TLB 缺失 → 查页表（PTBR 基址 + VPN 偏移），不是缺页</li>
+      <li>PTE 有效位 V=0 → 缺页异常（Page Fault），交给 OS 调页</li>
+      <li>缺页处理完要重执行引起缺页的指令（不是继续下一条）</li>
+      <li>页表项还要有脏位 D、访问位、保护位</li>
+      <li>TLB 命中 ~1 周期；页表命中 ~ 几十周期；缺页 ~ 百万周期</li>
+      <li>TLB 一般全相联或组相联（表项少、命中率要求高）</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+<script>
+function setMode(m){
+  document.body.classList.toggle('quiz', m==='quiz');
+  document.getElementById('btnQuiz').classList.toggle('on', m==='quiz');
+  document.getElementById('btnAns').classList.toggle('on', m==='ans');
+  document.getElementById('modeState').textContent = m==='quiz' ? '当前：默写模式（挖空）' : '当前：核对模式';
+}
+</script>
+</body>
+</html>

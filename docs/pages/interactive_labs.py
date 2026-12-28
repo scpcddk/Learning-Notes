@@ -46,6 +46,7 @@ class Lab:
     summary: str
     chapter: int
     url: str
+    badge: str = ""
 
 
 class LabHead(HTMLParser):
@@ -115,7 +116,8 @@ def discover_labs(repo):
                 raise ValueError(f"重复的实验室发布路径：{url}")
             urls.add(url.casefold())
             summary = head.meta.get("lab-summary", "").strip() or " · ".join(tags)
-            labs.append(Lab(source, note, title, owner, tags, summary, chapter, url))
+            badge = head.meta.get("lab-badge", "").strip()
+            labs.append(Lab(source, note, title, owner, tags, summary, chapter, url, badge))
     return sorted(labs, key=lambda lab: (list(SUBJECTS).index(lab.subject), lab.chapter, lab.title))
 
 
@@ -160,7 +162,7 @@ def gallery(repo, labs, *, offline):
     def card(lab):
         href = quote(lab.source.relative_to(repo).as_posix()) if offline else quote(lab.source.name)
         tags = "".join(f"<li>{escape(tag)}</li>" for tag in lab.tags)
-        number = f"第 {lab.chapter} 章" if lab.chapter else lab.subject
+        number = lab.badge or (f"第 {lab.chapter} 章" if lab.chapter else lab.subject)
         art_key = lab.chapter if lab.subject == "计算机组成原理" else lab.source.stem
         illustration = "" if offline else lab_art(art_key)
         visual = f'<div class="lab-card-visual">{illustration}</div>' if illustration else ""

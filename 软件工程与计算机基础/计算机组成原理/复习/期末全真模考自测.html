@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html data-lab-kind="coa" lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="lab-note" content="../习题/课件习题集.md">
+<meta name="lab-tags" content="期末模考,选择题,填空题,MIPS数据通路,Cache,错题本">
+<meta name="lab-summary" content="4 套 100 分全真模拟卷：自动判分、章节雷达图、错题本重练与 Markdown 导出。">
+<meta name="lab-order" content="11">
+<meta name="lab-badge" content="期末复习">
+<title>期末全真模考与错题自测 · 计算机组成原理</title>
+<style>
+:root{
+  --bg:#f7f8f4;--surface:#ffffff;--surface-2:#f8faf6;--surface-3:#f4f6f0;
+  --ink:#243a30;--ink-2:#31463b;--ink-3:#5c6f64;
+  --line:#dce4d9;--line-strong:#a9bcae;
+  --primary:#25634b;--primary-ink:#fff;--primary-soft:#e8f0e6;
+  --gold:#a85124;--gold-soft:#faf0e4;
+  --ok:#1e4d3b;--ok-soft:#e4f0e8;
+  --err:#c0392b;--err-soft:#fbeae7;
+  --paper:#f7f8f4;--green:#1e4d3b;--radius:8px;
+  --shadow:0 1px 2px rgba(27,29,34,.05),0 10px 30px -16px rgba(27,29,34,.25);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,ul,ol,figure{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+code{background:var(--surface-3);padding:1px 5px;border-radius:4px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.fig,figure.figbox{background-color:#f8faf6;background-image:radial-gradient(#d3ded2 1px,transparent 1px);background-size:14px 14px;border:1px solid var(--line);border-radius:10px;padding:12px}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(243,242,237,.95);backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:12px 20px 10px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.topbar .wrap{max-width:1120px;padding:0}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 340px}
+.brand-mark{flex:none;width:38px;height:38px;border-radius:6px;background:var(--primary);color:#fff;display:grid;place-items:center;font:700 15px/1 ui-monospace,Menlo,monospace;letter-spacing:.5px}
+.brand h1{font-size:16px;line-height:1.35;font-weight:700;letter-spacing:-.01em}
+.brand p{font-size:12px;color:var(--ink-3);line-height:1.4}
+.exam-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.timer{display:flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid rgba(220,238,228,.35);border-radius:999px;background:rgba(255,255,255,.12);color:#f4f8f5;font:600 15px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.timer i{width:7px;height:7px;border-radius:50%;background:#7fe0a5;display:block}
+.timer.running i{background:#ff8a80;animation:pulse 1.6s infinite}
+.timer.warn{color:#ffd0ca;border-color:#ff8a80}
+.timer.warn i{background:#ff8a80}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.tabs{max-width:1120px;margin:0 auto;padding:0 20px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.tab{flex:none;padding:9px 15px;border-radius:10px 10px 0 0;border:1px solid transparent;font-size:13.5px;color:#cce0d4;white-space:nowrap;transition:background .18s ease-out,color .18s ease-out,border-color .18s ease-out}
+.tab:hover{background:rgba(255,255,255,.11);color:#fff}
+.tab[aria-selected="true"]{background:var(--paper);color:var(--green);border-color:var(--line);font-weight:600}
+.tab .cnt{font-size:11.5px;opacity:.75;margin-left:4px}
+
+/* ---------- 通用按钮 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 16px;border-radius:var(--radius);font-size:14px;font-weight:600;border:1px solid transparent;transition:background-color .18s ease-out,color .18s ease-out,border-color .18s ease-out,transform .18s ease-out}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn-sm{min-height:32px;padding:5px 12px;font-size:13px}
+.btn-primary{background:var(--primary);color:var(--primary-ink)}
+.btn-primary:hover{background:#1a4b38}
+.btn-outline{background:var(--surface);border-color:var(--line-strong);color:var(--ink)}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-ghost{color:var(--ink-2)}
+.btn-ghost:hover{background:var(--surface);color:var(--ink)}
+.masthead .btn-outline{background:rgba(255,255,255,.1);border-color:rgba(220,238,228,.38);color:#f4f8f5}
+.masthead .btn-outline:hover{background:rgba(255,255,255,.18);border-color:rgba(220,238,228,.7);color:#fff}
+.masthead .btn-ghost{color:#d5e7dc}
+.masthead .btn-ghost:hover{background:rgba(255,255,255,.12);color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+
+/* ---------- 页面骨架 ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:22px 20px 80px}
+.paper-head{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.paper-head::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--primary)}
+.kicker{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.paper-head h2{font-family:"Songti SC","STSong",Georgia,serif;font-size:25px;line-height:1.35;margin:8px 0 6px;letter-spacing:-.01em}
+.paper-desc{color:var(--ink-2);font-size:14px;max-width:78ch;text-wrap:pretty}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--surface-3);color:var(--ink-2);border:1px solid var(--line)}
+.chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+.toolstrip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0;padding-top:14px;border-top:1px dashed var(--line-strong)}
+.toolstrip .sp{flex:1}
+
+.sec-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:34px 0 14px}
+.sec-head h3{font-family:"Songti SC","STSong",Georgia,serif;font-size:19px;letter-spacing:-.01em}
+.sec-head span{font-size:12.5px;color:var(--ink-3)}
+
+/* ---------- 题目卡片 ---------- */
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px;transition:border-color .18s ease-out,box-shadow .18s ease-out}
+.qcard:hover{border-color:var(--line-strong)}
+.qcard.answered{border-left:3px solid var(--primary)}
+.qcard.is-right{border-left:3px solid var(--ok)}
+.qcard.is-wrong{border-left:3px solid var(--err)}
+.qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.qno{flex:none;width:26px;height:26px;border-radius:6px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font:700 13px/1 ui-monospace,Menlo,monospace}
+.badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--surface-3);color:var(--ink-2);border:1px solid var(--line);white-space:nowrap}
+.badge.gold{background:var(--gold-soft);color:var(--gold);border-color:#ecd9b0}
+.badge.ok{background:var(--ok-soft);color:var(--ok);border-color:#bfe0cd}
+.badge.err{background:var(--err-soft);color:var(--err);border-color:#eec4bf}
+.qhead .sp{flex:1}
+.star{font-size:12px;color:var(--ink-3);display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
+.star:hover{background:var(--gold-soft);color:var(--gold);border-color:#ecd9b0}
+.star.on{background:var(--gold-soft);color:var(--gold);border-color:#e3c78d;font-weight:600}
+.qstem{font-size:15px;line-height:1.75;text-wrap:pretty}
+.qstem .em{color:var(--primary);font-weight:600}
+.qstem p+p{margin-top:6px}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.opt{position:relative;display:flex;width:100%;gap:9px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s ease-out,background-color .15s ease-out}
+.opt:hover{border-color:var(--primary);background:var(--primary-soft)}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt .key{flex:none;width:21px;height:21px;border-radius:50%;border:1px solid var(--line-strong);display:grid;place-items:center;font:600 12px/1 ui-monospace,Menlo,monospace;color:var(--ink-2);margin-top:2px;background:var(--surface)}
+.opt .txt{font-size:14px;line-height:1.55}
+.opt.sel{border-color:var(--primary);background:var(--primary-soft)}
+.opt.sel .key{background:var(--primary);border-color:var(--primary);color:#fff}
+.opt.sel .txt{font-weight:600}
+.opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opt.ok .key{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{border-color:var(--err);background:var(--err-soft)}
+.opt.bad .key{background:var(--err);border-color:var(--err);color:#fff}
+.opt.dim{opacity:.62}
+.opt input:focus-visible+.key{outline:2px solid var(--primary);outline-offset:2px}
+
+details.explain,.fold{border-top:1px dashed var(--line);margin-top:12px}
+details.explain>summary,.fold>summary{cursor:pointer;list-style:none;font-size:13px;color:var(--primary);padding:8px 0 2px;display:inline-flex;align-items:center;gap:6px;font-weight:600}
+details.explain>summary::-webkit-details-marker,.fold>summary::-webkit-details-marker{display:none}
+details.explain>summary::before,.fold>summary::before{content:"▸";font-size:11px;transition:transform .18s}
+details[open].explain>summary::before,details[open].fold>summary::before{transform:rotate(90deg)}
+.exp-body{padding:8px 0 2px;font-size:14px;color:var(--ink-2);line-height:1.75}
+.exp-body strong{color:var(--ink)}
+.exp-body p+p{margin-top:8px}
+.exp-body ul,.exp-body ol{margin:6px 0 0;padding-left:20px}
+.exp-body li+li{margin-top:3px}
+.ans-key{display:inline-block;font-weight:700;color:var(--ok);margin-right:4px}
+.verdict{font-size:12.5px;font-weight:600;margin-left:6px}
+.verdict.r{color:var(--ok)}
+.verdict.w{color:var(--err)}
+
+/* 填空题 */
+.fill-line{display:inline-flex;align-items:center;gap:6px;margin:0 2px}
+input.fi{width:150px;min-height:34px;padding:3px 9px;font:600 14px/1.3 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:6px}
+input.fi:focus{border-color:var(--primary);background:#fff}
+input.fi.ok{border-color:var(--ok);background:var(--ok-soft)}
+input.fi.bad{border-color:var(--err);background:var(--err-soft)}
+.fill-after{font-size:13px;font-weight:600;margin-left:4px}
+.fill-after.ok{color:var(--ok)}
+.fill-after.bad{color:var(--err)}
+
+/* 大题 */
+.qbig{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+.qbig .qhead{margin-bottom:10px}
+.sub{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px}
+.sub:first-of-type{border-top:0;margin-top:6px;padding-top:0}
+.sub-q{font-size:14.5px;line-height:1.75;font-weight:500}
+textarea.ans{width:100%;min-height:88px;margin-top:9px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-2);font:14px/1.7 inherit;color:var(--ink);resize:vertical}
+textarea.ans:focus{border-color:var(--primary);background:#fff}
+.selfscore{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--ink-3)}
+.selfscore input[type=range]{flex:1 1 160px;min-width:120px;max-width:260px;accent-color:var(--primary)}
+.selfscore b{font:700 14px/1 ui-monospace,Menlo,monospace;color:var(--primary);font-variant-numeric:tabular-nums}
+
+/* 图 */
+figure.figbox{margin:14px 0 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:12px 10px 8px;overflow-x:auto}
+figure.figbox svg{display:block;width:100%;height:auto;min-width:520px;color:var(--ink-3)}
+figure.figbox figcaption{font-size:12px;color:var(--ink-3);text-align:center;margin-top:8px;line-height:1.5}
+.fig text{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.fig .bx{fill:#fff;stroke:#9aa0a8;stroke-width:1.3}
+.fig .bx-a{fill:#eef2fb;stroke:#7f93bb;stroke-width:1.3}
+.fig .bx-b{fill:#fbf3e4;stroke:#c9a86a;stroke-width:1.3}
+.fig .wire{fill:none;stroke:#6f7681;stroke-width:1.4}
+.fig .wire-d{fill:none;stroke:#6f7681;stroke-width:1.2;stroke-dasharray:4 3}
+.fig .t{fill:#2f3540;font-size:11.5px}
+.fig .t-s{fill:#6b7280;font-size:10px}
+.fig .t-b{fill:#1f3f7a;font-size:11.5px;font-weight:600}
+.fig .wl{fill:#8f5f12;font-size:10.5px}
+
+/* 表格 */
+.tw{overflow-x:auto;margin-top:10px}
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;min-width:420px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 9px;text-align:center;font-variant-numeric:tabular-nums}
+table.tbl th{background:var(--surface-3);font-weight:600;color:var(--ink);white-space:nowrap}
+table.tbl td.l{text-align:left}
+
+/* ---------- 成绩单 ---------- */
+.result{background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;padding:22px;margin-bottom:22px;box-shadow:var(--shadow)}
+.result h2{font-family:"Songti SC","STSong",Georgia,serif;font-size:21px;display:flex;align-items:center;gap:10px}
+.result h2 .tag{font:600 11px/1 ui-monospace,monospace;color:var(--gold);background:var(--gold-soft);border:1px solid #ecd9b0;padding:4px 8px;border-radius:999px;letter-spacing:.08em}
+.score-row{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;margin-top:16px}
+.score-hero{display:flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums}
+.score-hero .big{font-size:58px;line-height:1;font-weight:800;letter-spacing:-.03em;color:var(--primary)}
+.score-hero .of{font-size:18px;color:var(--ink-3);font-weight:600}
+.score-hero small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:8px;font-weight:400;letter-spacing:0}
+.score-split{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-2)}
+.stat .lb{font-size:11.5px;color:var(--ink-3)}
+.stat .vl{font:700 19px/1.3 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.stat .vl span{font-size:12px;color:var(--ink-3);font-weight:500}
+.chart-row{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:center;margin-top:20px;border-top:1px dashed var(--line);padding-top:18px}
+.radar-wrap{width:100%;max-width:300px}
+.radar-wrap svg{width:100%;height:auto}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:96px 1fr 74px;gap:10px;align-items:center;font-size:12.5px}
+.bar .nm{color:var(--ink-2);white-space:nowrap}
+.bar .tr{height:9px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.bar .fi2{height:100%;border-radius:999px;background:var(--primary);transition:width .5s ease-out}
+.bar.low .fi2{background:var(--err)}
+.bar.mid .fi2{background:#b8860b}
+.bar .pc{text-align:right;font:600 12px/1 ui-monospace,monospace;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.hint{font-size:12.5px;color:var(--ink-3);margin-top:10px}
+
+/* ---------- 错题本 ---------- */
+.wb-item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.wb-item .src{font-size:11.5px;color:var(--gold);font-weight:600;letter-spacing:.02em}
+.wb-item h4{font-size:14.5px;line-height:1.7;margin:4px 0 10px;font-weight:500}
+.wb-ans{font-size:13.5px;background:var(--ok-soft);border:1px solid #bfe0cd;border-radius:6px;padding:8px 10px;color:#14563a;line-height:1.7}
+.wb-ans b{color:var(--ok)}
+.empty{text-align:center;padding:60px 20px;color:var(--ink-3);border:1px dashed var(--line-strong);border-radius:12px;background:var(--surface-2)}
+.empty p{font-size:14px}
+.empty .big{font-size:34px;margin-bottom:10px;opacity:.5}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#22262e;color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s ease-out,transform .2s ease-out;z-index:60}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:860px){
+  .opts{grid-template-columns:1fr}
+  .score-row{grid-template-columns:1fr}
+  .score-split{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chart-row{grid-template-columns:1fr}
+  .radar-wrap{margin:0 auto}
+  .bar{grid-template-columns:78px 1fr 64px}
+}
+@media (max-width:640px){
+  .wrap{padding:16px 14px 70px}
+  .topbar-inner{padding:10px 14px 8px;gap:10px}
+  .tabs{padding:0 14px 9px}
+  .brand h1{font-size:14.5px}
+  .brand p{font-size:11.5px}
+  .exam-tools{width:100%}
+  .timer{font-size:14px;padding:5px 10px}
+  .paper-head{padding:18px 16px}
+  .paper-head h2{font-size:21px}
+  .qcard{padding:14px}
+  .qbig{padding:15px 14px}
+  figure.figbox svg{min-width:460px}
+  .score-hero .big{font-size:46px}
+}
+@media print{
+  .topbar,.toolstrip,.star,#toast,.ln-lab-theme,#theme,.lab-note-link{display:none!important}
+  body{background:#fff}
+  .qcard,.qbig,.paper-head,.result{box-shadow:none;break-inside:avoid}
+  .wrap{padding:0;max-width:none}
+}
+</style>
+<style data-lab-theme>
+.lab-note-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin: 1.4rem 0 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line, #dce4d9);
+  font: 500 .9rem/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.lab-note-refs,
+.lab-note-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.lab-note-link a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.lab-note-pager a {
+  padding: 4px 10px;
+  border: 1px solid var(--line, #dce4d9);
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: .84rem;
+}
+.lab-note-pager a:hover,
+.lab-note-pager a:focus-visible {
+  border-color: var(--blue, #25634b);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+/* Unify COA 01-08 labs with the site's ink-green editorial drafting palette. */
+:root[data-lab-kind="coa"] {
+  --ink: #243a30; --muted: #5c6f64; --paper: #f7f8f4; --surface: #ffffff;
+  --line: #dce4d9; --blue: #25634b; --blue-soft: #e8f0e6;
+  --green: #1e4d3b; --green-soft: #e4f0e8; --orange: #a85124; --orange-soft: #faf0e4;
+  --bg: #f7f8f4; --panel: #ffffff; --fg: #243a30; --dim: #5c6f64;
+  --edge: #dce4d9; --board: #f4f6f0; --trace: #6c8376;
+  --up: #25634b; --up-hot: #2f7d5f; --up-fill: #e8f0e6;
+  --down: #a85124; --down-hot: #c9612d; --down-fill: #faf0e4;
+  --bit: #1e4d3b; --bit-fill: #e4f0e8;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+:root[data-lab-kind="coa"] :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:root[data-lab-kind="coa"] :is(.masthead, .top) {
+  background: linear-gradient(135deg, #1b3b2e, #12281f);
+  color: #f4f8f5;
+}
+:root[data-lab-kind="coa"] :is(.masthead .course, .top .eyebrow) { color: #b9d4c4; }
+:root[data-lab-kind="coa"] :is(.masthead h1, .top h1) {
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  font-weight: 650;
+  letter-spacing: .015em;
+}
+:root[data-lab-kind="coa"] .tabs button { color: #cce0d4; }
+:root[data-lab-kind="coa"] .tabs button:not([aria-selected="true"]):hover {
+  background: rgba(255, 255, 255, .11);
+  color: #fff;
+}
+:root[data-lab-kind="coa"] .tabs button[aria-selected="true"] {
+  background: var(--paper);
+  color: var(--green);
+}
+:root[data-lab-kind="coa"] :is(.btn, .control) { border-color: #cbd7ca; }
+:root[data-lab-kind="coa"] :is(.btn, .control):hover:not(:disabled),
+:root[data-lab-kind="coa"] :is(.preset, .control)[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--green);
+}
+:root[data-lab-kind="coa"] :is(.btn.primary, .control.primary) {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+:root[data-lab-kind="coa"] :is(.btn.primary, .control.primary):hover:not(:disabled) {
+  background: #1a4b38;
+  border-color: #1a4b38;
+  color: #fff;
+}
+:root[data-lab-kind="coa"] :is(input, select, textarea) {
+  border-color: #cbd7ca;
+  background: #f8faf6;
+}
+:root[data-lab-kind="coa"] .canvas {
+  background-color: #f8faf6;
+  background-image: radial-gradient(#d3ded2 1px, transparent 1px);
+}
+:root[data-lab-kind="coa"] .equations { background: #f4f7f2; }
+:root[data-lab-kind="coa"] .card { border-color: #d4dfd4; }
+:root[data-lab-kind="coa"] .card.read { background: var(--blue-soft); border-color: #8ab89f; color: var(--green); }
+:root[data-lab-kind="coa"] .net.on { stroke: #25634b; }
+:root[data-lab-kind="coa"] .unit.on { fill: #e8f0e6; stroke: #2f7d5f; }
+:root[data-lab-kind="coa"] .pipe td { border-color: #d4dfd4; }
+:root[data-lab-kind="coa"] .pipe td.fwd { background: #e8f0e6; border-color: #8ab89f; color: #1e4d3b; }
+:root[data-lab-kind="coa"] .pipe tr.active td { box-shadow: inset 0 -2px #25634b; }
+:root[data-lab-kind="coa"] .pipe tr.active th { color: #25634b; }
+:root[data-lab-kind="coa"] .bar i { background: #3b8064; }
+:root[data-lab-kind="coa"] .bar.on { background: #e8f0e6; border-color: #8ab89f; }
+:root[data-lab-kind="coa"] .trail li.active { outline-color: #25634b; }
+:root[data-lab-kind="coa"] progress { accent-color: var(--blue); }
+
+/* COA header theme toggle button */
+button.ln-lab-theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 3px 10px;
+  border: 1px solid rgba(220, 238, 228, .32);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .08);
+  color: #e8f4eb;
+  font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+button.ln-lab-theme:hover,
+button.ln-lab-theme:focus-visible {
+  background: rgba(255, 255, 255, .18);
+  border-color: rgba(220, 238, 228, .65);
+  color: #fff;
+}
+
+/* Keep register hex values on one line and provide horizontal scroll cues on narrow screens. */
+:root[data-lab-kind="coa"] .cards {
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+}
+:root[data-lab-kind="coa"] .card b {
+  white-space: nowrap;
+  font-size: .86rem;
+}
+:root[data-lab-kind="coa"] .scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+@media (max-width: 960px) {
+  :root[data-lab-kind="coa"] .scroll:has(.diagram, .hardware, .pipe, .path-diagram, .hazard-net, .wave-plot, .bit-grid, .word-grid) {
+    position: relative;
+    padding-bottom: 6px;
+    background: linear-gradient(to left, rgba(37, 99, 75, .09), transparent 18px);
+    border-radius: 8px;
+  }
+  :root[data-lab-kind="coa"] .scroll:has(.diagram, .hardware, .pipe, .path-diagram, .hazard-net, .wave-plot, .bit-grid, .word-grid)::before {
+    content: "← 左右滑动查看完整视图 →";
+    display: block;
+    position: sticky;
+    left: 0;
+    margin-bottom: 6px;
+    font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: var(--muted, #5c6f64);
+    text-align: right;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eef4ec; --muted: #b8c9bc; --paper: #222d27; --surface: #2b3831;
+  --line: #496052; --blue: #a4dabf; --blue-soft: #2e4b3d;
+  --green: #b7e2ba; --green-soft: #2d4c3c; --orange: #f7c79c; --orange-soft: #503a2d;
+}
+:root[data-lab-kind="coa"][data-theme="dark"] {
+  --bg: #222d27; --panel: #2b3831; --fg: #eef4ec; --dim: #b8c9bc;
+  --edge: #496052; --board: #1c2721; --trace: #96b6a3;
+  --up: #a4dabf; --up-hot: #7be0b3; --up-fill: #2e4b3d;
+  --down: #f7c79c; --down-hot: #ffb066; --down-fill: #503a2d;
+  --bit: #b7e2ba; --bit-fill: #2e4b3d;
+}
+:root[data-theme="dark"] :is(.masthead, .top) { background: #1f3329; }
+:root[data-theme="dark"] .tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] :is(.btn, .control, input, textarea, select, .equations, .metric) {
+  background-color: var(--surface); color: var(--ink); border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.btn.primary, .control.primary) { background: #3e6b53; border-color: #3e6b53; color: #f4faf1; }
+:root[data-theme="dark"] :is(.btn, .control):hover:not(:disabled),
+:root[data-theme="dark"] :is(.preset, .control)[aria-pressed="true"] { background: #354e3f; color: #dff2df; border-color: #6f9a7f; }
+:root[data-theme="dark"] .metric.good { color: var(--green); background: var(--green-soft); }
+:root[data-theme="dark"] .metric.bad { color: var(--orange); background: var(--orange-soft); }
+/* The diagrams include literal SVG fills, waveform colors and CSS gradients.
+   Transform their light palette as a group to retain every state distinction. */
+:root[data-theme="dark"] .canvas {
+  color-scheme: light;
+  --ink: #172535; --muted: #526476; --paper: #eef3f7; --surface: #fff;
+  --line: #d7e0e8; --blue: #195bbb; --blue-soft: #e8f1ff;
+  --green: #14664f; --green-soft: #e3f4ed; --orange: #984217; --orange-soft: #fff0df;
+  color: var(--ink); filter: invert(.9) hue-rotate(180deg);
+}
+</style>
+<script data-lab-theme>
+// Embedded in standalone labs so downloaded HTML works without a server.
+(() => {
+  const root = document.documentElement;
+  const key = 'learning-notes-theme';
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  let host;
+  try {
+    if (window.parent !== window) host = window.parent.document.documentElement;
+  } catch { /* Cross-origin frames still follow their browser preference. */ }
+
+  function syncButtons() {
+    const dark = root.dataset.theme === 'dark';
+    for (const btn of document.querySelectorAll('#theme, .ln-lab-theme')) {
+      btn.setAttribute('aria-pressed', String(dark));
+      btn.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
+      btn.title = dark ? '切换浅色模式' : '切换深色模式';
+      btn.textContent = dark ? '浅色' : '深色';
+    }
+  }
+
+  function apply() {
+    let value = host?.dataset.theme;
+    if (!value && location.protocol === 'file:') value = new URLSearchParams(location.search).get('theme');
+    if (value !== 'dark' && value !== 'light') {
+      try { value = localStorage.getItem(key); } catch {}
+    }
+    const darkDefault = root.dataset.themeDefault !== 'light' && scheme.matches;
+    root.dataset.theme = value === 'dark' || value === 'light'
+      ? value : darkDefault ? 'dark' : 'light';
+    syncButtons();
+  }
+
+  function toggleTheme() {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem(key, next); } catch {}
+    syncButtons();
+  }
+
+  function mountCoaThemeToggle() {
+    if (root.dataset.labKind !== 'coa' || document.getElementById('theme')) return;
+    const headerWrap = document.querySelector('header.masthead > .wrap, header.top > .wrap');
+    if (!headerWrap) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'theme';
+    btn.className = 'ln-lab-theme';
+    btn.addEventListener('click', toggleTheme);
+    const links = headerWrap.querySelector('.ln-topbar-links');
+    if (links) {
+      links.prepend(btn);
+    } else {
+      const label = headerWrap.querySelector('.course, .eyebrow');
+      if (label) {
+        let row = headerWrap.querySelector('.ln-lab-top-row');
+        if (!row) {
+          row = document.createElement('div');
+          row.className = 'ln-lab-top-row';
+          label.before(row);
+          row.append(label);
+        }
+        row.append(btn);
+      } else {
+        headerWrap.prepend(btn);
+      }
+    }
+    syncButtons();
+  }
+
+  if (host) new MutationObserver(apply).observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(syncButtons).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('storage', apply);
+  scheme.addEventListener('change', apply);
+  document.addEventListener('DOMContentLoaded', () => {
+    mountCoaThemeToggle();
+    syncButtons();
+  });
+  apply();
+})();
+</script>
+<link data-lab-contact rel="stylesheet" href="../../../docs/pages/shared/contact.css">
+<script data-lab-contact defer src="../../../docs/pages/shared/contact.js"></script>
+</head>
+<body>
+<header class="topbar masthead top">
+  <div class="topbar-inner wrap">
+    <div class="brand">
+      <span class="brand-mark">CO</span>
+      <div>
+        <h1>计算机组成原理 · 期末全真模考与错题自测</h1>
+        <p class="course">Harris &amp; Harris 教材范围（第 1、2、3、5、6、7、8 章）· 4 套 100 分卷</p>
+      </div>
+    </div>
+    <div class="exam-tools">
+      <div class="timer" id="timerBox" title="120 分钟模考倒计时"><i></i><span id="timerText">120:00</span></div>
+      <button class="btn btn-outline btn-sm" id="timerBtn" type="button">开始计时</button>
+      <button class="btn btn-ghost btn-sm" id="resetPaperBtn" type="button">清空本卷</button>
+      <button class="btn btn-primary btn-sm" id="submitBtn" type="button">交卷判分</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="试卷切换"></nav>
+</header>
+
+<main class="wrap" id="main"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   计算机组成原理 · 期末全真模考系统
+   单文件离线运行：无 CDN、无网络依赖，localStorage 保存进度
+   ============================================================ */
+
+/* ---------- 章节 ---------- */
+var CHAPTERS = [
+  {k:'c1', n:'第1章 二进制与信息', s:'补码 / 溢出 / 编码'},
+  {k:'c2', n:'第2章 组合逻辑', s:'卡诺图 / MUX / 译码器 / 冒险'},
+  {k:'c3', n:'第3章 时序逻辑', s:'锁存器 / DFF / FSM / 时序约束'},
+  {k:'c5', n:'第5章 数字积木', s:'ALU / 寄存器堆 / 存储器阵列'},
+  {k:'c6', n:'第6章 体系结构', s:'MIPS 指令 / 编码 / 寻址'},
+  {k:'c7', n:'第7章 微体系结构', s:'单周期数据通路 / 控制器'},
+  {k:'c8', n:'第8章 存储系统', s:'Cache / 虚拟内存 / 主存扩展'}
+];
+
+/* ---------- 波形图生成器 ----------
+   rows: [{n:'名称', b:'0101', c:'#1f3f7a'}]，每个字符代表一个时钟周期 */
+function waveSVG(rows){
+  var cw=54, left=100, top=26, rh=46, H2=13, tot=rows[0].b.length;
+  var W=left+cw*tot+18, H=top+rh*rows.length+14, out='';
+  out+='<svg viewBox="0 0 '+W+' '+H+'" class="fig" role="img" aria-label="时序波形示意图">';
+  for(var t=0;t<=tot;t++){
+    out+='<line x1="'+(left+t*cw)+'" y1="'+(top-8)+'" x2="'+(left+t*cw)+'" y2="'+(top+rh*rows.length-10)+'" stroke="#e8e5dc" stroke-width="1"/>';
+  }
+  rows.forEach(function(r,i){
+    var base=top+i*rh+rh/2, hi=base-H2, lo=base+H2, b=r.b, pts=[];
+    if(r.clk){
+      pts.push(left+','+lo);
+      for(var c=0;c<b.length;c++){
+        var xa=left+c*cw, xm=xa+cw/2, xb=xa+cw;
+        pts.push(xa+','+lo, xa+','+hi, xm+','+hi, xm+','+lo, xb+','+lo);
+      }
+    } else {
+      var prev=null;
+      for(var c2=0;c2<b.length;c2++){
+        var x1=left+c2*cw, x2=x1+cw, y=(b.charAt(c2)==='1')?hi:lo;
+        if(prev===null){ pts.push(x1+','+y); }
+        else if(prev!==y){ pts.push(x1+','+prev); pts.push(x1+','+y); }
+        pts.push(x2+','+y);
+        prev=y;
+      }
+    }
+    out+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+(r.c||'#1f3f7a')+'" stroke-width="2" stroke-linejoin="round"/>';
+    out+='<text x="'+(left-12)+'" y="'+(base+4)+'" text-anchor="end" class="t">'+r.n+'</text>';
+  });
+  out+='<text x="'+left+'" y="'+(H-2)+'" class="t-s">每一格为一个时钟周期</text>';
+  out+='</svg>';
+  return out;
+}
+
+/* ---------- 图：单周期 MIPS 数据通路 ---------- */
+var SVG_DP = '<svg viewBox="0 0 780 400" class="fig" role="img" aria-label="单周期 MIPS 数据通路示意图">'
+ +'<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+ +'<g class="wire" marker-end="url(#a1)">'
+ +'<path d="M86,203 H118"/>'
+ +'<path d="M202,196 H254"/>'
+ +'<path d="M354,190 H420"/>'
+ +'<path d="M492,206 H548"/>'
+ +'<path d="M632,203 H664"/>'
+ +'<path d="M702,204 H746 V128 H300 V140"/>'
+ +'<path d="M40,226 V344 H118"/>'
+ +'<path d="M202,344 H222 V118 H55 V180"/>'
+ +'<path d="M338,312 H384"/>'
+ +'<path d="M330,268 V293 H384"/>'
+ +'<path d="M404,276 V236"/>'
+ +'<path d="M404,118 V140"/>'
+ +'<path d="M360,70 V214 H420"/>'
+ +'<path d="M492,190 H522 V58 H420"/>'
+ +'</g>'
+ +'<g class="wire-d">'
+ +'<path d="M202,246 H232 V312 H254"/>'
+ +'<path d="M354,160 H368 V101 H384"/>'
+ +'</g>'
+ +'<g>'
+ +'<rect class="bx-a" x="24" y="180" width="62" height="46" rx="5"/>'
+ +'<rect class="bx" x="118" y="152" width="84" height="104" rx="5"/>'
+ +'<rect class="bx-a" x="254" y="140" width="100" height="128" rx="5"/>'
+ +'<polygon class="bx-b" points="420,176 420,236 492,206"/>'
+ +'<rect class="bx" x="548" y="152" width="84" height="104" rx="5"/>'
+ +'<rect class="bx" x="384" y="84" width="40" height="34" rx="4"/>'
+ +'<rect class="bx" x="384" y="276" width="40" height="34" rx="4"/>'
+ +'<rect class="bx" x="664" y="180" width="38" height="48" rx="4"/>'
+ +'<rect class="bx" x="254" y="292" width="84" height="40" rx="4"/>'
+ +'<rect class="bx-a" x="118" y="326" width="84" height="36" rx="4"/>'
+ +'<rect class="bx-b" x="300" y="18" width="120" height="52" rx="5"/>'
+ +'</g>'
+ +'<g>'
+ +'<text class="t" x="55" y="206" text-anchor="middle">PC</text>'
+ +'<text class="t-s" x="55" y="220" text-anchor="middle">程序计数器</text>'
+ +'<text class="t" x="160" y="196" text-anchor="middle">指令存储器</text>'
+ +'<text class="t-s" x="160" y="212" text-anchor="middle">IM</text>'
+ +'<text class="t" x="304" y="196" text-anchor="middle">寄存器堆</text>'
+ +'<text class="t-s" x="304" y="212" text-anchor="middle">RegFile</text>'
+ +'<text class="t-s" x="304" y="228" text-anchor="middle">两读一写</text>'
+ +'<text class="t" x="446" y="209" text-anchor="middle">ALU</text>'
+ +'<text class="t" x="590" y="196" text-anchor="middle">数据存储器</text>'
+ +'<text class="t-s" x="590" y="212" text-anchor="middle">DM</text>'
+ +'<text class="t-s" x="404" y="106" text-anchor="middle">MUX</text>'
+ +'<text class="t-s" x="404" y="298" text-anchor="middle">MUX</text>'
+ +'<text class="t-s" x="683" y="208" text-anchor="middle">MUX</text>'
+ +'<text class="t" x="296" y="310" text-anchor="middle">符号扩展</text>'
+ +'<text class="t-s" x="296" y="325" text-anchor="middle">Sign Extend</text>'
+ +'<text class="t" x="160" y="349" text-anchor="middle">ADD 4</text>'
+ +'<text class="t" x="360" y="40" text-anchor="middle">控制单元</text>'
+ +'<text class="t-s" x="360" y="56" text-anchor="middle">Control Unit</text>'
+ +'<text class="wl" x="238" y="78" text-anchor="middle">PCSrc</text>'
+ +'<text class="wl" x="500" y="176" text-anchor="middle">Zero</text>'
+ +'<text class="wl" x="368" y="132" text-anchor="middle">RegDst</text>'
+ +'<text class="wl" x="316" y="286" text-anchor="middle">ALUSrc</text>'
+ +'<text class="t-s" x="700" y="152" text-anchor="start">写回</text>'
+ +'</g></svg>';
+
+/* ---------- 图：控制单元（两级译码） ---------- */
+var SVG_CTRL = '<svg viewBox="0 0 720 300" class="fig" role="img" aria-label="两级控制器结构示意图">'
+ +'<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+ +'<g class="wire" marker-end="url(#a2)">'
+ +'<path d="M108,88 H150"/><path d="M300,88 H392"/><path d="M108,220 H150"/><path d="M300,220 H392"/>'
+ +'<path d="M225,132 V186"/>'
+ +'</g>'
+ +'<g><rect class="bx" x="20" y="66" width="88" height="44" rx="4"/>'
+ +'<rect class="bx" x="20" y="198" width="88" height="44" rx="4"/>'
+ +'<rect class="bx-a" x="150" y="44" width="150" height="88" rx="5"/>'
+ +'<rect class="bx-a" x="150" y="186" width="150" height="68" rx="5"/></g>'
+ +'<g><text class="t" x="64" y="86" text-anchor="middle">op 字段</text><text class="t-s" x="64" y="101" text-anchor="middle">6 位</text>'
+ +'<text class="t" x="64" y="218" text-anchor="middle">funct 字段</text><text class="t-s" x="64" y="233" text-anchor="middle">6 位</text>'
+ +'<text class="t" x="225" y="80" text-anchor="middle">主译码器</text><text class="t-s" x="225" y="96" text-anchor="middle">Main Decoder</text>'
+ +'<text class="t" x="225" y="114" text-anchor="middle">输出各控制信号</text>'
+ +'<text class="t" x="225" y="214" text-anchor="middle">ALU 译码器</text><text class="t-s" x="225" y="230" text-anchor="middle">ALU Decoder</text>'
+ +'<text class="wl" x="232" y="162" text-anchor="start">ALUOp（2 位）</text>'
+ +'<text class="t" x="396" y="84">RegWrite / MemRead / MemWrite</text>'
+ +'<text class="t" x="396" y="102">Branch / ALUSrc / RegDst / MemtoReg</text>'
+ +'<text class="t" x="396" y="224">ALUControl（3 位）</text>'
+ +'<text class="t-s" x="396" y="240">决定 ALU 做加、减、与、或、小于置 1</text></g></svg>';
+
+/* ---------- 图：74LS138 片选与主存扩展 ---------- */
+var SVG_138 = '<svg viewBox="0 0 780 400" class="fig" role="img" aria-label="74LS138 地址译码与主存扩展示意图">'
+ +'<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+ +'<g><rect class="bx-b" x="96" y="66" width="164" height="272" rx="5"/>'
+ +'<text class="t-b" x="178" y="86" text-anchor="middle">74LS138</text>'
+ +'<text class="t-s" x="178" y="101" text-anchor="middle">3-8 译码器（输出低有效）</text>'
+ +'<rect class="bx" x="470" y="92" width="180" height="26" rx="4"/>'
+ +'<rect class="bx" x="470" y="124" width="180" height="26" rx="4"/>'
+ +'<rect class="bx" x="470" y="156" width="180" height="26" rx="4"/>'
+ +'<rect class="bx" x="470" y="188" width="180" height="26" rx="4"/>'
+ +'<rect class="bx-a" x="470" y="228" width="180" height="26" rx="4"/>'
+ +'<rect class="bx-a" x="470" y="260" width="180" height="26" rx="4"/>'
+ +'<rect class="bx-a" x="470" y="292" width="180" height="26" rx="4"/>'
+ +'<rect class="bx-a" x="470" y="324" width="180" height="26" rx="4"/></g>'
+ +'<g class="wire" marker-end="url(#a3)">'
+ +'<path d="M56,110 H96"/><path d="M56,142 H96"/><path d="M56,174 H96"/>'
+ +'<path d="M56,214 H96"/><path d="M56,246 H96"/><path d="M56,278 H96"/>'
+ +'<path d="M260,105 H470"/><path d="M260,137 H470"/><path d="M260,169 H470"/><path d="M260,201 H470"/>'
+ +'<path d="M260,241 H470"/><path d="M260,273 H470"/><path d="M260,305 H470"/><path d="M260,337 H470"/>'
+ +'</g>'
+ +'<g><text class="t" x="50" y="114" text-anchor="end">A0</text>'
+ +'<text class="t" x="50" y="146" text-anchor="end">A1</text>'
+ +'<text class="t" x="50" y="178" text-anchor="end">A2</text>'
+ +'<text class="t" x="50" y="218" text-anchor="end">G1</text>'
+ +'<text class="t" x="50" y="250" text-anchor="end">G2A</text>'
+ +'<text class="t" x="50" y="282" text-anchor="end">G2B</text>'
+ +'<text class="t-s" x="56" y="330">C B A 接 A13 A12 A11</text>'
+ +'<text class="t-s" x="56" y="346">G1=1，G2A、G2B 接地/译码使能</text>'
+ +'<text class="t" x="466" y="109" text-anchor="end">Y0</text><text class="t" x="466" y="141" text-anchor="end">Y1</text>'
+ +'<text class="t" x="466" y="173" text-anchor="end">Y2</text><text class="t" x="466" y="205" text-anchor="end">Y3</text>'
+ +'<text class="t" x="466" y="245" text-anchor="end">Y4</text><text class="t" x="466" y="277" text-anchor="end">Y5</text>'
+ +'<text class="t" x="466" y="309" text-anchor="end">Y6</text><text class="t" x="466" y="341" text-anchor="end">Y7</text>'
+ +'<text class="t" x="560" y="109" text-anchor="middle">ROM0：0000–07FFH</text>'
+ +'<text class="t" x="560" y="141" text-anchor="middle">ROM1：0800–0FFFH</text>'
+ +'<text class="t" x="560" y="173" text-anchor="middle">ROM2：1000–17FFH</text>'
+ +'<text class="t" x="560" y="205" text-anchor="middle">ROM3：1800–1FFFH</text>'
+ +'<text class="t" x="560" y="245" text-anchor="middle">RAM0：2000–27FFH</text>'
+ +'<text class="t" x="560" y="277" text-anchor="middle">RAM1：2800–2FFFH</text>'
+ +'<text class="t" x="560" y="309" text-anchor="middle">RAM2：3000–37FFH</text>'
+ +'<text class="t" x="560" y="341" text-anchor="middle">RAM3：3800–3FFFH</text></g></svg>';
+
+/* ---------- 图：Cache 直接映射结构 ---------- */
+var SVG_CACHE = '<svg viewBox="0 0 760 330" class="fig" role="img" aria-label="直接映射 Cache 结构示意图">'
+ +'<defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+ +'<g><rect class="bx-b" x="30" y="34" width="200" height="40" rx="4"/>'
+ +'<rect class="bx-b" x="230" y="34" width="150" height="40" rx="4"/>'
+ +'<rect class="bx-b" x="380" y="34" width="110" height="40" rx="4"/>'
+ +'<rect class="bx" x="30" y="130" width="460" height="150" rx="5"/>'
+ +'<rect class="bx-a" x="560" y="150" width="80" height="90" rx="5"/>'
+ +'<rect class="bx-a" x="660" y="150" width="70" height="90" rx="5"/></g>'
+ +'<g class="wire" marker-end="url(#a4)">'
+ +'<path d="M300,74 V130"/><path d="M300,280 V300 H70 V120"/><path d="M520,205 H560"/><path d="M640,195 H660"/></g>'
+ +'<g><text class="t-b" x="130" y="59" text-anchor="middle">Tag（标记）</text>'
+ +'<text class="t-b" x="305" y="59" text-anchor="middle">Index（行索引）</text>'
+ +'<text class="t-b" x="435" y="59" text-anchor="middle">Offset（块内偏移）</text>'
+ +'<text class="t" x="260" y="152" text-anchor="middle">Cache 阵列（行数 = 2 的 Index 位数次方）</text>'
+ +'<text class="t-s" x="260" y="176" text-anchor="middle">有效位 V | 标记 Tag | 数据块 Data（含多个字）</text>'
+ +'<text class="t-s" x="260" y="196" text-anchor="middle">Index 直接选中唯一一行，只比较该行 Tag</text>'
+ +'<text class="t-s" x="260" y="216" text-anchor="middle">Tag 相同且 V=1 才命中，否则缺失并整块调入</text>'
+ +'<text class="t-s" x="260" y="236" text-anchor="middle">块内用 Offset 选中具体字节/字</text>'
+ +'<text class="t" x="600" y="186" text-anchor="middle">比较器</text>'
+ +'<text class="t-s" x="600" y="204" text-anchor="middle">Tag 相等？</text>'
+ +'<text class="t" x="695" y="186" text-anchor="middle">命中</text>'
+ +'<text class="t-s" x="695" y="204" text-anchor="middle">Hit</text>'
+ +'<text class="wl" x="70" y="118" text-anchor="start">缺失时整块装入</text></g></svg>';
+
+/* ---------- 图：虚拟地址到物理地址 ---------- */
+var SVG_VM = '<svg viewBox="0 0 760 360" class="fig" role="img" aria-label="TLB、页表与 Cache 的地址转换结构">'
+ +'<defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+ +'<g><rect class="bx-a" x="20" y="140" width="74" height="56" rx="5"/>'
+ +'<rect class="bx" x="120" y="130" width="128" height="76" rx="5"/>'
+ +'<rect class="bx-b" x="286" y="34" width="132" height="66" rx="5"/>'
+ +'<rect class="bx-b" x="286" y="230" width="132" height="66" rx="5"/>'
+ +'<rect class="bx" x="452" y="130" width="120" height="76" rx="5"/>'
+ +'<rect class="bx" x="606" y="130" width="126" height="76" rx="5"/></g>'
+ +'<g class="wire" marker-end="url(#a5)">'
+ +'<path d="M94,168 H120"/><path d="M184,130 V100 H286"/><path d="M184,206 V263 H286"/>'
+ +'<path d="M418,70 H440 V150 H452"/><path d="M418,263 H440 V186 H452"/><path d="M572,168 H606"/></g>'
+ +'<g class="wire-d"><path d="M300,100 V230"/></g>'
+ +'<g><text class="t" x="57" y="164" text-anchor="middle">CPU</text><text class="t-s" x="57" y="180" text-anchor="middle">取指/访存</text>'
+ +'<text class="t" x="184" y="154" text-anchor="middle">虚拟地址 VA</text><text class="t-s" x="184" y="170" text-anchor="middle">VPN | 页内偏移</text>'
+ +'<text class="t" x="184" y="188" text-anchor="middle">32 位</text>'
+ +'<text class="t" x="352" y="58" text-anchor="middle">TLB 快表</text><text class="t-s" x="352" y="74" text-anchor="middle">VPN → PPN 的高速缓存</text>'
+ +'<text class="t-s" x="352" y="90" text-anchor="middle">通常全相联/组相联</text>'
+ +'<text class="t" x="352" y="254" text-anchor="middle">页表 Page Table</text><text class="t-s" x="352" y="270" text-anchor="middle">存放在主存，含有效位/脏位</text>'
+ +'<text class="t" x="512" y="154" text-anchor="middle">物理地址 PA</text><text class="t-s" x="512" y="170" text-anchor="middle">PPN | 页内偏移</text>'
+ +'<text class="t" x="669" y="154" text-anchor="middle">Cache / 主存</text><text class="t-s" x="669" y="170" text-anchor="middle">按物理地址访问</text>'
+ +'<text class="wl" x="308" y="160" text-anchor="start">TLB 缺失则查页表</text></g></svg>';
+/* ================= 第 1 套 ================= */
+var PAPERS = [{
+  id:'p1', name:'第 1 套', title:'期末全真模拟卷（一）',
+  sub:'基础综合卷 · 侧重组合逻辑与单周期数据通路',
+  mcq:[
+    {c:'c1', q:'8 位补码（two’s complement）能表示的整数范围是：',
+     o:['−127 ~ +127','−128 ~ +127','0 ~ 255','−128 ~ +128'], a:1,
+     e:'<p>n 位补码的取值范围是 −2<sup>n−1</sup> ~ 2<sup>n−1</sup>−1，8 位即 <strong>−128 ~ +127</strong>。编码 1000 0000 表示 −128，因此负数比正数多一个。</p>'},
+    {c:'c1', q:'十六进制数 <code>0xB6</code> 按 8 位补码解释，其十进制真值是：',
+     o:['−74','−58','182','−78'], a:0,
+     e:'<p>0xB6 = 1011 0110，符号位为 1，是负数。取反得 0100 1001，加 1 得 0100 1010 = 74，故真值为 <strong>−74</strong>（作为无符号数是 182）。</p>'},
+    {c:'c2', q:'静态 CMOS（互补金属氧化物半导体）反相器在稳态时几乎不消耗功耗，原因是：',
+     o:['电源电压很低','PMOS（P 沟道 MOS 管）与 NMOS（N 沟道 MOS 管）互补，稳态时上拉、下拉网络恰有一个导通，VDD（电源）到 GND（地）无直流通路','输出电容被短路','晶体管始终工作在饱和区'], a:1,
+     e:'<p>稳态输入为 0 或 1 时，PMOS 与 NMOS 一个导通、一个截止，VDD→GND 没有直流通路，静态电流仅为漏电。真正的功耗来自翻转时对负载电容的充放电（动态功耗 P = αCV²f）。</p>'},
+    {c:'c2', q:'逻辑函数 F(A,B,C) = Σm(0,2,4,6) + d(1,3)，利用无关项化简后的最简与或式为：',
+     o:['F = C̄','F = A','F = B̄C̄','F = AB̄ + C̄'], a:0,
+     e:'<p>m0(000)、m2(010)、m4(100)、m6(110) 的 C 均为 0，四个最小项可合并成一个 4 格圈，得 <strong>F = C̄</strong>，只用 1 个文字。d(1,3) 是无关项，取 0 或 1 均不影响函数值。</p>'},
+    {c:'c2', q:'用 3-8 译码器（输出低有效）实现 F(A,B,C) = Σm(0,3,7)，需要几输入的与非门？',
+     o:['2 输入','3 输入','4 输入','8 输入'], a:1,
+     e:'<p>低有效输出 Y<sub>i</sub> = m̄<sub>i</sub>，于是 F = m0+m3+m7 = (Y0·Y3·Y7)‾，把 Y0、Y3、Y7 接到一个 <strong>3 输入与非门</strong>即可；其余输出悬空不用。</p>'},
+    {c:'c3', q:'关于 D 锁存器（latch）与正边沿 D 触发器（DFF，D Flip-Flop）的区别，正确的是：',
+     o:['DFF 在时钟高电平期间一直透明','D 锁存器只在时钟边沿采样','DFF 只在时钟上升沿采样输入，其余时间保持输出','两者功能完全相同，只是名称不同'], a:2,
+     e:'<p>锁存器是<strong>电平敏感</strong>的：使能有效期间输出随输入变化（透明）。DFF 是<strong>边沿触发</strong>的：只在时钟上升沿把 D 送入内部并保持到下一个上升沿。边沿触发器件便于做同步设计，避免电平敏感带来的竞争。</p>'},
+    {c:'c3', q:'建立时间（setup time）指的是：',
+     o:['时钟上升沿之后数据必须保持稳定的最短时间','时钟上升沿到来之前数据必须稳定的最短时间','时钟沿到输出更新的传播延迟','复位信号必须保持的有效宽度'], a:1,
+     e:'<p>建立时间 t<sub>setup</sub> 是数据必须在采样边沿<strong>之前</strong>稳定的时间；保持时间 t<sub>hold</sub> 是边沿<strong>之后</strong>必须保持的时间。二者与触发器传播延迟 t<sub>pcq</sub>、组合逻辑延迟一起决定最小时钟周期。</p>'},
+    {c:'c3', q:'某有限状态机（FSM，Finite State Machine）的输出只由当前状态决定、与输入无关，它属于：',
+     o:['Mealy 型','Moore 型','纯组合逻辑','异步时序电路'], a:1,
+     e:'<p>Moore 型：输出 = f(当前状态)，输出与时钟同步、不含输入毛刺，但响应比 Mealy 晚一个周期。Mealy 型：输出 = f(状态, 输入)，输出标注在状态转移边上，响应快但可能带毛刺。</p>'},
+    {c:'c5', q:'32×32 的寄存器堆（register file）两读一写。若在同一时钟周期内对同一寄存器号先写后读，读端口得到的是：',
+     o:['刚写入的新值','写入之前的旧值','不确定的高阻态','恒为 0'], a:1,
+     e:'<p>写操作在时钟上升沿生效，而读端口是<strong>组合读出</strong>，本周期读出的仍是写之前的旧值。这种写后读（RAW）相关在流水线中要靠前递（forwarding）或插入气泡解决。</p>'},
+    {c:'c5', q:'用同一套加法器实现 A − B 的补码减法，正确做法是：',
+     o:['A + B + 1','A + B̄ + 0','A + B̄ + 1','A + B'], a:2,
+     e:'<p>A − B = A + (−B) = A + (B̄ + 1)：把 B 的各位取反、并把最低位的进位输入 C<sub>in</sub> 置 1。只需在加法器前加一排反相器（或异或门），不必另做减法器。</p>'},
+    {c:'c6', q:'MIPS（一种典型的精简指令集 RISC 架构）的 R 型指令（如 <code>add $t0,$t1,$t2</code>）的 op 字段是：',
+     o:['000000','000001','000010','不固定，由 funct 决定'], a:0,
+     e:'<p>R 型指令 op 固定为 <strong>000000</strong>，具体做加、减、与、或还是小于置 1，由 6 位 funct 字段区分（add 为 0x20）。I 型、J 型指令则直接用 op 区分。</p>'},
+    {c:'c6', q:'32 位数据 <code>0x12345678</code> 以大字端（big-endian）方式存放在 0x1000 开始的单元中，则地址 0x1000 单元的内容是：',
+     o:['0x78','0x56','0x34','0x12'], a:3,
+     e:'<p>大端把<strong>最高有效字节</strong>放在最低地址：0x1000←0x12，0x1001←0x34，0x1002←0x56，0x1003←0x78。小端（little-endian）则相反，0x1000←0x78。MIPS 两种字节序均可配置。</p>'},
+    {c:'c6', q:'指令 <code>lw $t0, 8($s1)</code> 的有效地址是：',
+     o:['$s1 的内容','$s1 的内容 + 8','PC + 8','立即数 8 直接作为地址'], a:1,
+     e:'<p>这是基址寻址（base addressing）：EA（Effective Address，有效地址）= R[rs] + 符号扩展后的 16 位立即数 = $s1 + 8。与之对比，beq 用 PC（程序计数器，Program Counter）相对寻址，j 用伪直接寻址。</p>'},
+    {c:'c7', q:'单周期 MIPS 执行 <code>lw</code> 时，写回寄存器的数据来自数据存储器，相应控制信号为：',
+     o:['MemtoReg=0、MemRead=1','MemtoReg=1、MemRead=1','MemtoReg=1、MemRead=0','MemtoReg=0、MemRead=0'], a:1,
+     e:'<p>lw 要读数据存储器（MemRead=1），并把读出的数据写回寄存器堆（MemtoReg=1）；同时 RegWrite=1、ALUSrc=1、RegDst=0。R 型指令 MemtoReg=0；sw 不写寄存器，RegWrite=0。</p>'},
+    {c:'c8', q:'关于直接映射（direct mapped）Cache（高速缓存），正确的是：',
+     o:['需要 LRU 替换算法','一个主存块只能放到唯一的一行，替换时直接覆盖，不需要替换策略','命中率总是高于全相联','需要与所有行的 Tag 并行比较'], a:1,
+     e:'<p>直接映射中行号 = 块号 mod 行数，位置唯一，调入时直接覆盖原行，<strong>无需替换算法</strong>；代价是冲突缺失多。全相联才需要 LRU（最近最少使用）等策略，并要并行比较所有行的 Tag。</p>'}
+  ],
+  fill:[
+    {c:'c1', q:'8 位补码 1101 0011 对应的十进制真值是 ___。', a:['-45','−45','-45.0'],
+     e:'<p>最高位为 1，取反得 0010 1100，加 1 得 0010 1101 = 45，所以真值为 <strong>−45</strong>。</p>'},
+    {c:'c1', q:'5 位补码能表示的整数范围是 ___（写成“最小~最大”的形式）。', a:['-16~15','-16～15','-16到15','-16—15','[-16,15]'],
+     e:'<p>范围是 −2<sup>4</sup> ~ 2<sup>4</sup>−1，即 <strong>−16 ~ 15</strong>，共 32 个数。</p>'},
+    {c:'c2', q:'4 变量卡诺图（Karnaugh map）共有 ___ 个小方格。', a:['16','16个','2^4','2的4次方'],
+     e:'<p>n 变量卡诺图有 2<sup>n</sup> 格，4 变量即 <strong>16</strong> 格，每格对应一个最小项。</p>'},
+    {c:'c2', q:'3-8 译码器（decoder）共有 ___ 个输出端。', a:['8','8个'],
+     e:'<p>3 个输入对应 2<sup>3</sup> = 8 个输出，任一时刻只有一个输出有效（74LS138 为低有效）。</p>'},
+    {c:'c3', q:'正边沿触发的 D 触发器在时钟的 ___ 沿采样输入数据。', a:['上升','上升沿','正','positive'],
+     e:'<p>正边沿触发（positive-edge-triggered）即采样发生在时钟由 0 变 1 的<strong>上升</strong>沿。</p>'},
+    {c:'c3', q:'用 3 位二进制编码状态，最多可表示 ___ 个状态。', a:['8','8个','2^3'],
+     e:'<p>n 位编码最多 2<sup>n</sup> 个状态，3 位即 <strong>8</strong> 个；若状态数少于 8，多余编码应设计为能自动回到有效状态，防止死锁。</p>'},
+    {c:'c5', q:'32×32 的寄存器堆，其读/写地址端口需要 ___ 位。', a:['5','5位'],
+     e:'<p>32 个寄存器需要 log<sub>2</sub>32 = <strong>5</strong> 位地址；两个读端口各 5 位，一个写端口 5 位。</p>'},
+    {c:'c6', q:'MIPS 指令字长为 ___ 位，其中 R 型指令的 op 字段占 6 位。', a:['32','32位'],
+     e:'<p>MIPS 是定长指令集，每条指令 <strong>32</strong> 位：R 型为 6+5+5+5+5+6，I 型为 6+5+5+16，J 型为 6+26。</p>'},
+    {c:'c6', q:'beq 指令的 opcode（十进制）是 ___。', a:['4','04'],
+     e:'<p>MIPS 常用 opcode：R 型 0、j 2、beq <strong>4</strong>、bne 5、addi 8、lw 35、sw 43。</p>'},
+    {c:'c7', q:'单周期 MIPS 中，lw 指令把数据存储器输出写回寄存器堆，此时 MemtoReg 应为 ___。', a:['1','=1','置1'],
+     e:'<p>MemtoReg=1 表示写回数据来自数据存储器；为 0 时来自 ALU 结果（R 型、addi 等）。</p>'}
+  ],
+  design:{
+    c:'c2', pts:20, title:'三取二多数表决器的设计与冒险分析',
+    stem:'<p>某设备的三个传感器 A、B、C 输出 1 表示“异常”。安全逻辑要求：<span class="em">三个传感器中至少两个为 1 时输出 F=1</span>（触发报警），否则 F=0。要求分别用多路选择器和译码器实现，并分析电路可靠性。</p>',
+    fig:'<svg viewBox="0 0 660 300" class="fig" role="img" aria-label="用 4 选 1 多路选择器实现表决器的连线示意">'
+      +'<defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+      +'<g><polygon class="bx-b" points="300,60 300,230 420,196 420,94"/>'
+      +'<rect class="bx" x="60" y="238" width="150" height="46" rx="4"/></g>'
+      +'<g class="wire" marker-end="url(#a6)">'
+      +'<path d="M190,84 H300"/><path d="M190,124 H300"/><path d="M190,164 H300"/><path d="M190,204 H300"/>'
+      +'<path d="M420,145 H540"/><path d="M135,238 V222"/><path d="M135,222 H330 V230"/></g>'
+      +'<g class="wire-d"><path d="M215,238 V246"/></g>'
+      +'<g><text class="t" x="184" y="88" text-anchor="end">D0</text><text class="t" x="184" y="128" text-anchor="end">D1</text>'
+      +'<text class="t" x="184" y="168" text-anchor="end">D2</text><text class="t" x="184" y="208" text-anchor="end">D3</text>'
+      +'<text class="t" x="360" y="140" text-anchor="middle">4:1 MUX</text>'
+      +'<text class="t-s" x="360" y="158" text-anchor="middle">S1 S0 见下</text>'
+      +'<text class="t" x="548" y="149" text-anchor="start">F</text>'
+      +'<text class="t" x="132" y="272" text-anchor="middle">3-8 译码器</text>'
+      +'<text class="t-s" x="132" y="288" text-anchor="middle">输出低有效（第 3 小问用）</text>'
+      +'<text class="wl" x="240" y="258" text-anchor="start">A 接 S1、B 接 S0</text>'
+      +'<text class="t-s" x="60" y="40">图 1　表决器的实现框架（内部电路待完成）</text></g></svg>',
+    subs:[
+      {p:4, q:'列真值表，写出 F 的最小与或式（SOP，Sum of Products）。',
+       a:'<div class="tw"><table class="tbl"><thead><tr><th>A</th><th>B</th><th>C</th><th>F</th></tr></thead><tbody>'
+        +'<tr><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td><td>0</td></tr>'
+        +'<tr><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td><td>1</td></tr>'
+        +'<tr><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td><td>1</td><td>1</td></tr>'
+        +'<tr><td>1</td><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>1</td><td>1</td></tr></tbody></table></div>'
+        +'<p>F = Σm(3,5,6,7)，卡诺图化简得 <strong>F = AB + AC + BC</strong>（也可写成 F = AB + C(A⊕B)）。三项互为共识项。</p>'},
+      {p:8, q:'用一片 4:1 MUX（Multiplexer，多路选择器）实现，令 S1=A、S0=B，求 D0~D3 分别接什么信号。',
+       a:'<p>4:1 MUX 的输出可展开为：F = ĀB̄·D0 + ĀB·D1 + AB̄·D2 + AB·D3。</p>'
+        +'<p>与 F = AB + AC + BC = AB + C(ĀB + AB̄) 逐项对比：</p>'
+        +'<ul><li>A=0,B=0 时 F 恒为 0 → <strong>D0 = 0</strong>；</li>'
+        +'<li>A=0,B=1 时 F = C → <strong>D1 = C</strong>；</li>'
+        +'<li>A=1,B=0 时 F = C → <strong>D2 = C</strong>；</li>'
+        +'<li>A=1,B=1 时 F = 1 → <strong>D3 = 1</strong>。</li></ul>'
+        +'<p>接线：D0 接地，D3 接 VDD（逻辑 1），D1、D2 并接 C；A 接 S1（高位），B 接 S0（低位）。</p>'},
+      {p:4, q:'改用 3-8 译码器（输出低有效）加与非门实现，画出连接关系。',
+       a:'<p>把 A、B、C 分别接译码器的 A2、A1、A0，则输出 Y<sub>i</sub> 对应最小项 m<sub>i</sub> 的<strong>反</strong>。</p>'
+        +'<p>F = m3 + m5 + m6 + m7 = (Y3·Y5·Y6·Y7)‾，用一个 <strong>4 输入与非门</strong>即可；Y0、Y1、Y2、Y4 悬空。</p>'
+        +'<figure class="figbox"><svg viewBox="0 0 560 230" class="fig" role="img" aria-label="译码器加与非门实现表决器">'
+        +'<defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+        +'<rect class="bx-b" x="60" y="50" width="140" height="150" rx="4"/>'
+        +'<rect class="bx" x="350" y="98" width="70" height="56" rx="6"/>'
+        +'<g class="wire" marker-end="url(#a7)"><path d="M280,74 H350"/><path d="M280,104 H350"/><path d="M280,134 H350"/><path d="M280,164 H350"/><path d="M420,126 H500"/></g>'
+        +'<text class="t" x="130" y="76" text-anchor="middle">3-8 译码器</text>'
+        +'<text class="t-s" x="130" y="94" text-anchor="middle">A2 A1 A0 = C B A</text>'
+        +'<text class="t" x="276" y="78" text-anchor="end">Y3</text><text class="t" x="276" y="108" text-anchor="end">Y5</text>'
+        +'<text class="t" x="276" y="138" text-anchor="end">Y6</text><text class="t" x="276" y="168" text-anchor="end">Y7</text>'
+        +'<text class="t" x="385" y="122" text-anchor="middle">与非门</text><text class="t-s" x="385" y="138" text-anchor="middle">4 输入</text>'
+        +'<text class="t" x="508" y="130" text-anchor="start">F</text>'
+        +'<text class="t-s" x="60" y="222">其余输出 Y0、Y1、Y2、Y4 不接</text></svg></figure>'},
+      {p:4, q:'该两级与或电路在单个输入变量变化时是否存在静态 1 冒险（static-1 hazard）？说明理由；若 A、B 同时变化会出现什么问题？',
+       a:'<p><strong>不存在静态 1 冒险。</strong>静态 1 冒险产生的条件是：某一变量同时以原变量和反变量形式出现在两个乘积项中，而这两项的共识项没有被覆盖。本式中 AB 与 AC 的共识项是 BC，AB 与 BC 的共识项是 AC，AC 与 BC 的共识项是 AB——三个共识项全部在表达式中，因此任何单个变量变化时，至少有一个乘积项始终保持为 1，输出不会出现 0 毛刺。</p>'
+        +'<p><strong>多输入同时变化</strong>（如 A、B 同时翻转）时，各条路径延迟不同，可能出现功能冒险（function hazard），这是逻辑本身无法用加冗余项消除的。工程上可用：① 用时钟同步采样，让毛刺落在采样边沿之外；② 输出端加滤波电容或施密特触发器；③ 改用格雷码等每次只变一位的输入编码。</p>'
+        +'<p class="hint">注意区分：逻辑冒险（可用冗余项消除）与功能冒险（输入多路同时变化引起，不可用冗余项消除）。</p>'}
+    ]
+  },
+  comp:{
+    c:'c7', pts:30, title:'单周期 MIPS 数据通路分析与命令扩展',
+    stem:'<p>图 2 为单周期 MIPS 处理器的数据通路（简化示意）。控制单元根据指令的 op 字段产生 RegDst、ALUSrc、MemtoReg、RegWrite、MemRead、MemWrite、Branch 等控制信号，并给出 2 位 ALUOp；ALU（算术逻辑单元，Arithmetic Logic Unit）译码器再结合 funct 字段产生 3 位 ALUControl。</p>',
+    fig:SVG_DP,
+    subs:[
+      {p:8, q:'填出 add、lw、sw、beq 四条指令的 8 个控制信号取值（无关项用 X 表示）。',
+       a:'<div class="tw"><table class="tbl"><thead><tr><th>指令</th><th>RegDst</th><th>ALUSrc</th><th>MemtoReg</th><th>RegWrite</th><th>MemRead</th><th>MemWrite</th><th>Branch</th><th>ALUOp</th></tr></thead><tbody>'
+        +'<tr><td>add</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>10</td></tr>'
+        +'<tr><td>lw</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>00</td></tr>'
+        +'<tr><td>sw</td><td>X</td><td>1</td><td>X</td><td>0</td><td>0</td><td>1</td><td>0</td><td>00</td></tr>'
+        +'<tr><td>beq</td><td>X</td><td>0</td><td>X</td><td>0</td><td>0</td><td>0</td><td>1</td><td>01</td></tr></tbody></table></div>'
+        +'<p>要点：add 写 rd（RegDst=1）且写回 ALU 结果；lw 写 rt（RegDst=0），地址由 ALU 算（ALUSrc=1），写回存储器数据；sw 只写存储器；beq 用 ALU 做减法产生 Zero，不写任何寄存器。</p>'},
+      {p:8, q:'说明 lw 指令的关键路径经过哪些部件，单周期处理器的时钟周期由哪条指令决定，为什么。',
+       a:'<p>lw 的关键路径：<strong>PC → 指令存储器 → 寄存器堆读端口 → ALU（计算地址）→ 数据存储器 → 写回多路器 → 寄存器堆写端口</strong>，此外还要满足寄存器堆的建立时间。</p>'
+        +'<p>单周期的时钟周期必须容纳<strong>最长的那条指令</strong>，即 lw（访存比 R 型多一级数据存储器延迟，且写回还要经过多路器）。因此 T<sub>c</sub> ≥ t<sub>pcq</sub> + t<sub>IM</sub> + t<sub>RF(read)</sub> + t<sub>ALU</sub> + t<sub>DM</sub> + t<sub>MUX</sub> + t<sub>setup</sub>。</p>'
+        +'<p>其他指令（如 add、beq）在这段时间内“空等”，硬件利用率低，这就是单周期 CPI（每条指令平均时钟周期数）=1 但性能不高的原因。</p>'},
+      {p:8, q:'新增指令 <code>subi rt, rs, imm</code>，语义为 R[rt] ← R[rs] − 符号扩展(imm)。是否需要修改数据通路？给出它的控制信号与 ALUOp / ALUControl。',
+       a:'<p><strong>不需要改动数据通路。</strong>I 型格式已提供 rs、rt 字段、16 位立即数与符号扩展单元；ALUSrc 多路器可选立即数送入 ALU；ALU 本身已具备减法能力；写回通路（MemtoReg=0）写 ALU 结果即可。</p>'
+        +'<p>控制信号：RegDst=0（写 rt）、ALUSrc=1、MemtoReg=0、RegWrite=1、MemRead=0、MemWrite=0、Branch=0；ALUOp 需表示“减法”，可新增编码 11（10 已被 R 型占用），ALU 译码器对 11 输出减法控制码 110。</p>'
+        +'<p>只需修改<strong>主译码器</strong>（识别新 opcode）与 <strong>ALU 译码器</strong>（新增 ALUOp=11 的译码项），属于“只改控制器、不改通路”的典型扩展。</p>'},
+      {p:6, q:'若把 ALU 改为先行进位（carry-lookahead）结构，对时钟周期有多大改善？单周期设计还有什么效率问题？',
+       a:'<p>先行进位通过并行生成/传播进位，把加法延迟从 O(n) 降到接近 O(log n)，ALU 内部延迟明显下降。但在 lw 的关键路径中，ALU 只占其中一段，前面还有指令存储器、寄存器堆读出，后面还有数据存储器和多路器，因此<strong>整体时钟周期的改善有限</strong>（Amdahl 定律式的收益递减）。</p>'
+        +'<p>单周期的根本问题是：每个部件每周期只能被一条指令使用一次，周期由最慢指令决定，CPI（每条指令平均时钟周期数）虽为 1 但频率低。解决方向是把一条指令拆成 5 级流水（取指、译码、执行、访存、写回），让不同部件同时工作，从而提高吞吐率。</p>'}
+    ]
+  }
+}];
+/* ================= 第 2 套 ================= */
+PAPERS.push({
+  id:'p2', name:'第 2 套', title:'期末全真模拟卷（二）',
+  sub:'时序与控制器卷 · 侧重 FSM、时序约束与两级控制器',
+  mcq:[
+    {c:'c1', q:'5 位补码能表示的整数范围是：',
+     o:['−15 ~ +15','−16 ~ +15','−16 ~ +16','0 ~ 31'], a:1,
+     e:'<p>n 位补码范围 −2<sup>n−1</sup> ~ 2<sup>n−1</sup>−1。n=5 时为 <strong>−16 ~ +15</strong>，共 32 个编码，其中 10000 表示 −16。</p>'},
+    {c:'c1', q:'两个补码数相加，判断是否溢出的正确依据是：',
+     o:['结果最高位为 1','最高位进位 C<sub>out</sub> 与次高位进位 C<sub>31</sub> 异或为 1','两数符号位不同','结果等于 0'], a:1,
+     e:'<p>溢出标志 V = C<sub>out</sub> ⊕ C<sub>31</sub>（最高位进位与进入符号位的进位不同即溢出）。等价判据：<strong>同号相加、结果异号</strong>即溢出。符号位不同时相加绝不会溢出。</p>'},
+    {c:'c2', q:'卡诺图化简时使用无关项（don’t care）的作用是：',
+     o:['让电路工作更快','把无关项任意取 0 或 1，使卡诺圈可以圈得更大，从而得到更简的表达式','减少输入变量个数','消除所有竞争冒险'], a:1,
+     e:'<p>无关项对应的输入组合在实际系统中不会出现（或输出不被关心），因此可以自由取值来扩大卡诺圈、消去更多文字。它不会改变函数在有效输入上的取值，也不自动消除冒险。</p>'},
+    {c:'c2', q:'用 2:1 MUX 实现 F = A ⊕ B，以 B 作选择端 S，则 D0、D1 应接：',
+     o:['D0=A，D1=Ā','D0=Ā，D1=A','D0=0，D1=1','D0=A，D1=A'], a:0,
+     e:'<p>B=0 时 F=A，故 D0=A；B=1 时 F=Ā，故 D1=Ā。即 <strong>D0=A、D1=Ā</strong>。这是用 MUX 实现逻辑函数的典型“香农展开”方法。</p>'},
+    {c:'c2', q:'三态缓冲器（tri-state buffer）输出使能无效时，其输出端处于：',
+     o:['逻辑 0','逻辑 1','高阻态（Hi-Z），相当于与总线断开','跟随输入'], a:2,
+     e:'<p>使能有效时输出等于输入（或取反），无效时呈<strong>高阻态</strong>，相当于从总线“摘下来”。多个三态门共享一条总线时，任一时刻只能有一个门使能，否则会发生总线冲突。</p>'},
+    {c:'c3', q:'触发器的时钟到输出传播延迟 t<sub>pcq</sub> 变大，最直接的影响是：',
+     o:['保持时间约束更容易满足','允许的最高时钟频率下降','建立时间变短','状态编码位数增加'], a:1,
+     e:'<p>时序约束：T<sub>c</sub> ≥ t<sub>pcq</sub> + t<sub>comb</sub> + t<sub>setup</sub>。t<sub>pcq</sub> 增大使不等式右边变大，<strong>最小时钟周期变长、最高频率下降</strong>；它不改变 t<sub>setup</sub>，也不会让保持时间更容易满足。</p>'},
+    {c:'c3', q:'关于同步复位（synchronous reset），说法正确的是：',
+     o:['复位信号一到立即清零，不需要时钟','复位在时钟有效边沿被采样后生效，可避免复位释放时的亚稳态','同步复位只能用于锁存器','同步复位优先级低于数据输入'], a:1,
+     e:'<p>同步复位把复位当作普通数据在时钟沿采样，复位释放与时钟对齐，抗噪能力好、不易产生亚稳态；缺点是复位必须有时钟，且要保证复位脉冲宽度覆盖一个时钟周期。异步复位则立即生效，但释放时需做同步处理。</p>'},
+    {c:'c5', q:'ALU 执行 SLT（set on less than，小于则置 1）时，结果由哪两个信号决定？',
+     o:['进位 C 与零标志 Zero','符号位 S 与溢出位 V 的异或','最高位进位 C<sub>out</sub> 与 Zero','只由 Zero 决定'], a:1,
+     e:'<p>有符号比较靠减法结果的符号位判断，但减法溢出时符号位会“反向”。正确判据是 <strong>Less = S ⊕ V</strong>：无溢出时看符号位，溢出时符号位取反才是真实大小关系。</p>'},
+    {c:'c5', q:'与 SRAM（静态随机存储器）相比，DRAM（动态随机存储器）的特点是：',
+     o:['用触发器存储数据，不需要刷新','用电容存储电荷，必须周期性刷新，集成密度更高、成本更低','访问速度比 SRAM 快','掉电后数据不丢失'], a:1,
+     e:'<p>SRAM 用 6 管双稳态结构存 1 位，不需刷新但面积大、成本高，多用作 Cache；DRAM 用 1 个晶体管加电容存电荷，会漏电，必须周期性<strong>刷新</strong>，密度高、单位成本低，用作主存。</p>'},
+    {c:'c6', q:'MIPS 的 I 型指令中 16 位立即数经符号扩展后，可表示的十进制范围是：',
+     o:['0 ~ 65535','−32767 ~ +32767','−32768 ~ +32767','−65536 ~ +65535'], a:2,
+     e:'<p>16 位补码范围 <strong>−32768 ~ +32767</strong>；符号扩展时把最高位复制到高 16 位。若需要更大常数，需用 lui（load upper immediate）配合。</p>'},
+    {c:'c6', q:'MIPS 的 J 型指令（如 <code>j target</code>）跳转目标地址由什么拼成？',
+     o:['PC + 4 + 立即数','{PC+4 的高 4 位, 指令中的 26 位地址, 2 位 00}','{26 位地址, 6 位 0}','寄存器 rs 的内容'], a:1,
+     e:'<p>J 型地址是伪直接寻址：目标 = {PC+4[31:28], instr[25:0], 2’b00}，即保留 PC+4 的高 4 位、中间 26 位来自指令、最低 2 位补 0（指令按字对齐）。因此 j 只能在同一个 256MB 区域（同一高 4 位）内跳转。</p>'},
+    {c:'c6', q:'下列 MIPS 指令中采用 PC 相对寻址（PC-relative）的是：',
+     o:['<code>lw $t0, 4($s0)</code>','<code>beq $t0, $t1, L1</code>','<code>add $t0, $t1, $t2</code>','<code>j L2</code>'], a:1,
+     e:'<p>beq 的分支目标 = (PC+4) + (符号扩展立即数 × 4)，相对于<strong>下一条指令地址</strong>，故称 PC 相对寻址，便于位置无关代码。lw 是基址寻址，j 是伪直接寻址，R 型是寄存器寻址。</p>'},
+    {c:'c7', q:'单周期 MIPS 中，PC 下一地址选择信号 PCSrc 的逻辑是：',
+     o:['PCSrc = Zero','PCSrc = Branch · Zero','PCSrc = Branch + Zero','PCSrc = RegWrite · Zero'], a:1,
+     e:'<p>只有分支指令（Branch=1）且 ALU 比较结果相等（Zero=1）时才取分支目标，因此 <strong>PCSrc = Branch AND Zero</strong>；其余情况 PC ← PC+4。</p>'},
+    {c:'c8', q:'全相联（fully associative）Cache 不会发生的缺失类型是：',
+     o:['强制性缺失（compulsory miss）','容量缺失（capacity miss）','冲突缺失（conflict miss）','以上都会发生'], a:2,
+     e:'<p>全相联允许任一主存块放入任一行，不存在“多个块争同一行”的问题，因此<strong>没有冲突缺失</strong>；但首次访问的强制性缺失和容量不足引起的容量缺失仍然存在。</p>'},
+    {c:'c8', q:'关于写直达（write-through）与写回（write-back）策略，正确的是：',
+     o:['写直达每次写都同时写 Cache 和主存，实现简单但访存流量大','写回只在替换时写主存，因此不需要脏位','写直达一定比写回快','写回不需要考虑一致性'], a:0,
+     e:'<p>写直达每次写都更新主存，控制简单、一致性好，但写流量大，通常配合写缓冲；写回只修改 Cache 并置<strong>脏位</strong>，替换时才写回主存，流量小但一致性维护复杂。</p>'}
+  ],
+  fill:[
+    {c:'c1', q:'十六进制 0x2E 按 8 位补码解释，十进制真值是 ___。', a:['46','+46'],
+     e:'<p>0x2E = 0010 1110，最高位为 0 是正数，直接按权展开：32 + 8 + 4 + 2 = <strong>46</strong>。</p>'},
+    {c:'c1', q:'补码减法可化为加法：A − B = A + B̄ + ___。', a:['1'],
+     e:'<p>因为 −B = B̄ + 1（取反加一），所以 A − B = A + B̄ + <strong>1</strong>，加法器的进位输入 C<sub>in</sub> 接 1。</p>'},
+    {c:'c2', q:'卡诺图中标为 d 的格子称为 ___ 项，其取值可任意指定。', a:['无关','无关项','don\'t care','dont care','任意'],
+     e:'<p>无关项（don’t care）对应不会出现的输入组合或输出不被关心的组合，可自由取 0 或 1 以扩大卡诺圈。</p>'},
+    {c:'c2', q:'2:1 多路选择器需要 ___ 位选择（控制）信号。', a:['1','1位','一'],
+     e:'<p>2 选 1 只需 1 位选择信号：0 选 D0，1 选 D1。一般 2<sup>n</sup> 选 1 需要 n 位选择信号。</p>'},
+    {c:'c3', q:'Mealy 型状态机的输出与当前状态和 ___ 都有关。', a:['输入','当前输入','input'],
+     e:'<p>Mealy 输出 = f(状态, 输入)，在状态图的转移边上标注“输入/输出”；Moore 输出只与状态有关，标注在状态圆圈内。</p>'},
+    {c:'c3', q:'触发器之间组合逻辑的时序约束为：t<sub>pcq</sub> + t<sub>comb</sub> + t<sub>setup</sub> ≤ ___。', a:['Tc','T','Tclk','时钟周期','周期','tc'],
+     e:'<p>数据必须在一个时钟周期内传播到下一级触发器并在下一个采样沿之前稳定，故三者之和不得超过<strong>时钟周期 T<sub>c</sub></strong>。此外还要满足保持时间：t<sub>ccq</sub> + t<sub>comb</sub> ≥ t<sub>hold</sub>。</p>'},
+    {c:'c5', q:'ALU 实现 SLT 时，比较结果等于符号位 S 与 ___ 位的异或。', a:['溢出','溢出位','V','v'],
+     e:'<p>Less = S ⊕ V。溢出时减法结果的符号位与实际大小关系相反，用异或加以修正。</p>'},
+    {c:'c6', q:'16 位立即数符号扩展为 32 位时，若最高位为 1，则高 16 位全部填 ___。', a:['1','全1','全 1','1111'],
+     e:'<p>符号扩展保持数值不变：最高位为 1 时高 16 位补 <strong>1</strong>（即 0xFFFF）；为 0 时补 0（零扩展）。</p>'},
+    {c:'c6', q:'beq 的分支偏移量以 ___ 字节为单位（即立即数左移 2 位后与 PC+4 相加）。', a:['4','4字节','字','指令字'],
+     e:'<p>MIPS 指令按字对齐，分支偏移量左移 2 位（×4）得到字节偏移，再与 PC+4 相加。</p>'},
+    {c:'c8', q:'全相联 Cache 中，一次访问需要把 Tag 与 ___ 个 Cache 行的 Tag 并行比较。', a:['所有','全部','全部行','所有行','n','N'],
+     e:'<p>全相联没有索引，必须与<strong>所有行</strong>的 Tag 并行比较（用内容寻址存储器 CAM 或大量比较器），硬件开销大，故容量一般较小。</p>'}
+  ],
+  design:{
+    c:'c3', pts:20, title:'Mealy 型“01”序列检测器的设计',
+    stem:'<p>设计一个串行序列检测器：输入 X 每个时钟送入一位，<span class="em">当检测到相邻两位为“0 1”时，本周期输出 Y=1</span>，否则 Y=0。允许重叠检测（例如 0101 中应检出两次）。要求用 Mealy 型状态机实现。</p>',
+    fig:'<svg viewBox="0 0 600 260" class="fig" role="img" aria-label="序列检测器状态图框架，待补全">'
+      +'<defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+      +'<g><circle class="bx-a" cx="180" cy="140" r="44"/><circle class="bx-a" cx="420" cy="140" r="44"/></g>'
+      +'<g class="wire" marker-end="url(#a8)"><path d="M224,140 H376"/><path d="M376,168 Q300,220 224,168"/></g>'
+      +'<g class="wire-d"><path d="M180,96 V40"/></g>'
+      +'<g><text class="t" x="180" y="138" text-anchor="middle">S0</text><text class="t-s" x="180" y="154" text-anchor="middle">待补全</text>'
+      +'<text class="t" x="420" y="138" text-anchor="middle">S1</text><text class="t-s" x="420" y="154" text-anchor="middle">待补全</text>'
+      +'<text class="t-s" x="300" y="132" text-anchor="middle">X/Y = ?</text>'
+      +'<text class="t-s" x="300" y="206" text-anchor="middle">X/Y = ?</text>'
+      +'<text class="t-s" x="188" y="34" text-anchor="start">reset（复位进入 S0）</text>'
+      +'<text class="t-s" x="20" y="238">图 3　状态图框架：请补全全部转移条件与输出</text></g></svg>',
+    subs:[
+      {p:6, q:'补全 Mealy 状态图：说明 S0、S1 的含义，写出全部转移及边上的“X/Y”标注。',
+       a:'<p>状态含义：<strong>S0</strong> 表示“前一位不是 0（或刚复位）”；<strong>S1</strong> 表示“前一位是 0”。</p>'
+        +'<div class="tw"><table class="tbl"><thead><tr><th>现态</th><th>输入 X</th><th>次态</th><th>输出 Y</th></tr></thead><tbody>'
+        +'<tr><td>S0</td><td>0</td><td>S1</td><td>0</td></tr><tr><td>S0</td><td>1</td><td>S0</td><td>0</td></tr>'
+        +'<tr><td>S1</td><td>0</td><td>S1</td><td>0</td></tr><tr><td>S1</td><td>1</td><td>S0</td><td>1</td></tr></tbody></table></div>'
+        +'<p>即：S0 —0/0→ S1，S0 —1/0→ S0，S1 —1/1→ S0，S1 —0/0→ S1。注意 S1 收到 0 时仍停在 S1（重叠检测），收到 1 时输出 1 并回到 S0。</p>'},
+      {p:8, q:'状态编码为 S0=0、S1=1，用一个 D 触发器实现，求次态方程与输出方程。',
+       a:'<p>状态位记为 S（S0=0、S1=1）。由转移表可见：<strong>无论现态是 S0 还是 S1，X=0 都进入 S1，X=1 都回到 S0</strong>——因为允许重叠，S1 收到 0 仍停在 S1，所以次态与现态无关：</p>'
+        +'<p><strong>S* = X̄，即 D = X̄</strong></p>'
+        +'<p>输出只在 S=1 且 X=1 时为 1：<strong>Y = S · X</strong></p>'
+        +'<p>若加入<strong>同步复位</strong> rst（rst=1 时下一个时钟沿回到 S0）：<strong>D = X̄ · rst̄ = (X + rst)‾</strong>。这样只用一个或非门就同时完成取反与复位，整个电路为 1 个 DFF + 1 个或非门 + 1 个与门。若改用异步复位，则 D 只需一个反相器（D = X̄），复位直接接 DFF 的异步复位端。</p>'},
+      {p:4, q:'画出电路图（DFF + 逻辑门）。',
+       a:'<figure class="figbox"><svg viewBox="0 0 620 260" class="fig" role="img" aria-label="Mealy 序列检测器参考电路">'
+        +'<defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+        +'<g><path class="bx-a" d="M180,56 H204 A28,28 0 0 1 204,112 H180 Z"/><circle class="bx-a" cx="239" cy="84" r="6"/>'
+        +'<rect class="bx-a" x="330" y="36" width="90" height="96" rx="5"/>'
+        +'<path class="bx-b" d="M470,52 H494 A28,28 0 0 1 494,108 H470 Z"/>'
+        +'<polygon class="bx-b" points="330,120 344,126 330,132"/></g>'
+        +'<g class="wire" marker-end="url(#a9)"><path d="M30,72 H180"/><path d="M30,96 H180"/><path d="M245,84 H330"/>'
+        +'<path d="M420,84 H445 V94 H470"/><path d="M170,72 V20 H452 V66 H470"/><path d="M522,80 H578"/>'
+        +'<path d="M255,196 H300 V126 H330"/></g>'
+        +'<g><text class="t" x="208" y="130" text-anchor="middle">或非门</text>'
+        +'<text class="t" x="375" y="60" text-anchor="middle">DFF</text>'
+        +'<text class="t-s" x="340" y="88" text-anchor="start">D</text><text class="t-s" x="408" y="88" text-anchor="end">Q</text>'
+        +'<text class="t-s" x="375" y="118" text-anchor="middle">S（状态位）</text>'
+        +'<text class="t" x="508" y="128" text-anchor="middle">与门</text>'
+        +'<text class="t" x="24" y="76" text-anchor="end">X</text><text class="t" x="24" y="100" text-anchor="end">rst</text>'
+        +'<text class="t-s" x="434" y="74" text-anchor="middle">S</text>'
+        +'<text class="t" x="584" y="84" text-anchor="start">Y</text>'
+        +'<text class="t-s" x="250" y="192" text-anchor="end">clk</text>'
+        +'<text class="t-s" x="30" y="44">D = X̄ · rst̄ = (X + rst)‾，Y = S · X</text>'
+        +'<text class="t-s" x="30" y="248">图 4　参考电路：1 个 DFF + 1 个或非门（取反兼同步复位）+ 1 个与门</text></g></svg></figure>'
+        +'<p>若采用异步复位：去掉或非门的 rst 输入，D 只接一个反相器（D = X̄），rst 直接接 DFF 的异步复位端；两种方式都使复位后 Q=0（S0）。</p>'},
+      {p:2, q:'输入序列 X = 0,1,0,1,0（从左到右逐周期输入），写出各周期的输出 Y。',
+       a:'<p>复位后处于 S0。逐周期推演：</p>'
+        +'<div class="tw"><table class="tbl"><thead><tr><th>周期</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>'
+        +'<tr><td>X</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td></tr>'
+        +'<tr><td>现态</td><td>S0</td><td>S1</td><td>S0</td><td>S1</td><td>S0</td></tr>'
+        +'<tr><td>Y</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td></tr></tbody></table></div>'
+        +'<p>输出序列为 <strong>0,1,0,1,0</strong>，共检出两次“01”。波形如下（Y 与 X 在同一周期有效，这是 Mealy 的特点）：</p>'
+        +waveSVG([{n:'CLK',b:'11111',clk:true,c:'#b8860b'},{n:'X',b:'01010'},{n:'Y',b:'01010',c:'#166b45'}])}
+    ]
+  },
+  comp:{
+    c:'c7', pts:30, title:'单周期 MIPS 两级控制器的译码设计',
+    stem:'<p>图 5 为单周期 MIPS 的控制单元结构：主译码器（main decoder）根据 6 位 op 产生各控制信号与 2 位 ALUOp；ALU 译码器（ALU decoder）根据 ALUOp 与 6 位 funct 产生 3 位 ALUControl（000 与、001 或、010 加、110 减、111 小于置 1）。</p>',
+    fig:SVG_CTRL,
+    subs:[
+      {p:6, q:'为什么主译码器输出 2 位 ALUOp 而不直接输出 3 位 ALUControl？这样分级有什么好处？',
+       a:'<p>因为 R 型指令的 op 全部是 000000，主译码器<strong>仅凭 op 无法区分</strong> add、sub、and、or、slt，必须再借助 funct。于是把“需要 ALU 做什么”拆成两级：主译码器只判断大类（访存类→加法算地址，分支类→减法比较，R 型→交给 funct 决定），输出 ALUOp 这个中间编码。</p>'
+        +'<p>好处：① 主译码器规模小、只与 op 有关；② 所有 R 型指令共用 ALUOp=10，新增 R 型指令只需在 ALU 译码器增加一条 funct 译码，不必改动主译码器；③ 两级分级译码：主译码器只按 op 判大类，ALU 译码器再在其 ALUOp 基础上结合 funct 细分，把复杂的单译码拆成两级，降低单级译码的复杂度与扇入，时序更容易满足（注意二者是先后依赖关系，并非完全并行）。</p>'},
+      {p:8, q:'写出 add、sub、and、or、slt 五条 R 型指令的 funct 与 ALUControl 对应关系。',
+       a:'<div class="tw"><table class="tbl"><thead><tr><th>指令</th><th>funct（十六进制）</th><th>ALUControl</th><th>ALU 操作</th></tr></thead><tbody>'
+        +'<tr><td>add</td><td>0x20</td><td>010</td><td>F = A + B</td></tr>'
+        +'<tr><td>sub</td><td>0x22</td><td>110</td><td>F = A − B</td></tr>'
+        +'<tr><td>and</td><td>0x24</td><td>000</td><td>F = A &amp; B</td></tr>'
+        +'<tr><td>or</td><td>0x25</td><td>001</td><td>F = A | B</td></tr>'
+        +'<tr><td>slt</td><td>0x2A</td><td>111</td><td>A &lt; B（有符号）则 F = 1</td></tr></tbody></table></div>'
+        +'<p>ALU 译码器是一个 2 位 ALUOp + 6 位 funct 的组合逻辑，可用卡诺图或 ROM（Read-Only Memory，只读存储器）实现；funct 的低 4 位已足够区分常用运算。</p>'},
+      {p:8, q:'lw、sw、beq 三条指令的 ALUOp 分别是多少？此时 ALU 各做什么运算？',
+       a:'<ul><li><strong>lw、sw：ALUOp = 00</strong>，ALU 做<strong>加法</strong>，把 rs 与符号扩展的偏移相加得到有效地址。</li>'
+        +'<li><strong>beq：ALUOp = 01</strong>，ALU 做<strong>减法</strong>，只看 Zero 标志判断两寄存器是否相等，结果本身不写回。</li></ul>'
+        +'<p>R 型指令 ALUOp = 10，由 funct 进一步决定。可见“ALUOp 只需要区分加、减、看 funct 三类”，2 位已足够。</p>'},
+      {p:8, q:'新增指令 <code>bne rs, rt, imm</code>（不相等则分支），需要改动哪些部分？给出 PCSrc 的表达式。',
+       a:'<p>bne 与 beq 的指令格式、ALU 运算（减法）、目标地址计算完全相同，唯一区别是<strong>分支条件取反</strong>：Zero=0 时跳转。</p>'
+        +'<p>改动方案（任选其一）：</p>'
+        +'<ul><li>控制单元增加 1 位 <code>BranchType</code>（beq 为 0、bne 为 1），数据通路在 Zero 后加一个异或门：<strong>PCSrc = Branch · (Zero ⊕ BranchType)</strong>；</li>'
+        +'<li>或直接增加取反控制信号 <code>InvertZero</code>，令 PCSrc = Branch · (Zero ⊕ InvertZero)；</li>'
+        +'<li>也可让 ALU 额外输出 ZeroN（Zero 的反），在 PC 前的多路器上多一个输入。</li></ul>'
+        +'<p>主译码器需识别 bne 的 opcode=000101 并置 Branch=1、BranchType=1、RegWrite=0；其余控制信号与 beq 相同，数据通路只在分支判定处增加一个异或门。</p>'}
+    ]
+  }
+});
+/* ================= 第 3 套 ================= */
+PAPERS.push({
+  id:'p3', name:'第 3 套', title:'期末全真模拟卷（三）',
+  sub:'存储与接口卷 · 侧重主存扩展、译码与 Cache 映射',
+  mcq:[
+    {c:'c1', q:'8 位补码编码 <code>1000 0000</code> 表示的十进制真值是：',
+     o:['0','−0','−128','+128'], a:2,
+     e:'<p>补码中 1000 0000 是唯一的“最小负数”，真值为 <strong>−128</strong>。它没有对应的正数（+128 超出 8 位补码范围），因此补码负数比正数多一个。</p>'},
+    {c:'c1', q:'二进制数 1011.01 对应的十进制值是：',
+     o:['11.25','11.5','13.25','23.25'], a:0,
+     e:'<p>整数部分 1011 = 8+2+1 = 11；小数部分 .01 = 0×2<sup>−1</sup> + 1×2<sup>−2</sup> = 0.25。合计 <strong>11.25</strong>。</p>'},
+    {c:'c2', q:'根据德摩根定律（De Morgan’s theorem），(A·B)‾ 等于：',
+     o:['Ā · B̄','Ā + B̄','A + B','A · B'], a:1,
+     e:'<p>德摩根定律：<strong>(A·B)‾ = Ā + B̄</strong>，(A+B)‾ = Ā·B̄。它把与非/或非转换为与、或、非的组合，是 CMOS 门等价变换与化简的基础。</p>'},
+    {c:'c2', q:'用只读存储器（ROM，Read-Only Memory）实现组合逻辑电路的基本原理是：',
+     o:['把输入当作地址，把输出函数值预先写入对应单元的数据','把输出当作地址，把输入写入数据','利用 ROM 的刷新机制','把输入与输出相乘'], a:0,
+     e:'<p>ROM 的地址端接输入变量，每个地址单元存放该输入组合对应的输出值（真值表），读出即为函数值。n 输入、m 输出的组合逻辑可用 2<sup>n</sup>×m 的 ROM 直接实现，无需化简。</p>'},
+    {c:'c2', q:'74LS138 是 3-8 译码器，输出低有效。下列使能条件中能让它正常译码的是：',
+     o:['G1=0，/G2A=0，/G2B=0','G1=1，/G2A=1，/G2B=1','G1=1，/G2A=0，/G2B=0','G1=0，/G2A=1，/G2B=0'], a:2,
+     e:'<p>74LS138 的三个使能端中 G1 高有效，/G2A、/G2B 低有效，必须同时满足 <strong>G1=1、/G2A=0、/G2B=0</strong> 才译码；否则 8 个输出全为高电平（全部无效）。</p>'},
+    {c:'c3', q:'时钟偏移（clock skew）指的是：',
+     o:['时钟频率漂移','同一时钟信号到达不同触发器的时间不一致','时钟占空比不等于 50%','时钟抖动导致的建立时间变化'], a:1,
+     e:'<p>时钟偏移是同一时钟经不同路径到达各触发器的时间差。它可能吃掉时序余量，使建立时间或保持时间违例，因此时钟树要做等长布线/缓冲平衡。</p>'},
+    {c:'c3', q:'关于异步复位（asynchronous reset），正确的是：',
+     o:['必须等时钟上升沿才生效','复位有效时立即把触发器清零，与时钟无关','不能用于 D 触发器','复位释放时不会产生亚稳态'], a:1,
+     e:'<p>异步复位直接作用于触发器的复位端，<strong>立即生效、不依赖时钟</strong>，上电复位可靠；但复位释放若靠近时钟沿，可能引起亚稳态，工程上常加“复位同步器”再释放。</p>'},
+    {c:'c5', q:'DRAM 的刷新操作是：',
+     o:['对整个芯片一次性重写','以行为单位，逐行读出并重新写入（放大）','以列为单位逐列刷新','只在掉电时进行'], a:1,
+     e:'<p>DRAM 用电容存电荷，需周期性<strong>按行</strong>读出再写回以恢复电荷。刷新有集中刷新、分散刷新、异步刷新三种安排；刷新期间该行不能读写，但刷新不需要外部提供地址（由内部计数器产生行号）。</p>'},
+    {c:'c5', q:'用 2K×8 位的 SRAM 芯片构成 8K×16 位的存储器，需要多少片？',
+     o:['4 片','8 片','16 片','2 片'], a:1,
+     e:'<p>字扩展倍数 = 8K/2K = 4，位扩展倍数 = 16/8 = 2，共需 4×2 = <strong>8 片</strong>：每 2 片并接构成 2K×16，再由 4 组做字扩展。</p>'},
+    {c:'c6', q:'MIPS 中读取一个字节的指令 <code>lb</code> 与 <code>lbu</code> 的区别是：',
+     o:['lb 读 4 字节，lbu 读 1 字节','lb 对读出的字节做符号扩展，lbu 做零扩展','lb 只能读数据段，lbu 只能读代码段','两者完全相同'], a:1,
+     e:'<p>两者都读 1 个字节，区别在扩展方式：<strong>lb 符号扩展</strong>（字节最高位为 1 时高 24 位补 1，得到负数字节值），<strong>lbu 零扩展</strong>（高 24 位补 0，得到 0~255 的无符号值）。</p>'},
+    {c:'c6', q:'MIPS 要装载一个 32 位常数到寄存器，通常使用哪组指令？',
+     o:['<code>lw</code> + <code>sw</code>','<code>lui</code>（装入高 16 位）+ <code>ori</code>（或立即数装低 16 位）','<code>add</code> + <code>sub</code>','<code>j</code> + <code>jal</code>'], a:1,
+     e:'<p>I 型立即数只有 16 位。先用 <strong>lui</strong> 把高 16 位装入寄存器的高半部分、低半部分清 0，再用 <strong>ori</strong> 把低 16 位或进去（用 ori 而非 addi 可避免符号扩展干扰）。</p>'},
+    {c:'c7', q:'单周期 MIPS 中，指令存储器（IM）的读出方式是：',
+     o:['在时钟上升沿同步读出','由 PC 给出地址后组合读出，在一个时钟周期内稳定','需要两次时钟周期','由 MemWrite 信号控制'], a:1,
+     e:'<p>单周期数据通路把 IM 当作<strong>组合逻辑</strong>：地址稳定后经访问时间 t<sub>IM</sub> 即输出指令，不需要时钟沿。这样取指、译码、执行、访存、写回才能在同一周期内串行完成。</p>'},
+    {c:'c8', q:'32 位地址、Cache 容量 1KB、块大小 16B 的直接映射 Cache，其 Index 字段占多少位？',
+     o:['4 位','6 位','10 位','22 位'], a:1,
+     e:'<p>行数 = 1KB / 16B = 64 行 → Index = log<sub>2</sub>64 = <strong>6 位</strong>；块内偏移 = log<sub>2</sub>16 = 4 位；Tag = 32 − 6 − 4 = 22 位。</p>'},
+    {c:'c8', q:'采用 4 体低位交叉编址的存储器，其主要目的是：',
+     o:['降低单个芯片的容量','让连续地址分布在不同的存储体上，实现流水式并行访问、提高带宽','减少地址线数量','替代 Cache'], a:1,
+     e:'<p>低位交叉把地址低位作为体号，连续的字落在不同体上。各体可流水工作，连续读 n 个字只需 T + (n−1)r（T 为存取周期、r 为总线传送周期），<strong>显著提高连续访问带宽</strong>；代价是随机访问无收益。</p>'},
+    {c:'c8', q:'TLB（Translation Lookaside Buffer，快表）的作用是：',
+     o:['扩大主存容量','缓存最近使用的页表项，加速虚拟地址到物理地址的转换','替代 Cache 存放数据','存放中断向量'], a:1,
+     e:'<p>页表在主存中，每次访存都要多一次查表。TLB 把最近用过的 VPN（Virtual Page Number，虚拟页号）→PPN（Physical Page Number，物理页号）映射放在 CPU（中央处理器）内的小型高速相联存储器中，命中时一次即可完成地址转换；缺失时才访问页表（可能触发缺页异常）。</p>'}
+  ],
+  fill:[
+    {c:'c1', q:'8 位补码 1000 0000 的十进制真值是 ___。', a:['-128','−128'],
+     e:'<p>它是补码的最小负数，真值 <strong>−128</strong>；注意它不能按“取反加一”求正值（+128 无法用 8 位补码表示）。</p>'},
+    {c:'c1', q:'二进制 1011.01 的十进制值是 ___。', a:['11.25','11.250'],
+     e:'<p>1011 = 11，.01 = 1/4 = 0.25，故为 <strong>11.25</strong>。</p>'},
+    {c:'c2', q:'F = A ⊕ B 写成最小项之和为 Σm(___)。', a:['1,2','1，2','1 2','(1,2)'],
+     e:'<p>A⊕B 在 AB=01 与 AB=10 时为 1，即 m1、m2，写作 <strong>Σm(1,2)</strong>。</p>'},
+    {c:'c2', q:'74LS138 译码器共有 ___ 个输出端，且输出低电平有效。', a:['8','8个'],
+     e:'<p>3 个地址输入对应 8 个输出 Y0~Y7，被选中的输出为低电平，其余为高电平。</p>'},
+    {c:'c3', q:'最小时钟周期 = t<sub>pcq</sub> + 组合逻辑延迟 + ___。', a:['tsetup','t_setup','建立时间','Tsetup','tsu'],
+     e:'<p>数据要在下一个时钟沿被可靠采样，必须在沿前 t<sub>setup</sub> 稳定，因此 T<sub>c</sub> ≥ t<sub>pcq</sub> + t<sub>comb</sub> + t<sub>setup</sub>。</p>'},
+    {c:'c3', q:'不需要时钟参与、电平一到立即生效的复位方式称为 ___ 复位。', a:['异步','异步复位','asynchronous'],
+     e:'<p>异步复位直接接触发器复位端，立即生效；缺点是释放时刻可能与时钟沿冲突，需要同步释放。</p>'},
+    {c:'c5', q:'DRAM 的刷新以 ___ 为单位进行。', a:['行','行地址','row'],
+     e:'<p>DRAM 按<strong>行</strong>刷新：选中一行后读出整行并放大重写，行地址由内部刷新计数器产生。</p>'},
+    {c:'c6', q:'MIPS 中 j 指令的 opcode（十进制）是 ___。', a:['2'],
+     e:'<p>j 的 opcode 为 000010，即十进制 <strong>2</strong>；jal 为 3。</p>'},
+    {c:'c7', q:'主译码器产生 ALUOp，再由 ___ 译码器结合 funct 产生具体 ALU 控制码。', a:['ALU','alu'],
+     e:'<p>两级控制：主译码器给“大类”ALUOp，ALU 译码器给具体操作码，从而让所有 R 型指令复用同一条 ALUOp 通路。</p>'},
+    {c:'c8', q:'32 位虚拟地址、页大小 4KB 时，页内偏移占 ___ 位。', a:['12','12位'],
+     e:'<p>4KB = 2<sup>12</sup>，故页内偏移 <strong>12</strong> 位，虚拟页号（VPN）占 32−12 = 20 位。</p>'}
+  ],
+  design:{
+    c:'c3', pts:20, title:'带同步复位的模 4 加法计数器设计',
+    stem:'<p>用正边沿 D 触发器设计一个模 4 加法计数器：状态按 <span class="em">00 → 01 → 10 → 11 → 00</span> 循环，输出为 Q1Q0。附加同步复位端 rst：<span class="em">rst=1 时在下一个时钟上升沿回到 00</span>。</p>',
+    fig:'<svg viewBox="0 0 620 240" class="fig" role="img" aria-label="模 4 计数器框图，待设计内部电路">'
+      +'<defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+      +'<rect class="bx-a" x="180" y="70" width="200" height="110" rx="6"/>'
+      +'<g class="wire" marker-end="url(#a10)"><path d="M80,120 H180"/><path d="M380,105 H520"/><path d="M380,150 H520"/><path d="M130,200 V180"/></g>'
+      +'<g><text class="t" x="280" y="112" text-anchor="middle">模 4 加法计数器</text>'
+      +'<text class="t-s" x="280" y="132" text-anchor="middle">内部电路待设计（2 个 DFF + 组合逻辑）</text>'
+      +'<text class="t" x="74" y="112" text-anchor="end">clk</text>'
+      +'<text class="t" x="528" y="109">Q1</text><text class="t" x="528" y="154">Q0</text>'
+      +'<text class="t" x="126" y="218" text-anchor="middle">rst</text>'
+      +'<text class="t-s" x="30" y="30">图 6　模 4 计数器框图</text></g></svg>',
+    subs:[
+      {p:4, q:'列出状态转移表（含次态 Q1*Q0*）。',
+       a:'<div class="tw"><table class="tbl"><thead><tr><th>现态 Q1Q0</th><th>次态 Q1*Q0*</th><th>说明</th></tr></thead><tbody>'
+        +'<tr><td>00</td><td>01</td><td>0 → 1</td></tr><tr><td>01</td><td>10</td><td>1 → 2</td></tr>'
+        +'<tr><td>10</td><td>11</td><td>2 → 3</td></tr><tr><td>11</td><td>00</td><td>3 → 0（模 4 回绕）</td></tr></tbody></table></div>'},
+      {p:8, q:'求次态方程，写出 D1、D0 的表达式，并加入同步复位 rst。',
+       a:'<p>由状态表，Q1* 在 Q1Q0 = 00、01、10、11 时依次为 0、1、1、0，正是 <strong>Q1* = Q1 ⊕ Q0</strong>；Q0* 依次为 1、0、1、0，即 <strong>Q0* = Q̄0</strong>（每来一个时钟翻转一次）。</p>'
+        +'<p>用卡诺图验证：Q0* = Σm(0,2) 合并得 Q̄0；Q1* = Σm(1,2)，即 Q̄1Q0 + Q1Q̄0 = Q1 ⊕ Q0。</p>'
+        +'<p>加入同步复位（rst=1 时下一沿清零）：</p>'
+        +'<p><strong>D1 = (Q1⊕Q0)·rst̄，D0 = Q̄0·rst̄</strong></p>'
+        +'<p>也可写成 D1 = rst̄·(Q1⊕Q0)、D0 = rst̄·Q̄0。实现时：Q1、Q0 送异或门得 Q1⊕Q0，再与 rst̄ 相与后接 D1；Q̄0 直接取 DFF 的反相输出（或加一个反相器），与 rst̄ 相与后接 D0。注意 D1 必须用“异或结果整体”与 rst̄ 相与，不能写成 Q1·Q̄0——后者只在 10 状态为 1，与状态表不符。</p>'},
+      {p:4, q:'画出电路图（2 个 DFF + 异或门/与门/反相器）。',
+       a:'<figure class="figbox"><svg viewBox="0 0 640 260" class="fig" role="img" aria-label="模 4 计数器参考电路">'
+        +'<defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+        +'<g><rect class="bx-a" x="80" y="46" width="88" height="78" rx="5"/><rect class="bx-a" x="80" y="148" width="88" height="78" rx="5"/>'
+        +'<rect class="bx" x="250" y="60" width="70" height="44" rx="5"/><rect class="bx" x="250" y="160" width="70" height="44" rx="5"/>'
+        +'<rect class="bx" x="380" y="60" width="70" height="44" rx="5"/><rect class="bx" x="380" y="160" width="70" height="44" rx="5"/></g>'
+        +'<g class="wire" marker-end="url(#a11)"><path d="M320,82 H380"/><path d="M320,182 H380"/><path d="M450,82 H540"/><path d="M450,182 H540"/>'
+        +'<path d="M168,85 H250"/><path d="M168,187 H250"/><path d="M300,104 V160"/><path d="M196,46 V30 H300 V60"/></g>'
+        +'<g><text class="t" x="124" y="80" text-anchor="middle">DFF</text><text class="t-s" x="124" y="98" text-anchor="middle">D　Q（Q1）</text>'
+        +'<text class="t" x="124" y="182" text-anchor="middle">DFF</text><text class="t-s" x="124" y="200" text-anchor="middle">D　Q（Q0）</text>'
+        +'<text class="t" x="285" y="86" text-anchor="middle">异或门</text><text class="t" x="285" y="186" text-anchor="middle">反相器</text>'
+        +'<text class="t-s" x="415" y="86" text-anchor="middle">D1</text><text class="t-s" x="415" y="186" text-anchor="middle">D0</text>'
+        +'<text class="t" x="548" y="86">Q1</text><text class="t" x="548" y="186">Q0</text>'
+        +'<text class="t-s" x="300" y="46" text-anchor="middle">Q0</text>'
+        +'<text class="t-s" x="30" y="240">图 7　参考电路：D1 = (Q1⊕Q0)·rst̄，D0 = Q̄0·rst̄</text></g></svg></figure>'},
+      {p:4, q:'设初态为 00、rst=0，画出连续 6 个时钟周期内 Q1、Q0 的波形。',
+       a:'<p>状态序列为 00 → 01 → 10 → 11 → 00 → 01，共 6 个周期。波形如下：</p>'
+        +waveSVG([{n:'CLK',b:'111111',clk:true,c:'#b8860b'},{n:'Q1',b:'001100'},{n:'Q0',b:'010101',c:'#166b45'}])
+        +'<p>可见 Q0 每来一个时钟翻转一次（周期为 2 个时钟），Q1 在 Q0=1 后翻转（周期为 4 个时钟），这正是二进制加法计数的进位规律。</p>'}
+    ]
+  },
+  comp:{
+    c:'c8', pts:30, title:'74LS138 主存扩展与 MIPS 访存配合',
+    stem:'<p>某单周期 MIPS 系统需要 <span class="em">8KB 程序存储器（ROM）</span>与 <span class="em">8KB 数据存储器（RAM）</span>，地址总线 A15~A0，数据总线 8 位。现有 2K×8 位的芯片若干，另有一片 74LS138（3-8 译码器，输出低有效）用于片选，连接框架如图 8。</p>',
+    fig:SVG_138,
+    subs:[
+      {p:6, q:'ROM 与 RAM 各需要多少片 2K×8 芯片？说明字扩展与位扩展的关系。',
+       a:'<p>每片容量 2K×8，数据宽度正好 8 位，与数据总线一致，因此<strong>只需字扩展</strong>：</p>'
+        +'<ul><li>ROM：8KB / 2KB = <strong>4 片</strong>，地址范围 0x0000~0x1FFF；</li>'
+        +'<li>RAM：8KB / 2KB = <strong>4 片</strong>，地址范围 0x2000~0x3FFF。</li></ul>'
+        +'<p>若数据总线是 16 位，则每种还需 2 片并接做位扩展（两片共用地址与片选，分别提供高、低字节），总片数翻倍。</p>'},
+      {p:10, q:'写出 8 片芯片各自的地址范围，说明 A10~A0、A13~A11 如何连接，以及 74LS138 的输入、使能端如何接。',
+       a:'<div class="tw"><table class="tbl"><thead><tr><th>片选</th><th>芯片</th><th>地址范围</th><th>A13 A12 A11</th></tr></thead><tbody>'
+        +'<tr><td>Y0</td><td>ROM0</td><td>0000H – 07FFH</td><td>0 0 0</td></tr><tr><td>Y1</td><td>ROM1</td><td>0800H – 0FFFH</td><td>0 0 1</td></tr>'
+        +'<tr><td>Y2</td><td>ROM2</td><td>1000H – 17FFH</td><td>0 1 0</td></tr><tr><td>Y3</td><td>ROM3</td><td>1800H – 1FFFH</td><td>0 1 1</td></tr>'
+        +'<tr><td>Y4</td><td>RAM0</td><td>2000H – 27FFH</td><td>1 0 0</td></tr><tr><td>Y5</td><td>RAM1</td><td>2800H – 2FFFH</td><td>1 0 1</td></tr>'
+        +'<tr><td>Y6</td><td>RAM2</td><td>3000H – 37FFH</td><td>1 1 0</td></tr><tr><td>Y7</td><td>RAM3</td><td>3800H – 3FFFH</td><td>1 1 1</td></tr></tbody></table></div>'
+        +'<p>连接要点：</p><ul>'
+        +'<li>片内地址：<strong>A10~A0</strong> 接各芯片的 A10~A0（2K = 2<sup>11</sup>，11 根地址线）；</li>'
+        +'<li>片选译码：<strong>译码器 C、B、A 接 A13、A12、A11</strong>，输出 Y0~Y7 分别接 8 片芯片的片选端（低有效直接相连）；</li>'
+        +'<li>使能：<strong>G1 接 +5V（=1），/G2A 接 A15、/G2B 接 A14</strong>，即只有 A15=A14=0（地址 0x0000~0x3FFF，共 16KB）时才允许译码；</li>'
+        +'<li>数据线 D7~D0 并联到数据总线，读时由片选与读信号共同决定哪片驱动总线。</li></ul>'},
+      {p:8, q:'若把 A15、A14 不接入译码器使能端，会出现什么问题？这与“地址重叠/镜像”有什么关系？',
+       a:'<p>若 A15、A14 不参与译码，则只要 A13~A11 相同，无论 A15、A14 取何值都会选中同一片芯片。例如 0x0000~0x07FF 与 0x4000~0x47FF、0x8000~0x87FF、0xC000~0xC7FF 都会访问 ROM0 的同一物理单元。</p>'
+        +'<p>这就是<strong>地址重叠（address overlap）</strong>，也叫地址镜像：同一物理存储单元出现在多个地址上，可用地址空间被浪费，且程序若误用这些地址会读到“意外有效”的数据，难以发现错误。</p>'
+        +'<p>解决办法：把所有未用的高位地址都纳入译码（如用 A15、A14 作为使能条件），保证任意物理单元只有唯一地址；反之，若系统本来就希望“镜像”以简化译码，则必须有意识地在文档中说明。</p>'},
+            {p:6, q:'本系统只有 8 位数据总线、2K×8 位的芯片，为什么不能直接用 32 位 MIPS 的 lw/sw？请以字节访存指令 lb/lbu/sb 为例，说明地址、数据、MemRead/MemWrite 的连接，并指出要支持真正的 lw/sw 还需怎样改动。',
+       a:'<p>这是一个<strong>只聚焦 74LS138 地址译码与字节访存的简化模型</strong>：数据通路被削减为 8 位，一次只能搬运一个字节，因此不能直接支撑 32 位 lw/sw 的整字访存。</p>'
+        +'<p><strong>地址</strong>：lb/lbu/sb 由 ALU 算出有效<strong>字节地址</strong>（rs + 符号扩展偏移），送上 A13~A0；其中 A10~A0 选片内单元，A13~A11 经 74LS138 产生片选，A15、A14 接译码器使能端。MIPS 按字节编址，故字节地址低位不再固定为 00。</p>'
+        +'<p><strong>数据</strong>：sb 时 rt 的最低 8 位经 8 位数据总线写入 RAM 的 D7~D0（MemWrite=1）；lb 时 RAM 读出 8 位到数据总线，再经符号扩展写回 rt，lbu 则做零扩展（MemtoReg=1）。</p>'
+        +'<p><strong>控制</strong>：MemRead 接 RAM 的 OE（输出使能），MemWrite 接 WE（写使能），二者互斥，否则总线冲突；写脉冲与时钟同步，保证一个时钟周期只写一次。</p>'
+        +'<p><strong>要支持真正的 lw/sw</strong>：需用 4 片 2K×8 并联做<strong>位扩展</strong>——4 片共用地址与片选，分别驱动数据总线的 4 个字节，把数据宽度凑成 32 位；同时增加字节使能（由 A1、A0 选择写入哪个字节），并对未对齐访问做拆分处理。</p>'
+        +'<p><strong>指令存储器</strong>只用 ROM，运行期只读不写，故不需要 MemWrite/WE；若用 RAM 存放程序，则需在加载阶段另设写通路。</p>'}
+    ]
+  }
+});
+/* ================= 第 4 套 ================= */
+PAPERS.push({
+  id:'p4', name:'第 4 套', title:'期末全真模拟卷（四）',
+  sub:'存储体系综合卷 · 侧重 Cache、页表、TLB 与总线',
+  mcq:[
+    {c:'c1', q:'32 位补码编码 <code>0x80000000</code> 表示的十进制真值是：',
+     o:['−2147483647','−2147483648','+2147483648','0'], a:1,
+     e:'<p>32 位补码范围 −2<sup>31</sup> ~ 2<sup>31</sup>−1，即 <strong>−2147483648 ~ 2147483647</strong>。0x80000000 是最小负数 −2<sup>31</sup>。</p>'},
+    {c:'c1', q:'十六进制数 <code>0x7F</code> 对应的 8 位二进制是：',
+     o:['0111 1111','1111 0111','0111 1110','1000 0001'], a:0,
+     e:'<p>十六进制每位对应 4 位二进制：7→0111，F→1111，故为 <strong>0111 1111</strong>（十进制 127，8 位补码能表示的最大正数）。</p>'},
+    {c:'c2', q:'F = (A + B)(Ā + C)。当 B=C=0 时，A 变化会产生静态 0 冒险。可加入哪个冗余项消除它？',
+     o:['A·B','B + C','A·C','Ā·B'], a:1,
+     e:'<p>两项的“共识项”是把一个式子中的 A、另一个式子中的 Ā 去掉后剩下的因子之积：B·C 的或形式为 <strong>B + C</strong>。加入 (B+C) 后，B=C=0 时该冗余项恒为 0——注意此时输出本就应为 0，因此不会改变逻辑功能，却能在 A 变化时提供稳定通路（等价地，用或与式时加 BC）。</p>'
+      +'<p class="hint">静态 0 冒险出现在“或与”实现中，消除办法是增加冗余的“和项”；静态 1 冒险出现在“与或”实现中，增加冗余的“积项”。</p>'},
+    {c:'c2', q:'某 ROM 有 12 根地址线、8 根数据线，其容量是：',
+     o:['4K×8 位','8K×8 位','1K×8 位','12K×8 位'], a:0,
+     e:'<p>地址线 12 根 → 2<sup>12</sup> = 4K 个单元；数据线 8 根 → 每单元 8 位。容量为 <strong>4K×8 位</strong>。</p>'},
+    {c:'c2', q:'组合逻辑产生的毛刺（glitch）在同步系统中通常如何处理？',
+     o:['提高电源电压','让毛刺落在时钟采样边沿之外，用触发器在稳定后采样','增大门的扇出','把组合逻辑改成纯或门'], a:1,
+     e:'<p>毛刺是不同路径延迟差异造成的暂态。同步设计中最常用的办法是<strong>用触发器在信号稳定后采样</strong>，使毛刺不进入下一级；此外可加冗余项消除逻辑冒险，或加滤波电容、施密特触发器。</p>'},
+    {c:'c3', q:'采用独热编码（one-hot encoding）实现 n 个状态的 FSM，需要多少个触发器？',
+     o:['log<sub>2</sub>n 个','n 个','2n 个','1 个'], a:1,
+     e:'<p>独热码用一位表示一个状态，n 个状态需要 <strong>n 个触发器</strong>（同一时刻只有一位为 1）。优点：次态与输出译码简单、速度快；缺点：触发器多。二进制编码只需 log<sub>2</sub>n 个触发器但译码复杂。</p>'},
+    {c:'c3', q:'保持时间（hold time）违例通常由什么引起？',
+     o:['组合逻辑延迟太大','时钟到触发器太慢','数据在采样边沿之后变化得太快（路径延迟过小）','时钟频率太低'], a:2,
+     e:'<p>保持时间要求数据在采样沿后仍保持 t<sub>hold</sub>：t<sub>ccq</sub> + t<sub>comb</sub> ≥ t<sub>hold</sub>。若<strong>路径太短</strong>（组合延迟过小）或时钟偏移不利，新数据来得太早，就会“冲掉”本该采到的旧值，即保持违例。解决：插入缓冲器增加延迟，而不是提高频率。</p>'},
+    {c:'c5', q:'容量为 1M×8 位的存储芯片需要多少根地址线？',
+     o:['8 根','10 根','20 根','24 根'], a:2,
+     e:'<p>1M = 2<sup>20</sup> 个单元，需要 <strong>20 根地址线</strong>；8 根数据线决定字长。若用多片做位扩展，地址线共用、数据线分组。</p>'},
+    {c:'c5', q:'关于行波进位加法器（ripple-carry adder），正确的是：',
+     o:['进位并行产生，延迟与位数无关','进位逐位串行传递，最坏延迟随位数线性增长','不能做减法','必须配合流水线使用'], a:1,
+     e:'<p>行波进位把 n 个全加器串联，进位从最低位逐级传到最高位，最坏延迟约为 n·t<sub>FA</sub>，<strong>随位数线性增长</strong>。位数多时改用先行进位（CLA）或超前进位结构缩短关键路径。</p>'},
+    {c:'c6', q:'MIPS 采用定长 32 位指令，其最主要的优点是：',
+     o:['程序占用空间最小','取指与译码规整，便于流水线实现','不需要程序计数器','指令种类最多'], a:1,
+     e:'<p>定长指令使取指阶段总能一次取出整条指令、下条指令地址总为 PC+4，译码字段位置固定，<strong>极大简化了流水线控制</strong>；代价是代码密度不如变长指令。</p>'},
+    {c:'c6', q:'MIPS 中寄存器 <code>$zero</code> 的特点是：',
+     o:['可读写，初值为 0','恒为 0，写入被忽略','专门存放返回地址','只能被 lw 写入'], a:1,
+     e:'<p>$zero 恒为 <strong>0</strong>，写入被丢弃。它让 <code>add $t0,$s1,$zero</code> 实现寄存器传送、<code>beq $s1,$zero,L</code> 实现与 0 比较，简化指令集。</p>'},
+    {c:'c7', q:'单周期 MIPS 执行 <code>sw</code> 时，ALUSrc 必须为 1 的原因是：',
+     o:['要把立即数写回寄存器','有效地址需要由 rs 与符号扩展的偏移相加得到','要把 rt 的值送入 ALU','要选择写回数据来源'], a:1,
+     e:'<p>sw 的地址 = R[rs] + 符号扩展(imm)，需要 ALU 的第二个操作数取立即数，故 <strong>ALUSrc=1</strong>；与之对比，beq、R 型指令 ALUSrc=0。sw 不写寄存器，RegWrite=0。</p>'},
+    {c:'c8', q:'32 位虚拟地址、页大小 4KB，采用单级页表覆盖全部虚拟空间，页表共有多少项？',
+     o:['2<sup>12</sup> 项','2<sup>20</sup> 项','2<sup>32</sup> 项','2<sup>10</sup> 项'], a:1,
+     e:'<p>页内偏移 12 位，虚拟页号 VPN 占 32−12 = 20 位，故页表有 <strong>2<sup>20</sup> = 1M 项</strong>。每项 4 字节时页表约 4MB，且每个进程一份，这正是引入多级页表的原因。</p>'},
+    {c:'c8', q:'把 I/O 设备的控制寄存器与主存统一编址（memory-mapped I/O，MMIO）的好处是：',
+     o:['I/O 端口速度更快','可用普通访存指令（lw/sw）访问设备寄存器，无需专门的 I/O 指令','不需要地址译码','设备可以脱离 CPU 工作'], a:1,
+     e:'<p>MMIO 把设备寄存器映射到地址空间，CPU 用普通的 <strong>lw/sw</strong> 即可读写，指令集不必增加 I/O 指令；代价是占用一部分地址空间，且访存与 I/O 共用总线。</p>'},
+    {c:'c8', q:'某程序共访问 Cache 1000 次，其中缺失 50 次，命中率为：',
+     o:['5%','50%','95%','99.5%'], a:2,
+     e:'<p>命中率 = 命中次数 / 总访问次数 = (1000−50)/1000 = <strong>95%</strong>。缺失率 5%，平均访存时间 平均访存时间（AMAT）= 命中时间 + 缺失率 × 缺失代价。</p>'}
+  ],
+  fill:[
+    {c:'c1', q:'n 位补码能表示的最小负整数是 −2<sup>n−1</sup>，则能表示的最大正整数是 ___。', a:['2^(n-1)-1','2n-1-1','2的n-1次方减1','2^(n−1)-1'],
+     e:'<p>补码范围不对称：最小值为 −2<sup>n−1</sup>，最大值为 <strong>2<sup>n−1</sup>−1</strong>。</p>'},
+    {c:'c1', q:'32 位补码 0x80000000 的十进制真值是 ___。', a:['-2147483648','−2147483648','-2^31'],
+     e:'<p>0x80000000 = 2<sup>31</sup> 的补码表示，真值为 <strong>−2147483648</strong>。</p>'},
+    {c:'c2', q:'消除静态逻辑冒险的常用方法是在表达式中增加 ___ 项（共识项）。', a:['冗余','冗余项','共识','共识项'],
+     e:'<p>增加冗余项（共识项）后，被消去的变量变化时该冗余项保持为 1（或 0），从而填平毛刺。</p>'},
+    {c:'c2', q:'3-8 译码器配合或门，可实现任意 ___ 个输入变量的组合逻辑函数。', a:['3','三','3个'],
+     e:'<p>n 输入译码器能产生全部 2<sup>n</sup> 个最小项，因此配合或门可实现任意 n 变量函数；3-8 译码器对应 3 变量。</p>'},
+    {c:'c3', q:'同一时钟到达不同触发器的时间不一致，这种现象称为时钟 ___。', a:['偏移','skew','时钟偏移','clock skew'],
+     e:'<p>clock skew（时钟偏移）会侵占时序余量；与之相关的 clock jitter（时钟抖动）是同一触发器上时钟周期的随机波动。</p>'},
+    {c:'c3', q:'状态机的输出由当前状态和输入共同决定，这种模型称为 ___ 型。', a:['mealy','Mealy','米利','米里'],
+     e:'<p>Mealy 型输出 = f(状态, 输入)，输出画在转移边上；Moore 型输出只与状态有关。</p>'},
+    {c:'c5', q:'容量为 1M×8 位的存储芯片需要 ___ 根地址线。', a:['20','20根'],
+     e:'<p>1M = 2<sup>20</sup>，需要 20 根地址线选择单元。</p>'},
+    {c:'c6', q:'lw 指令的 16 位偏移量经符号扩展后，取值范围是 ___。', a:['-32768~32767','-32768～32767','-32768到32767'],
+     e:'<p>16 位补码范围 <strong>−32768 ~ 32767</strong>，因此 lw 的访存偏移不能超出该范围。</p>'},
+    {c:'c7', q:'单周期 MIPS 中，决定时钟周期的关键路径属于 ___ 指令。', a:['lw','load','取数'],
+     e:'<p>lw 的路径最长：PC→IM→寄存器堆→ALU→DM→多路器→寄存器堆写，故由它决定 T<sub>c</sub>。</p>'},
+    {c:'c8', q:'TLB 用于加速 ___ 到物理地址的转换。', a:['虚拟地址','虚地址','va','逻辑地址'],
+     e:'<p>TLB 缓存页表项，命中时直接用 VPN 得到 PPN，避免访问主存中的页表。</p>'}
+  ],
+  design:{
+    c:'c5', pts:20, title:'带使能、复位与三态输出的寄存器单元设计',
+    stem:'<p>图 10 是一个 4 位寄存器的单元结构：外部数据输入记作 D<sub>in,i</sub>（i = 0~3），DFF 的 D 端记作 D<sub>i</sub>；另有时钟 clk、写使能 we、同步复位 rst，输出 Q<sub>i</sub> 需通过三态缓冲器接到共享总线 BUS。要求：we=1 时装入新值，we=0 时保持原值。</p>',
+    fig:'<svg viewBox="0 0 660 250" class="fig" role="img" aria-label="寄存器单元与三态总线结构，内部电路待设计">'
+      +'<defs><marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+      +'<g><rect class="bx" x="150" y="80" width="110" height="90" rx="5"/><rect class="bx" x="320" y="80" width="110" height="90" rx="5"/>'
+      +'<polygon class="bx-b" points="470,100 470,150 520,140 520,110"/></g>'
+      +'<g class="wire" marker-end="url(#a12)"><path d="M60,125 H150"/><path d="M260,125 H320"/><path d="M430,125 H470"/><path d="M520,125 H600"/>'
+      +'<path d="M205,40 V80"/><path d="M375,40 V80"/></g>'
+      +'<g class="wire-d"><path d="M375,170 V210 H110 V125"/></g>'
+      +'<g><text class="t" x="205" y="112" text-anchor="middle">2:1 MUX</text><text class="t-s" x="205" y="130" text-anchor="middle">we 选择</text>'
+      +'<text class="t" x="375" y="112" text-anchor="middle">DFF</text><text class="t-s" x="375" y="130" text-anchor="middle">D　Q</text>'
+      +'<text class="t" x="495" y="128" text-anchor="middle">三态</text><text class="t-s" x="495" y="144" text-anchor="middle">缓冲器</text>'
+      +'<text class="t" x="54" y="120" text-anchor="end">D</text><text class="t" x="608" y="120" text-anchor="start">BUS</text>'
+      +'<text class="t-s" x="205" y="34" text-anchor="middle">we</text><text class="t-s" x="375" y="34" text-anchor="middle">clk / rst</text>'
+      +'<text class="t-s" x="110" y="228" text-anchor="start">Q 反馈（保持通路）</text>'
+      +'<text class="t-s" x="30" y="24">图 10　寄存器单元框架</text></g></svg>',
+    subs:[
+      {p:5, q:'用 DFF + 2:1 MUX 实现“we=1 装入、we=0 保持”，画出单元电路并写出 D 端表达式。',
+       a:'<p>把 DFF 的输出 Q 反馈到 MUX 的 0 端，新数据 D<sub>in,i</sub> 接 MUX 的 1 端，we 作选择端，MUX 输出接 DFF 的 D：</p>'
+        +'<p><strong>D<sub>i</sub> = we ? D<sub>in,i</sub> : Q<sub>i</sub></strong></p>'
+        +'<figure class="figbox"><svg viewBox="0 0 600 220" class="fig" role="img" aria-label="带使能寄存器单元参考电路">'
+        +'<defs><marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6672"/></marker></defs>'
+        +'<g><polygon class="bx-b" points="180,60 180,160 240,145 240,75"/><rect class="bx-a" x="300" y="70" width="100" height="80" rx="5"/>'
+        +'<rect class="bx" x="450" y="88" width="80" height="46" rx="5"/></g>'
+        +'<g class="wire" marker-end="url(#a13)"><path d="M90,80 H180"/><path d="M90,140 H180"/><path d="M240,110 H300"/><path d="M400,110 H450"/>'
+        +'<path d="M210,180 V160"/><path d="M350,70 V40 H130 V140"/></g>'
+        +'<g><text class="t" x="205" y="106" text-anchor="middle">MUX</text><text class="t-s" x="205" y="122" text-anchor="middle">2:1</text>'
+        +'<text class="t" x="350" y="106" text-anchor="middle">DFF</text><text class="t-s" x="350" y="122" text-anchor="middle">D　Q</text>'
+        +'<text class="t" x="490" y="116" text-anchor="middle">三态门</text>'
+        +'<text class="t-s" x="84" y="84" text-anchor="end">Din,i</text><text class="t-s" x="84" y="144" text-anchor="end">Q（反馈）</text>'
+        +'<text class="t-s" x="206" y="196" text-anchor="middle">we</text><text class="t-s" x="130" y="34" text-anchor="start">Q</text>'
+        +'<text class="t-s" x="540" y="80" text-anchor="middle">OE 控制</text></g></svg></figure>'},
+      {p:5, q:'加入同步复位 rst（rst=1 时下一个时钟沿清零），写出完整的 D 端表达式，并说明为什么用同步而不建议直接用异步复位。',
+       a:'<p><strong>D<sub>i</sub> = rst ? 0 : (we ? D<sub>in,i</sub> : Q<sub>i</sub>)</strong></p>'
+        +'<p>可用 3:1 结构或两级 2:1 MUX 实现：先由 we 选择“新值/反馈”，再由 rst 选择“结果/0”。</p>'
+        +'<p>同步复位在时钟沿被采样，复位释放与时钟对齐，不会因释放时刻靠近时钟沿而产生亚稳态；异步复位虽然立即生效，但释放时需加复位同步器，且复位期间若时钟停止则行为依赖器件。同步复位要求复位脉冲至少维持一个时钟周期。</p>'},
+      {p:5, q:'说明输出为什么必须经过三态缓冲器，画出与总线的连接，并指出何时输出高阻。',
+       a:'<p>多个寄存器共享同一条总线时，若都直接驱动，会出现两个强驱动源“对打”造成<strong>总线冲突</strong>（大电流、数据不确定甚至损坏器件）。三态缓冲器在使能 OE（Output Enable，输出使能）=1 时把 Q 送上总线，OE=0 时输出<strong>高阻（Hi-Z）</strong>，相当于断开。</p>'
+        +'<p>控制规则：任一时刻最多只有一个寄存器 OE=1。通常由地址译码器产生独热（one-hot）的读使能，或由控制器保证互斥；写总线时所有寄存器 OE=0。</p>'
+        +'<p>连接方式：DFF 的 Q → 三态缓冲器输入；缓冲器输出全部并接到 BUS 的同一根线上；各缓冲器的 OE 分别由不同的选择信号控制。</p>'},
+      {p:5, q:'若两个寄存器同时使能输出会发生什么？工程上有哪些避免措施？',
+       a:'<p>两个强驱动同时接通，一个输出 1（接 VDD）、另一个输出 0（接 GND），形成低阻通路，产生<strong>大电流</strong>，总线电平不确定（介于两者之间），可能被误采样，严重时过热损坏。这就是总线冲突（bus contention）。</p>'
+        +'<p>避免措施：① 用译码器把选择信号做成<strong>独热码</strong>，从逻辑上保证只有一个 OE 有效；② 用多路选择器（MUX）集中选择，代替三态总线；③ 增加总线仲裁/互锁逻辑，切换时插入“死区”时间；④ 上电复位时默认所有 OE=0。</p>'}
+    ]
+  },
+  comp:{
+    c:'c8', pts:30, title:'虚拟存储与 Cache 的综合分析',
+    stem:'<p>某 MIPS 系统参数：虚拟地址 32 位，物理地址 32 位，页大小 4KB；Cache 容量 16KB，块大小 16B，<span class="em">直接映射</span>，采用<span class="em">写回 + 写分配</span>策略。地址转换与访问结构如图 11。</p>',
+    fig:SVG_VM,
+    subs:[
+      {p:8, q:'写出 <code>lw $t0, 0($s1)</code> 执行时的完整访存过程与全部控制信号。',
+       a:'<p>指令执行：PC→IM 取指，寄存器堆读出 $s1，ALU 计算有效虚拟地址（$s1 + 符号扩展 0 = $s1），该地址经 <strong>TLB/页表</strong>转换为物理地址，再送数据 Cache；命中则读出一个字写回 $t0，缺失则从主存调入整块（16B）。</p>'
+        +'<p>控制信号：RegDst=0（写 rt）、ALUSrc=1、MemtoReg=1、RegWrite=1、MemRead=1、MemWrite=0、Branch=0、ALUOp=00（加法算地址）。</p>'
+        +'<p>注意：单周期数据通路中 ALU 输出的是<strong>虚拟地址</strong>，必须经 MMU（Memory Management Unit，存储管理单元）转换后才能访问 Cache/主存；Cache 一般按物理地址索引（PIPT，物理地址索引、物理地址标记），因此 TLB 处于关键路径上。</p>'},
+      {p:8, q:'划分虚拟地址：VPN、页内偏移各多少位？单级页表有多少项？若每项 4 字节，页表占多大空间？',
+       a:'<p>页大小 4KB = 2<sup>12</sup>，故<strong>页内偏移 = 12 位</strong>，<strong>VPN = 32 − 12 = 20 位</strong>。</p>'
+        +'<p>单级页表项数 = 2<sup>20</sup> ≈ 1M 项；每项 4 字节 → 页表约 <strong>4MB</strong>（每个进程一份，因此实际系统采用两级或多级页表）。</p>'
+        +'<p>页表项内容：20 位物理页号（PPN） + 有效位 V + 脏位 D + 访问权限位等，凑成 4 字节。有效位为 0 表示该页不在主存，访问时触发缺页异常。</p>'},
+      {p:8, q:'划分物理地址给该 Cache：块内偏移、行索引、Tag 各多少位？共有多少行？若块大小改为 64B，结果如何变化？',
+       a:'<p>行数 = 16KB / 16B = <strong>1024 行</strong> → Index = log<sub>2</sub>1024 = <strong>10 位</strong>；块内偏移 = log<sub>2</sub>16 = <strong>4 位</strong>；Tag = 32 − 10 − 4 = <strong>18 位</strong>。</p>'
+        +'<p>若块大小改为 64B：行数 = 16KB/64B = 256，Index = 8 位，Offset = 6 位，Tag = 32 − 8 − 6 = 18 位。可见<strong>块变大 → 行数变少 → 索引位减少、偏移位增加</strong>，Tag 位数同时取决于行数；块太大则空间局部性利用不足、缺失代价升高。</p>'
+        +'<figure class="figbox">'+SVG_CACHE+'<figcaption>图 12　直接映射 Cache 的地址划分与比较过程</figcaption></figure>'
+        +'<p>写回 + 写分配的含义：写命中时只改 Cache 并置脏位，不立即写主存；写缺失时先把整块调入 Cache 再写（写分配），替换时若脏位为 1 才写回主存。</p>'},
+      {p:6, q:'说明 TLB 命中与缺失时的处理流程，并解释为什么 TLB 通常设计为全相联或组相联。',
+       a:'<p><strong>命中</strong>：用 VPN 并行查找 TLB，得到 PPN，与页内偏移拼接成物理地址，直接访问 Cache，无需访问主存中的页表。</p>'
+        +'<p><strong>缺失</strong>：① 访问主存中的页表取得 PTE（Page Table Entry，页表项）；② 若有效位为 0，触发<strong>缺页异常</strong>，由操作系统从磁盘调入页面、更新页表后再重新执行指令；③ 若有效，把该 PTE 写入 TLB（可能按 LRU 替换一项），再重新访问。若发生替换且原表项脏位为 1，还需写回页表。</p>'
+        +'<p><strong>为什么用全相联/组相联</strong>：TLB 容量很小（几十到几百项）而工作集页数多，若用直接映射，多个频繁使用的页容易映射到同一项而反复替换（冲突缺失）；全相联允许任意 VPN 放在任意项，冲突缺失为 0，命中率最高。代价是需要并行比较所有项（CAM 结构），但项数少所以可行。</p>'
+        +'<p>TLB 缺失并不等于缺页：前者只是“映射没缓存”，后者是“页面不在主存”，二者代价相差几个数量级。</p>'}
+    ]
+  }
+});
+
+/* ============================================================
+   应用逻辑：渲染 / 判分 / 计时 / 错题本 / 导出
+   ============================================================ */
+var LS_KEY='co_final_exam_v1';
+var TOTAL_TIME=120*60;
+var SHORT={c1:'第1章 编码',c2:'第2章 组合',c3:'第3章 时序',c5:'第5章 积木',c6:'第6章 体系',c7:'第7章 微体系',c8:'第8章 存储'};
+
+function blankStore(){
+  return {ans:{},self:{},wrong:{},submitted:{},view:'p1',
+    timer:{left:TOTAL_TIME,running:false,endAt:0}};
+}
+function loadStore(){
+  var s=null;
+  try{ s=JSON.parse(localStorage.getItem(LS_KEY)||'null'); }catch(e){ s=null; }
+  if(!s||typeof s!=='object') s=blankStore();
+  s.ans=s.ans||{}; s.self=s.self||{}; s.wrong=s.wrong||{}; s.submitted=s.submitted||{};
+  s.view=s.view||'p1';
+  s.timer=s.timer||{left:TOTAL_TIME,running:false,endAt:0};
+  if(typeof s.timer.left!=='number'||isNaN(s.timer.left)) s.timer.left=TOTAL_TIME;
+  if(!PAPERS.some(function(p){return p.id===s.view;}) && s.view!=='wrong') s.view='p1';
+  return s;
+}
+var store=loadStore();
+var saveTimer=null;
+function save(){
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(store)); }catch(e){}
+}
+function saveSoon(){ if(saveTimer) clearTimeout(saveTimer); saveTimer=setTimeout(save,250); }
+
+function P(id){ for(var i=0;i<PAPERS.length;i++){ if(PAPERS[i].id===id) return PAPERS[i]; } return null; }
+function chapName(k){ for(var i=0;i<CHAPTERS.length;i++){ if(CHAPTERS[i].k===k) return CHAPTERS[i].n; } return ''; }
+function ky(p,t,i){ return p.id+'-'+t+'-'+i; }
+function esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function norm(s){
+  return String(s==null?'':s).toLowerCase()
+    .replace(/[\s\u3000]/g,'')
+    .replace(/[\u2212\u2013\u2014]/g,'-')
+    .replace(/\u301c|\uff5e/g,'~')
+    .replace(/[\uff0c\u3001]/g,',')
+    .replace(/[\uff08\uff09()\[\]]/g,'')
+    .replace(/[\u3002\uff0e.;\uff1b]$/,'')
+    .replace(/\+/g,'')
+    .replace(/(\u4e2a|\u4f4d|\u6839|\u9879|\u6761)$/,'')
+    .replace(/[\u0304\u0305\u203e\u00af]/g,'')
+    .replace(/[“”"'‘’]/g,'');
+}
+function fillOK(q,v){
+  if(v===undefined||v===null) return false;
+  var n=norm(v); if(!n) return false;
+  for(var i=0;i<q.a.length;i++){ if(norm(q.a[i])===n) return true; }
+  return false;
+}
+function selfOf(key,max){
+  var v=parseInt(store.self[key],10);
+  if(isNaN(v)) v=0;
+  return Math.max(0,Math.min(max,v));
+}
+
+/* ---------- 通用片段 ---------- */
+function starBtn(key){
+  var on=!!store.wrong[key];
+  return '<button class="star'+(on?' on':'')+'" type="button" data-act="star" data-key="'+key+'">'+(on?'★ 已在错题本':'☆ 加入错题本')+'</button>';
+}
+function qno(n){ return '<span class="qno">'+n+'</span>'; }
+function chapBadge(k){ return '<span class="badge">'+chapName(k)+'</span>'; }
+function secHead(t,s){ return '<div class="sec-head"><h3>'+t+'</h3><span>'+s+'</span></div>'; }
+
+/* ---------- 选择题 ---------- */
+function mcqCard(p,q,i){
+  var key=ky(p,'m',i), v=store.ans[key], sub=!!store.submitted[p.id];
+  var opts=q.o.map(function(txt,j){
+    var st='';
+    if(sub){ if(j===q.a) st=' ok'; else if(j===v) st=' bad'; else st=' dim'; }
+    else if(v===j) st=' sel';
+    return '<label class="opt'+st+'"><input type="radio" name="r_'+key+'" value="'+j+'" data-key="'+key+'" data-opt="'+j+'"'
+      +(v===j?' checked':'')+(sub?' disabled':'')+'><span class="key">'+'ABCD'.charAt(j)+'</span><span class="txt">'+txt+'</span></label>';
+  }).join('');
+  var verdict='';
+  if(sub){
+    verdict = (v===q.a) ? '<span class="verdict r">✓ 正确 +2</span>'
+      : (v===undefined ? '<span class="verdict w">✗ 未作答 0 分</span>' : '<span class="verdict w">✗ 错误 0 分</span>');
+  }
+  return '<article class="qcard'+(v!==undefined?' answered':'')+'" id="q-'+key+'" data-card="'+key+'">'
+    +'<div class="qhead">'+qno(i+1)+'<span class="badge">选择题 · 2 分</span>'+chapBadge(q.c)+'<span class="sp"></span>'+starBtn(key)+'</div>'
+    +'<p class="qstem">'+q.q+'</p>'
+    +'<div class="opts">'+opts+'</div>'
+    +verdict
+    +'<details class="explain"'+(sub?' open':'')+'><summary>查看解析</summary><div class="exp-body">'
+    +'<p><span class="ans-key">正确答案：'+'ABCD'.charAt(q.a)+'</span></p>'+q.e+'</div></details>'
+    +'</article>';
+}
+
+/* ---------- 填空题 ---------- */
+function fillCard(p,q,i){
+  var key=ky(p,'f',i), v=store.ans[key]||'', sub=!!store.submitted[p.id];
+  var ok=v!==''&&fillOK(q,v);
+  var cls='fi'+(v?(sub?(ok?' ok':' bad'):''):'');
+  var mark=sub?('<span class="fill-after '+(ok?'ok':'bad')+'">'+(ok?'✓ +2':'✗ 0 分')+'</span>'):'';
+  var input='<span class="fill-line"><input class="'+cls+'" type="text" data-key="'+key+'" value="'+esc(v)+'" placeholder="填写答案" autocomplete="off" spellcheck="false">'+mark+'</span>';
+  var body=q.q.indexOf('___')>=0 ? q.q.replace('___',input) : q.q+'<br>'+input;
+  return '<article class="qcard'+(v?' answered':'')+'" id="q-'+key+'" data-card="'+key+'">'
+    +'<div class="qhead">'+qno(i+1)+'<span class="badge">填空题 · 2 分</span>'+chapBadge(q.c)+'<span class="sp"></span>'+starBtn(key)+'</div>'
+    +'<p class="qstem">'+body+'</p>'
+    +'<details class="explain"'+(sub?' open':'')+'><summary>查看标准答案与解析</summary><div class="exp-body">'
+    +'<p><span class="ans-key">标准答案：</span>'+esc(q.a[0])+'</p>'+q.e+'</div></details>'
+    +'</article>';
+}
+
+/* ---------- 大题（逻辑设计 / 综合） ---------- */
+function bigCard(p,kind){
+  var obj = kind==='d' ? p.design : p.comp;
+  var key = p.id+'-'+kind;
+  var sub=!!store.submitted[p.id];
+  var label = kind==='d' ? '逻辑设计题' : '综合问题';
+  var list=obj.subs.map(function(sb,i){
+    var k=ky(p,kind,i), txt=store.ans[k]||'', val=selfOf(k,sb.p);
+    return '<div class="sub">'
+      +'<div class="sub-q">（'+(i+1)+'）（'+sb.p+' 分）'+sb.q+'</div>'
+      +'<textarea class="ans" data-key="'+k+'" placeholder="写出你的解答过程（可只写关键步骤）">'+esc(txt)+'</textarea>'
+      +'<div class="selfscore"><span>自评得分</span><input type="range" min="0" max="'+sb.p+'" step="1" value="'+val+'" data-self="'+k+'"><b>'+val+'</b><span>/ '+sb.p+'</span></div>'
+      +'<details class="explain"'+(sub?' open':'')+'><summary>参考答案与解析</summary><div class="exp-body">'+sb.a+'</div></details>'
+      +'</div>';
+  }).join('');
+  return '<article class="qbig" data-card="'+key+'">'
+    +'<div class="qhead"><span class="badge gold">'+label+' · '+obj.pts+' 分</span>'+chapBadge(obj.c)+'<span class="sp"></span>'+starBtn(key)+'</div>'
+    +'<p class="qstem"><strong>'+obj.title+'</strong></p>'
+    +'<div class="qstem" style="margin-top:8px">'+obj.stem+'</div>'
+    +(obj.fig?'<figure class="figbox">'+obj.fig+'</figure>':'')
+    +list
+    +'</article>';
+}
+
+/* ---------- 统计 ---------- */
+function scoreOf(p){
+  var r={m:0,f:0,d:0,c:0};
+  p.mcq.forEach(function(q,i){ if(store.ans[ky(p,'m',i)]===q.a) r.m+=2; });
+  p.fill.forEach(function(q,i){ if(fillOK(q,store.ans[ky(p,'f',i)])) r.f+=2; });
+  p.design.subs.forEach(function(sb,i){ r.d+=selfOf(ky(p,'d',i),sb.p); });
+  p.comp.subs.forEach(function(sb,i){ r.c+=selfOf(ky(p,'c',i),sb.p); });
+  return r;
+}
+function chapterStats(p){
+  var m={};
+  CHAPTERS.forEach(function(c){ m[c.k]={e:0,t:0}; });
+  p.mcq.forEach(function(q,i){ m[q.c].t+=2; if(store.ans[ky(p,'m',i)]===q.a) m[q.c].e+=2; });
+  p.fill.forEach(function(q,i){ m[q.c].t+=2; if(fillOK(q,store.ans[ky(p,'f',i)])) m[q.c].e+=2; });
+  p.design.subs.forEach(function(sb,i){ m[p.design.c].t+=sb.p; m[p.design.c].e+=selfOf(ky(p,'d',i),sb.p); });
+  p.comp.subs.forEach(function(sb,i){ m[p.comp.c].t+=sb.p; m[p.comp.c].e+=selfOf(ky(p,'c',i),sb.p); });
+  return m;
+}
+function answeredCount(p){
+  var n=0;
+  p.mcq.forEach(function(q,i){ if(store.ans[ky(p,'m',i)]!==undefined) n++; });
+  p.fill.forEach(function(q,i){ var v=store.ans[ky(p,'f',i)]; if(v&&String(v).trim()) n++; });
+  p.design.subs.forEach(function(sb,i){ var v=store.ans[ky(p,'d',i)]; if(v&&String(v).trim()) n++; });
+  p.comp.subs.forEach(function(sb,i){ var v=store.ans[ky(p,'c',i)]; if(v&&String(v).trim()) n++; });
+  return n;
+}
+
+/* ---------- 雷达图 / 进度条 ---------- */
+function radarSVG(st){
+  var cx=150,cy=142,R=94,n=CHAPTERS.length,i;
+  var grid='',axes='',labels='',pts=[];
+  [0.25,0.5,0.75,1].forEach(function(f){
+    var ps=[];
+    for(i=0;i<n;i++){
+      var a=-Math.PI/2+i*2*Math.PI/n;
+      ps.push((cx+Math.cos(a)*R*f).toFixed(1)+','+(cy+Math.sin(a)*R*f).toFixed(1));
+    }
+    grid+='<polygon points="'+ps.join(' ')+'" fill="none" stroke="#e2dfd6" stroke-width="1"/>';
+  });
+  for(i=0;i<n;i++){
+    var ang=-Math.PI/2+i*2*Math.PI/n;
+    var ex=cx+Math.cos(ang)*R, ey=cy+Math.sin(ang)*R;
+    axes+='<line x1="'+cx+'" y1="'+cy+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="#e2dfd6" stroke-width="1"/>';
+    var s0=st[CHAPTERS[i].k], ratio=s0.t>0?s0.e/s0.t:0;
+    pts.push((cx+Math.cos(ang)*R*ratio).toFixed(1)+','+(cy+Math.sin(ang)*R*ratio).toFixed(1));
+    var lx=cx+Math.cos(ang)*(R+22), ly=cy+Math.sin(ang)*(R+22);
+    var anchor=Math.abs(Math.cos(ang))<0.25?'middle':(Math.cos(ang)>0?'start':'end');
+    labels+='<text x="'+lx.toFixed(1)+'" y="'+(ly+3).toFixed(1)+'" text-anchor="'+anchor+'" font-size="10" fill="#6b7280">'+SHORT[CHAPTERS[i].k]+'</text>';
+  }
+  return '<svg viewBox="0 0 300 300" role="img" aria-label="各章节掌握情况雷达图">'
+    +grid+axes
+    +'<polygon points="'+pts.join(' ')+'" fill="rgba(31,63,122,.18)" stroke="#1f3f7a" stroke-width="1.8"/>'
+    +labels+'</svg>';
+}
+
+/* ---------- 成绩单 ---------- */
+function resultHTML(p){
+  var s=scoreOf(p), st=chapterStats(p);
+  var obj=s.m+s.f, subj=s.d+s.c, total=obj+subj;
+  var bars=CHAPTERS.map(function(c){
+    var o=st[c.k], pct=o.t>0?Math.round(o.e/o.t*100):0;
+    var cls=pct<60?' low':(pct<80?' mid':'');
+    return '<div class="bar'+cls+'"><span class="nm" title="'+c.n+'">'+SHORT[c.k]+'</span>'
+      +'<span class="tr"><span class="fi2" style="width:'+pct+'%"></span></span>'
+      +'<span class="pc">'+pct+'%</span></div>';
+  }).join('');
+  return '<section class="result" id="resultBox">'
+    +'<h2>成绩单 <span class="tag">自动判分</span></h2>'
+    +'<div class="score-row"><div>'
+    +'<div class="score-hero"><span class="big">'+total+'</span><span class="of">/ 100</span></div>'
+    +'<p class="hint">客观题 '+obj+' / 50（选择题 '+s.m+'/30，填空题 '+s.f+'/20）· 主观题自评 '+subj+' / 50（逻辑设计 '+s.d+'/20，综合 '+s.c+'/30）</p>'
+    +'</div><div class="score-split">'
+    +'<div class="stat"><div class="lb">选择题</div><div class="vl">'+s.m+'<span>/30</span></div></div>'
+    +'<div class="stat"><div class="lb">填空题</div><div class="vl">'+s.f+'<span>/20</span></div></div>'
+    +'<div class="stat"><div class="lb">逻辑设计</div><div class="vl">'+s.d+'<span>/20</span></div></div>'
+    +'<div class="stat"><div class="lb">综合问题</div><div class="vl">'+s.c+'<span>/30</span></div></div>'
+    +'</div></div>'
+    +'<div class="chart-row"><div class="radar-wrap">'+radarSVG(st)+'</div>'
+    +'<div><div class="bars">'+bars+'</div>'
+    +'<p class="hint">进度条为各章节得分率。低于 60% 的章节建议回看对应章节的概念与例题；主观题可在题目下方拖动滑块自评，分数实时计入总分。</p></div></div>'
+    +'<div class="toolstrip"><button class="btn btn-primary" data-act="export" type="button">导出本卷错题（Markdown）</button>'
+    +'<button class="btn btn-outline" data-act="retry" type="button">重新作答本卷</button>'
+    +'<button class="btn btn-ghost" data-act="top" type="button">回到卷首</button></div>'
+    +'</section>';
+}
+
+/* ---------- 试卷视图 ---------- */
+function paperHead(p){
+  var n=answeredCount(p);
+  return '<section class="paper-head">'
+    +'<div class="kicker">Final Exam · 100 Points</div>'
+    +'<h2>'+p.title+'</h2>'
+    +'<p class="paper-desc">考试时间 120 分钟，满分 100 分。范围：Harris &amp; Harris《Digital Design and Computer Architecture》第 1、2、3、5、6、7、8 章。'+p.sub+'。</p>'
+    +'<div class="chips"><span class="chip">选择题 <b>15×2=30</b></span><span class="chip">填空题 <b>10×2=20</b></span>'
+    +'<span class="chip">逻辑设计 <b>1×20</b></span><span class="chip">综合问题 <b>1×30</b></span>'
+    +'<span class="chip">已作答 <b>'+n+'/33</b></span></div>'
+    +'<div class="toolstrip"><span class="hint" style="margin:0">作答自动保存到本机浏览器；蓝色左边框表示已作答。</span><span class="sp"></span>'
+    +'<button class="btn btn-outline btn-sm" data-act="expand" type="button">展开全部解析</button>'
+    +'<button class="btn btn-ghost btn-sm" data-act="resettimer" type="button">重置计时</button></div>'
+    +'</section>';
+}
+function paperHTML(p){
+  var html=paperHead(p);
+  if(store.submitted[p.id]) html+=resultHTML(p);
+  html+=secHead('一、选择题','15 小题，每题 2 分，共 30 分');
+  p.mcq.forEach(function(q,i){ html+=mcqCard(p,q,i); });
+  html+=secHead('二、填空题','10 空，每空 2 分，共 20 分（判分宽松，忽略空格与全半角差异）');
+  p.fill.forEach(function(q,i){ html+=fillCard(p,q,i); });
+  html+=secHead('三、逻辑设计题（20 分）',p.design.title);
+  html+=bigCard(p,'d');
+  html+=secHead('四、综合问题（30 分）',p.comp.title);
+  html+=bigCard(p,'c');
+  return html;
+}
+
+/* ---------- 错题本 ---------- */
+function wrongMeta(key){
+  var m=store.wrong[key]; if(!m) return null;
+  return {p:P(m.pid),type:m.type,idx:parseInt(m.idx,10)||0};
+}
+function wrongItem(key){
+  var meta=wrongMeta(key);
+  if(!meta||!meta.p){ return ''; }
+  var p=meta.p, type=meta.type, i=meta.idx;
+  if(type==='m'){
+    var q=p.mcq[i];
+    var opts=q.o.map(function(txt,j){
+      return '<button type="button" class="opt" data-wbopt="'+j+'" data-key="'+key+'"><span class="key">'+'ABCD'.charAt(j)+'</span><span class="txt">'+txt+'</span></button>';
+    }).join('');
+    return '<article class="wb-item" data-wb="'+key+'">'
+      +'<div class="src">'+p.name+' · 选择题 第 '+(i+1)+' 题 · '+chapName(q.c)+'</div>'
+      +'<div class="qstem" style="margin:6px 0 10px">'+q.q+'</div>'
+      +'<div class="opts">'+opts+'</div>'
+      +'<div class="wb-ans hidden" data-wbans="'+key+'"><b>正确答案：'+'ABCD'.charAt(q.a)+'</b>　'+mdPretty(q.e)+'</div>'
+      +'<div class="toolstrip" style="border-top:0;padding-top:8px;margin-top:8px"><button class="btn btn-ghost btn-sm" data-act="wbcheck" data-key="'+key+'" type="button">显示答案</button>'+starBtn(key)+'</div>'
+      +'</article>';
+  }
+  if(type==='f'){
+    var f=p.fill[i];
+    return '<article class="wb-item" data-wb="'+key+'">'
+      +'<div class="src">'+p.name+' · 填空题 第 '+(i+1)+' 题 · '+chapName(f.c)+'</div>'
+      +'<div class="qstem" style="margin:6px 0 10px">'+f.q.replace('___','（　　）')+'</div>'
+      +'<div class="fill-line"><input class="fi" type="text" data-wbfill="'+key+'" placeholder="重新作答" autocomplete="off">'
+      +'<button class="btn btn-outline btn-sm" data-act="wbcheck" data-key="'+key+'" type="button">检查</button><span class="fill-after" data-wbmark="'+key+'"></span></div>'
+      +'<div class="wb-ans hidden" data-wbans="'+key+'"><b>标准答案：'+esc(f.a[0])+'</b>　'+mdPretty(f.e)+'</div>'
+      +'<div class="toolstrip" style="border-top:0;padding-top:8px;margin-top:8px">'+starBtn(key)+'</div>'
+      +'</article>';
+  }
+  var obj = type==='d' ? p.design : p.comp;
+  var ans=obj.subs.map(function(sb,j){ return '<p><strong>（'+(j+1)+'）'+sb.p+' 分</strong></p>'+sb.a; }).join('');
+  return '<article class="wb-item" data-wb="'+key+'">'
+    +'<div class="src">'+p.name+' · '+(type==='d'?'逻辑设计题':'综合问题')+' · '+chapName(obj.c)+'</div>'
+    +'<div class="qstem" style="margin:6px 0 8px"><strong>'+obj.title+'</strong></div>'
+    +'<div class="qstem">'+obj.stem+'</div>'
+    +(obj.fig?'<figure class="figbox">'+obj.fig+'</figure>':'')
+    +'<details class="explain" open><summary>参考答案与解析</summary><div class="exp-body">'+ans+'</div></details>'
+    +'<div class="toolstrip" style="border-top:0;padding-top:8px;margin-top:8px">'+starBtn(key)+'</div>'
+    +'</article>';
+}
+function mdPretty(html){
+  return String(html||'').replace(/<p[^>]*>/g,'<br>').replace(/<\/p>/g,'').replace(/<ul>|<\/ul>|<ol>|<\/ol>/g,'').replace(/<li[^>]*>/g,'<br>· ');
+}
+function wrongHTML(){
+  var keys=Object.keys(store.wrong);
+  var head='<section class="paper-head"><div class="kicker">Wrong Book</div><h2>错题本重练</h2>'
+    +'<p class="paper-desc">共 '+keys.length+' 道题。选择题点选项即可立即判对错，填空题输入后点“检查”，大题给出完整参考答案。所有错题可导出为 Markdown 复习清单。</p>'
+    +'<div class="toolstrip"><button class="btn btn-primary" data-act="export" type="button">导出全部错题（Markdown）</button>'
+    +'<button class="btn btn-ghost" data-act="clearwrong" type="button">清空错题本</button></div></section>';
+  if(!keys.length){
+    return head+'<div class="empty"><div class="big">☆</div><p>错题本还是空的。</p><p>在试卷中点击题目右上角的“加入错题本”即可收藏；交卷时答错的选择题、填空题会自动收录。</p></div>';
+  }
+  return head+keys.map(wrongItem).join('');
+}
+
+/* ---------- Markdown 导出 ---------- */
+function mdText(html){
+  var d=document.createElement('div');
+  d.innerHTML=String(html||'');
+  d.querySelectorAll('p,li,tr,div,h4,figcaption').forEach(function(el){ el.appendChild(document.createTextNode('\n')); });
+  return (d.textContent||'').replace(/\n{3,}/g,'\n\n').replace(/[ \t]+\n/g,'\n').trim();
+}
+function exportMD(scope){
+  var keys=Object.keys(store.wrong).filter(function(k){ return scope==='all'||k.indexOf(scope+'-')===0; });
+  if(!keys.length){ toast('当前范围没有错题，先加入错题本吧'); return; }
+  var out='# 计算机组成原理 · 错题清单\n\n- 导出时间：'+new Date().toLocaleString('zh-CN')+'\n- 范围：'+(scope==='all'?'全部错题':P(scope).title)+'\n- 数量：'+keys.length+' 道\n\n---\n\n';
+  keys.forEach(function(key,idx){
+    var meta=wrongMeta(key); if(!meta||!meta.p) return;
+    var p=meta.p, type=meta.type, i=meta.idx;
+    if(type==='m'){
+      var q=p.mcq[i];
+      out+='## '+(idx+1)+'. '+p.name+' · 选择题 第 '+(i+1)+' 题\n\n';
+      out+='**章节**：'+chapName(q.c)+'　**分值**：2 分\n\n';
+      out+=mdText(q.q)+'\n\n';
+      q.o.forEach(function(t,j){ out+='- '+'ABCD'.charAt(j)+'. '+mdText(t)+'\n'; });
+      out+='\n**答案**：'+'ABCD'.charAt(q.a)+'\n\n**解析**：'+mdText(q.e)+'\n\n---\n\n';
+    } else if(type==='f'){
+      var f=p.fill[i];
+      out+='## '+(idx+1)+'. '+p.name+' · 填空题 第 '+(i+1)+' 题\n\n';
+      out+='**章节**：'+chapName(f.c)+'　**分值**：2 分\n\n';
+      out+=mdText(f.q.replace('___','（　　）'))+'\n\n**标准答案**：'+f.a[0]+'\n\n**解析**：'+mdText(f.e)+'\n\n---\n\n';
+    } else {
+      var obj=type==='d'?p.design:p.comp;
+      out+='## '+(idx+1)+'. '+p.name+' · '+(type==='d'?'逻辑设计题':'综合问题')+'\n\n';
+      out+='**章节**：'+chapName(obj.c)+'　**分值**：'+obj.pts+' 分\n\n';
+      out+=mdText(obj.stem)+'\n\n';
+      obj.subs.forEach(function(sb,j){
+        out+='### （'+(j+1)+'）'+sb.p+' 分\n\n'+mdText(sb.q)+'\n\n<details><summary>参考答案</summary>\n\n'+mdText(sb.a)+'\n\n</details>\n\n';
+      });
+      out+='---\n\n';
+    }
+  });
+  out+='\n> 由《计算机组成原理期末全真模考与错题自测系统》导出。\n';
+  download((scope==='all'?'计组错题本':'计组错题-'+P(scope).name)+'.md', out);
+  toast('已导出 '+keys.length+' 道错题（Markdown）');
+}
+function download(name,text){
+  try{
+    var blob=new Blob([text],{type:'text/markdown;charset=utf-8'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }catch(e){ toast('导出失败：浏览器不支持本地下载'); }
+}
+
+/* ---------- 计时器 ---------- */
+function fmt(s){
+  s=Math.max(0,Math.floor(s));
+  var m=Math.floor(s/60), ss=s%60;
+  return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss;
+}
+function paintTimer(){
+  var box=document.getElementById('timerBox'), txt=document.getElementById('timerText'), btn=document.getElementById('timerBtn');
+  if(!box) return;
+  txt.textContent=fmt(store.timer.left);
+  box.className='timer'+(store.timer.running?' running':'')+(store.timer.left<=600?' warn':'');
+  btn.textContent=store.timer.running?'暂停计时':(store.timer.left<TOTAL_TIME?'继续计时':'开始计时');
+}
+function startTimer(){
+  if(store.timer.left<=0) store.timer.left=TOTAL_TIME;
+  store.timer.running=true;
+  store.timer.endAt=Date.now()+store.timer.left*1000;
+  save(); paintTimer();
+}
+function pauseTimer(){
+  if(!store.timer.running) return;
+  store.timer.left=Math.max(0,Math.round((store.timer.endAt-Date.now())/1000));
+  store.timer.running=false;
+  save(); paintTimer();
+}
+function tick(){
+  if(!store.timer.running) return;
+  var left=Math.round((store.timer.endAt-Date.now())/1000);
+  if(left<0) left=0;
+  if(left!==store.timer.left){ store.timer.left=left; paintTimer(); save(); }
+  if(left<=0){
+    store.timer.running=false; save(); paintTimer();
+    if(P(store.view)&&!store.submitted[store.view]) submitPaper(store.view,true);
+  }
+}
+
+/* ---------- 交卷 ---------- */
+function submitPaper(pid,auto){
+  var p=P(pid); if(!p) return;
+  if(store.submitted[pid]){ toast('本卷已交卷：可拖动滑块调整主观题自评分，或重新作答'); return; }
+  p.mcq.forEach(function(q,i){
+    var k=ky(p,'m',i), v=store.ans[k];
+    if(v!==undefined && v!==q.a) store.wrong[k]={pid:pid,type:'m',idx:String(i)};
+  });
+  p.fill.forEach(function(q,i){
+    var k=ky(p,'f',i), v=store.ans[k];
+    if(v&&String(v).trim()&&!fillOK(q,v)) store.wrong[k]={pid:pid,type:'f',idx:String(i)};
+  });
+  store.submitted[pid]=true;
+  if(store.timer.running) pauseTimer();
+  save(); render();
+  var box=document.getElementById('resultBox');
+  if(box) box.scrollIntoView({behavior:'smooth',block:'start'});
+  toast(auto?'考试时间到，已自动交卷并判分':'已交卷，客观题自动判分完成');
+}
+
+/* ---------- 渲染 ---------- */
+function tabsHTML(){
+  var h='';
+  PAPERS.forEach(function(p){
+    var n=0;
+    p.mcq.forEach(function(q,i){ if(store.ans[ky(p,'m',i)]!==undefined) n++; });
+    p.fill.forEach(function(q,i){ var v=store.ans[ky(p,'f',i)]; if(v&&String(v).trim()) n++; });
+    h+='<button class="tab" type="button" role="tab" data-go="'+p.id+'" aria-selected="'+(store.view===p.id)+'">'+p.name
+      +'<span class="cnt">'+(store.submitted[p.id]?'已交':answeredCount(p)+'/33')+'</span></button>';
+  });
+  var wn=Object.keys(store.wrong).length;
+  h+='<button class="tab" type="button" role="tab" data-go="wrong" aria-selected="'+(store.view==='wrong')+'">错题本<span class="cnt">'+wn+'</span></button>';
+  return h;
+}
+function render(){
+  var tabs=document.getElementById('tabs');
+  if(tabs) tabs.innerHTML=tabsHTML();
+  var main=document.getElementById('main');
+  if(!main) return;
+  if(store.view==='wrong') main.innerHTML=wrongHTML();
+  else main.innerHTML=paperHTML(P(store.view)||PAPERS[0]);
+  paintTimer();
+}
+function cardHTML(key){
+  var parts=key.split('-'), pid=parts[0], t=parts[1], i=parseInt(parts[2],10);
+  var p=P(pid); if(!p) return '';
+  if(t==='m') return mcqCard(p,p.mcq[i],i);
+  if(t==='f') return fillCard(p,p.fill[i],i);
+  return '';
+}
+function refreshCard(key){
+  var el=document.querySelector('[data-card="'+key+'"]');
+  if(!el) return;
+  var tmp=document.createElement('div');
+  tmp.innerHTML=cardHTML(key);
+  if(tmp.firstElementChild) el.replaceWith(tmp.firstElementChild);
+}
+function toggleStar(key){
+  if(store.wrong[key]) delete store.wrong[key];
+  else{
+    var parts=key.split('-');
+    store.wrong[key]={pid:parts[0],type:parts[1],idx:parts[2]};
+  }
+  save();
+  if(store.view==='wrong'){ render(); return; }
+  document.querySelectorAll('.star[data-key="'+key+'"]').forEach(function(b){
+    var on=!!store.wrong[key];
+    b.className='star'+(on?' on':'');
+    b.textContent=on?'★ 已在错题本':'☆ 加入错题本';
+  });
+  var tabs=document.getElementById('tabs'); if(tabs) tabs.innerHTML=tabsHTML();
+  toast(store.wrong[key]?'已加入错题本':'已移出错题本');
+}
+function toast(msg){
+  var t=document.getElementById('toast');
+  if(!t) return;
+  t.textContent=msg;
+  t.className='show';
+  clearTimeout(t._h);
+  t._h=setTimeout(function(){ t.className=''; },1900);
+}
+function clearPaper(pid){
+  Object.keys(store.ans).forEach(function(k){ if(k.indexOf(pid+'-')===0) delete store.ans[k]; });
+  Object.keys(store.self).forEach(function(k){ if(k.indexOf(pid+'-')===0) delete store.self[k]; });
+  delete store.submitted[pid];
+  save(); render();
+  toast('本卷作答已清空');
+}
+
+/* ---------- 事件 ---------- */
+var armedReset=false, armedClear=false;
+document.getElementById('tabs').addEventListener('click',function(e){
+  var b=e.target.closest('[data-go]'); if(!b) return;
+  store.view=b.dataset.go; save(); render();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+document.getElementById('timerBtn').addEventListener('click',function(){
+  if(store.timer.running) pauseTimer(); else startTimer();
+});
+document.getElementById('submitBtn').addEventListener('click',function(){
+  if(store.view==='wrong'){ toast('错题本模式下无需交卷'); return; }
+  submitPaper(store.view,false);
+});
+document.getElementById('resetPaperBtn').addEventListener('click',function(){
+  var btn=this;
+  if(store.view==='wrong'){ toast('请在具体试卷中清空作答'); return; }
+  if(!armedReset){
+    armedReset=true; btn.textContent='再点一次确认清空';
+    setTimeout(function(){ armedReset=false; btn.textContent='清空本卷'; },3200);
+    return;
+  }
+  armedReset=false; btn.textContent='清空本卷';
+  clearPaper(store.view);
+});
+
+var resTimer=null;
+function refreshResultSoon(){
+  if(resTimer) clearTimeout(resTimer);
+  resTimer=setTimeout(function(){
+    var p=P(store.view), box=document.getElementById('resultBox');
+    if(p&&box) box.outerHTML=resultHTML(p);
+  },200);
+}
+
+var mainEl=document.getElementById('main');
+mainEl.addEventListener('input',function(e){
+  var el=e.target;
+  if(el.matches('input.fi')||el.matches('textarea.ans')){
+    store.ans[el.dataset.key]=el.value; saveSoon();
+    return;
+  }
+  if(el.matches('input[type=range][data-self]')){
+    store.self[el.dataset.self]=el.value; save();
+    var b=el.parentNode.querySelector('b'); if(b) b.textContent=el.value;
+    if(store.view!=='wrong'&&store.submitted[store.view]) refreshResultSoon();
+  }
+});
+mainEl.addEventListener('change',function(e){
+  var el=e.target;
+  if(el.matches('input[type=radio][data-key]')){
+    store.ans[el.dataset.key]=parseInt(el.dataset.opt,10);
+    save(); refreshCard(el.dataset.key);
+    return;
+  }
+
+});
+mainEl.addEventListener('click',function(e){
+  var wb=e.target.closest('[data-wbopt]');
+  if(wb){
+    var key=wb.dataset.key, opt=parseInt(wb.dataset.wbopt,10);
+    var meta=wrongMeta(key); if(!meta||meta.type!=='m') return;
+    var q=meta.p.mcq[meta.idx];
+    var group=wb.parentNode.querySelectorAll('[data-wbopt]');
+    group.forEach(function(g){
+      var j=parseInt(g.dataset.wbopt,10);
+      g.className='opt'+(j===q.a?' ok':(j===opt&&opt!==q.a?' bad':' dim'));
+    });
+    var box=document.querySelector('[data-wbans="'+key+'"]');
+    if(box) box.classList.remove('hidden');
+    return;
+  }
+  var btn=e.target.closest('[data-act]');
+  if(!btn) return;
+  var act=btn.dataset.act, key=btn.dataset.key;
+  if(act==='star'){ toggleStar(key); return; }
+  if(act==='export'){ exportMD(store.view==='wrong'?'all':store.view); return; }
+  if(act==='retry'){
+    if(store.view!=='wrong') clearPaper(store.view);
+    return;
+  }
+  if(act==='top'){ window.scrollTo({top:0,behavior:'smooth'}); return; }
+  if(act==='expand'){
+    mainEl.querySelectorAll('details.explain').forEach(function(d){ d.open=true; });
+    toast('已展开全部解析'); return;
+  }
+  if(act==='resettimer'){
+    store.timer={left:TOTAL_TIME,running:false,endAt:0};
+    save(); paintTimer(); toast('计时已重置为 120:00'); return;
+  }
+  if(act==='clearwrong'){
+    if(!armedClear){ armedClear=true; btn.textContent='再点一次确认清空';
+      setTimeout(function(){ armedClear=false; btn.textContent='清空错题本'; },3200); return; }
+    armedClear=false; store.wrong={}; save(); render(); toast('错题本已清空'); return;
+  }
+  if(act==='wbcheck'){
+    var m=wrongMeta(key); if(!m) return;
+    var box=document.querySelector('[data-wbans="'+key+'"]');
+    if(m.type==='f'){
+      var inp=document.querySelector('[data-wbfill="'+key+'"]');
+      var mk=document.querySelector('[data-wbmark="'+key+'"]');
+      var ok=fillOK(m.p.fill[m.idx], inp.value);
+      if(mk){ mk.className='fill-after '+(ok?'ok':'bad'); mk.textContent=ok?'✓ 正确':'✗ 再想想'; }
+    }
+    if(box) box.classList.remove('hidden');
+    return;
+  }
+});
+mainEl.addEventListener('blur',function(e){
+  var el=e.target;
+  if(!el.matches('input.fi')) return;
+  var key=el.dataset.key, parts=key.split('-'), p=P(parts[0]), idx=parseInt(parts[2],10);
+  if(!p) return;
+  var q=p.fill[idx], v=el.value, ok=!!v&&fillOK(q,v), sub=!!store.submitted[p.id];
+  el.className='fi'+(sub&&v?(ok?' ok':' bad'):'');
+  var mk=el.parentNode.querySelector('.fill-after');
+  if(mk&&sub){ mk.className='fill-after '+(ok?'ok':'bad'); mk.textContent=ok?'✓ +2':'✗ 0 分'; }
+  save();
+},true);
+
+/* ---------- 启动 ---------- */
+window.addEventListener('beforeunload',save);
+setInterval(tick,1000);
+render();
+if(store.timer.running) tick();
+</script>
+</body>
+</html>
