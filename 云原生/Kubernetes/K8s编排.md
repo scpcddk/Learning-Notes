@@ -129,7 +129,7 @@ kubectl -n cloud-lab run web-check --image=busybox:1.37 --restart=Never --rm -it
 | `readinessProbe` | 此刻可以接请求吗 | Pod 仍可运行，常规 Service 不再把新流量发到未就绪后端 |
 | `livenessProbe` | 应用是否卡在必须重启才能恢复的状态 | 达到失败阈值会触发容器重启 |
 | `requests` | 调度时需要预留多少资源 | 影响能否排到节点。`50m` 表示 0.05 个 CPU 核 |
-| `limits` | 容器运行时的上限 | CPU 超出会受限，内存超限可能被 OOM kill |
+| `limits` | 容器运行时的上限 | CPU 超出会受限，内存超限可能被 OOM kill（底层限额与 OOM 机制见 [Docker 3.4 Linux cgroups 与资源限制](../Docker/Docker.md#34-linux-cgroups-与资源限制)） |
 | ConfigMap / Secret | 如何提供环境配置和敏感值 | 环境变量方式通常需要重建 Pod。Secret 的 base64 编码可直接解码，访问权限和静态加密需要另行配置 |
 
 对 Java API，存活探针只检查进程能否继续工作。把共享 MySQL 直接放进存活探针，数据库短时故障可能触发所有副本反复重启。就绪探针按服务能否降级决定是否检查依赖，慢启动另加 `startupProbe`。

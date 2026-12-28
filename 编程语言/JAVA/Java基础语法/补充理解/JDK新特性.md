@@ -221,6 +221,8 @@ Map<Integer, String> states = Map.ofEntries(
 
 `List.of`、`Set.of`、`Map.of` 从 JDK 9 开始提供。它们都不允许 `null`，创建后不能增删或替换元素。`Set.of` 遇到重复元素、`Map.of` 遇到重复键时会抛出 `IllegalArgumentException`。`List.of` 允许重复元素。
 
+> **注意：** “不允许 `null`”不仅指不能存入 `null`，**查询时传入 `null` 同样会直接抛出 `NullPointerException`**（如 `Set.of("ADMIN", "USER").contains(null)`、`List.of("A").contains(null)`、`Map.of(1L, "张三").get(null)`）。这与 `HashSet`、`ArrayList`、`HashMap` 查询 `null` 时安全返回 `false` / `null` 的行为不同；入参可能为空时应先判空再查询（如 `role != null && roles.contains(role)`）。
+
 括号里写几个值就放几个元素，不写值即零元素列表：`List.of()` 是真实对象，`size()` 为 0，可以安全调用方法；`null` 表示根本没有对象，调用任何方法都会抛 `NullPointerException`。两者在参数位置语义不同。
 
 空列表不是可扩容的容器：`List.of()` 创建后不能 `add`，之后需要传入内容时，应重新用 `List.of(...)` 创建一份新列表再传入。元素数量可变，元素类型由声明时的泛型固定。

@@ -13,7 +13,7 @@
 ## 📌 核心要点
 
 ### 1️⃣ 创建项目
-`npm create vue@latest` 调用官方 create-vue 脚手架，生成基于 Vite 的 Vue 3 项目；不要把脚手架创建速度与开发服务器启动速度混为一谈。
+`npm create vue@latest` 调用官方 create-vue 脚手架，生成基于 Vite 的 Vue 3 项目；不要把脚手架创建速度与开发服务器启动速度混为一谈（`package.json`、`package-lock.json` 与 `npm install` / `npm run` 机制详见 [npm 实用笔记 1. 核心文件解读](npm.md#1-核心文件解读)）。
 
 **✅ 正确**
 ```bash

@@ -123,7 +123,7 @@ loki.write "local" {
 
 1. 从 [Prometheus 与 Grafana](../数据库与中间件/Prometheus+Grafana.md) 的错误率面板找到异常时间窗和路由。
 2. 在 Loki 按相同环境和服务筛选日志，按 `level` 或错误关键字查典型错误。
-3. 从日志拿到 Trace ID，到追踪后端看是哪一步耗时或失败，再回查相邻服务日志。若 Trace 因采样而缺失，记录已有日志证据。
+3. 从日志拿到 Trace ID，到追踪后端看是哪一步耗时或失败，再回查相邻服务日志（Trace、Span 与上下文传播原理见 [OpenTelemetry 2. Trace、Span 与 Context](OpenTelemetry.md#2-tracespan-与-context)）。若 Trace 因采样而缺失，记录已有日志证据。
 4. 修复后比较同窗口的错误率与日志计数，保留失败样例和恢复证据。
 
 ---

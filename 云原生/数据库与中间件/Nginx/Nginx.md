@@ -381,6 +381,8 @@ location ~* \.(jpg|jpeg|png|gif|ico|css|js)$ {
  
 ## 6. 跨域与常见头处理（直接复制）
 
+> 浏览器同源策略、`OPTIONS` 预检请求与各 CORS 响应头的作用详见 [计算机网络实战与进阶手册 16.2 浏览器同源策略与 CORS 机制](../../../软件工程与计算机基础/计算机网络/基础知识/计算机网络实战与进阶手册.md#162-浏览器同源策略与-cors-机制)。
+
 ```nginx
 # 根据 location 选择代理路径，核对 proxy_pass 的 URI、上游地址和转发头。
 location /api/ {

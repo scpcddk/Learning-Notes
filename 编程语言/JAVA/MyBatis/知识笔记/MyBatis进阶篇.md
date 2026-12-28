@@ -290,7 +290,7 @@ public Student getById(Long id) {
 }
 ```
 
-`readOnly = true` 对 MySQL InnoDB 本身不改变读行为，但可作为语义提示，且某些连接池会据此优化。生产环境一般使用数据库默认隔离级别（MySQL 为 `REPEATABLE READ`）。
+`readOnly = true` 对 MySQL InnoDB 本身不改变读行为，但可作为语义提示，且某些连接池会据此优化。生产环境一般使用数据库默认隔离级别（MySQL 为 `REPEATABLE READ`，各隔离级别及并发异常对比见 [MySQL 12.2 事务隔离级别与并发异常](../../../../云原生/数据库与中间件/MySQL/基础知识/MySQL.md#122-事务隔离级别与并发异常)）。
 
 ## 7.3 自调用失效与解决方案
 

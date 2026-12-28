@@ -306,7 +306,7 @@ COPY target/app.jar /app.jar
 ENTRYPOINT ["java", "-jar", "/app.jar"]
 ```
 
-- **方案B（多阶段构建）**：构建阶段用 Maven + JDK，运行阶段只复制 JAR 并保留 JRE；最终镜像不会包含构建阶段的 Maven 和源码。
+- **方案B（多阶段构建）**：构建阶段用 Maven + JDK，运行阶段只复制 JAR 并保留 JRE；最终镜像不会包含构建阶段的 Maven 和源码（多阶段 Dockerfile 写法见 [Docker 5.4 多阶段构建（Java 项目瘦身必用）](../Docker/Docker.md#54-多阶段构建java-项目瘦身必用)）。
 
 ### 📌 场景2：如何用 Maven 管理不同环境配置（dev/prod）？
 
