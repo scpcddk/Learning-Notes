@@ -82,7 +82,7 @@
 - [x] 使用 `git commit -m "说明"` 创建提交。
 - [x] 编写清晰且有实际意义的提交信息。
 - [ ] 理解为什么建议一次提交只完成一个相对独立的目的。
-- [ ] 使用 `git commit` 通过编辑器编写多行提交说明。
+- [x] 使用 `git commit` 通过编辑器编写多行提交说明。
 - [ ] 使用 `git log -1` 查看最近一次提交。
 - [x] 区分已修改、已暂存和已提交三种状态。
 - [ ] 了解空提交 `--allow-empty` 的含义和适用场景。
@@ -114,7 +114,7 @@
 - [ ] 使用 `git show <commit>` 查看某次提交。
 - [ ] 使用 `git show <commit>:<文件>` 查看特定历史版本的文件。
 - [ ] 理解提交哈希和短哈希。
-- [ ] 理解 `HEAD`、`HEAD~1`、`HEAD^` 等提交引用。
+- [x] 理解 `HEAD`、`HEAD~1`、`HEAD^` 等提交引用。
 - [x] 使用 `git log -- <文件>` 查询文件历史。
 - [ ] 使用 `git blame <文件>` 查询文件各行最后修改的提交。
 - [ ] 使用 `git log --author`、`--since` 等条件筛选。
@@ -187,16 +187,16 @@
 
 ## 12. Git 撤销、回滚与恢复【核心】
 
-- [ ] 区分撤销工作区修改、取消暂存、撤销本地提交、撤销已共享提交。
+- [x] 区分撤销工作区修改、取消暂存、撤销本地提交、撤销已共享提交。
 - [x] 使用 `git restore <文件>` 丢弃工作区中指定的未暂存修改。
 - [x] 使用 `git restore --staged <文件>` 取消暂存。
-- [ ] 使用 `git restore --source=<commit> -- <文件>` 恢复指定版本的文件。
-- [ ] 理解 `git reset --mixed` 的效果。
-- [ ] 理解 `git reset --soft` 的效果。
-- [ ] 理解 `git reset --hard` 的效果及其危险性。
-- [ ] 理解 `git reset HEAD~1` 撤销尚未共享的最近提交的使用边界。
-- [ ] 使用 `git commit --amend` 修正最近提交。
-- [ ] 理解为什么不能随意改写已共享的提交历史。
+- [x] 使用 `git restore --source=<commit> -- <文件>` 恢复指定版本的文件。
+- [x] 理解 `git reset --mixed` 的效果。
+- [x] 理解 `git reset --soft` 的效果。
+- [x] 理解 `git reset --hard` 的效果及其危险性。
+- [x] 理解 `git reset HEAD~1` 撤销尚未共享的最近提交的使用边界。
+- [x] 使用 `git commit --amend` 修正最近提交。
+- [x] 理解为什么不能随意改写已共享的提交历史。
 - [ ] 使用 `git revert <commit>` 创建反向提交。
 - [ ] 区分 `revert` 和 `reset`。
 - [ ] 使用 `git reflog` 查找引用的历史移动记录。

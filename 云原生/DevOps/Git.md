@@ -1342,6 +1342,22 @@ git push origin refs/tags/v1.4.0
 
 ## 五、撤销恢复与故障排查
 
+> [!important] 撤销操作的两道分水岭：有没有 `commit` + 有没有 `push` 共享
+>
+> - **第一道（未 `commit` → 文件级撤销，不动 `HEAD`）**：`git restore` 只把内容复制到暂存区或工作区，**绝不会移动 `HEAD` 与分支指针**。先 `git restore --staged` 再 `git restore`（Git 2.25+ 可合写为 `git restore -SW -- main.py`）只能放弃未提交的本地修改、退回当前 `HEAD`，不能把仓库回退到更早的历史提交。
+> - **第二道（已 `commit` → 历史级撤销，按是否共享二选一）**：仅本地未共享的提交可用 **`git reset`**（移动分支指针改写历史）；已推送到多人共享分支的提交必须用 **`git revert`**（新增反向提交，历史继续向前）。
+
+| 撤销场景 | 改动阶段 | 对应命令 | 风险与可恢复性 | 验证方式 |
+| :--- | :--- | :--- | :--- | :--- |
+| 撤销工作区修改 | 已改，未 `add` | `git restore -- main.py` | **高风险**：未提交修改一旦覆盖，Git 无法找回 | `git diff -- main.py` 为空 |
+| 取消暂存 | 已 `add`，未 `commit` | `git restore --staged -- main.py` | **极低风险**：仅撤出暂存区，工作区代码完好无损 | `git diff --cached` 为空 |
+| 同时放弃暂存与工作区修改 | 已 `add`/改，未 `commit` | `git restore -SW -- main.py`（或先 `--staged` 再 `restore`） | **高风险**：暂存区与工作区同时退回当前 `HEAD`，未提交改动丢失 | `git status` 显示工作区干净 |
+| 不动历史，仅找回单文件旧版 | 任意阶段 | `git restore --source=<commit-id> -- main.py` | **中风险**：仅覆写该文件工作区，分支历史不变，核对后再提交 | `git diff -- main.py` 核对差异 |
+| 撤销本地提交 | 已 `commit`，未 `push` | `git reset --soft / --mixed / --hard <目标提交>` | **中/高风险**：改写历史；旧提交常可凭 `git reflog` 找回，但 `--hard` 会清掉未提交改动 | `git log --oneline -n 5` 核对 `HEAD` |
+| 撤销已共享提交 | 已 `commit` 且已 `push` | `git revert <目标提交>` | **最安全**：不删旧历史，新增反向提交抵消，可直接正常 `git push` | `git log --oneline -n 3` 顶部新增 `Revert` |
+
+---
+
 ### 5.1 恢复工作区文件
 
 `git restore -- main.py` 默认用**索引**中的版本覆盖工作区中的 `main.py`。索引与 `HEAD` 一致时，结果才等同于恢复到当前提交。若文件已有暂存改动，这些改动会保留在索引中，并反映到恢复后的文件。[Git restore](https://git-scm.com/docs/git-restore)
@@ -1365,7 +1381,14 @@ git diff --cached -- main.py
 >
 > 整文件恢复会覆盖该文件的全部未暂存改动。只想撤销部分改动，用 `git restore -p -- main.py` 逐块选择。索引与提交历史保持原状。
 
-旧式 `git checkout -- main.py` 也可从索引恢复工作区。`git restore -- .` 或旧式 `git checkout .` 将范围扩展到当前目录及子目录下的已跟踪文件。
+旧式 `git checkout -- main.py` 也可从索引恢复工作区。`git restore -- .` 或旧式 `git checkout .` 将范围扩展到当前目录及子目录下的已跟踪文件。**注意**：`git restore` 只作用于**已跟踪文件**；新建且从未 `add` 过的未跟踪文件需手动删除或使用 `git clean`（见 [5.6 找回提交与清理未跟踪文件](#56-找回提交与清理未跟踪文件)）。
+
+若想**不动分支历史，仅把某个文件找回历史提交里的版本**，可用 `--source` 指定来源提交（同样只写入工作区，需确认后再 `git add` 与 `git commit`）：
+
+```bash
+git restore --source=<commit-id> -- main.py
+git diff -- main.py
+```
 
 ---
 
@@ -1419,30 +1442,60 @@ Test-Path -LiteralPath .gitignore  # True 表示文件仍在磁盘上。
 
 ### 5.3 修改最近一次提交信息（未 push）
 
-```bash
-# 以当前索引和新说明替换最近一次提交。
-git commit --amend -m "新的提交信息"
-```
+`git commit --amend` 的本质不是“原地编辑”，而是基于**同一个父提交**与当前暂存区（Index）快照**生成一个全新提交（新哈希）**，再把当前分支与 `HEAD` 挪过去替换旧提交，因此总提交数不会增加。[Git commit --amend](https://git-scm.com/docs/git-commit#Documentation/git-commit.txt---amend)
 
-只想改说明时，**先确认索引没有额外改动**。若要补漏掉的文件，先 `git add`，再执行 `git commit --amend`。省略 `-m` 会进入编辑器。修订会生成新的提交 ID。
+| 修正目的 | 命令 | 验证方式 |
+| :--- | :--- | :--- |
+| 只改提交说明 | `git commit --amend -m "新的提交信息"`（省略 `-m` 会打开编辑器） | `git log --oneline -n 2`：说明更新、哈希变化、条数不变 |
+| 只补漏文件/微调代码，保留原说明 | 先 `git add -- main.py`，再 `git commit --amend --no-edit` | `git show --stat HEAD`：确认补交文件已进入最新提交 |
+| 既补漏文件又改说明 | 先 `git add -- main.py`，再 `git commit --amend -m "新的提交信息"` | `git show --stat HEAD`：同时核对顶部说明与文件清单 |
+
+> [!warning] 使用 `--amend` 前的三条边界
+>
+> 1. **防暂存区“夹带私货”**：`--amend` 会把暂存区里**所有已暂存改动**一并打包进新提交；只想改说明时，先用 `git status -sb` 确认索引没有额外改动。
+> 2. **仅限最近一次提交（`HEAD`）**：修改更早的历史提交（如 `HEAD~2`）需用交互式变基 `git rebase -i`（见 [3.6.1 重写个人分支历史](#361-重写个人分支历史)）。
+> 3. **禁止用于已推送到共享分支的提交**：修订会改变提交哈希，对已共享提交执行 `--amend` 会导致本地与远端分叉并触发 `non-fast-forward` 拒推；已共享提交漏交内容应直接新增一条提交。若本地刚 `--amend` 改错，被替换的旧提交短期内仍留在对象库中，可用 `git reflog` 找回（见 [5.6 找回提交与清理未跟踪文件](#56-找回提交与清理未跟踪文件)）。
 
 ---
 
 ### 5.4 撤销本地提交（已 commit 未 push）
 
-分支尚未共享且已有父提交时，可以把分支退到 `HEAD~1`。先用 `git status` 和 `git log --oneline -3` 确认影响范围。
+分支尚未共享且已有父提交时，可以把分支指针退回更早的提交。先用 `git status` 和 `git log --oneline -n 5` 确认影响范围。
 
-| 命令 | 暂存区 | 工作区 |
-|---|---|---|
-| `git reset --soft HEAD~1` | 保留 | 保留 |
-| `git reset --mixed HEAD~1` | 改成目标提交，等同省略模式 | 保留 |
-| `git reset --hard HEAD~1` | 改成目标提交 | 改成目标提交，覆盖不一致的已跟踪内容 |
+#### 5.4.1 相对引用（`HEAD~n` 与 `HEAD^`）
+
+- **`HEAD~n`**：沿当前提交链（第一父提交）往前倒退 `n` 步。`HEAD` 相当于退 0 步，`HEAD~1`（可简写为 `HEAD~`）是上一个提交，`HEAD~2` 是再往前一个提交。
+- **回退多步别硬数**：退 1～2 步用 `HEAD~1`、`HEAD~2` 很顺手；步数多时先用 `git log --oneline` 查目标短哈希，直接写 `git reset <目标哈希>` 更稳妥。
+- **`HEAD~` vs `HEAD^`**：在普通单线提交里 `HEAD~1` 与 `HEAD^` 等价；遇到有两个父提交的合并提交时，`~n` 一直沿**第一父提交**回溯 `n` 步，而 `^2` 表示切换到该合并提交的**第二父提交**。[Git revisions](https://git-scm.com/docs/gitrevisions)
+
+#### 5.4.2 三种模式与覆盖层级
+
+`git reset` 的三种模式区别在于**从提交历史往回覆盖到哪一层**：`--soft` 只移动 `HEAD`/分支指针（第 1 层）；`--mixed` 再把暂存区 `Index` 同步为目标提交（第 1 + 2 层）；`--hard` 则三层一起强制覆盖回目标提交。
+
+| 命令 | 覆盖层级 | 暂存区（Index） | 工作区（Working Directory） | 典型用途 |
+| :--- | :--- | :--- | :--- | :--- |
+| `git reset --soft HEAD~1` | 仅 `HEAD` | 保留 | 保留 | 重新修改提交说明，或把多次零散提交合并 |
+| `git reset --mixed HEAD~1` | `HEAD` + 暂存区（默认） | 改成目标提交 | 保留（退回未暂存） | 拆散上次提交，重新挑选部分改动分批提交 |
+| `git reset --hard HEAD~1` | `HEAD` + 暂存区 + 工作区 | 改成目标提交 | 改成目标提交，覆盖不一致的已跟踪内容 | 彻底放弃本地未推送的提交及全部改动 |
 
 > [!warning] 硬重置前检查覆盖范围
 >
 > `--hard` 还可能**覆盖阻挡目标路径的未跟踪文件**。需要保留现有提交时，先为它建立一个临时分支。[Git reset](https://git-scm.com/docs/git-reset)
 
 首个提交没有 `HEAD~1`，应按具体目标选择操作。
+
+#### 5.4.3 安全边界：为什么 `reset` 只用于尚未共享的提交
+
+`git reset` 的本质是**把分支指针往回搬、改写分支历史**。只要某次提交 `C3` 已经推送到共享分支并被他人基于它开发出 `C4`，此时本地 `git reset HEAD~1` 退回 `C2` 会导致两重问题：
+
+1. 直接 `git push` 会因本地历史少了一截而被远程以 `non-fast-forward` 拒绝；
+2. 若强行覆盖远程，他人下次合并或推送时不仅会引发冲突，旧提交 `C3` 甚至会被重新带回分支。
+
+| 提交共享状态 | 能否用 `git reset` | 推荐做法 |
+| :--- | :--- | :--- |
+| 仅本地提交，尚未 `push` | ✅ 放心使用 | 仅补文件或改说明用 `git commit --amend`（5.3）；拆散重整用 `git reset` |
+| 已 `push` 到个人私有分支（确认无人拉取） | ⚠️ 谨慎可用 | 退回后推送改用 `--force-with-lease`（见 [3.6.1 重写个人分支历史](#361-重写个人分支历史)），避免裸 `--force` |
+| 已 `push` 到多人共享分支（如 `main`） | ❌ 禁止使用 | 改用 `git revert <commit-id>` 追加反向提交，让历史只向前推进（见 5.5） |
 
 ---
 
@@ -1464,7 +1517,7 @@ git commit --amend -m "新的提交信息"
 
 处于 detached HEAD 且刚提交时，可以立即用 `git switch -c recovery/old-work` 保存当前位置。
 
-Reflog 记录的是本地引用变化，会过期，能恢复的是仍可访问的对象。[Git reflog](https://git-scm.com/docs/git-reflog) · [Git switch](https://git-scm.com/docs/git-switch)
+Reflog 记录的是本地引用（`HEAD` 与分支指针）的历史指向，会定期过期，且**只能恢复曾经 `commit` 过的提交**；被 `git reset --hard` 或 `git restore` 覆盖的、从未 `commit` 过的工作区修改无法通过 `git reflog` 找回。[Git reflog](https://git-scm.com/docs/git-reflog) · [Git switch](https://git-scm.com/docs/git-switch)
 
 > [!important] 清理未跟踪文件先预览
 >
