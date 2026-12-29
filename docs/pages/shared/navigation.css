@@ -419,9 +419,9 @@
   display: none;
 }
 .catalog-page #all-labs .home-lab-card .art-schematic,
-.lab-card-visual .art-schematic { --art-scale: 1.01; transform: scale(var(--art-scale)); }
+.lab-card-visual .art-schematic { --art-scale: 1.09; transform: scale(var(--art-scale)); }
 .catalog-page #all-labs .home-lab-card:is(:hover, :focus-visible) .art-schematic,
-.lab-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.035); }
+.lab-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.115); }
 .catalog-page #cases .case-card .art-schematic,
 .practice-card-visual .art-schematic { --art-scale: 1.06; transform: scale(var(--art-scale)); }
 .catalog-page #cases .case-card:is(:hover, :focus-visible) .art-schematic,
@@ -625,8 +625,8 @@
 .art-pcb-trace { fill: none; stroke: #6aa692; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .44; }
 .art-pcb-via circle { fill: #0c221b; stroke: #e4c683; stroke-width: 1.2; opacity: .78; }
 .art-pcb-smd rect { fill: #163b2f; stroke: #7cb8a4; stroke-width: 1; opacity: .54; }
-.art-pcb-frame { fill: none; stroke: #8ab8a6; stroke-width: 1; opacity: .32; }
-.art-pcb-well { stroke: #d8bc7a; stroke-width: .9; stroke-dasharray: 6 4; stroke-opacity: .38; }
+.art-pcb-frame { fill: none; stroke: #8ab8a6; stroke-width: 1; opacity: .28; }
+.art-pcb-well { stroke: none; }
 .art-pcb-tick { stroke: #8ce5d0; stroke-width: 1; opacity: .26; }
 .art-pcb-tick-major { opacity: .56; }
 .art-pcb-clk { fill: none; stroke: #8ce5d0; stroke-width: 1.15; opacity: .58; }
@@ -894,7 +894,7 @@
   }
   #all-labs .collection-grid {
     flex: 1;
-    grid-auto-rows: minmax(136px, 1fr) max-content;
+    grid-auto-rows: minmax(clamp(208px, 18vw, 256px), 1fr) max-content;
   }
   #cases .collection-grid {
     flex: 1;

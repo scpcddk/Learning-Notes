@@ -28,71 +28,71 @@ def _lab_motherboard_backdrop(key):
     gold = f"cover-{key}-gold"
     well = f"cover-{key}-well"
     fingers_top = "".join(
-        f'<rect x="{188 + i * 11}" y="0" width="5" height="8" rx="1.2" fill="url(#{gold})" opacity=".72"/>'
+        f'<rect x="{188 + i * 11}" y="0" width="5" height="5" rx="1" fill="url(#{gold})" opacity=".72"/>'
         for i in range(24)
     )
     fingers_bot = "".join(
-        f'<rect x="{188 + i * 11}" y="392" width="5" height="8" rx="1.2" fill="url(#{gold})" opacity=".72"/>'
+        f'<rect x="{188 + i * 11}" y="395" width="5" height="5" rx="1" fill="url(#{gold})" opacity=".72"/>'
         for i in range(24)
     )
     ticks_l = "".join(
-        f'<line x1="11" y1="{96 + i * 12}" x2="{18 if i % 4 == 0 else 14.5}" y2="{96 + i * 12}" '
+        f'<line x1="4" y1="{96 + i * 12}" x2="{10 if i % 4 == 0 else 7}" y2="{96 + i * 12}" '
         f'class="art-pcb-tick{" art-pcb-tick-major" if i % 4 == 0 else ""}"/>'
         for i in range(18)
     )
     ticks_r = "".join(
-        f'<line x1="629" y1="{96 + i * 12}" x2="{622 if i % 4 == 0 else 625.5}" y2="{96 + i * 12}" '
+        f'<line x1="636" y1="{96 + i * 12}" x2="{630 if i % 4 == 0 else 633}" y2="{96 + i * 12}" '
         f'class="art-pcb-tick{" art-pcb-tick-major" if i % 4 == 0 else ""}"/>'
         for i in range(18)
     )
     fiducials = "".join(
         f'<g class="art-pcb-fiducial">'
-        f'<circle cx="{cx}" cy="{cy}" r="7" class="art-pcb-fid-outer"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="3.2" class="art-pcb-fid-inner"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="1.2" class="art-pcb-fid-dot"/>'
-        f'<path d="M{cx - 10} {cy}h2.5m15 0h2.5M{cx} {cy - 10}v2.5m0 15v2.5" class="art-pcb-fid-cross"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="5.2" class="art-pcb-fid-outer"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="2.4" class="art-pcb-fid-inner"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="1" class="art-pcb-fid-dot"/>'
+        f'<path d="M{cx - 8} {cy}h2m12 0h2M{cx} {cy - 8}v2m0 12v2" class="art-pcb-fid-cross"/>'
         f'</g>'
-        for cx, cy in ((24, 26), (616, 26), (24, 374), (616, 374))
+        for cx, cy in ((15, 16), (625, 16), (15, 384), (625, 384))
     )
     defs = (
         f'<linearGradient id="{gold}" x1="0" y1="0" x2="0" y2="1">'
         '<stop offset="0%" stop-color="#f2da9a"/><stop offset="100%" stop-color="#a88442"/></linearGradient>'
-        f'<radialGradient id="{well}" cx="50%" cy="50%" r="56%">'
-        '<stop offset="0%" stop-color="#0a1c16" stop-opacity=".62"/>'
-        '<stop offset="72%" stop-color="#0a1c16" stop-opacity=".28"/>'
+        f'<radialGradient id="{well}" cx="50%" cy="50%" r="58%">'
+        '<stop offset="0%" stop-color="#0a1c16" stop-opacity=".56"/>'
+        '<stop offset="76%" stop-color="#0a1c16" stop-opacity=".24"/>'
         '<stop offset="100%" stop-color="#0a1c16" stop-opacity="0"/></radialGradient>'
     )
     backdrop = (
         '<g class="art-backdrop">'
-        # Corner 45-degree multi-lane differential PCB buses
-        '<path class="art-pcb-trace" d="M0 42h36l20 20h30 M0 52h31l20 20h26 M0 62h26l20 20h22 M44 0v20l16 16h44"/>'
-        '<path class="art-pcb-trace" d="M640 42h-36l-20 20h-30 M640 52h-31l-20 20h-26 M640 62h-26l-20 20h-22 M596 0v20l-16 16h-44"/>'
-        '<path class="art-pcb-trace" d="M0 358h38l18-18h40 M0 348h33l18-18h30 M0 338h28l18-18h22"/>'
-        '<path class="art-pcb-trace" d="M640 358h-38l-18-18h-40 M640 348h-33l-18-18h-30 M640 338h-28l-18-18h-22"/>'
+        # Compact perimeter 45-degree multi-lane differential PCB buses
+        '<path class="art-pcb-trace" d="M0 32h24l16 16h20 M0 42h19l16 16h16 M34 0v14l14 14h34"/>'
+        '<path class="art-pcb-trace" d="M640 32h-24l-16 16h-20 M640 42h-19l-16 16h-16 M606 0v14l-14 14h-34"/>'
+        '<path class="art-pcb-trace" d="M0 368h26l14-14h28 M0 358h21l14-14h20"/>'
+        '<path class="art-pcb-trace" d="M640 368h-26l-14-14h-28 M640 358h-21l-14-14h-20"/>'
         # Hover-activated differential bus pulses
-        '<path class="art-bg-pulse" d="M0 42h36l20 20h30" pathLength="100"/>'
-        '<path class="art-bg-pulse art-bg-pulse-gold" d="M640 52h-31l-20 20h-26" pathLength="100"/>'
-        '<path class="art-bg-pulse art-bg-pulse-gold" d="M0 348h33l18-18h30" pathLength="100"/>'
-        '<path class="art-bg-pulse" d="M640 358h-38l-18-18h-40" pathLength="100"/>'
-        # Terminal plated vias
+        '<path class="art-bg-pulse" d="M0 32h24l16 16h20" pathLength="100"/>'
+        '<path class="art-bg-pulse art-bg-pulse-gold" d="M640 42h-19l-16 16h-16" pathLength="100"/>'
+        '<path class="art-bg-pulse art-bg-pulse-gold" d="M0 358h21l14-14h20" pathLength="100"/>'
+        '<path class="art-bg-pulse" d="M640 368h-26l-14-14h-28" pathLength="100"/>'
+        # Terminal plated vias tucked near corners
         '<g class="art-pcb-via">'
-        '<circle cx="86" cy="62" r="2.4"/><circle cx="77" cy="72" r="2.4"/><circle cx="104" cy="36" r="2.4"/>'
-        '<circle cx="554" cy="62" r="2.4"/><circle cx="563" cy="72" r="2.4"/><circle cx="536" cy="36" r="2.4"/>'
-        '<circle cx="96" cy="340" r="2.4"/><circle cx="81" cy="330" r="2.4"/>'
-        '<circle cx="544" cy="340" r="2.4"/><circle cx="559" cy="330" r="2.4"/>'
+        '<circle cx="60" cy="48" r="2.2"/><circle cx="51" cy="58" r="2.2"/><circle cx="82" cy="28" r="2.2"/>'
+        '<circle cx="580" cy="48" r="2.2"/><circle cx="589" cy="58" r="2.2"/><circle cx="558" cy="28" r="2.2"/>'
+        '<circle cx="68" cy="354" r="2.2"/><circle cx="55" cy="344" r="2.2"/>'
+        '<circle cx="572" cy="354" r="2.2"/><circle cx="585" cy="344" r="2.2"/>'
         '</g>'
-        # Side SMD footprints
+        # Slim edge SMD footprints
         '<g class="art-pcb-smd">'
-        '<rect x="15" y="138" width="9" height="20" rx="1.5"/><rect x="15" y="168" width="9" height="20" rx="1.5"/><rect x="15" y="198" width="9" height="20" rx="1.5"/>'
-        '<rect x="616" y="138" width="9" height="20" rx="1.5"/><rect x="616" y="168" width="9" height="20" rx="1.5"/><rect x="616" y="198" width="9" height="20" rx="1.5"/>'
+        '<rect x="7" y="142" width="7" height="18" rx="1.2"/><rect x="7" y="170" width="7" height="18" rx="1.2"/><rect x="7" y="198" width="7" height="18" rx="1.2"/>'
+        '<rect x="626" y="142" width="7" height="18" rx="1.2"/><rect x="626" y="170" width="7" height="18" rx="1.2"/><rect x="626" y="198" width="7" height="18" rx="1.2"/>'
         '</g>'
         f'{fingers_top}{fingers_bot}'
-        '<rect class="art-pcb-frame" x="11" y="13" width="618" height="374" rx="10"/>'
-        f'<rect class="art-pcb-well" x="34" y="32" width="572" height="340" rx="8" fill="url(#{well})"/>'
+        '<rect class="art-pcb-frame" x="4" y="6" width="632" height="388" rx="8"/>'
+        f'<rect class="art-pcb-well" x="16" y="16" width="608" height="368" rx="6" fill="url(#{well})"/>'
         f'{ticks_l}{ticks_r}'
-        # Bottom micro logic analyzer CLK rail (below y=374 legend clearance)
-        '<path class="art-pcb-clk" d="M138 386h16v-6h14v6h14v-6h14v6h22v-6h14v6h14v-6h14v6h28v-6h14v6h14v-6h14v6h14v-6h14v6h26v-6h14v6h14v-6h14v6h22"/>'
-        '<text class="art-pcb-clk-label" x="114" y="387">CLK</text>'
+        # Bottom micro logic analyzer CLK rail
+        '<path class="art-pcb-clk" d="M138 390h16v-5h14v5h14v-5h14v5h22v-5h14v5h14v-5h14v5h28v-5h14v5h14v-5h14v5h14v-5h14v5h26v-5h14v5h14v-5h14v5h22"/>'
+        '<text class="art-pcb-clk-label" x="114" y="391">CLK</text>'
         f'{fiducials}'
         '</g>'
     )
