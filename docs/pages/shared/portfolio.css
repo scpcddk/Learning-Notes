@@ -172,17 +172,17 @@
 }
 :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index {
   background:
-    radial-gradient(ellipse 64% 88% at 86% 56%, rgba(116, 166, 138, .16), rgba(38, 69, 56, .08) 48%, transparent 76%),
-    linear-gradient(122deg, #162921 0%, #1d352a 42%, #244033 74%, #29483a 100%);
+    radial-gradient(ellipse 68% 92% at 78% 48%, rgba(86, 140, 112, .22), rgba(34, 62, 50, .1) 50%, transparent 78%),
+    linear-gradient(128deg, #13251e 0%, #1a3228 36%, #234134 68%, #1d362b 100%);
   border-color: #3f5c4c;
-  box-shadow: inset 0 1px 0 rgba(229, 203, 148, .1), var(--card-shadow);
+  box-shadow: inset 0 1px 0 rgba(229, 203, 148, .12), var(--card-shadow);
 }
 .catalog-page:has(.home-intro) #subjects .quick-index::before { content: none; }
 :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index::before {
   content: "";
   background:
-    radial-gradient(ellipse 52% 62% at 85% 58%, transparent 26%, rgba(19, 36, 29, .58) 100%),
-    linear-gradient(90deg, #162921 0%, #1c3329f0 36%, #223d31c8 58%, #25413470 76%, #1b312740 100%);
+    radial-gradient(ellipse 52% 62% at 82% 58%, transparent 24%, rgba(18, 35, 28, .64) 100%),
+    linear-gradient(108deg, rgba(19, 37, 30, .96) 0%, rgba(26, 50, 40, .88) 38%, rgba(33, 62, 49, .62) 62%, rgba(26, 49, 39, .34) 84%, rgba(21, 41, 33, .48) 100%);
 }
 .catalog-page:has(.home-intro) #subjects .quick-index-art {
   inset: 0 0 0 auto;
@@ -302,8 +302,8 @@
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index::before {
     background:
-      radial-gradient(ellipse 46% 62% at 86% 60%, transparent 24%, rgba(19, 36, 29, .62) 100%),
-      linear-gradient(90deg, #162921 0%, #1c3329f2 34%, #213c30d8 54%, #2440338c 72%, #1d352a4a 88%, #182d2458 100%);
+      radial-gradient(ellipse 46% 62% at 84% 58%, transparent 22%, rgba(18, 35, 28, .68) 100%),
+      linear-gradient(106deg, rgba(19, 37, 30, .98) 0%, rgba(25, 48, 38, .92) 34%, rgba(33, 62, 49, .78) 54%, rgba(33, 60, 48, .48) 72%, rgba(24, 46, 37, .28) 88%, rgba(20, 39, 31, .5) 100%);
   }
   .catalog-page:has(.home-intro) #subjects .quick-index-art {
     width: 100%;
