@@ -428,57 +428,57 @@
 .practice-index .lab-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.085); }
 .catalog-page :is(#all-labs .home-lab-card, #cases .case-card):hover { transform: none; }
 .catalog-page #product-business .home-thought-card .collection-art {
-  --thought-frame: rgba(46, 98, 108, .32);
-  --thought-inner-gap: rgba(242, 248, 248, .54);
-  --thought-inner-line: rgba(168, 134, 68, .36);
-  --thought-corner: rgba(46, 98, 108, .64);
-  --thought-gold: rgba(168, 134, 68, .72);
+  --thought-frame: rgba(42, 98, 114, .36);
+  --thought-inner-gap: rgba(232, 243, 246, .62);
+  --thought-inner-line: rgba(168, 134, 68, .40);
+  --thought-corner: rgba(42, 98, 114, .70);
+  --thought-gold: rgba(168, 134, 68, .76);
   aspect-ratio: 5/3;
   max-height: 240px;
-  padding: 20px 22px;
+  padding: 28px 34px;
   isolation: isolate;
   background:
-    radial-gradient(ellipse 74% 66% at 18% 14%, rgba(255, 255, 255, .86), transparent 68%),
-    radial-gradient(ellipse 62% 58% at 86% 86%, rgba(126, 186, 194, .20), transparent 70%),
-    repeating-radial-gradient(circle at 86% 108%, transparent 0 38px, rgba(46, 98, 108, .12) 38px 39px),
-    linear-gradient(to right, rgba(46, 98, 108, .08) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(to bottom, rgba(46, 98, 108, .08) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(155deg, #f2f8f8 0%, #e9f2f2 56%, #e1eded 100%);
+    radial-gradient(ellipse 68% 60% at 14% 12%, rgba(255, 255, 255, .72), transparent 64%),
+    radial-gradient(ellipse 70% 64% at 86% 86%, rgba(102, 174, 194, .28), transparent 72%),
+    repeating-radial-gradient(circle at 86% 108%, transparent 0 34px, rgba(42, 98, 114, .16) 34px 35px),
+    linear-gradient(to right, rgba(42, 98, 114, .095) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(to bottom, rgba(42, 98, 114, .095) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(155deg, #e8f3f6 0%, #deedf1 54%, #d2e6ec 100%);
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art {
-  --thought-frame: rgba(146, 206, 224, .34);
-  --thought-inner-gap: rgba(22, 37, 44, .54);
-  --thought-inner-line: rgba(228, 198, 131, .34);
-  --thought-corner: rgba(158, 214, 232, .68);
-  --thought-gold: rgba(228, 198, 131, .72);
+  --thought-frame: rgba(146, 206, 224, .38);
+  --thought-inner-gap: rgba(20, 36, 44, .58);
+  --thought-inner-line: rgba(228, 198, 131, .38);
+  --thought-corner: rgba(158, 214, 232, .72);
+  --thought-gold: rgba(228, 198, 131, .76);
   background:
-    radial-gradient(ellipse 74% 66% at 18% 14%, rgba(146, 206, 224, .12), transparent 68%),
-    radial-gradient(ellipse 62% 58% at 86% 86%, rgba(114, 188, 204, .14), transparent 70%),
-    repeating-radial-gradient(circle at 86% 108%, transparent 0 38px, rgba(146, 206, 224, .13) 38px 39px),
-    linear-gradient(to right, rgba(146, 206, 224, .085) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(to bottom, rgba(146, 206, 224, .085) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(155deg, #1f333b 0%, #16252c 100%);
+    radial-gradient(ellipse 68% 60% at 14% 12%, rgba(146, 206, 224, .15), transparent 66%),
+    radial-gradient(ellipse 70% 64% at 86% 86%, rgba(96, 178, 204, .18), transparent 72%),
+    repeating-radial-gradient(circle at 86% 108%, transparent 0 34px, rgba(146, 206, 224, .16) 34px 35px),
+    linear-gradient(to right, rgba(146, 206, 224, .095) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(to bottom, rgba(146, 206, 224, .095) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(155deg, #1d3540 0%, #14252e 100%);
 }
 .catalog-page #product-business .home-thought-card .collection-art::before {
   content: "";
   position: absolute;
-  inset: 14px 16px;
+  inset: 21px 25px;
   z-index: 0;
   border-radius: 6px;
-  background: radial-gradient(ellipse 88% 84% at 50% 50%, rgba(255, 255, 255, .86) 54%, rgba(242, 248, 248, .44) 100%);
-  border: 1px solid rgba(46, 98, 108, .16);
-  box-shadow: none;
+  background: radial-gradient(ellipse 88% 84% at 50% 50%, rgba(255, 255, 255, .90) 58%, rgba(242, 248, 250, .54) 100%);
+  border: 1px solid rgba(42, 98, 114, .18);
+  box-shadow: 0 2px 10px rgba(32, 74, 86, .06);
   pointer-events: none;
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art::before {
-  background: radial-gradient(ellipse 88% 84% at 50% 50%, rgba(22, 38, 46, .82) 54%, rgba(22, 38, 46, .42) 100%);
-  border-color: rgba(146, 206, 224, .20);
+  background: radial-gradient(ellipse 88% 84% at 50% 50%, rgba(20, 36, 44, .84) 56%, rgba(20, 36, 44, .46) 100%);
+  border-color: rgba(146, 206, 224, .22);
   box-shadow: none;
 }
 .catalog-page #product-business .home-thought-card .collection-art::after {
   content: "";
   position: absolute;
-  inset: 8px 10px;
+  inset: 15px 19px;
   z-index: 2;
   border-radius: 7px;
   border: 1px solid var(--thought-frame);
@@ -1000,9 +1000,9 @@
   }
   .catalog-page:has(.home-intro) .quick-index a > span { font-size: 12px; min-width: auto; }
   .catalog-page:has(.home-intro) .collection-grid .collection-art { aspect-ratio: 16/9; }
-  .catalog-page:has(.home-intro) #product-business .home-thought-card .collection-art { max-height: 170px; padding: 12px; }
-  .catalog-page:has(.home-intro) #product-business .home-thought-card .collection-art::before { inset: 9px; }
-  .catalog-page:has(.home-intro) #product-business .home-thought-card .collection-art::after { inset: 5px; }
+  .catalog-page:has(.home-intro) #product-business .home-thought-card .collection-art { max-height: 170px; padding: 18px 22px; }
+  .catalog-page:has(.home-intro) #product-business .home-thought-card .collection-art::before { inset: 13px 16px; }
+  .catalog-page:has(.home-intro) #product-business .home-thought-card .collection-art::after { inset: 9px 12px; }
   .case-actions a { min-height: 40px; }
 }
 @media (max-width: 500px) {
