@@ -80,20 +80,20 @@
     }
     .article-card:is(:hover,:focus-visible) { border-color:var(--green); box-shadow:var(--hover-shadow); }
     .article-card-art {
-      --thought-frame: rgba(42, 98, 114, .36);
-      --thought-inner-gap: rgba(232, 243, 246, .52);
-      --thought-inner-line: rgba(168, 134, 68, .42);
-      --thought-corner: rgba(42, 98, 114, .70);
-      --thought-gold: rgba(168, 134, 68, .78);
+      --thought-frame: rgba(42, 98, 114, .28);
+      --thought-inner-gap: rgba(242, 248, 250, .58);
+      --thought-inner-line: rgba(168, 134, 68, .36);
+      --thought-corner: rgba(42, 98, 114, .58);
+      --thought-gold: rgba(168, 134, 68, .72);
       position:relative; isolation:isolate; aspect-ratio:16/10; padding:16px 20px; overflow:hidden;
       border-bottom:1px solid var(--line);
       background:
-        radial-gradient(ellipse 68% 60% at 14% 12%, rgba(255, 255, 255, .62), transparent 64%),
-        radial-gradient(ellipse 70% 64% at 86% 86%, rgba(102, 174, 194, .30), transparent 72%),
-        repeating-radial-gradient(circle at 86% 108%, transparent 0 34px, rgba(42, 98, 114, .16) 34px 35px),
-        linear-gradient(to right, rgba(42, 98, 114, .095) 1px, transparent 1px) 0 0 / 28px 28px,
-        linear-gradient(to bottom, rgba(42, 98, 114, .095) 1px, transparent 1px) 0 0 / 28px 28px,
-        linear-gradient(155deg, #e6f2f5 0%, #dcecf0 54%, #cfe4eb 100%);
+        radial-gradient(ellipse 68% 60% at 14% 12%, rgba(255, 255, 255, .74), transparent 64%),
+        radial-gradient(ellipse 70% 64% at 86% 86%, rgba(116, 180, 196, .14), transparent 72%),
+        repeating-radial-gradient(circle at 86% 108%, transparent 0 34px, rgba(42, 98, 114, .11) 34px 35px),
+        linear-gradient(to right, rgba(42, 98, 114, .065) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(to bottom, rgba(42, 98, 114, .065) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(155deg, #f3f8f9 0%, #ecf4f6 54%, #e3eff2 100%);
     }
     html[data-theme=dark] .article-card-art {
       --thought-frame: rgba(146, 206, 224, .38);
