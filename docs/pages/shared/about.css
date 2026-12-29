@@ -7,14 +7,9 @@
   position:relative; isolation:isolate; overflow:hidden;
   color:var(--ln-ink); color-scheme:dark;
   background:
-    /* Warm brass & emerald halo behind the astrolabe swallow */
-    radial-gradient(ellipse 30% 76% at 13% 50%, rgba(229, 197, 133, .16), transparent 70%),
-    radial-gradient(ellipse 44% 92% at 16% 48%, rgba(68, 168, 126, .24), transparent 72%),
     /* Soft secondary emerald glow over the right proof column */
     radial-gradient(ellipse 46% 68% at 88% 14%, rgba(92, 188, 152, .16), transparent 70%),
     radial-gradient(ellipse 38% 58% at 62% 100%, rgba(229, 197, 133, .09), transparent 72%),
-    /* Expanding astrolabe orbital rings radiating from the swallow */
-    repeating-radial-gradient(circle at 13% 50%, transparent 0 92px, rgba(229, 197, 133, .085) 92px 93px),
     /* Architectural engineering micro-grid & node dots */
     radial-gradient(circle, rgba(185, 218, 186, .16) 1px, transparent 1.3px) 0 0 / 44px 44px,
     linear-gradient(to right, rgba(146, 204, 176, .065) 1px, transparent 1px) 0 0 / 44px 44px,
@@ -62,8 +57,21 @@
 .ln-about :is(h2,h3,p,figure) {margin:0; color:inherit; text-transform:none;}
 .ln-about a {color:inherit;text-decoration:none}
 .ln-about :is(a, button):focus-visible {outline:2px solid var(--ln-gold);outline-offset:5px;border-radius:5px}
-.ln-about-art {width:100%;max-width:290px;aspect-ratio:1;align-self:center;justify-self:center}
-.ln-about-art img {display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(6,18,13,.38))}
+.ln-about-art {position:relative;width:100%;max-width:290px;aspect-ratio:1;align-self:center;justify-self:center}
+.ln-about-art::before {
+  content:""; position:absolute; left:50.1%; top:47.1%;
+  width:1280px; height:1280px; transform:translate(-50%, -50%);
+  pointer-events:none; z-index:-1;
+  background:
+    radial-gradient(circle at center, rgba(229, 197, 133, .15) 0, rgba(68, 168, 126, .20) 130px, transparent 290px),
+    radial-gradient(circle at center,
+      transparent 0 148px, rgba(229, 197, 133, .13) 148.5px, transparent 149.5px,
+      transparent 234px, rgba(229, 197, 133, .095) 234.5px, transparent 235.5px,
+      transparent 320px, rgba(229, 197, 133, .07) 320.5px, transparent 321.5px,
+      transparent 406px, rgba(229, 197, 133, .05) 406.5px, transparent 407.5px,
+      transparent 492px, rgba(229, 197, 133, .035) 492.5px, transparent 493.5px);
+}
+.ln-about-art img {position:relative;z-index:1;display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(6,18,13,.38))}
 .ln-about-bio {min-width:0;}
 .ln-about-meta {display:flex;align-items:center;gap:10px 15px;flex-wrap:wrap;font-size:clamp(12px,.98cqw,14px);font-weight:500}
 .ln-about-label {color:var(--ln-gold);font-weight:700}
