@@ -698,7 +698,7 @@
       $('toc').innerHTML=tocItems.map(h=>'<a class="'+(h.tagName==='H3'?'sub':'')+'" href="#'+h.id+'" data-anchor="'+h.id+'">'+escape(h.textContent)+'</a>').join('');
       updateProgress();
     }
-    function gotoHeading(id){const el=document.getElementById(id);if(!el)return;let details=el.closest('details');while(details){details.open=true;details=details.parentElement.closest('details')}el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+    function gotoHeading(id){const el=document.getElementById(id);if(!el)return;let details=el.closest('details');while(details){details.open=true;details=details.parentElement.closest('details')}el.scrollIntoView({behavior:'instant',block:'start'})}
     $('toc').addEventListener('click',e=>{const a=e.target.closest('[data-anchor]');if(!a)return;e.preventDefault();gotoHeading(a.dataset.anchor)});
     function typeset(){
       if(!window.MathJax?.typesetPromise)return;
