@@ -2180,7 +2180,7 @@ Java → TypeHandler → JDBC → 数据库
 - `BooleanTypeHandler`
 - `DateTypeHandler`
 
-`BooleanTypeHandler` 也负责把 `SELECT EXISTS(...)` 这类返回 `0` / `1` 的查询转成 `boolean`：Mapper 中写 `resultType="boolean"`，`0` 转 `false`、非 `0` 转 `true`。存在性判断的 SQL 写法以及与 `COUNT(*)` 的对比见 [MySQL 2.3.17.6 EXISTS](../../../../../../云原生/数据库与中间件/MySQL/基础知识/MySQL.md#23176-exists)。
+`BooleanTypeHandler` 也负责把 `SELECT EXISTS(...)` 这类返回 `0` / `1` 的查询转成 `boolean`：Mapper 中写 `resultType="boolean"`，`0` 转 `false`、非 `0` 转 `true`。存在性判断的 SQL 写法以及与 `COUNT(*)` 的对比见 [MySQL 2.3.17.6 EXISTS](../../../../../云原生/数据库与中间件/MySQL/基础知识/MySQL.md#23176-exists)。
 
 **显式指定 TypeHandler**：
 
