@@ -1636,7 +1636,7 @@ def build_readers(output, github, branch, languages, source, destination, *, pro
         return f"{github}/{kind}/{quote(branch, safe='')}/{quote(path.relative_to(REPO).as_posix())}"
 
     def plain(value):
-        return re.sub(r"[*`#=]", "", value).strip()
+        return re.sub(r"==|[*`#]", "", value).strip()
 
     def slug_heading(value):
         return re.sub(r"[^\w\-\s]", "", plain(value).lower()).replace(" ", "-")

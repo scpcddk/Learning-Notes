@@ -627,7 +627,7 @@
     }
     function makeToc(){
       tocItems=[...main.querySelectorAll('.prose h2,.prose h3')];
-      $('toc').innerHTML=tocItems.map(h=>'<a class="'+(h.tagName==='H3'?'sub':'')+'" href="#'+h.id+'" data-anchor="'+h.id+'">'+escape(h.textContent)+'</a>').join('');
+      $('toc').innerHTML=tocItems.map(h=>'<a class="'+(h.tagName==='H3'?'sub':'')+'" href="#'+h.id+'" data-anchor="'+h.id+'">'+h.innerHTML+'</a>').join('');
       updateProgress();
     }
     function gotoHeading(id){const el=document.getElementById(id);if(!el)return;let details=el.closest('details');while(details){details.open=true;details=details.parentElement.closest('details')}el.scrollIntoView({behavior:'instant',block:'start'})}
@@ -635,7 +635,7 @@
     function typeset(){
       if(!window.MathJax?.typesetPromise)return;
       const body=main.querySelector('.prose'),token=routeNumber;if(!body)return;
-      mathQueue=mathQueue.catch(()=>{}).then(async()=>{if(token!==routeNumber||!body.isConnected)return;await MathJax.startup.promise;await MathJax.typesetPromise([body]);updateProgress()}).catch(()=>{showMathNotice()});
+      mathQueue=mathQueue.catch(()=>{}).then(async()=>{if(token!==routeNumber||!body.isConnected)return;await MathJax.startup.promise;await MathJax.typesetPromise([body,$('toc')]);updateProgress()}).catch(()=>{showMathNotice()});
     }
     function showMathNotice(){if(current==='overview'||$('math-notice'))return;const message=document.createElement('p');message.id='math-notice';message.className='math-notice';message.textContent='公式排版组件未加载。联网后刷新即可显示标准公式；文字和原始公式仍可阅读。';main.querySelector('.prose')?.before(message)}
     let mathFailed=false;
@@ -643,7 +643,7 @@
       routeNumber++;const hash=decodeURIComponent(location.hash.slice(1)),anchor=hash.match(/^(sec-[a-z]+)-(?:quick|full)-h\d+$/);
       if(anchor){if(current!==anchor[1]){current=anchor[1];mode=hash.includes('-full-')?'full':'summary';}else{gotoHeading(hash);return}}
       else current=chapters.some(c=>c.id===hash)?hash:'overview';
-      if(window.MathJax?.typesetClear)MathJax.typesetClear([main]);
+      if(window.MathJax?.typesetClear)MathJax.typesetClear([main,$('toc')]);
       const isHome=current==='overview';layout.classList.toggle('home-layout',isHome);rail.hidden=isHome;
       document.querySelectorAll('[data-page]').forEach(b=>{if(b.closest('.sidebar')){if(b.dataset.page===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}});
       const chapter=chapters.find(c=>c.id===current);$('breadcrumb-title').textContent=chapter?.title||'学习总览';document.title=(chapter?chapter.title:'学习总览')+' · 线性代数笔记';

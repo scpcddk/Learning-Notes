@@ -169,6 +169,8 @@ body.focused #document.document-layout:not([hidden]) {display:block}
 #rail .rail-label {cursor:pointer;position:sticky;top:0}
 #rail .rail-label,#reading-rail .rail-label {list-style:none}
 #toc a {text-decoration:none;overflow-wrap:anywhere}
+#toc a code {font:inherit}
+#toc a mjx-container {font-size:1em}
 #toc a:not([data-no]):not(.sub) {padding-left:14px}
 #toc:not(:has(a[data-no])) a.sub {padding-left:28px}
 .reading-note-page #doc-meta:not(:has(span+span:not([hidden]))) {display:none}

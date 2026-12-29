@@ -252,9 +252,18 @@
     lastNonNative = -1;
     headings = [...article.querySelectorAll('h2,h3')].filter(h => !h.closest('details'));
     if (!native) {
+      if (window.MathJax?.typesetClear) MathJax.typesetClear([toc]);
       toc.replaceChildren();
       headings.forEach((h,i) => {
-        const a = make('a',h.tagName === 'H3' ? 'sub' : '',h.textContent);
+        const a = make('a',h.tagName === 'H3' ? 'sub' : '');
+        if (h.querySelector('.math-inline,.math-display')) {
+          const clone = h.cloneNode(true);
+          for (const btn of clone.querySelectorAll('.ln-anchor-btn')) btn.remove();
+          for (const tag of clone.querySelectorAll('a,mark,strong,b,em,i,del,s')) tag.replaceWith(...tag.childNodes);
+          a.innerHTML = clone.innerHTML;
+        } else {
+          a.textContent = h.textContent;
+        }
         a.href = '#'+(h.id || 'heading-'+i);
         a.onclick = e => {e.preventDefault(); h.scrollIntoView({block:'start', behavior:'instant'});};
         toc.append(a);
@@ -262,6 +271,10 @@
       rail.hidden = !headings.length;
       toc.firstElementChild?.classList.add('active');
       lastNonNative = 0;
+      const tocMath = [...toc.querySelectorAll('.math-inline,.math-display')];
+      if (tocMath.length && window.MathJax?.startup?.promise) {
+        MathJax.startup.promise.then(() => MathJax.typesetPromise(tocMath)).catch(() => {});
+      }
     }
     const numbers = new Map();
     let index = 0;
@@ -278,7 +291,7 @@
         a.dataset.no = no;
         if (a.firstChild?.nodeType === Node.TEXT_NODE) a.firstChild.data = a.firstChild.data.replace(prefix,'');
       }
-      a.title = a.textContent;
+      a.title = a.textContent.replace(/\\\(|\\\)/g, '');
     });
     active.observe(toc,{attributes:true,attributeFilter:['class'],subtree:true});
     markSection();

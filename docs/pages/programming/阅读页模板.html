@@ -425,7 +425,7 @@
         }
         if(version!==renderVersion)return;
       }
-      if(window.MathJax?.typesetClear)MathJax.typesetClear([$('note-body')]);
+      if(window.MathJax?.typesetClear)MathJax.typesetClear([$('note-body'),$('toc'),$('mobile-toc-links'),$('guide')]);
       currentSection=page?sections.find(section=>section.key===page.section)||null:selectedTopic?sections.find(section=>section.key===selectedTopic.section)||null:sections.find(section=>section.id===hash)||null;
       currentTopic=page?topics.find(topic=>topic.section===page.section&&topic.key===page.topic)||null:selectedTopic||null;
       active=page?.id||currentTopic?.id||currentSection?.id||'overview';currentPage=page||null;
@@ -459,7 +459,15 @@
         titleContainer.id=firstHeading.id;
         firstHeading.remove();
       }
-      const outline=page.headings.filter(h=>h.level<=3&&h.id!==titleContainer.id), links=outline.map(h=>'<a class="'+(h.level===3?'sub':'')+'" href="#'+h.id+'">'+escape(h.title)+'</a>').join('');
+      const headingLabel=h=>{
+        const el=document.getElementById(h.id);
+        if(!el||!el.querySelector('.math-inline,.math-display'))return escape(h.title);
+        const clone=el.cloneNode(true);
+        for(const btn of clone.querySelectorAll('.ln-anchor-btn'))btn.remove();
+        for(const tag of clone.querySelectorAll('a,mark,strong,b,em,i,del,s'))tag.replaceWith(...tag.childNodes);
+        return clone.innerHTML;
+      };
+      const outline=page.headings.filter(h=>h.level<=3&&h.id!==titleContainer.id), links=outline.map(h=>'<a class="'+(h.level===3?'sub':'')+'" href="#'+h.id+'">'+headingLabel(h)+'</a>').join('');
       $('guide').innerHTML='<h2>本篇内容</h2><p>选择一个小节，进入完整笔记继续阅读。这里沿用原笔记的章节结构。</p>'+(links||'<a href="#'+page.id+'" data-full>阅读完整笔记 ↗</a>');
       $('toc').innerHTML=links;$('mobile-toc-links').innerHTML=links;
       $('rail').hidden=!isNote||mode!=='full'||!outline.length||page.pending;$('mobile-toc').hidden=$('rail').hidden;
@@ -487,7 +495,7 @@
       document.querySelectorAll('[data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
       highlight();tocNodes=[...$('note-body').querySelectorAll('h1,h2,h3')];syncOutlineCache();catalog();syncLinkMaps();menu(false);window.scrollTo(0,0);progress();
       async function typesetMath(ver){
-        const nodes=[...$('note-body').querySelectorAll('.math-inline,.math-display')];
+        const nodes=[$('toc'),$('mobile-toc-links'),$('guide'),$('note-body')].flatMap(root=>[...root.querySelectorAll('.math-inline,.math-display')]);
         for(let i=0;i<nodes.length;i+=48){
           if(ver!==renderVersion)return;
           await MathJax.typesetPromise(nodes.slice(i,i+48));

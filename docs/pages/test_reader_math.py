@@ -60,6 +60,14 @@ class ReaderMathTests(unittest.TestCase):
         self.assertNotIn('class="math-display"', markup)
         self.assertIn("<h2>After</h2>", markup)
 
+    def test_reader_template_typesets_toc_math(self):
+        template = (build_site.PAGE_ROOT / "programming/阅读页模板.html").read_text(encoding="utf-8")
+        self.assertIn("MathJax.typesetClear([$('note-body'),$('toc'),$('mobile-toc-links'),$('guide')])", template)
+        self.assertIn("$('toc'),$('mobile-toc-links'),$('guide'),$('note-body')", template)
+        la_template = (build_site.PAGE_ROOT / "linear-algebra/阅读页模板.html").read_text(encoding="utf-8")
+        self.assertIn("MathJax.typesetPromise([body,$('toc')])", la_template)
+        self.assertIn("MathJax.typesetClear([main,$('toc')])", la_template)
+
 
 if __name__ == "__main__":
     unittest.main()

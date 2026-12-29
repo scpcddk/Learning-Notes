@@ -367,6 +367,21 @@ async function audit() {
       }
     }
 
+    const mathTocEntry = entries.find(entry => entry.url.startsWith('probability-statistics/#') && entry.title.includes('第二章'));
+    assert.ok(mathTocEntry, 'Missing probability-statistics chapter 2 in search index');
+    await navigate(new URL(mathTocEntry.url, siteUrl));
+    assert.equal(await evaluate(`(async () => {
+      const toc = document.getElementById('toc');
+      for (let i = 0; i < 120; i++) {
+        const items = [...toc.querySelectorAll('.math-inline')];
+        if (items.length && items.every(el => el.querySelector('mjx-container svg'))) {
+          return ![...toc.querySelectorAll('a')].some(a => a.textContent.includes('$') || a.textContent.includes('\\\\('));
+        }
+        await new Promise(r => setTimeout(r, 50));
+      }
+      return false;
+    })()`), true, 'TOC headings with formulas should be typeset by MathJax');
+
     await navigate(pathToFileURL(path.join(site, 'index.html')));
     const offlineSearch = await evaluate(`(async () => {
       const board = document.querySelector('.root-catalog .subject[href$="/index.html"]');
