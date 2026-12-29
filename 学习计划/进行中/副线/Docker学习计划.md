@@ -412,13 +412,13 @@ docker logs
 
 ### 6. 镜像管理扩展
 
-* [ ] 🟡 `docker save` / `docker load`
+* [x] 🟡 `docker save` / `docker load`
 * [ ] ⚪ `docker export` / `docker import`
 * [ ] ⚪ `docker commit`
 * [x] 🟡 `docker push`
-* [ ] 🟡 镜像离线迁移
+* [x] 🟡 镜像离线迁移
 * [x] 🔴 镜像标签与版本管理
-* [ ] 🟡 镜像架构：amd64 与 arm64
+* [x] 🟡 镜像架构：amd64 与 arm64
 * [ ] ⚪ 多架构镜像基本概念
 
 ## 实操任务
