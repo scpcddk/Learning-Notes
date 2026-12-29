@@ -252,7 +252,7 @@
   .catalog-page:has(.home-intro) #subjects .subject .art img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     object-position: center;
   }
   .catalog-page:has(.home-intro) #subjects .subject .subject-copy {
@@ -363,19 +363,13 @@
     aspect-ratio: auto;
     height: 100%;
     min-height: 108px;
-    padding: 7px;
-    background: radial-gradient(ellipse 74% 66% at 50% 42%, #ffffff 0%, #f6faf7 58%, #eaf1ed 100%);
+    padding: 6px;
+    background: #f5f3eb;
     border-bottom: 0;
     border-right: 1px solid var(--line);
   }
-  .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art::before {
-    inset: 3px;
-    border-radius: 4px;
-    background: none;
-    box-shadow: none;
-  }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art {
-    background: radial-gradient(ellipse 70% 64% at 50% 42%, #283d33 0%, #1d2e26 56%, #15221b 100%);
+    background: #27362e;
   }
   .catalog-page:has(.home-intro) #subjects .root-catalog .subject .art img {
     object-fit: contain;
