@@ -30,6 +30,42 @@ PROJECT_SPECS = {
 }
 
 
+def render_hero_kpis(project, detail, labs):
+    slug = project["slug"]
+    presets = {
+        "student-course": [
+            ("实库验收", "MySQL 实库", "course_selection_test 独立库"),
+            ("并发锁控", "0 条脏写", "FOR UPDATE 行锁与外键回滚"),
+            ("工程实证", f"{len(detail)} 项验证", "停招锁控 / 审计回滚 / 启动回归"),
+            ("交互实验", f"{len(labs)} 项推演", "事务锁控与 MVCC 逐拍对照"),
+        ],
+        "heat-station": [
+            ("系统交付", "6 大组件", "Spring Boot · Docker · Nginx · EMQX · MinIO · SRS"),
+            ("端到端链路", "4 条链路", "API / MQTT 遥测 / 存储 / 视频"),
+            ("故障与迁移", f"{len(detail)} 项实证", "数据流 / 502 / 乱码溯源 / 阿里云"),
+            ("交互实验", f"{len(labs)} 项模拟", "数据流故障注入与迁移排障"),
+        ],
+        "review-planner": [
+            ("版本迭代", "4 轮迭代", "v1.0.0 → v1.2.0 · 22 项复习记录"),
+            ("离线回归", "60 项判定", "4 套离线脚本 · 12 轮实库测试"),
+            ("工程实证", f"{len(detail)} 项验证", "双轨审计 / 幂等恢复 / 原子备份"),
+            ("交互实验", f"{len(labs)} 项模拟", "复习结算状态机与 SSE 恢复"),
+        ],
+    }
+    items = presets.get(slug)
+    if not items:
+        return ""
+    cells = "".join(
+        '<div class="project-kpi">'
+        f'<span class="project-kpi-label">{escape(label)}</span>'
+        f'<strong class="project-kpi-value">{escape(value)}</strong>'
+        f'<small class="project-kpi-note">{escape(note)}</small>'
+        '</div>'
+        for label, value, note in items
+    )
+    return f'<div class="project-kpi-strip" aria-label="项目关键指标">{cells}</div>'
+
+
 def home_projects(projects):
     cards = []
     for project in projects:
@@ -376,6 +412,7 @@ def project_page(project, projects, current_index, detail, notes, labs, screensh
     cover_src = f'../../shared/project-covers/{quote(project["slug"])}.webp'
     project_no = f"PROJECT {current_index + 1:02d}"
     spec, accent = PROJECT_SPECS.get(project["slug"], ("SPEC · SYSTEM", "backend"))
+    kpi_strip = render_hero_kpis(project, detail, labs)
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -393,27 +430,31 @@ def project_page(project, projects, current_index, detail, notes, labs, screensh
 {project_masthead(projects, current_index, github)}
   <div class="lab-layout">
     <main>
-      <section class="project-hero" aria-labelledby="project-title">
-        <div class="project-hero-copy">
-          <div class="project-kicker-line">
-            <span class="portfolio-field">{escape(project["field"])}</span>
-            <span class="project-kicker-sep" aria-hidden="true">/</span>
-            <span class="project-status">{escape(project["status"])}</span>
+      <section class="project-hero" data-accent="{escape(accent, quote=True)}" aria-labelledby="project-title">
+        <div class="project-hero-grid">
+          <div class="project-hero-copy">
+            <div class="project-kicker-line">
+              <span class="project-no-badge">{project_no}</span>
+              <span class="portfolio-field">{escape(project["field"])}</span>
+              <span class="project-kicker-sep" aria-hidden="true">/</span>
+              <span class="project-status">{escape(project["status"])}</span>
+            </div>
+            <h1 id="project-title">{title}</h1>
+            <p class="project-lead">{escape(project["description"])}</p>
+            <div class="project-meta">{project_tags(project)}</div>
+            <nav class="portfolio-actions project-hero-actions" aria-label="项目内容">
+              <a class="portfolio-primary" href="#evidence">查看工程验证 <span aria-hidden="true">↓</span></a>
+              {'<a class="portfolio-secondary" href="#experiments">体验关联实验</a>' if labs else ''}
+              <a class="portfolio-secondary" href="#materials">阅读项目笔记</a>
+            </nav>
           </div>
-          <h1 id="project-title">{title}</h1>
-          <p class="project-lead">{escape(project["description"])}</p>
-          <div class="project-meta">{project_tags(project)}</div>
-          <nav class="portfolio-actions project-hero-actions" aria-label="项目内容">
-            <a class="portfolio-primary" href="#evidence">查看工程验证</a>
-            {'<a class="portfolio-secondary" href="#experiments">体验关联实验</a>' if labs else ''}
-            <a class="portfolio-secondary" href="#materials">阅读项目笔记</a>
-          </nav>
+          <figure class="project-hero-cover">
+            <div class="portfolio-cover" data-project-no="{project_no}" data-spec="{escape(spec, quote=True)}" data-accent="{escape(accent, quote=True)}">
+              <img src="{cover_src}" width="1536" height="1024" alt="{title} 项目视觉封面" fetchpriority="high" decoding="async">
+            </div>
+          </figure>
         </div>
-        <figure class="project-hero-cover">
-          <div class="portfolio-cover" data-project-no="{project_no}" data-spec="{escape(spec, quote=True)}" data-accent="{escape(accent, quote=True)}">
-            <img src="{cover_src}" width="1536" height="1024" alt="{title} 项目视觉封面" fetchpriority="high" decoding="async">
-          </div>
-        </figure>
+        {kpi_strip}
       </section>
 
       <section class="project-section" aria-labelledby="contribution-title">
