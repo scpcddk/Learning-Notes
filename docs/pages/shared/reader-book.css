@@ -4,7 +4,7 @@ html[data-theme="light"] {
   --title:#1e352b; --gold:#947741; --listing:#eff2ed;
 }
 html[data-theme="dark"] { --title:#eff6ef; --gold:#e4c683; --listing:#2f4339 }
-html {scrollbar-gutter:stable;scroll-padding-top:0}
+html {scrollbar-gutter:stable;scroll-padding-top:0;scroll-behavior:auto}
 .reader-page .page-ornament .side-vine,.reader-page .page-ornament img,.reader-page .page-ornament::before,.reading-note-page #document-back,.reading-note-page #doc-meta>span:first-child,.reading-note-page .reading-tools,#mobile-toc,
 :is(#note-body, #main-content article.prose) hr:has(+h2),.top-actions .ln-topbar-links,
 #sidebar .nav-link:not([download]) .badge, #outline {display:none}

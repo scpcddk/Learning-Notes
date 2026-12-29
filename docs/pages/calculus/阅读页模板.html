@@ -209,7 +209,7 @@
     const element = document.getElementById(id);
     if (!element) return;
     reveal(element);
-    element.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    element.scrollIntoView({ behavior: 'instant', block: 'start' });
   }
   $('toc').addEventListener('click', event => {
     const link = event.target.closest('[data-anchor]');

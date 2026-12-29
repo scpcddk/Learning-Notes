@@ -479,9 +479,14 @@
     }
   }
 
+  let lastMetaArticle = null, lastMetaSig = '';
   function updateReadMeta(article) {
     const existing = document.querySelector('.ln-read-meta');
-    if (!article) { existing?.remove(); return; }
+    if (!article) { lastMetaArticle = null; lastMetaSig = ''; existing?.remove(); return; }
+    const sig = article.childElementCount + ':' + (article.firstElementChild?.tagName || '') + ':' + (article.lastElementChild?.tagName || '');
+    if (article === lastMetaArticle && sig === lastMetaSig && existing?.isConnected) return;
+    lastMetaArticle = article;
+    lastMetaSig = sig;
     const text = (article.textContent || '').replace(/\s+/g, ' ').trim();
     const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
     const latin = (text.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9_]+/g) || []).length;
@@ -506,25 +511,30 @@
     if (!main) return;
     const nativeRail = document.querySelector('.reading-rail');
     const nativeProgress = document.querySelector('.reading-progress, #progress-bar, .progress > #progress');
-    let article, rail, progress, headings = [], scheduled = false, scrolling = false;
+    let article, rail, progress, headings = [], railButtons = [], lastCurrent = -1, scheduled = false, scrolling = false;
     function position() {
       scrolling = false;
       if (!article) return;
+      let fraction = null;
       if (progress) {
         const box = article.getBoundingClientRect();
-        const fraction = (68 - box.top) / Math.max(1, box.height - window.innerHeight + 68);
-        progress.style.transform = 'scaleX(' + Math.max(0, Math.min(1, fraction)) + ')';
+        fraction = Math.max(0, Math.min(1, (68 - box.top) / Math.max(1, box.height - window.innerHeight + 68)));
       }
-      if (rail && !rail.hidden) {
-        let current = 0;
-        for (let i = 0; i < headings.length; i++) {
-          if (headings[i].getBoundingClientRect().top > 120) break;
-          current = i;
+      let current = -1;
+      if (rail && !rail.hidden && headings.length) {
+        let lo = 0, hi = headings.length - 1;
+        current = 0;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (headings[mid].getBoundingClientRect().top <= 120) { current = mid; lo = mid + 1; }
+          else hi = mid - 1;
         }
-        Array.from(rail.querySelectorAll('button')).forEach((button, i) => {
-          if (i === current) button.setAttribute('aria-current', 'location');
-          else button.removeAttribute('aria-current');
-        });
+      }
+      if (fraction !== null) progress.style.transform = 'scaleX(' + fraction + ')';
+      if (current !== -1 && current !== lastCurrent) {
+        if (lastCurrent >= 0) railButtons[lastCurrent]?.removeAttribute('aria-current');
+        railButtons[current]?.setAttribute('aria-current', 'location');
+        lastCurrent = current;
       }
     }
     function refresh() {
@@ -557,12 +567,15 @@
         }
         if (currentHeadings.length !== headings.length || currentHeadings.some((h,i) => h !== headings[i])) {
           headings = currentHeadings;
+          railButtons = [];
+          lastCurrent = -1;
           rail.replaceChildren(node('strong', '', '本篇目录'));
           for (const heading of headings) {
             const item = node('button', heading.tagName === 'H3' ? 'ln-subheading' : '', heading.textContent);
             item.type = 'button';
-            item.addEventListener('click', () => heading.scrollIntoView({block:'start'}));
+            item.addEventListener('click', () => heading.scrollIntoView({block:'start', behavior:'instant'}));
             rail.append(item);
+            railButtons.push(item);
           }
         }
       }
@@ -575,7 +588,7 @@
     }
     const changes = new MutationObserver(records => {
       if (scheduled) return;
-      if (records.every(r => r.target.closest?.('mjx-container, .ln-code-bar, .ln-reading-rail, .mermaid-diagram, .copy-code, .ln-anchor-btn, .ln-read-meta'))) return;
+      if (records.every(r => r.target.closest?.('mjx-container, .ln-code-bar, .ln-reading-rail, .reading-rail, .mobile-toc, .mermaid-diagram, .copy-code, .ln-anchor-btn, .ln-read-meta'))) return;
       scheduled = true; setTimeout(refresh, 0);
     });
     function scroll() {

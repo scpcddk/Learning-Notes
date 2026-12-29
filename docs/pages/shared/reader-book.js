@@ -212,38 +212,56 @@
     }
   }
   let headings = [];
+  let lastParent = null;
   function markSection() {
-    const links = [...toc.children];
-    let parent = links.find(link => !link.classList.contains('sub'));
+    const links = toc.children;
+    if (!links.length) return;
+    let parent = null;
     const current = toc.querySelector('.active');
     if (current) {
       parent = current;
       while (parent?.classList.contains('sub')) parent = parent.previousElementSibling;
     }
-    let expanded = true;
-    for (const link of links) {
-      if (link.classList.contains('sub')) link.hidden = !expanded;
-      else {
-        expanded = link === parent;
-        link.classList.toggle('current',expanded);
+    if (!parent) {
+      for (let i = 0; i < links.length; i++) {
+        if (!links[i].classList.contains('sub')) { parent = links[i]; break; }
       }
     }
+    if (parent === lastParent) return;
+    lastParent = parent;
+    active.disconnect();
+    let expanded = true;
+    for (let i = 0; i < links.length; i++) {
+      const link = links[i];
+      if (link.classList.contains('sub')) {
+        const shouldHide = !expanded;
+        if (link.hidden !== shouldHide) link.hidden = shouldHide;
+      } else {
+        expanded = link === parent;
+        if (link.classList.contains('current') !== expanded) link.classList.toggle('current', expanded);
+      }
+    }
+    active.observe(toc, {attributes:true, attributeFilter:['class'], subtree:true});
   }
   const active = new MutationObserver(markSection);
   const prefix = /^(?:[一二三四五六七八九十百]+、|\d+[、.]\s+)\s*/;
+  let lastNonNative = -1;
   function outline() {
     active.disconnect();
+    lastParent = null;
+    lastNonNative = -1;
     headings = [...article.querySelectorAll('h2,h3')].filter(h => !h.closest('details'));
     if (!native) {
       toc.replaceChildren();
       headings.forEach((h,i) => {
         const a = make('a',h.tagName === 'H3' ? 'sub' : '',h.textContent);
         a.href = '#'+(h.id || 'heading-'+i);
-        a.onclick = e => {e.preventDefault(); h.scrollIntoView({block:'start'});};
+        a.onclick = e => {e.preventDefault(); h.scrollIntoView({block:'start', behavior:'instant'});};
         toc.append(a);
       });
       rail.hidden = !headings.length;
       toc.firstElementChild?.classList.add('active');
+      lastNonNative = 0;
     }
     const numbers = new Map();
     let index = 0;
@@ -271,8 +289,17 @@
       if (frame || !headings.length) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const current = Math.max(0,headings.findLastIndex(h=>h.getBoundingClientRect().top < 140));
-        [...toc.children].forEach((a,i)=>a.classList.toggle('active',i===current));
+        let lo = 0, hi = headings.length - 1, current = 0;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (headings[mid].getBoundingClientRect().top < 140) { current = mid; lo = mid + 1; }
+          else hi = mid - 1;
+        }
+        if (current !== lastNonNative) {
+          if (lastNonNative >= 0) toc.children[lastNonNative]?.classList.remove('active');
+          toc.children[current]?.classList.add('active');
+          lastNonNative = current;
+        }
       });
     },{passive:true});
   }
