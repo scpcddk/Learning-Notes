@@ -2065,6 +2065,16 @@ SELECT name
 > 实际开发中经常写：`SELECT 1`
 > 因为表达得很清楚：我只是在判断“存在不存在”。
 
+`EXISTS` 不关心子查询投影出哪些列，`SELECT *`、`SELECT name` 与 `SELECT 1` 在其中通常得到相同的执行计划，投影列不会真正被读取使用。
+
+> [!important] 存在性判断为什么不写 `COUNT(*) > 0`（面试常问）
+>
+> - `COUNT(*)` 必须把符合条件的行**全部数完**才能给出总数，哪怕只关心“有没有”也无法提前结束。
+> - `EXISTS` 有**短路特性**：找到第 1 条匹配记录就立即返回 `1`（`true`），后面的行不再扫描。
+> - 因此“记录是否存在”的判断用 `EXISTS`；写成 `COUNT(*)` 再比较大小，等于先多做一次无用的计数。
+
+- **MyBatis 接收布尔结果**：`SELECT EXISTS(...)` 返回 `0` / `1`，Mapper 写 `resultType="boolean"` 时由 `BooleanTypeHandler` 自动转换（`0` → `false`，非 `0` → `true`）。见 [MyBatis 基础篇 40.1 TypeHandler 基础](../../../../编程语言/JAVA/MyBatis/知识笔记/MyBatis基础篇/MyBatis基础篇.md#401-typehandler-基础)。
+
 - **`IN` 与 `EXISTS` 区别**：
 
 ```

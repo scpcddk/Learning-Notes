@@ -2180,6 +2180,8 @@ Java → TypeHandler → JDBC → 数据库
 - `BooleanTypeHandler`
 - `DateTypeHandler`
 
+`BooleanTypeHandler` 也负责把 `SELECT EXISTS(...)` 这类返回 `0` / `1` 的查询转成 `boolean`：Mapper 中写 `resultType="boolean"`，`0` 转 `false`、非 `0` 转 `true`。存在性判断的 SQL 写法以及与 `COUNT(*)` 的对比见 [MySQL 2.3.17.6 EXISTS](../../../../../../云原生/数据库与中间件/MySQL/基础知识/MySQL.md#23176-exists)。
+
 **显式指定 TypeHandler**：
 
 ```xml
@@ -2416,12 +2418,15 @@ public class User {
 > [!note] 一级缓存只属于当前会话
 > 它不是“晚一点才同步给其他 `SqlSession`”，而是**根本不会共享**：每个 `SqlSession` 各有一份 `localCache`，其他会话只能重新查数据库（或命中二级缓存）。
 
-- **默认**：开启。
-- `localCacheScope`：**一级缓存作用域**，默认 `SESSION`。
-  - `SESSION`：同一个 `SqlSession` 内共享，可跨多条查询命中。
-  - `STATEMENT`：每次查询结束后清空 `localCache`，只在当前语句内有效，跨语句不命中。
-  - 配置：`mybatis.configuration.local-cache-scope=STATEMENT`
-  - 效果：即使同一个 `SqlSession`、相同 `CacheKey`，跨语句也不命中，接近关闭一级缓存。
+- **默认**：开启。作用域由 `localCacheScope` 控制，默认 `SESSION`。
+
+| 选项 | 缓存存活范围 | 实际行为 | 风险 / 适用 |
+| --- | --- | --- | --- |
+| `SESSION`（默认） | 整个 `SqlSession`，Spring 下通常是一个事务 | 同一会话内第二次相同 SQL + 相同参数（期间无增删改）直接返回缓存结果，不发 SQL | 读不到外部修改；返回同一对象引用；加锁查询也不重新加锁 |
+| `STATEMENT` | 只在当前这一条 SQL 执行期间，语句结束即清空 | 每次查询都真实访问数据库，并返回新对象 | 多一次查库开销；并发写入多、要求强一致时作为默认配置 |
+
+- `STATEMENT` 叫 `statement` 而不叫 `false`：一条复杂嵌套查询执行过程中仍会借用这份缓存，语句结束才销毁；对业务代码来说，效果等价于关闭一级缓存。
+- 配置：原生 MyBatis 写 `mybatis.configuration.local-cache-scope=STATEMENT`；Spring Boot + MyBatis-Plus 写 `mybatis-plus.configuration.local-cache-scope: statement`（MyBatis-Plus 只读 `mybatis-plus` 前缀下的 `configuration`）。
 
 - **命中**：同一个 `SqlSession` 执行相同 SQL、相同参数。
   - 底层用 `CacheKey` 判断，不是直接比较 SQL 字符串。
@@ -2444,6 +2449,33 @@ public class User {
 - `flushCache=true`。
 - 手动清空。
 - `localCacheScope=STATEMENT`。
+
+> [!warning] 一级缓存感知不到哪些修改
+> 只有**本 `SqlSession` 自己执行的增删改**才会清缓存，下面这些修改 MyBatis 根本没经手，`localCache` 照旧命中旧值：
+>
+> - 用 `JdbcTemplate`、原生 JDBC 或另一条 `Connection` 直接改库；
+> - 其他服务、脚本、别的应用实例改了同一批数据；
+> - 其他事务已提交的修改——本事务再次执行相同查询仍直接返回缓存结果，**连 SQL 都不发给 MySQL**。
+>
+> 这就是 `SESSION` 级缓存在长事务里的典型隐患：明明期望读到最新值，一级缓存却把“查库”这一步整个省掉了。需要每次查询都真正查库时，把作用域改为 `STATEMENT`（配置见上文 `localCacheScope`）。
+
+> [!warning] 另外两个容易忽略的后果
+> - **命中时返回缓存中的同一批对象。** 一级缓存底层就是一个 `HashMap`，存的是**对象引用本身**，不是数据副本。单条查询拿到的就是同一个实例，第二次查询既不查库也不 `new` 新对象——`m1 == m2` 为 `true`；`List` 结果只是外层容器可能重新包装，元素仍是同一批引用。所以在 Java 里改了第一次查出的对象属性，缓存中的“本体”也被一起改脏，第二次查询直接看到改后的值，看起来像“数据库被改了”，实际只是内存对象被复用。
+> - **`SELECT ... FOR UPDATE` 同样会被缓存。** MyBatis 只按 `CacheKey` 判断，不区分 SQL 语义。同一 `SqlSession` 内第二次执行相同的加锁查询、且期间没有增删改时，会直接命中缓存，**不发 SQL 也就不重新加锁**。需要每次都读到最新值并加锁的流程，要保证每次都是当前读：把作用域设为 `statement`，或给该语句配 `flushCache="true"`（注意 `useCache="false"` 只关二级缓存，对一级缓存无效）。
+>
+> ```java
+> // 第 1 次查 id=1 的专业（数据库里 majorName 是 "计算机"）
+> Major m1 = majorMapper.selectById(1L);
+>
+> // 你只是在 Java 内存里改了 m1 的名字（并没有 UPDATE 数据库！）
+> m1.setMajorName("【临时显示】" + m1.getMajorName());
+>
+> // 后面另一段代码再次查 id=1，本以为能从数据库重新拿到干净的 "计算机"：
+> Major m2 = majorMapper.selectById(1L);
+>
+> System.out.println(m2.getMajorName());
+> // 惊呆了：竟然打印出了 "【临时显示】计算机"！而且 m1 == m2 是 true！
+> ```
 
 > [!warning] Spring 中的注意点
 > - **没有 `@Transactional`**：每次 Mapper 调用新建 `SqlSession`，用完即关闭 → 两次相同的 `selectById` **不会**命中一级缓存。

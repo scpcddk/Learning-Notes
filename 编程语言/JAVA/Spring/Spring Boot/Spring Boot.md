@@ -880,6 +880,14 @@ public interface UserMapper {
 - **重复键与 HTTP `409`。** 并发写入的唯一性由数据库唯一约束保证，两次请求可能同时通过写入前的查重。MyBatis-Spring 可将重复键错误翻译为 `DuplicateKeyException`，它涵盖主键和唯一键冲突。请求与已有数据冲突时可返回 `409 Conflict`。确认冲突对应的约束后，再返回具体字段的重复提示。[MyBatis-Spring 异常翻译](https://mybatis.org/spring/apidocs/org/mybatis/spring/MyBatisExceptionTranslator.html) · [Spring DuplicateKeyException](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/dao/DuplicateKeyException.html) · [RFC 9110 §15.5.10](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.10)
 - **更新零行与 HTTP `404`。** 普通 `UPDATE` 在 MySQL Connector/J 中默认返回匹配行数。设置 `useAffectedRows=true` 后返回实际变更行数，重复写入相同值也可能返回 `0`。更新接口需要返回资源时，可在同一事务内按主键回读。查不到资源时返回 `404`，查到时可用 `200` 返回当前资源。[Connector/J 连接属性](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-connection.html) · [MySQL `ROW_COUNT()`](https://dev.mysql.com/doc/refman/8.4/en/information-functions.html#function_row-count)
 
+> [!important] 为什么设计 `ErrorCode`，而不是直接返回 `HttpStatus`
+>
+> - **HTTP 状态码只表示大类，业务原因需要稳定的机器码。** 同一个 `409` 可能分别代表权限不足、时间冲突、重复报名、报名未开放，前端与自动化测试只能按 `code` 分支处理；如果靠中文文案判断，文案一改前端就崩。
+> - **错误码收口在一个枚举里。** 状态码、错误码名、默认提示集中定义，避免同类错误有人抛 `400`、有人抛 `409`。
+> - **Service 与 Web 协议解耦。** Service 只抛业务事实（`BusinessException` 携带 `ErrorCode`），响应 JSON 的组装、`timestamp`、错误日志统交由 `GlobalExceptionHandler` 处理。
+>
+> 一句话：**状态码给网关与监控看，`code` 才是给前端和测试用的接口契约。**
+
 #### 5.3.2 典型代码模板
 
 ```java
