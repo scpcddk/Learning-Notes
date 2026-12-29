@@ -162,8 +162,9 @@
   to { opacity: .65; transform: translate(-50%, -50%) scale(1.23); }
 }
 .home-masthead {
-  --masthead-glass: rgba(248, 247, 241, .84);
-  --masthead-line: rgba(30, 77, 59, .17);
+  --masthead-glass: rgba(247, 248, 244, .88);
+  --masthead-line: rgba(30, 77, 59, .14);
+  --masthead-shadow: 0 10px 26px -14px rgba(24, 48, 36, .16);
   --pill-glass: rgba(235, 231, 221, .7);
   --pill-edge: rgba(92, 108, 87, .18);
   --pill-ink: #496153;
@@ -178,11 +179,13 @@
   top: 0;
   border-bottom: 1px solid transparent;
   background: transparent;
-  transition: border-color .18s ease, background-color .18s ease;
+  box-shadow: 0 0 0 transparent;
+  transition: border-color .24s ease, background-color .24s ease, box-shadow .24s ease;
 }
 :root[data-theme="dark"] .home-masthead {
-  --masthead-glass: rgba(34, 45, 39, .86);
-  --masthead-line: rgba(196, 222, 202, .26);
+  --masthead-glass: rgba(34, 45, 39, .88);
+  --masthead-line: rgba(196, 222, 202, .20);
+  --masthead-shadow: 0 12px 28px -14px rgba(0, 0, 0, .44);
   --pill-glass: rgba(74, 92, 79, .74);
   --pill-edge: rgba(190, 212, 194, .28);
   --pill-ink: #d4e2d5;
@@ -200,6 +203,7 @@
   align-items: center;
   gap: clamp(8px, 1.15vw, 16px);
   border-bottom: 1px solid var(--line);
+  transition: border-color .24s ease;
 }
 .home-masthead a { color: inherit; text-decoration: none; }
 .home-masthead .brand {
@@ -219,9 +223,10 @@
 .home-masthead .repo:hover { color: var(--green); }
 .home-masthead[data-scrolled] {
   background: var(--masthead-glass);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  backdrop-filter: blur(14px) saturate(1.12);
   border-bottom-color: var(--masthead-line);
+  box-shadow: var(--masthead-shadow);
 }
 .home-masthead[data-scrolled] > header { border-bottom-color: transparent; }
 .catalog-page:has(.home-masthead) .skip { z-index: 13; }
@@ -348,42 +353,26 @@
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(ellipse 68% 62% at 24% 16%, rgba(101, 214, 179, .22), transparent 72%),
-    radial-gradient(ellipse 52% 48% at 84% 88%, rgba(184, 155, 94, .12), transparent 68%),
-    radial-gradient(ellipse 92% 88% at 50% 50%, transparent 54%, rgba(7, 27, 24, .34) 100%),
-    radial-gradient(circle, rgba(140, 229, 208, .32) 1.1px, transparent 1.4px) 0 0 / 48px 48px,
-    repeating-linear-gradient(135deg, rgba(105, 153, 137, .065) 0 1px, transparent 1px 16px),
-    linear-gradient(to right, rgba(105, 153, 137, .14) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(to bottom, rgba(105, 153, 137, .14) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(135deg, #1e4d3b, #102a27);
+    radial-gradient(ellipse 68% 62% at 50% 46%, rgba(44, 122, 94, .34), transparent 72%),
+    radial-gradient(ellipse 96% 94% at 50% 50%, transparent 50%, rgba(6, 18, 14, .58) 100%),
+    radial-gradient(circle, rgba(140, 229, 208, .26) 1px, transparent 1.3px) 0 0 / 32px 32px,
+    linear-gradient(to right, rgba(114, 178, 154, .11) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(to bottom, rgba(114, 178, 154, .11) 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(ellipse 95% 95% at 50% 48%, #194234 0%, #0d231c 62%, #081712 100%);
 }
 :root[data-theme="dark"] .catalog-page #all-labs .home-lab-card .collection-art,
 :root[data-theme="dark"] .lab-card-visual {
   background:
-    radial-gradient(ellipse 68% 62% at 24% 16%, rgba(118, 224, 190, .22), transparent 72%),
-    radial-gradient(ellipse 52% 48% at 84% 88%, rgba(212, 182, 118, .12), transparent 68%),
-    radial-gradient(ellipse 92% 88% at 50% 50%, transparent 54%, rgba(7, 27, 24, .36) 100%),
-    radial-gradient(circle, rgba(154, 234, 214, .34) 1.1px, transparent 1.4px) 0 0 / 48px 48px,
-    repeating-linear-gradient(135deg, rgba(120, 170, 152, .07) 0 1px, transparent 1px 16px),
-    linear-gradient(to right, rgba(120, 170, 152, .16) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(to bottom, rgba(120, 170, 152, .16) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(135deg, #214b3f, #16332f);
+    radial-gradient(ellipse 68% 62% at 50% 46%, rgba(56, 142, 112, .34), transparent 72%),
+    radial-gradient(ellipse 96% 94% at 50% 50%, transparent 50%, rgba(6, 18, 14, .60) 100%),
+    radial-gradient(circle, rgba(154, 234, 214, .28) 1px, transparent 1.3px) 0 0 / 32px 32px,
+    linear-gradient(to right, rgba(124, 188, 166, .13) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(to bottom, rgba(124, 188, 166, .13) 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(ellipse 95% 95% at 50% 48%, #1d4638 0%, #102921 62%, #0a1b16 100%);
 }
 .catalog-page #all-labs .home-lab-card .collection-art::before,
 .lab-card-visual::before {
-  content: "";
-  position: absolute;
-  inset: 14px;
-  z-index: 0;
-  border-radius: 6px;
-  border: 1px solid rgba(105, 153, 137, .18);
-  pointer-events: none;
-  background:
-    linear-gradient(to right, transparent 22%, rgba(140, 229, 208, .30) 50%, transparent 78%) top center / 100% 1px no-repeat,
-    linear-gradient(to right, transparent 4%, rgba(140, 229, 208, .16) 28%, rgba(140, 229, 208, .06) 50%, rgba(140, 229, 208, .16) 72%, transparent 96%) center / 100% 1px no-repeat,
-    linear-gradient(to bottom, transparent 6%, rgba(140, 229, 208, .15) 30%, rgba(140, 229, 208, .06) 50%, rgba(140, 229, 208, .15) 70%, transparent 94%) center / 1px 100% no-repeat,
-    repeating-linear-gradient(to bottom, rgba(140, 229, 208, .26) 0 1px, transparent 1px 12px) left 4px top 14px / 6px calc(100% - 28px) no-repeat,
-    repeating-linear-gradient(to bottom, rgba(140, 229, 208, .26) 0 1px, transparent 1px 12px) right 4px top 14px / 6px calc(100% - 28px) no-repeat;
+  content: none;
 }
 .catalog-page #cases .case-card .collection-art,
 .practice-card-visual {
@@ -406,16 +395,10 @@
 .lab-card-visual::after {
   content: "";
   position: absolute;
-  inset: 8px;
+  inset: 0;
   z-index: 2;
-  border-radius: 7px;
   pointer-events: none;
-  border: 1.5px solid rgba(184, 155, 94, .46);
-  box-shadow: inset 0 0 0 3px rgba(101, 214, 179, .10);
-  mask-image:
-    linear-gradient(to right, #000 26px, transparent 26px, transparent calc(100% - 26px), #000 calc(100% - 26px)),
-    linear-gradient(to bottom, #000 18px, transparent 18px, transparent calc(100% - 18px), #000 calc(100% - 18px));
-  mask-composite: intersect;
+  box-shadow: inset 0 1px 0 rgba(190, 240, 220, .14), inset 0 0 22px rgba(5, 16, 12, .34);
 }
 .catalog-page #cases .case-card .collection-art::after,
 .practice-card-visual::after {
@@ -445,34 +428,36 @@
 .practice-index .lab-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.085); }
 .catalog-page :is(#all-labs .home-lab-card, #cases .case-card):hover { transform: none; }
 .catalog-page #product-business .home-thought-card .collection-art {
-  --thought-frame: rgba(54, 96, 76, .30);
-  --thought-inner-gap: rgba(246, 250, 245, .58);
-  --thought-inner-line: rgba(132, 142, 102, .26);
-  --thought-corner: rgba(45, 92, 70, .62);
+  --thought-frame: rgba(46, 98, 108, .32);
+  --thought-inner-gap: rgba(242, 248, 248, .54);
+  --thought-inner-line: rgba(168, 134, 68, .36);
+  --thought-corner: rgba(46, 98, 108, .64);
+  --thought-gold: rgba(168, 134, 68, .72);
   aspect-ratio: 5/3;
   max-height: 240px;
   padding: 20px 22px;
   isolation: isolate;
   background:
-    radial-gradient(ellipse 76% 68% at 20% 14%, rgba(255, 255, 253, .82), transparent 72%),
-    linear-gradient(to right, rgba(60, 102, 80, .085) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(to bottom, rgba(60, 102, 80, .085) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(to right, rgba(60, 102, 80, .13) 1px, transparent 1px) 0 0 / 100px 100px,
-    linear-gradient(to bottom, rgba(60, 102, 80, .13) 1px, transparent 1px) 0 0 / 100px 100px,
-    linear-gradient(155deg, #f6faf5 0%, #ecf4ec 56%, #e3efe4 100%);
+    radial-gradient(ellipse 74% 66% at 18% 14%, rgba(255, 255, 255, .86), transparent 68%),
+    radial-gradient(ellipse 62% 58% at 86% 86%, rgba(126, 186, 194, .20), transparent 70%),
+    repeating-radial-gradient(circle at 86% 108%, transparent 0 38px, rgba(46, 98, 108, .12) 38px 39px),
+    linear-gradient(to right, rgba(46, 98, 108, .08) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(to bottom, rgba(46, 98, 108, .08) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(155deg, #f2f8f8 0%, #e9f2f2 56%, #e1eded 100%);
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art {
-  --thought-frame: rgba(154, 198, 172, .34);
-  --thought-inner-gap: rgba(29, 44, 36, .52);
-  --thought-inner-line: rgba(206, 194, 142, .26);
-  --thought-corner: rgba(168, 214, 184, .66);
+  --thought-frame: rgba(146, 206, 224, .34);
+  --thought-inner-gap: rgba(22, 37, 44, .54);
+  --thought-inner-line: rgba(228, 198, 131, .34);
+  --thought-corner: rgba(158, 214, 232, .68);
+  --thought-gold: rgba(228, 198, 131, .72);
   background:
-    radial-gradient(ellipse 76% 68% at 20% 14%, rgba(146, 206, 172, .12), transparent 72%),
-    linear-gradient(to right, rgba(146, 194, 166, .10) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(to bottom, rgba(146, 194, 166, .10) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(to right, rgba(146, 194, 166, .16) 1px, transparent 1px) 0 0 / 100px 100px,
-    linear-gradient(to bottom, rgba(146, 194, 166, .16) 1px, transparent 1px) 0 0 / 100px 100px,
-    linear-gradient(155deg, #25362d 0%, #1d2c24 100%);
+    radial-gradient(ellipse 74% 66% at 18% 14%, rgba(146, 206, 224, .12), transparent 68%),
+    radial-gradient(ellipse 62% 58% at 86% 86%, rgba(114, 188, 204, .14), transparent 70%),
+    repeating-radial-gradient(circle at 86% 108%, transparent 0 38px, rgba(146, 206, 224, .13) 38px 39px),
+    linear-gradient(to right, rgba(146, 206, 224, .085) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(to bottom, rgba(146, 206, 224, .085) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(155deg, #1f333b 0%, #16252c 100%);
 }
 .catalog-page #product-business .home-thought-card .collection-art::before {
   content: "";
@@ -480,14 +465,14 @@
   inset: 14px 16px;
   z-index: 0;
   border-radius: 6px;
-  background: radial-gradient(ellipse 88% 84% at 50% 50%, rgba(255, 255, 254, .90) 56%, rgba(246, 251, 246, .48) 100%);
-  border: 1px solid rgba(58, 102, 80, .14);
+  background: radial-gradient(ellipse 88% 84% at 50% 50%, rgba(255, 255, 255, .86) 54%, rgba(242, 248, 248, .44) 100%);
+  border: 1px solid rgba(46, 98, 108, .16);
   box-shadow: none;
   pointer-events: none;
 }
 :root[data-theme="dark"] .catalog-page #product-business .home-thought-card .collection-art::before {
-  background: radial-gradient(ellipse 88% 84% at 50% 50%, rgba(28, 43, 35, .86) 56%, rgba(28, 43, 35, .44) 100%);
-  border-color: rgba(154, 198, 172, .18);
+  background: radial-gradient(ellipse 88% 84% at 50% 50%, rgba(22, 38, 46, .82) 54%, rgba(22, 38, 46, .42) 100%);
+  border-color: rgba(146, 206, 224, .20);
   box-shadow: none;
 }
 .catalog-page #product-business .home-thought-card .collection-art::after {
@@ -501,14 +486,15 @@
     inset 0 0 0 3px var(--thought-inner-gap),
     inset 0 0 0 4px var(--thought-inner-line);
   background:
-    linear-gradient(var(--thought-corner), var(--thought-corner)) 0 0 / 12px 1.5px no-repeat,
-    linear-gradient(var(--thought-corner), var(--thought-corner)) 0 0 / 1.5px 12px no-repeat,
-    linear-gradient(var(--thought-corner), var(--thought-corner)) 100% 0 / 12px 1.5px no-repeat,
-    linear-gradient(var(--thought-corner), var(--thought-corner)) 100% 0 / 1.5px 12px no-repeat,
-    linear-gradient(var(--thought-corner), var(--thought-corner)) 0 100% / 12px 1.5px no-repeat,
-    linear-gradient(var(--thought-corner), var(--thought-corner)) 0 100% / 1.5px 12px no-repeat,
-    linear-gradient(var(--thought-corner), var(--thought-corner)) 100% 100% / 12px 1.5px no-repeat,
-    linear-gradient(var(--thought-corner), var(--thought-corner)) 100% 100% / 1.5px 12px no-repeat;
+    linear-gradient(var(--thought-gold), var(--thought-gold)) top center / 36px 2px no-repeat,
+    linear-gradient(var(--thought-corner), var(--thought-corner)) 0 0 / 14px 1.5px no-repeat,
+    linear-gradient(var(--thought-corner), var(--thought-corner)) 0 0 / 1.5px 14px no-repeat,
+    linear-gradient(var(--thought-corner), var(--thought-corner)) 100% 0 / 14px 1.5px no-repeat,
+    linear-gradient(var(--thought-corner), var(--thought-corner)) 100% 0 / 1.5px 14px no-repeat,
+    linear-gradient(var(--thought-corner), var(--thought-corner)) 0 100% / 14px 1.5px no-repeat,
+    linear-gradient(var(--thought-corner), var(--thought-corner)) 0 100% / 1.5px 14px no-repeat,
+    linear-gradient(var(--thought-corner), var(--thought-corner)) 100% 100% / 14px 1.5px no-repeat,
+    linear-gradient(var(--thought-corner), var(--thought-corner)) 100% 100% / 1.5px 14px no-repeat;
   pointer-events: none;
 }
 .catalog-page #product-business .home-thought-card .collection-art img {
@@ -633,6 +619,33 @@
 .art-pulse-fault { stroke: var(--art-fault); }
 :is(.subject,.lab-card):is(:hover,:focus-visible) .art-pulse {
   opacity: 1; animation: art-travel 1.45s linear infinite;
+}
+/* Motherboard & Logic Analyzer intricate vector backdrop for lab covers */
+.art-backdrop { pointer-events: none; }
+.art-pcb-trace { fill: none; stroke: #6aa692; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .44; }
+.art-pcb-via circle { fill: #0c221b; stroke: #e4c683; stroke-width: 1.2; opacity: .78; }
+.art-pcb-smd rect { fill: #163b2f; stroke: #7cb8a4; stroke-width: 1; opacity: .54; }
+.art-pcb-frame { fill: none; stroke: #8ab8a6; stroke-width: 1; opacity: .32; }
+.art-pcb-well { stroke: #d8bc7a; stroke-width: .9; stroke-dasharray: 6 4; stroke-opacity: .38; }
+.art-pcb-tick { stroke: #8ce5d0; stroke-width: 1; opacity: .26; }
+.art-pcb-tick-major { opacity: .56; }
+.art-pcb-clk { fill: none; stroke: #8ce5d0; stroke-width: 1.15; opacity: .58; }
+.card-illustration .art-pcb-clk-label {
+  fill: #8ce5d0; font: 700 10px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: .08em; opacity: .66;
+}
+.art-pcb-fiducial { opacity: .82; }
+.art-pcb-fid-outer { fill: #0a1c16; stroke: #d8bc7a; stroke-width: 1.2; }
+.art-pcb-fid-inner { fill: none; stroke: #8ce5d0; stroke-width: 1; }
+.art-pcb-fid-dot { fill: #d8bc7a; }
+.art-pcb-fid-cross { fill: none; stroke: #d8bc7a; stroke-width: 1; }
+.art-bg-pulse {
+  fill: none; stroke: var(--art-data); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 10 90; opacity: .20; transition: opacity .24s ease;
+}
+.art-bg-pulse-gold { stroke: var(--art-gold); }
+:is(.subject,.lab-card):is(:hover,:focus-visible) .art-bg-pulse {
+  opacity: .88; animation: art-travel 2.2s linear infinite;
 }
 @keyframes art-travel { to { stroke-dashoffset: -100; } }
 .art-corner-loop,.art-inner-loop { fill: none; stroke: var(--art-gold); stroke-width: 2.4; }
@@ -863,20 +876,6 @@
   .project-page,
   .labs-index,
   .practice-index { --home-gutter: max(var(--page-gutter), 76px); }
-
-  /* Keep the glass within the reading column so it clears both corner flourishes. */
-  .home-masthead { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .home-masthead[data-scrolled] {
-    background: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border-bottom-color: transparent;
-  }
-  .home-masthead[data-scrolled] > header {
-    background: var(--masthead-glass);
-    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-    border-bottom-color: var(--masthead-line);
-  }
 }
 @media (min-width: 901px) {
   .catalog-page:has(.home-intro) .quick-index { grid-column: span 2; }
@@ -1039,6 +1038,7 @@
   :is(.subject,.lab-card):is(:hover,:focus-visible) .art-schematic { transform: scale(var(--art-scale, 1)); }
   .collection-grid .subject:is(:hover,:focus-visible) strong span { transform: none; }
   :is(.subject,.lab-card):is(:hover,:focus-visible) .art-pulse { opacity: 0; animation: none; }
+  :is(.subject,.lab-card):is(:hover,:focus-visible) .art-bg-pulse { opacity: .20; animation: none; }
 }
 
 @media (max-width: 520px) {

@@ -23,13 +23,21 @@ def contribution_text(item):
     return str(item)
 
 
+PROJECT_SPECS = {
+    "student-course": ("SPEC · TX / LOCK", "backend"),
+    "heat-station": ("SPEC · EDGE → CLOUD", "iot"),
+    "review-planner": ("SPEC · LLM / RULES", "ai"),
+}
+
+
 def home_projects(projects):
     cards = []
     for project in projects:
         title = escape(project["title"])
+        spec, accent = PROJECT_SPECS.get(project["slug"], ("SPEC · SYSTEM", "backend"))
         cards.append(f"""
 <a class="portfolio-card" href="{project_url(project)}">
-  <div class="portfolio-cover">
+  <div class="portfolio-cover" data-spec="{escape(spec, quote=True)}" data-accent="{escape(accent, quote=True)}">
     <img src="shared/project-covers/{quote(project["slug"])}.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async" fetchpriority="low">
   </div>
   <div class="portfolio-card-copy">
@@ -367,6 +375,7 @@ def project_page(project, projects, current_index, detail, notes, labs, screensh
 
     cover_src = f'../../shared/project-covers/{quote(project["slug"])}.webp'
     project_no = f"PROJECT {current_index + 1:02d}"
+    spec, accent = PROJECT_SPECS.get(project["slug"], ("SPEC · SYSTEM", "backend"))
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -401,7 +410,7 @@ def project_page(project, projects, current_index, detail, notes, labs, screensh
           </nav>
         </div>
         <figure class="project-hero-cover">
-          <div class="portfolio-cover" data-project-no="{project_no}">
+          <div class="portfolio-cover" data-project-no="{project_no}" data-spec="{escape(spec, quote=True)}" data-accent="{escape(accent, quote=True)}">
             <img src="{cover_src}" width="1536" height="1024" alt="{title} 项目视觉封面" fetchpriority="high" decoding="async">
           </div>
         </figure>

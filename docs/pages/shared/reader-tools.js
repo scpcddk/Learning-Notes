@@ -650,7 +650,7 @@
     }
 
     function onScroll() {
-      const next = scrollY > 1;
+      const next = scrollY > 8;
       if (next !== scrolled) {
         scrolled = next;
         masthead.toggleAttribute('data-scrolled', next);

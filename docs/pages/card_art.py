@@ -24,13 +24,89 @@ def label(x, y, text, style="label"):
     return f'<text class="art-{style}" x="{x}" y="{y}">{escape(str(text))}</text>'
 
 
+def _lab_motherboard_backdrop(key):
+    gold = f"cover-{key}-gold"
+    well = f"cover-{key}-well"
+    fingers_top = "".join(
+        f'<rect x="{188 + i * 11}" y="0" width="5" height="8" rx="1.2" fill="url(#{gold})" opacity=".72"/>'
+        for i in range(24)
+    )
+    fingers_bot = "".join(
+        f'<rect x="{188 + i * 11}" y="392" width="5" height="8" rx="1.2" fill="url(#{gold})" opacity=".72"/>'
+        for i in range(24)
+    )
+    ticks_l = "".join(
+        f'<line x1="11" y1="{96 + i * 12}" x2="{18 if i % 4 == 0 else 14.5}" y2="{96 + i * 12}" '
+        f'class="art-pcb-tick{" art-pcb-tick-major" if i % 4 == 0 else ""}"/>'
+        for i in range(18)
+    )
+    ticks_r = "".join(
+        f'<line x1="629" y1="{96 + i * 12}" x2="{622 if i % 4 == 0 else 625.5}" y2="{96 + i * 12}" '
+        f'class="art-pcb-tick{" art-pcb-tick-major" if i % 4 == 0 else ""}"/>'
+        for i in range(18)
+    )
+    fiducials = "".join(
+        f'<g class="art-pcb-fiducial">'
+        f'<circle cx="{cx}" cy="{cy}" r="7" class="art-pcb-fid-outer"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="3.2" class="art-pcb-fid-inner"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="1.2" class="art-pcb-fid-dot"/>'
+        f'<path d="M{cx - 10} {cy}h2.5m15 0h2.5M{cx} {cy - 10}v2.5m0 15v2.5" class="art-pcb-fid-cross"/>'
+        f'</g>'
+        for cx, cy in ((24, 26), (616, 26), (24, 374), (616, 374))
+    )
+    defs = (
+        f'<linearGradient id="{gold}" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0%" stop-color="#f2da9a"/><stop offset="100%" stop-color="#a88442"/></linearGradient>'
+        f'<radialGradient id="{well}" cx="50%" cy="50%" r="56%">'
+        '<stop offset="0%" stop-color="#0a1c16" stop-opacity=".62"/>'
+        '<stop offset="72%" stop-color="#0a1c16" stop-opacity=".28"/>'
+        '<stop offset="100%" stop-color="#0a1c16" stop-opacity="0"/></radialGradient>'
+    )
+    backdrop = (
+        '<g class="art-backdrop">'
+        # Corner 45-degree multi-lane differential PCB buses
+        '<path class="art-pcb-trace" d="M0 42h36l20 20h30 M0 52h31l20 20h26 M0 62h26l20 20h22 M44 0v20l16 16h44"/>'
+        '<path class="art-pcb-trace" d="M640 42h-36l-20 20h-30 M640 52h-31l-20 20h-26 M640 62h-26l-20 20h-22 M596 0v20l-16 16h-44"/>'
+        '<path class="art-pcb-trace" d="M0 358h38l18-18h40 M0 348h33l18-18h30 M0 338h28l18-18h22"/>'
+        '<path class="art-pcb-trace" d="M640 358h-38l-18-18h-40 M640 348h-33l-18-18h-30 M640 338h-28l-18-18h-22"/>'
+        # Hover-activated differential bus pulses
+        '<path class="art-bg-pulse" d="M0 42h36l20 20h30" pathLength="100"/>'
+        '<path class="art-bg-pulse art-bg-pulse-gold" d="M640 52h-31l-20 20h-26" pathLength="100"/>'
+        '<path class="art-bg-pulse art-bg-pulse-gold" d="M0 348h33l18-18h30" pathLength="100"/>'
+        '<path class="art-bg-pulse" d="M640 358h-38l-18-18h-40" pathLength="100"/>'
+        # Terminal plated vias
+        '<g class="art-pcb-via">'
+        '<circle cx="86" cy="62" r="2.4"/><circle cx="77" cy="72" r="2.4"/><circle cx="104" cy="36" r="2.4"/>'
+        '<circle cx="554" cy="62" r="2.4"/><circle cx="563" cy="72" r="2.4"/><circle cx="536" cy="36" r="2.4"/>'
+        '<circle cx="96" cy="340" r="2.4"/><circle cx="81" cy="330" r="2.4"/>'
+        '<circle cx="544" cy="340" r="2.4"/><circle cx="559" cy="330" r="2.4"/>'
+        '</g>'
+        # Side SMD footprints
+        '<g class="art-pcb-smd">'
+        '<rect x="15" y="138" width="9" height="20" rx="1.5"/><rect x="15" y="168" width="9" height="20" rx="1.5"/><rect x="15" y="198" width="9" height="20" rx="1.5"/>'
+        '<rect x="616" y="138" width="9" height="20" rx="1.5"/><rect x="616" y="168" width="9" height="20" rx="1.5"/><rect x="616" y="198" width="9" height="20" rx="1.5"/>'
+        '</g>'
+        f'{fingers_top}{fingers_bot}'
+        '<rect class="art-pcb-frame" x="11" y="13" width="618" height="374" rx="10"/>'
+        f'<rect class="art-pcb-well" x="34" y="32" width="572" height="340" rx="8" fill="url(#{well})"/>'
+        f'{ticks_l}{ticks_r}'
+        # Bottom micro logic analyzer CLK rail (below y=374 legend clearance)
+        '<path class="art-pcb-clk" d="M138 386h16v-6h14v6h14v-6h14v6h22v-6h14v6h14v-6h14v6h28v-6h14v6h14v-6h14v6h14v-6h14v6h26v-6h14v6h14v-6h14v6h22"/>'
+        '<text class="art-pcb-clk-label" x="114" y="387">CLK</text>'
+        f'{fiducials}'
+        '</g>'
+    )
+    return defs, backdrop
+
+
 def cover(key, content, height=400, variant="lab"):
     glass = f"cover-{key}-glass"
+    extra_defs, backdrop = _lab_motherboard_backdrop(key) if variant == "lab" else ("", "")
     return (f'<svg class="card-illustration art-{variant}-cover" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 {height}"'
             f' aria-hidden="true" focusable="false" style="--art-glass:url(#{glass})">'
             f'<defs><linearGradient id="{glass}" x2=".9" y2="1">'
-            '<stop class="art-glass-light"/><stop class="art-glass-shade" offset="1"/></linearGradient></defs>'
-            f'<g class="art-schematic">{content}</g></svg>')
+            f'<stop class="art-glass-light"/><stop class="art-glass-shade" offset="1"/></linearGradient>{extra_defs}</defs>'
+            f'{backdrop}<g class="art-schematic">{content}</g></svg>')
 
 
 def pipeline():
