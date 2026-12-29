@@ -388,36 +388,36 @@ docker logs
 
 ### 4. 镜像分层与构建缓存
 
-* [ ] 🔴 镜像层的概念
-* [ ] 🔴 只读层与容器可写层
-* [ ] 🟡 OverlayFS 与写时复制（Copy-on-Write）（*新增底层原理*）
-* [ ] 🔴 构建缓存的作用
-* [ ] 🔴 缓存失效的原因
-* [ ] 🔴 Dockerfile 指令顺序的影响
-* [ ] 🟡 `docker history`
-* [ ] 🟡 `docker build --no-cache`
+* [x] 🔴 镜像层的概念
+* [x] 🔴 只读层与容器可写层
+* [x] 🟡 OverlayFS 与写时复制（Copy-on-Write）（*新增底层原理*）
+* [x] 🔴 构建缓存的作用
+* [x] 🔴 缓存失效的原因
+* [x] 🔴 Dockerfile 指令顺序的影响
+* [x] 🟡 `docker history`
+* [x] 🟡 `docker build --no-cache`
 * [ ] ⚪ BuildKit 基础
 * [ ] ⚪ BuildKit 缓存挂载
-* [ ] 🟡 构建日志的阅读
+* [x] 🟡 构建日志的阅读
 
 ### 5. 多阶段构建
 
-* [ ] 🔴 多阶段构建的目的
-* [ ] 🟡 构建阶段与运行阶段
-* [ ] 🔴 `FROM ... AS builder`
-* [ ] 🔴 `COPY --from=builder`
-* [ ] 🔴 JDK 构建与 JRE 运行分离
-* [ ] 🟡 Python 项目依赖管理与镜像瘦身
-* [ ] 🟡 多阶段构建和普通构建的区别
+* [x] 🔴 多阶段构建的目的
+* [x] 🟡 构建阶段与运行阶段
+* [x] 🔴 `FROM ... AS builder`
+* [x] 🔴 `COPY --from=builder`
+* [x] 🔴 JDK 构建与 JRE 运行分离
+* [x] 🟡 Python 项目依赖管理与镜像瘦身
+* [x] 🟡 多阶段构建和普通构建的区别
 
 ### 6. 镜像管理扩展
 
 * [ ] 🟡 `docker save` / `docker load`
 * [ ] ⚪ `docker export` / `docker import`
 * [ ] ⚪ `docker commit`
-* [ ] 🟡 `docker push`
+* [x] 🟡 `docker push`
 * [ ] 🟡 镜像离线迁移
-* [ ] 🔴 镜像标签与版本管理
+* [x] 🔴 镜像标签与版本管理
 * [ ] 🟡 镜像架构：amd64 与 arm64
 * [ ] ⚪ 多架构镜像基本概念
 

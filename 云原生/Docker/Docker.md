@@ -1249,21 +1249,32 @@ flowchart TB
     class WEB2 right;
 ```
 
-即使两个容器执行同一命令并产生相同输出，它们也各有自己的容器 ID、可写层和运行记录。启用日志记录时，可用容器名或容器 ID 分别查看日志。如果程序读取的文件位于各自的可写层，容器内的不同写入也可能改变程序结果。 [Docker 容器日志](https://docs.docker.com/reference/cli/docker/container/logs/) · [§3.5.2 修改已有文件](#352-修改已有文件copy-up)
+即使两个容器执行同一命令并产生相同输出，它们也各有自己的容器 ID、可写层和运行记录。启用日志记录时，可用容器名或容器 ID 分别查看日志。如果程序读取的文件位于各自的可写层，容器内的不同写入也可能改变程序结果。 [Docker 容器日志](https://docs.docker.com/reference/cli/docker/container/logs/) · [§3.5.2 OverlayFS 与写时复制](#352-修改已有文件copy-up)
 
 > [!NOTE]
 > **写入发生在各自的可写层。** 假设没有配置共享挂载，`web1` 写入可写层的 `/tmp/test.txt` 只出现在 `web1` 的文件系统中。需要共享文件时，可以把同一个卷挂载到两个容器中。
 
 ---
 
-#### 3.5.2 修改已有文件：copy-up
+<a id="352-修改已有文件copy-up"></a>
 
-以 **OverlayFS 的典型 copy-up 行为**为例。假设镜像中的 `/app/config.txt` 内容为 `hello`，两个容器都没有在 `/app` 配置挂载。
+#### 3.5.2 OverlayFS 与写时复制（Copy-on-Write）
 
-1. **读取原文件**：文件未被修改时，可以从镜像只读层读取 `hello`。
-2. **首次修改数据**：`web1` 要把内容改为 `world`，文件系统先按需将文件复制到 `web1` 的可写层，这称为 **copy-up**。
-3. **写入自己的版本**：修改发生在可写层，同一路径优先呈现这一层的文件；镜像中的原文件保持不变。
-4. **其他容器继续独立读取**：`web2` 的可写层没有这次修改，仍从镜像读取 `hello`。 [Docker OverlayFS 读写机制](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#modifying-files-or-directories)
+Docker 在 Linux 上常用 **OverlayFS**（联合文件系统）将多层只读镜像层与顶层容器可写层合并为一个统一的根目录视图。容器读写文件时采用**写时复制（Copy-on-Write，CoW）**机制： [Docker OverlayFS 存储驱动](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/)
+
+| 操作 | OverlayFS 的处理方式 | 对镜像只读层的影响 |
+| :--- | :--- | :--- |
+| **读文件** | 从可写层向下逐层查找，命中后直接读取，**零拷贝** | 不修改 |
+| **改文件（copy-up）** | 首次修改只读层中的文件时，先把**完整文件**复制到容器可写层，再修改这份副本 | 不修改（仅覆盖当前容器视图） |
+| **删文件（whiteout）** | 只读层无法直接删除；在可写层创建**隐藏标记（whiteout 文件）**遮蔽底层文件（删目录时创建不透明目录） | 不修改（底层文件仍在磁盘上） |
+
+**示例：修改镜像已有文件**
+
+假设镜像中的 `/app/config.txt` 内容为 `hello`，`web1` 和 `web2` 都没有在 `/app` 配置挂载：
+
+1. **读取原文件**：文件未被修改时，两个容器都直接从镜像只读层读取 `hello`。
+2. **首次修改触发 copy-up**：`web1` 要把内容改为 `world`，OverlayFS 先将该文件复制到 `web1` 的可写层，再写入 `world`。
+3. **视图各自独立**：同一路径优先呈现可写层版本；镜像原文件和 `web2` 均不受影响。
 
 预期读取结果：
 
@@ -1273,7 +1284,11 @@ flowchart TB
 | `web1` | `world` |
 | `web2` | `hello` |
 
-copy-up 按需处理要修改的文件，**不是创建容器时就复制整份镜像**。普通可写层的修改相互独立；显式共享挂载中的写入则可以共同可见，见 [§3.3.5](#335-mount-namespace-与挂载视图隔离)。
+> [!TIP]
+> **写时复制带来的两条工程推论**
+>
+> - **容器启动为何只要零点几秒**：`docker run` 无需复制几百 MB 的整份镜像，只需挂载现有只读层并在顶部叠一层空的可写层；copy-up 仅在真正修改文件时按需发生。
+> - **写密集或大文件修改避开可写层**：OverlayFS 的 copy-up 是**文件级**的，即使只改大文件中的几个字节也会先拷贝整份文件；数据库、日志等频繁写入场景应挂载 Volume，绕开存储驱动的 CoW 开销（见 [§7.1](#42-数据挂载三种方式)）。普通可写层的改动相互独立，需要多容器共享写入时改用共享挂载（见 [§3.3.5](#335-mount-namespace-与挂载视图隔离)）。
 
 ---
 
@@ -2278,11 +2293,18 @@ docker image inspect hello-world:latest
 
 ##### 4.5.1.2 只查目标平台
 
-用 `--format` 指定 Go 模板。下面的写法将 `.Os` 和 `.Architecture` 用 `/` 拼接，输出形如 `linux/amd64`。 [Docker 输出格式](https://docs.docker.com/engine/cli/formatting/)
+用 `--format`（可简写为 **`-f`**）指定 Go 模板，只提取所需字段。下面的写法将 `.Os` 和 `.Architecture` 用 `/` 拼接，输出形如 `linux/amd64`： [Docker 输出格式](https://docs.docker.com/engine/cli/formatting/)
 
 ```powershell
 docker image inspect --format '{{.Os}}/{{.Architecture}}' hello-world:latest
 ```
+
+模板语法拆解（以 `'{{.Architecture}}'` 为例）：
+
+- **外层单引号 `'…'`**：防止终端（Shell）提前解析大括号或变量。
+- **`{{ … }}`**：Go 模板取值占位符，输出括号内表达式的值。
+- **`.`**：代表 `inspect` 返回的最顶层 JSON 对象。
+- **`Architecture`**：JSON 字段名，**严格区分大小写**（嵌套字段用点号继续展开，如 `.Config.Cmd`）。
 
 > [!TIP]
 > `--format` 适合只取少数字段：输出是纯文本，便于直接阅读、复制或交给脚本判断，不必在整段 JSON 中查找。
@@ -2320,6 +2342,24 @@ docker image inspect --format '{{.Id}}' hello-lab:v1
 
 > [!CHECK]
 > 两次输出相同，说明两个引用指向同一个镜像对象，而不是复制了一份镜像。需要脚本判断时，确认两次查询都成功且返回非空，再用 `-eq` 比较；打标签后预期结果为真。 [Engine 镜像 ID 字段](https://raw.githubusercontent.com/moby/moby/docker-v29.5.2/api/types/image/image_inspect.go) · [PowerShell `-eq`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_comparison_operators#equality-operators)
+
+##### 4.5.2.3 命名格式与生产版本规范
+
+镜像的完整引用格式为：
+
+```text
+[仓库地址/][命名空间/]镜像名:标签
+```
+
+例如 `docker.io/library/nginx:1.25-alpine` 或 `myuser/myapp:1.0.0`。标签本质类似 Git tag，是指向同一镜像 ID 的可读指针，不会占用额外磁盘空间。
+
+**推荐标签规范：**
+
+- **语义化版本号**（如 `v1.0.0`、`v1.0.1`）：用于正式发布版本，便于直观识别与回滚。
+- **日期 + Git Commit ID**（如 `20261229-a3f9c1`）：用于 CI/CD 自动化构建，一眼追溯到具体代码提交。
+
+> [!WARNING]
+> **生产环境严禁只用 `:latest`。** `:latest` 只是省略标签时的默认值，并不代表“最新或稳定”；反复覆盖推送后无法确认线上运行的准确版本，出现故障时也无旧标签可供回滚。Digest 固定、GHCR 权限及回滚策略详见 [镜像仓库与版本管理](镜像仓库与版本管理.md)。
 
 ---
 
@@ -2383,20 +2423,72 @@ docker image inspect '替换为删除前记录的完整镜像ID'
 
 **构建结果保存在哪里。** 使用默认的 Docker 构建驱动时，`docker build` 成功后会将镜像导入构建所用的 Docker Engine 的镜像存储。向 Registry 发布需要显式推送，例如构建后执行 `docker push`，或在适用的构建命令里指定推送输出。 [默认 Docker 构建驱动](https://docs.docker.com/build/builders/drivers/docker/) · [构建输出方式](https://docs.docker.com/build/exporters/)
 
-镜像交给兼容的 Linux 服务器时，可以走镜像仓库或传输归档文件。
+将镜像交付到其他机器运行，通常采用**在线镜像仓库**或**离线归档文件**两种方式，跨设备部署时还需核对 **CPU 架构**。
 
-- **通过镜像仓库**。为镜像添加指向目标仓库的完整引用，有权限的源机器用 `docker push` 发布，目标服务器用同一个引用执行 `docker pull`。 [镜像仓库与版本管理](镜像仓库与版本管理.md)
-- **通过归档文件**。在开发机把镜像导出为 `app.tar`。 [`docker save` 参考](https://docs.docker.com/reference/cli/docker/image/save/)
+---
 
-  ```powershell
-  docker save -o app.tar my-spring-app:1.0
-  ```
+#### 4.6.1 在线分发：通过镜像仓库推送与拉取
 
-  把 `app.tar` 传到 Linux 服务器，在文件所在目录执行加载。导入后可用 `docker image ls` 核对镜像和标签。 [`docker load` 参考](https://docs.docker.com/reference/cli/docker/image/load/)
+目标服务器能访问公网或企业私有仓库（如 Docker Hub、阿里云容器镜像服务 ACR、自建 Harbor）时，标准推送流程分 3 步：
 
-  ```bash
-  docker load -i app.tar
-  ```
+```bash
+# 1. 登录目标仓库（省略地址默认登录 Docker Hub）
+docker login
+# 登录私有或云厂商仓库示例：docker login registry.example.com
+
+# 2. 按目标仓库规范重打标签（须包含命名空间/仓库前缀，否则无权推送）
+docker tag myapp:1.0.0 myuser/myapp:1.0.0
+
+# 3. 推送镜像到仓库
+docker push myuser/myapp:1.0.0
+```
+
+推送完成后，目标服务器执行 `docker pull myuser/myapp:1.0.0` 即可拉取运行。GHCR 令牌登录、Digest 精确拉取与 CI 凭证管理详见 [镜像仓库与版本管理](镜像仓库与版本管理.md)。
+
+> [!NOTE]
+> **为什么推送前要先 `docker tag` 加上 `myuser/`？** 直接推送不带命名空间的短名称（如 `myapp:1.0.0`）时，Docker 默认将其解析到 Docker Hub 的官方仓库 `library/`（`nginx`、`alpine` 所在位置），普通账号没有写入权限会被直接拒绝；加上自己的用户名或私有仓库前缀后，Docker 才能定位到目标账号仓库。
+
+---
+
+#### 4.6.2 离线迁移：`docker save` 与 `docker load`
+
+当目标服务器处于**内网或断网环境**、无法连接镜像仓库时，可将镜像导出为单个 `.tar` 归档文件，通过 `scp` 或移动存储拷贝到目标机再导入： [`docker save` 参考](https://docs.docker.com/reference/cli/docker/image/save/) · [`docker load` 参考](https://docs.docker.com/reference/cli/docker/image/load/)
+
+| 操作 | 命令示例 | 说明 |
+| :--- | :--- | :--- |
+| **导出镜像** | `docker save -o app-v1.tar myapp:1.0.0` | `-o`（`--output`）指定输出路径；打包完整镜像（保留只读层、构建历史与原始标签） |
+| **导入镜像** | `docker load -i app-v1.tar` | `-i`（`--input`）指定输入文件；可加 `-q`（`--quiet`）静默导入不刷屏，导入后用 `docker image ls` 核对 |
+
+离线部署整套服务时，也可以一次打包多个镜像（例如 `docker save -o bundle.tar myapp:1.0.0 mysql:8.0`）。切勿将 `save`/`load` 与容器快照命令 `export`/`import` 混用（见 [§4.5](#22--镜像深度操作)）。
+
+> [!WARNING]
+> **跨终端优先用 `-o` / `-i`，避免在 PowerShell 中用重定向**：Linux 教程常见 `docker save 镜像 > app.tar` / `docker load < app.tar` 写法，但在 Windows PowerShell（尤其是 5.1）中 `>` 会按文本编码改写输出流、可能破坏二进制 `.tar` 文件，且 PowerShell 不支持 `<` 输入重定向；统一使用 `-o` / `-i` 最稳妥。
+
+---
+
+#### 4.6.3 跨架构部署：`amd64` 与 `arm64`
+
+不同设备使用的 CPU 指令集不同，镜像构建与运行必须匹配目标架构：
+
+| 架构标识 | 常见别名 | 典型设备 |
+| :--- | :--- | :--- |
+| **`amd64`** | `x86_64` | 主流 Intel/AMD 的 Windows/Linux 电脑、常规 x86 云服务器 |
+| **`arm64`** | `aarch64` | Apple Silicon（M1–M4）Mac、树莓派、ARM 云服务器 |
+
+> [!WARNING]
+> **高频踩坑：`exec format error`。** 例如在 `arm64` 架构的 Mac 上直接执行 `docker build`，推到 `amd64` 架构的 Linux 云服务器运行，容器启动时会直接报错 `exec /usr/bin/java: exec format error`——原因是指令集架构不匹配，目标 CPU 无法执行另一种架构的机器码。
+
+**应对与核对方法：**
+
+```bash
+# 构建时通过 --platform <操作系统/CPU架构> 显式指定目标平台
+docker build --platform linux/amd64 -t myapp:1.0.0 .
+
+# 检查本地镜像的目标平台与架构（--format 语法见 §4.5.1.2）
+docker image inspect --format '{{.Os}}/{{.Architecture}}' myapp:1.0.0
+```
+
+Docker Desktop（Windows / macOS）默认内置 QEMU 跨架构仿真，可直接运行 `--platform` 跨架构构建；在原生 Linux 宿主机上执行跨架构构建前，需先确认已安装 QEMU / `binfmt_misc` 支持。 [Docker 多平台构建文档](https://docs.docker.com/build/building/multi-platform/)
 
 ---
 
@@ -2552,6 +2644,7 @@ docker inspect -f 'restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.St
 >
 > - **`CMD` 与 `ENTRYPOINT` 优先用 Exec Form**：保证应用主进程直接为 PID 1，正常响应 `docker stop`。若确实需要 Shell 展开环境变量（如 `$JAVA_OPTS`），显式写 `["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]`，用 `exec` 让应用取代 Shell 成为 PID 1（原理见 [§4.2.9](#429-docker-stop-的信号与-pid-1) 与 [§5.5](#34--实战模板spring-boot-生产级-dockerfile已修复优雅停机)）。
 > - **`RUN` 日常用 Shell Form**：构建期常需 `&&`、`||` 或环境变量拼接，且 `RUN` 在构建完成即结束，不涉及运行期优雅停机问题。
+> - **易混区分**：运行时附加参数是否会覆盖命令取决于 **`CMD` vs `ENTRYPOINT`**，与 Shell / Exec 写法无关；Exec Form 解决的是 **PID 1 与优雅停机**问题。
 
 ##### 5.1.2.2 `ENTRYPOINT` 与 `CMD` 的组合用法
 
@@ -2626,39 +2719,93 @@ HEALTHCHECK --interval=30s --timeout=3s \
 
 ### 5.2 镜像分层与构建缓存
 
-分层存储有三项收益：
+#### 5.2.1 镜像分层：只读镜像层与容器可写层
 
-- **节省磁盘空间**：不同镜像可以共享相同的镜像层。
-- **提高下载效率**：已经存在的相同镜像层不需要重复下载。
-- **提高构建效率**：重新构建镜像时，可以复用仍然有效的构建缓存。
+Docker 镜像不是一整块打包文件，而是采用**分层存储**（Union File System），由多层**只读层（Image Layers）**自下而上叠加而成： [Docker 镜像层与容器层](https://docs.docker.com/engine/storage/drivers/#container-and-layers)
 
-镜像采用**分层存储**（Union File System）：`RUN`、`COPY`、`ADD` 等通常生成文件系统层，`ENV`、`CMD`、`ENTRYPOINT` 等主要设置镜像元数据，并非每条指令都产生文件系统层。
+- **只读镜像层（Image Layers，Read Only）**：Dockerfile 中每条改动文件系统的指令（如 `FROM`、`COPY`、`ADD`、`RUN`）通常会生成一层只读层，构建完成后即锁定不可修改；`ENV`、`CMD`、`ENTRYPOINT`、`EXPOSE` 等主要写入镜像元数据，不一定产生文件系统层。
+- **容器可写层（Container Layer，Read/Write）**：执行 `docker run` 创建容器时，Docker 在所有只读层最上方叠加一层薄薄的可写层。容器内的新建、修改与删除都落在这层；`docker rm` 删除容器后，可写层随之清除，底层镜像不受影响（读/改/删的底层写时复制与 whiteout 机制见 [§3.5.2 OverlayFS 与写时复制](#352-修改已有文件copy-up)）。
 
-```dockerfile
-FROM eclipse-temurin:21-jre-alpine    # 引入基础镜像已有的层
-WORKDIR /app                          # 设置工作目录
-COPY target/app.jar app.jar           # 复制 JAR，内容变化影响后续缓存
-ENTRYPOINT ["java", "-jar", "app.jar"] # 设置启动元数据
+```mermaid
+%%{init: {"htmlLabels":true,"theme":"base","themeVariables":{"fontSize":"15px","lineColor":"#475569","edgeLabelBackground":"#ffffff","darkMode":false,"background":"#ffffff","primaryTextColor":"#172033"},"flowchart":{"curve":"linear","diagramPadding":12,"nodeSpacing":20,"rankSpacing":20,"padding":12,"wrappingWidth":660},"themeCSS":"background-color: #ffffff;"}}%%
+flowchart TB
+    RW("<div style='width:460px;text-align:center;line-height:1.5'><b style='font-size:17px'>容器可写层（Container Layer · Read/Write）</b><br/>docker run 时叠加；写入、copy-up 与 whiteout 落在此层，删容器即清空</div>")
+    subgraph RO["镜像只读层（Image Layers · Read Only · 打包锁定，多容器/多镜像共享）"]
+        direction TB
+        L3("<div style='width:440px;text-align:center;line-height:1.4'><b style='font-size:16px'>业务代码层</b>：COPY target/app.jar app.jar（变动频繁）</div>")
+        L2("<div style='width:440px;text-align:center;line-height:1.4'><b style='font-size:16px'>依赖与配置层</b>：RUN 安装依赖 / 配置环境（变动较少）</div>")
+        L1("<div style='width:440px;text-align:center;line-height:1.4'><b style='font-size:16px'>基础镜像层</b>：FROM eclipse-temurin:21-jre-alpine（底层共享）</div>")
+        L3 --- L2 --- L1
+    end
+
+    RW --> RO
+
+    classDef rw fill:#ffe49e,stroke:#ae7014,color:#172033,stroke-width:1px;
+    classDef l3 fill:#ffb5d4,stroke:#b84d82,color:#172033,stroke-width:1px;
+    classDef l2 fill:#b9ebff,stroke:#16789e,color:#172033,stroke-width:1px;
+    classDef l1 fill:#bdf5d8,stroke:#218555,color:#172033,stroke-width:1px;
+    class RW rw;
+    class L3 l3;
+    class L2 l2;
+    class L1 l1;
 ```
 
-- **关键规则：**
-  - **严格自上而下逐行执行**：镜像层是**只读**的，创建容器时 Docker 默认在镜像层之上添加容器自己的**可写层**。 [Docker 镜像层与容器层](https://docs.docker.com/engine/storage/drivers/#container-and-layers)
-  - **缓存命中与失效传导**：指令和所涉及文件内容未变时直接复用缓存（构建输出标记 `CACHED`）；某一层变化后，**该层及之后的所有层缓存全部失效**，需从变化处重新往下执行。
-  - **优化技巧**：将变化频率低的指令放前面（如依赖安装），变化高的放后面（如代码 COPY）。
+分层存储带来三项直接收益：
 
-- **最佳实践示例（优化前 vs 优化后）：**
+- **节省磁盘空间**：多个基于同一基础镜像（如 `alpine`、`eclipse-temurin:21-jre`）的镜像在磁盘上只存一份公共只读层。
+- **提高拉取效率**：`docker pull` 只需下载本地尚不存在的层，已有层直接跳过。
+- **加速重复构建**：重新执行 `docker build` 时，未发生变化的层可直接复用构建缓存。
 
-  ```dockerfile
-  # ❌ 优化前：每次代码改动都重新下载依赖
-  COPY . .                              # 代码和 pom.xml 一起复制
-  RUN mvn clean package -DskipTests     # 依赖+编译，缓存完全失效
-  
-  # ✅ 优化后：先复制 pom.xml 下载依赖，利用缓存
-  COPY pom.xml .
-  RUN mvn dependency:go-offline -B      # 依赖层缓存，pom.xml 不变就不重新下载
-  COPY src ./src
-  RUN mvn clean package -DskipTests -B  # 只有 src 变化时才重新编译
-  ```
+---
+
+#### 5.2.2 构建缓存与失效传导规则
+
+`docker build` 会将构建过的每一层存入本地**构建缓存（Build Cache）**。下次构建时，Docker **严格按 Dockerfile 从上到下的顺序逐行比对**： [Docker 构建缓存失效规则](https://docs.docker.com/build/cache/invalidation/)
+
+- **全局共享而非绑定单容器**：构建缓存归属于本机 Docker Daemon（BuildKit），而非某个容器或项目。Docker 基于「上一层缓存键 + 当前指令文本 + 涉及文件校验和」计算指纹；不同项目只要前几行完全一致（例如相同的 `FROM` 与 `WORKDIR`），也会自动复用同一份本地缓存。
+- **元数据指令同样参与缓存链**：`ENV`、`WORKDIR`、`CMD` 等指令不增加文件体积，但仍作为节点参与缓存比对。
+- **`RUN` vs `COPY`/`ADD` 的比对方式**：`RUN` 仅比对**指令文本本身**（不会主动检查外部软件源或网络资源内容是否变化）；`COPY` / `ADD` 除指令文本外，还会计算源**文件内容与元数据的校验和**（不含修改时间 `mtime`）。
+
+**导致缓存失效的 4 类原因：**
+
+1. **当前指令文本变化**（哪怕增减一个空格或包名）。
+2. **`COPY` / `ADD` 的源文件内容或元数据校验和变化**。
+3. **前面任意一层失效**（连锁传导）。
+4. **手动指定 `--no-cache`**，或当前指令依赖的 `ARG` 值发生变化。
+
+> [!IMPORTANT]
+> **缓存失效的连锁反应（铁律）**：每条指令命中缓存时，构建日志会标注 **`CACHED`** 并跳过执行；**一旦第 N 层缓存失效，第 N 层之后的所有层（N+1、N+2…）缓存全部跟着失效**，必须从第 N 层起重新执行。
+
+因此，编写 Dockerfile 应遵循 **“变动频率低的放前面，变动频率高的放后面”** 原则：先把基础环境、依赖清单和依赖安装放在前面，最后再复制频繁改动的业务源码。
+
+**优化前后对照（Maven 项目示例）：**
+
+```dockerfile
+# ❌ 慢写法：代码一改，COPY . . 失效，连带下一行每次重新下载全部依赖
+COPY . .
+RUN mvn clean package -DskipTests
+
+# ✅ 快写法：先拷依赖清单装依赖；只要 pom.xml 没变，前两层直接命中 CACHED
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+COPY src ./src
+RUN mvn clean package -DskipTests -B
+```
+
+---
+
+#### 5.2.3 分层排查与缓存控制
+
+构建镜像或排查“为什么镜像体积异常大 / 为什么没命中缓存”时，常用以下三种手段：
+
+| 工具 / 方法 | 用法示例 | 适用场景 |
+| :--- | :--- | :--- |
+| **查看分层历史** | `docker history myapp:1.0` | 查看每一层对应的 Dockerfile 指令与体积占用，定位镜像膨胀来源；加 `--no-trunc` 查看完整指令（见 [§4.5](#22--镜像深度操作)）。 |
+| **跳过缓存重建** | `docker build --no-cache -t myapp:1.0 .` | 强制忽略所有本地缓存、从头重新执行；常用于 `apt-get update` / `apk update` 命中旧缓存导致索引过期，或怀疑缓存状态异常时。 |
+| **读懂构建日志** | 观察 `docker build` 步骤输出 | 重点排查 3 项：**`CACHED` 标记**（定位首条未命中缓存的断裂点）、**步骤编号与耗时**（如 `[4/6] ... 38.2s` 定位慢步骤）、**退出与报错信息**（如 `exit code: 1`、`failed to solve`，向上回溯具体命令失败原因）。 |
+
+> [!TIP]
+> **分层与瘦身避坑（whiteout 效应）**：因为只读层无法改写，在后一条 `RUN` 里用 `rm` 删除前一条 `RUN` 留下的安装包或缓存，只会在新层写入 whiteout 隐藏标记，原文件仍留在旧层占用镜像体积。下载与清理必须合并在同一条 `RUN` 中完成（如 `apt-get update && apt-get install ... && rm -rf /var/lib/apt/lists/*`，见 [§10.1](#36-镜像优化技巧速查)）。
 
 ---
 
@@ -2742,10 +2889,33 @@ Thumbs.db
 
 ### 5.4 多阶段构建（Java 项目瘦身必用）
 
-构建阶段用 Maven + JDK 编译，运行阶段只保留 JRE，最终镜像不包含源码和构建工具
+#### 5.4.1 为什么需要多阶段构建
+
+编译打包阶段与上线运行阶段所需的环境差异很大：以 Spring Boot 应用为例，编译阶段需要完整的 **JDK + Maven + 源代码**，而运行阶段只需要 **JRE + 打包后的 `app.jar`**。
+
+普通单阶段构建会把编译器、源码和构建缓存全部留在最终镜像里，既臃肿又扩大攻击面。**多阶段构建（Multi-stage Builds）**允许在同一个 Dockerfile 中编写多个 `FROM`，默认**最终镜像只保留最后一个 `FROM` 阶段的内容**，前序阶段仅用于产出构建成品，其余中间产物全部丢弃。 [Docker 多阶段构建官方文档](https://docs.docker.com/build/building/multi-stage/)
+
+| 对比维度 | 普通单阶段构建 | 多阶段构建 |
+| :--- | :--- | :--- |
+| **Dockerfile 结构** | 单个 `FROM` | 2 个及以上 `FROM`，最后一个决定最终镜像 |
+| **最终镜像包含内容** | 源码 + 编译器（JDK / Maven / `gcc`）+ 运行产物 | 仅运行环境 + 编译后的成品 |
+| **典型体积（Java 示例）** | 约 600 MB～800 MB | 200 MB 以内（通常缩减 60%～80%） |
+| **安全性** | 容器内暴露源码与编译工具，攻击面较大 | 无源码与编译器，攻击面显著收窄 |
+| **分发与维护效率** | 镜像大导致 `push`/`pull` 慢；传统瘦身需多份 Dockerfile 与拷贝脚本 | 体积小、分发部署快，单份 Dockerfile 一体化构建 |
+
+---
+
+#### 5.4.2 核心语法与 Java 示例
+
+多阶段构建的核心语法由两条指令配合完成：
+
+- **`FROM <镜像> AS <别名>`**：开启一个全新的构建阶段并为其命名（如 `builder`）；每写一条新 `FROM` 都会抛开前序阶段的临时工具与缓存。
+- **`COPY --from=<别名> <源路径> <目标路径>`**：普通 `COPY` 从宿主机[构建上下文](#531-构建上下文)复制文件；加上 `--from=<别名>` 后则**跨阶段**从指定前序阶段的文件系统中精准抽取成品。
+
+Java 应用尤为受益于构建与运行分离：**JDK** 包含 JRE、编译器（`javac`）与调试工具，叠加 Maven 与本地 `.m2` 仓库常达 600～800 MB；而 **JRE** 仅保留 JVM 与核心类库，虽不能编译源码，但足以运行已打包的 `.jar`（配 Alpine 仅约 150 MB）。
 
 ```dockerfile
-# 第一阶段：构建
+# 第一阶段：构建（使用 Maven + JDK 编译打包，起别名 builder）
 FROM maven:3.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /build
 COPY pom.xml .
@@ -2753,7 +2923,7 @@ RUN mvn dependency:go-offline -B       # 缓存依赖，加速后续构建
 COPY src ./src
 RUN mvn clean package -DskipTests -B
 
-# 第二阶段：运行
+# 第二阶段：运行（仅用轻量 JRE，只取 builder 产出的 JAR）
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=builder /build/target/*.jar app.jar
@@ -2762,7 +2932,79 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 ```
 
 > [!SUCCESS]
-> **多阶段构建的效果**：镜像体积可从 600MB+ 降至 200MB 以内。
+> **多阶段构建的效果**：镜像体积可从 600MB+ 降至 200MB 以内，且最终镜像中不包含源码、Maven 与 JDK 编译器。
+
+---
+
+#### 5.4.3 跨语言复用：Python 编译依赖瘦身
+
+Python 虽然无需编译为 `.jar`，但安装含 C/C++ 扩展的库（如 `cryptography`、`psycopg2`、`numpy`）时常需临时安装 `gcc`、`build-essential` 等编译工具（约 200～400 MB），运行阶段却不再需要它们。
+
+通用做法是在构建阶段安装编译器，并将所有 `pip` 依赖集中装入独立虚拟环境（`/opt/venv`），便于运行阶段一条 `COPY --from=builder /opt/venv /opt/venv` 整体搬运并丢弃编译器：
+
+```dockerfile
+# 第一阶段：安装编译工具并把依赖装入独立虚拟环境
+FROM python:3.11-slim AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends gcc build-essential \
+    && python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 第二阶段：轻量运行镜像，只拷走虚拟环境与业务代码（不含 gcc）
+FROM python:3.11-slim
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+WORKDIR /app
+COPY app.py .
+CMD ["python", "app.py"]
+```
+
+> [!TIP]
+> **两个常用瘦身参数**：`pip install --no-cache-dir` 避免保留 pip 本地下载缓存；`apt-get install --no-install-recommends` 跳过非必需的推荐软件包，进一步减少镜像层体积。
+
+---
+
+#### 5.4.4 进阶：`COPY --from` 的三种来源
+
+`COPY --from=<来源>` 并不局限于单个 `builder` 阶段，它支持从以下 **3 类来源**复制文件： [Dockerfile `COPY --from` 参考](https://docs.docker.com/reference/dockerfile/#copy---from)
+
+| 来源类型 | 写法示例 | 典型用途与建议 |
+| :--- | :--- | :--- |
+| **同一 Dockerfile 的多个命名阶段** | `COPY --from=frontend ...` | 一个 Dockerfile 可含任意多个 `FROM`，最终阶段可分别从多个构建阶段汇集产物（如前端构建 + 后端构建合并打包）。**最常用**。 |
+| **外部现成镜像（本地或远程）** | `COPY --from=nginx:alpine /etc/nginx/nginx.conf /app/` | 无需额外写 `FROM` 阶段，直接从已有或远端镜像提取单个配置或工具文件；本地缺失时构建期会自动拉取。 |
+| **前序阶段的从 0 序号** | `COPY --from=0 /build/app.jar .` | 未写 `AS 别名` 时的按位引用。前序插入新阶段会导致序号整体错位，**实战一律优先使用 `AS 别名`**。 |
+
+**示例 1：同一 Dockerfile 从多个构建阶段汇集产物（前后端合并）**
+
+```dockerfile
+FROM node:20-alpine AS frontend
+WORKDIR /web
+COPY web/ .
+RUN npm install && npm run build
+
+FROM maven:3.9-eclipse-temurin-21 AS backend
+WORKDIR /api
+COPY api/ .
+RUN mvn clean package -DskipTests
+
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY --from=frontend /web/dist ./static
+COPY --from=backend /api/target/*.jar ./app.jar
+ENTRYPOINT ["java", "-jar", "app.jar"]
+```
+
+**示例 2：直接从外部现成镜像提取文件**
+
+```dockerfile
+FROM eclipse-temurin:21-jre-alpine
+# 无需为此单独写 FROM 阶段，直接提取目标镜像中的默认配置或独立工具
+COPY --from=nginx:alpine /etc/nginx/nginx.conf /app/nginx.conf
+```
+
+> [!WARNING]
+> **跨镜像拷贝二进制工具时的兼容性边界**：直接从外部镜像拷贝可执行文件时，需确认该程序与当前运行镜像的 CPU 架构及 C 标准库兼容（优先静态编译产物或同为 glibc/musl 环境，参见 [§1.4.2.4](#1424-宿主机软件为什么不能直接使用)）。
 
 ---
 
