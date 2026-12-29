@@ -170,13 +170,38 @@
   grid-column: 1 / -1;
   padding: 12px clamp(14px, 1.8vw, 23px);
 }
+:root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index {
+  background:
+    radial-gradient(ellipse 64% 88% at 86% 56%, rgba(116, 166, 138, .16), rgba(38, 69, 56, .08) 48%, transparent 76%),
+    linear-gradient(122deg, #162921 0%, #1d352a 42%, #244033 74%, #29483a 100%);
+  border-color: #3f5c4c;
+  box-shadow: inset 0 1px 0 rgba(229, 203, 148, .1), var(--card-shadow);
+}
 .catalog-page:has(.home-intro) #subjects .quick-index::before { content: none; }
+:root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index::before {
+  content: "";
+  background:
+    radial-gradient(ellipse 52% 62% at 85% 58%, transparent 26%, rgba(19, 36, 29, .58) 100%),
+    linear-gradient(90deg, #162921 0%, #1c3329f0 36%, #223d31c8 58%, #25413470 76%, #1b312740 100%);
+}
 .catalog-page:has(.home-intro) #subjects .quick-index-art {
   inset: 0 0 0 auto;
   width: 34%;
   height: 100%;
   object-position: right 62%;
   mask-image: linear-gradient(90deg, transparent, #000 30%);
+}
+:root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index-art {
+  filter: brightness(.6) contrast(1.16) saturate(1.1);
+  opacity: .9;
+  mask-image:
+    linear-gradient(90deg, transparent 4%, rgba(0, 0, 0, .52) 38%, #000 76%),
+    linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .86) 24%, #000 58%, rgba(0, 0, 0, .82) 86%, rgba(0, 0, 0, .38) 100%);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 4%, rgba(0, 0, 0, .52) 38%, #000 76%),
+    linear-gradient(180deg, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .86) 24%, #000 58%, rgba(0, 0, 0, .82) 86%, rgba(0, 0, 0, .38) 100%);
+  -webkit-mask-composite: source-in;
 }
 .catalog-page:has(.home-intro) #subjects .index-heading strong {
   font-size: clamp(25px, 2.15vw, 32px);
@@ -266,45 +291,58 @@
   }
   .catalog-page:has(.home-intro) #subjects .subject strong span { font-size: 16px; }
   .catalog-page:has(.home-intro) #subjects .quick-index {
-    --index-text-width: 60%;
+    --index-text-width: 72%;
     grid-column: span 2;
     justify-content: center;
-    padding: 12px clamp(14px, 1.5vw, 22px);
+    padding: 16px clamp(16px, 1.8vw, 26px);
   }
   .catalog-page:has(.home-intro) #subjects .quick-index::before {
     content: "";
-    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 92%, transparent) 52%, transparent 78%);
+    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 92%, transparent) 62%, transparent 86%);
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index::before {
-    background: linear-gradient(90deg, var(--index-surface) 0%, color-mix(in srgb, var(--index-surface) 92%, transparent) 50%, transparent 78%);
+    background:
+      radial-gradient(ellipse 46% 62% at 86% 60%, transparent 24%, rgba(19, 36, 29, .62) 100%),
+      linear-gradient(90deg, #162921 0%, #1c3329f2 34%, #213c30d8 54%, #2440338c 72%, #1d352a4a 88%, #182d2458 100%);
   }
   .catalog-page:has(.home-intro) #subjects .quick-index-art {
     width: 100%;
     object-position: right center;
-    mask-image: linear-gradient(90deg, transparent 42%, #000 80%);
+    mask-image: linear-gradient(90deg, transparent 48%, #000 84%);
   }
   :root[data-theme="dark"] .catalog-page:has(.home-intro) #subjects .quick-index-art {
-    filter: brightness(.92) contrast(1.04) saturate(1.06);
-    mask-image: linear-gradient(90deg, transparent 44%, #000 80%);
+    filter: brightness(.62) contrast(1.18) saturate(1.12);
+    opacity: .9;
+    mask-image:
+      linear-gradient(90deg, transparent 36%, rgba(0, 0, 0, .38) 58%, rgba(0, 0, 0, .9) 78%, #000 94%),
+      linear-gradient(180deg, rgba(0, 0, 0, .24) 0%, rgba(0, 0, 0, .86) 24%, #000 58%, rgba(0, 0, 0, .84) 86%, rgba(0, 0, 0, .36) 100%);
+    mask-composite: intersect;
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 36%, rgba(0, 0, 0, .38) 58%, rgba(0, 0, 0, .9) 78%, #000 94%),
+      linear-gradient(180deg, rgba(0, 0, 0, .24) 0%, rgba(0, 0, 0, .86) 24%, #000 58%, rgba(0, 0, 0, .84) 86%, rgba(0, 0, 0, .36) 100%);
+    -webkit-mask-composite: source-in;
   }
   .catalog-page:has(.home-intro) #subjects .index-heading strong {
-    font-size: clamp(19px, 1.55vw, 24px);
+    font-size: clamp(23px, 1.9vw, 30px);
+  }
+  .catalog-page:has(.home-intro) #subjects .index-heading > span {
+    font-size: 11.5px;
   }
   .catalog-page:has(.home-intro) #subjects .quick-index ol {
-    grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
-    gap: 0 10px;
-    margin-top: 5px;
+    grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+    gap: 0 14px;
+    margin-top: 10px;
   }
   .catalog-page:has(.home-intro) #subjects .quick-index a {
-    min-height: 34px;
-    gap: 5px;
-    padding: 3px 3px;
-    font-size: clamp(.82rem, .94vw, .93rem);
-    line-height: 1.25;
+    min-height: 40px;
+    gap: 7px;
+    padding: 5px 4px;
+    font-size: clamp(.95rem, 1.18vw, 1.15rem);
+    line-height: 1.3;
     white-space: nowrap;
   }
   .catalog-page:has(.home-intro) #subjects .quick-index a > span {
-    font-size: clamp(.72rem, .84vw, .84rem);
+    font-size: clamp(.84rem, .98vw, .96rem);
   }
 }
 @media (min-width: 1160px) {

@@ -149,9 +149,21 @@
   }
   .catalog-page .subject { display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow); overflow: hidden; transition: border-color .18s ease, box-shadow .18s ease; }
   .catalog-page .art { position: relative; isolation: isolate; display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: auto; aspect-ratio: 3/2; overflow: hidden; background: linear-gradient(to bottom, #fdfcf7 0%, #f6f4ec 72%, #eae4d4 100%); border-bottom: 1px solid var(--line); }
-  .catalog-page .art:not(.collection-art) { padding: 13px; }
+  .catalog-page .art:not(.collection-art) { padding: 11px; }
   .catalog-page .art img { position: relative; z-index: 1; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; transition: transform .3s ease; }
-  .catalog-page .art:not(.collection-art) img { border-radius: 4px; mix-blend-mode: multiply; }
+  .catalog-page .art:not(.collection-art) img {
+    border-radius: 0;
+    mix-blend-mode: multiply;
+    filter: brightness(1.05) contrast(1.05);
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent),
+      linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent),
+      linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent);
+    mask-composite: intersect;
+  }
   .catalog-page .art:not(.collection-art)::before {
     content: "";
     position: absolute;
@@ -340,7 +352,15 @@
       radial-gradient(ellipse 62% 50% at 50% 16%, rgba(162, 224, 192, .12), transparent 72%),
       radial-gradient(ellipse 92% 90% at 50% 50%, transparent 56%, rgba(10, 20, 15, .36) 100%);
   }
-  html[data-theme="dark"] .catalog-page .art:not(.collection-art) img { opacity: 1; mix-blend-mode: normal; filter: brightness(.93) contrast(1.04) saturate(1.07); }
+  html[data-theme="dark"] .catalog-page .art:not(.collection-art) img {
+    opacity: 1;
+    border-radius: 5px;
+    mix-blend-mode: normal;
+    -webkit-mask-image: none;
+    mask-image: none;
+    filter: brightness(.93) contrast(1.04) saturate(1.07);
+    box-shadow: 0 2px 10px rgba(8, 18, 13, .30);
+  }
   html[data-theme="dark"] .reader-page .section-cover { filter: brightness(.93) contrast(1.04) saturate(1.06); }
   html[data-theme="dark"] .brand :is(.brand-icon, .brand-symbol) { color: var(--bg); }
 
