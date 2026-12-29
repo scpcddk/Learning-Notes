@@ -1287,55 +1287,234 @@ def agent_four_group_experiment():
 
 
 def review_mips():
-    art = [trace("M60 300H580", "bus"), label(320, 342, "DATAPATH", "small")]
-    for index, (stage, device) in enumerate((("IF", "IMEM"), ("ID", "REGS"), ("EX", "ALU"),
-                                             ("MEM", "DMEM"), ("WB", "MUX"))):
-        x = 70 + 104 * index
-        art.extend((box(x, 120, 80, 116, "plate", 9), label(x + 40, 106, stage),
-                    label(x + 40, 182, device, "small"), dot(x, 300), dot(x + 80, 300)))
+    art = [
+        label(320, 52, "SINGLE-CYCLE MIPS / +NEW OP EXTENSION"),
+        trace("M58 66H582", "engrave"),
+        # Main 5-stage single-cycle datapath backbone
+        trace("M62 152H578", "trunk"),
+        signal("M62 152H78", "data"), dot(62, 152, 3.5, "active-pin"),
+        signal("M564 152H578", "data"), dot(578, 152, 3.5, "active-pin"),
+    ]
+    stages = (("PC/IF", "IMEM", 78), ("ID", "REGS", 176), ("EX", "ALU", 274),
+              ("MEM", "DMEM", 372), ("WB", "MUX", 470))
+    for index, (stage, device, x) in enumerate(stages):
+        art.extend((
+            box(x, 108, 76, 86, "plate", 8),
+            label(x + 38, 100, stage, "micro"),
+            dot(x, 152, 2.8), dot(x + 76, 152, 2.8),
+        ))
         if device == "ALU":
-            art.append(trace(f"M{x+16} 138L{x+66} 151V197L{x+16} 211V186L{x+28} 175L{x+16} 164z", "match"))
+            art.append(trace(f"M{x+16} 122L{x+60} 133V170L{x+16} 182V161L{x+27} 152L{x+16} 143z", "match"))
         else:
-            art.append(box(x + 14, 138, 52, 66, "chip", 5))
+            art.append(box(x + 13, 124, 50, 54, "chip", 5))
+        art.append(label(x + 38, 157, device, "small"))
         if index < 4:
-            art.extend((signal(f"M{x+80} 178h24", "data"),))
-    art.extend((signal("M550 236V300", "data"), label(430, 92, "+EXT", "micro"),
-                box(388, 66, 84, 26, "legend", 5), label(430, 84, "NEW OP", "small")))
+            art.append(signal(f"M{x+76} 152h22", "data"))
+    # Red incremental extension hardware & bypass (NEW OP)
+    art.extend((
+        box(210, 74, 108, 22, "plate-alert", 5),
+        label(264, 89, "+EXT MUX / JAL", "fault-note"),
+        signal("M214 108V85h-4", "fault"),
+        signal("M318 85h190v23", "fault"),
+        dot(318, 85, 3.5, "fault-pin"), dot(508, 108, 3.5, "fault-pin"),
+        # Lower-left: Two-level decoder truth table
+        box(58, 212, 266, 108, "plate", 8),
+        label(191, 232, "2-LEVEL DECODER · TRUTH TABLE", "micro"),
+        trace("M70 242H312", "engrave"),
+        box(70, 250, 56, 26, "region", 4), label(98, 267, "RegDst", "micro"),
+        box(132, 250, 56, 26, "region", 4), label(160, 267, "ALUSrc", "micro"),
+        box(194, 250, 56, 26, "chip", 4), label(222, 267, "MemWr", "micro"),
+        box(256, 250, 56, 26, "plate-alert", 4), label(284, 267, "Ext=1", "micro"),
+        box(70, 284, 118, 24, "chip", 4), label(129, 300, "ALUOp → 010", "micro"),
+        box(194, 284, 118, 24, "match", 4), label(253, 300, "NEW OP OK", "micro"),
+        # Lower-right: Critical path latency alignment
+        box(342, 212, 240, 108, "plate", 8),
+        label(462, 232, "CRITICAL PATH · TIMING", "micro"),
+        trace("M354 242H570", "engrave"),
+        box(356, 252, 42, 22, "region", 4), label(377, 267, "IF", "micro"),
+        box(402, 252, 36, 22, "region", 4), label(420, 267, "ID", "micro"),
+        box(442, 252, 46, 22, "match", 4), label(465, 267, "ALU", "micro"),
+        box(492, 252, 46, 22, "plate-alert", 4), label(515, 267, "MEM", "micro"),
+        box(542, 252, 26, 22, "chip", 4), label(555, 267, "WB", "micro"),
+        signal("M356 292H568", "signal"),
+        label(462, 310, "T_clk = 800 ps · +EXT ALIGN", "micro"),
+        # Bottom legend
+        trace("M58 334H582", "engrave"),
+        box(94, 344, 452, 26, "legend", 6),
+        dot(112, 357, 4, "legend-fault"),
+        label(328, 362, "单周期数据通路 · 红色增量硬件 · 两级译码 · 关键路径", "caption"),
+    ))
     return "".join(art)
 
 
 def review_wave():
-    art = [box(60, 70, 520, 280, "plate", 12), label(96, 112, "CLK", "small"),
-           label(96, 176, "D", "small"), label(96, 240, "Q", "small")]
-    art.append(trace("M140 128h40v-24h40v24h40v-24h40v24h40v-24h40v24h40v-24h40v24h40", "signal"))
-    art.append(trace("M140 192h40v-24h80v24h80v-24h80v24h80", "signal"))
-    art.append(signal("M180 256h40v-24h120v24h120", "data"))
-    art.extend((trace(f"M{x} 92V336", "inlay") for x in (180, 220, 300, 340, 420, 460, 540)))
-    art.extend((dot(180, 256, 4, "active-pin"), dot(460, 232, 4, "active-pin"),
-                label(430, 372, "SETUP / HOLD", "small")))
+    art = [
+        label(320, 52, "LOGIC DESIGN / WAVEFORM · FSM · K-MAP"),
+        trace("M58 66H582", "engrave"),
+        # Top panel: Latch vs DFF timing waveform comparison
+        box(58, 78, 524, 122, "plate", 8),
+        label(84, 106, "CLK", "micro"), label(84, 134, "D", "micro"),
+        label(84, 162, "LATCH", "micro"), label(84, 190, "DFF", "micro"),
+    ]
+    for x in (160, 220, 280, 340, 400, 460, 520):
+        art.append(trace(f"M{x} 88V194", "bus"))
+    art.extend((
+        box(274, 86, 14, 110, "sample-band", 3),
+        box(394, 86, 14, 110, "sample-band", 3),
+        # CLK square wave
+        signal("M116 108h44v-16h30v16h30v-16h30v16h30v-16h30v16h30v-16h30v16h30v-16h30v16h30v-16h30v16h30v-16h30v16h36", "data"),
+        # D input wave
+        trace("M116 138h68v-16h74v16h66v-16h104v16h136", "trace"),
+        # Latch level-sensitive wave
+        trace("M116 166h68v-16h74v16h66v-16h104v16h136", "signal"),
+        # DFF rising-edge triggered wave
+        signal("M116 194h104v-16h60v16h120v-16h60v16h104", "data"),
+        dot(220, 178, 3.8, "gold"), dot(280, 194, 3.8, "gold"), dot(400, 178, 3.8, "gold"),
+        label(552, 102, "EDGE", "fault-note"),
+        # Lower-left: Moore / Mealy FSM state diagram
+        box(58, 212, 260, 108, "plate", 8),
+        label(188, 232, "FSM · MOORE / MEALY", "micro"),
+        trace("M70 242H306", "engrave"),
+        dot(114, 280, 22, "comparator"), label(114, 285, "S0", "small"),
+        dot(190, 280, 22, "match"), label(190, 285, "S1", "small"),
+        dot(266, 280, 22, "comparator"), label(266, 285, "S2", "small"),
+        signal("M134 268Q152 248 170 268", "signal"),
+        signal("M210 268Q228 248 246 268", "data"),
+        trace("M252 296Q190 318 128 296", "trace"),
+        label(152, 254, "1/0", "micro"), label(228, 254, "1/1", "micro"),
+        # Lower-right: Mini K-Map + 4:1 MUX
+        box(334, 212, 248, 108, "plate", 8),
+        label(458, 232, "K-MAP & 4:1 MUX", "micro"),
+        trace("M346 242H570", "engrave"),
+    ))
+    kvals = ((1, 1, 0, 1), (0, 1, 1, 0))
+    for r, row in enumerate(kvals):
+        for c, val in enumerate(row):
+            cx, cy = 350 + c * 32, 252 + r * 28
+            art.extend((
+                box(cx, cy, 28, 24, "region" if val else "chip", 3),
+                label(cx + 14, cy + 16, str(val), "micro"),
+            ))
+    art.extend((
+        '<rect class="art-corner-loop" x="380" y="250" width="32" height="56" rx="7"/>',
+        signal("M482 280h24", "data"),
+        # Trapezoid 4:1 MUX symbol
+        trace("M508 250L546 260V298L508 308Z", "match"),
+        label(526, 283, "MUX", "micro"),
+        signal("M546 279h22", "signal"), dot(568, 279, 3.5, "active-pin"),
+        # Bottom legend
+        trace("M58 334H582", "engrave"),
+        box(94, 344, 452, 26, "legend", 6),
+        dot(112, 357, 4, "legend-ok"),
+        label(328, 362, "锁存器与 DFF 波形 · Moore/Mealy 状态机 · 卡诺图与 MUX", "caption"),
+    ))
     return "".join(art)
 
 
 def review_exam():
-    art = [box(140, 56, 360, 300, "plate", 12)]
-    for index in range(5):
-        y = 96 + index * 52
-        art.extend((dot(186, y, 9, "pin"), box(216, y - 12, 220, 24, "chip", 5),
-                    label(160, y + 6, str(1 + index), "small")))
-    art.extend((signal("M178 148l6 6 12-14", "data"), box(186, 330, 120, 40, "legend", 6),
-                label(246, 355, "100 PTS", "small"),
-                trace("M470 120h60M470 172h60M470 224h60", "engrave")))
+    art = [
+        label(320, 52, "COA FINAL EXAM / 100 PTS · RADAR · REVIEW"),
+        trace("M58 66H582", "engrave"),
+        # Left panel: 4-paper auto-grading exam sheet
+        box(58, 78, 240, 242, "plate", 8),
+        label(178, 98, "MOCK PAPER 01–04 · AUTO", "micro"),
+        trace("M70 108H286", "engrave"),
+    ]
+    rows = (
+        ("Q1 选择题 · 数字逻辑", "region", "✓", "micro"),
+        ("Q2 填空题 · 补码浮点", "region", "✓", "micro"),
+        ("Q3 大题 · MIPS 通路", "plate-alert", "✕", "fault-note"),
+        ("Q4 综合 · Cache 映射", "match", "✓", "micro"),
+    )
+    for idx, (text, style, mark, mstyle) in enumerate(rows):
+        y = 118 + idx * 38
+        art.extend((
+            box(70, y, 174, 28, style, 5),
+            label(157, y + 18, text, "micro"),
+            box(252, y, 34, 28, style, 5),
+            label(269, y + 18, mark, mstyle),
+        ))
+    art.extend((
+        box(70, 276, 216, 32, "match", 6),
+        label(178, 297, "SCORE  92 / 100  PTS", "small"),
+        # Upper-right: 5-axis chapter mastery radar chart
+        box(314, 78, 268, 146, "plate", 8),
+        label(448, 98, "CHAPTER MASTERY RADAR", "micro"),
+        trace("M326 108H570", "engrave"),
+        # Outer & inner pentagons centered at (448, 166)
+        trace("M448 118L494 151L476 205L420 205L402 151Z", "bus"),
+        trace("M448 142L471 158L462 185L434 185L425 158Z", "engrave"),
+        trace("M448 166V118M448 166L494 151M448 166L476 205M448 166L420 205M448 166L402 151", "engrave"),
+        # Mastery data polygon
+        '<polygon class="art-region" points="448,124 486,154 468,196 429,192 408,153" fill-opacity=".65"/>',
+        signal("M448 124L486 154L468 196L429 192L408 153Z", "data"),
+        dot(448, 124, 3.5, "active-pin"), dot(486, 154, 3.5, "active-pin"),
+        dot(468, 196, 3.5, "gold"), dot(429, 192, 3.5, "fault-pin"), dot(408, 153, 3.5, "active-pin"),
+        label(448, 114, "LOGIC", "micro"), label(518, 154, "MIPS", "micro"),
+        label(500, 212, "CPU", "micro"), label(394, 212, "CACHE", "micro"), label(376, 154, "I/O", "micro"),
+        # Lower-right: Wrong-question retest & Markdown export loop
+        box(314, 236, 268, 84, "plate", 8),
+        label(448, 255, "WRONG BOOK · RETEST PIPELINE", "micro"),
+        box(326, 268, 70, 36, "plate-alert", 5), label(361, 290, "错题本", "micro"),
+        box(414, 268, 68, 36, "region", 5), label(448, 290, "重练", "micro"),
+        box(500, 268, 70, 36, "match", 5), label(535, 290, ".MD 导出", "micro"),
+        signal("M396 286h18", "fault"), signal("M482 286h18", "data"),
+        # Bottom legend
+        trace("M58 334H582", "engrave"),
+        box(94, 344, 452, 26, "legend", 6),
+        dot(112, 357, 4, "legend-ok"),
+        label(328, 362, "4 套全真模考 · 章节雷达图 · 错题本重练 · MD 导出", "caption"),
+    ))
     return "".join(art)
 
 
 def review_pencil():
-    art = [box(96, 60, 448, 300, "plate", 12), label(140, 100, "A4", "small")]
-    art.extend((trace("M140 150h160v120h-160z", "inlay"),
-                trace("M340 150h160", "inlay"), trace("M340 190h160", "inlay"),
-                trace("M340 230h120", "inlay"), trace("M340 270h90", "inlay")))
-    art.extend((signal("M170 190l60 40", "data"), dot(268, 250, 4, "gold"),
-                trace("M480 330l56-96 28 16-56 96z", "match"),
-                label(520, 396, "REDRAW", "small")))
+    art = [
+        label(320, 52, "A4 SKETCH BOOK / RECALL & CHECK MODE"),
+        trace("M58 66H582", "engrave"),
+        # Left A4 sheet: Blank Recall Mode (dashed skeletons)
+        box(58, 78, 246, 242, "plate", 8),
+        box(72, 90, 92, 22, "chip", 4), label(118, 105, "A4 · 默写模式", "micro"),
+        dot(286, 100, 3.5, "pin"), dot(286, 114, 3.5, "pin"),
+        trace("M72 120H290", "engrave"),
+        # Dashed datapath boxes to fill in
+        '<rect class="art-bus" x="76" y="134" width="54" height="44" rx="5"/>',
+        label(103, 160, "PC ?", "micro"),
+        '<rect class="art-bus" x="150" y="134" width="58" height="44" rx="5"/>',
+        label(179, 160, "ALU ?", "micro"),
+        '<rect class="art-bus" x="228" y="134" width="58" height="44" rx="5"/>',
+        label(257, 160, "REG ?", "micro"),
+        trace("M130 156h20M208 156h20", "bus"),
+        # Dashed waveform grid to sketch
+        trace("M76 212H286M76 244H286M76 276H286", "bus"),
+        label(181, 204, "SKETCH TIMING & FSM", "micro"),
+        box(76, 290, 210, 18, "chip", 4), label(181, 303, "BLANK WORKSHEET · 6 PAGES", "micro"),
+        # Center dual-mode toggle signal
+        signal("M304 198H336", "signal"),
+        dot(320, 198, 11, "match"), label(320, 202, "⇄", "small"),
+        # Right A4 sheet: Check / Answer Mode (completed solid schematics)
+        box(336, 78, 246, 242, "plate", 8),
+        box(350, 90, 92, 22, "match", 4), label(396, 105, "A4 · 核对模式", "micro"),
+        box(504, 90, 64, 22, "region", 4), label(536, 105, "PRINT ✓", "micro"),
+        trace("M350 120H568", "engrave"),
+        # Completed datapath with ALU + control signal
+        box(354, 134, 54, 44, "region", 5), label(381, 160, "PC", "small"),
+        trace("M428 134L480 144V168L428 178V163L439 156L428 149z", "match"),
+        label(456, 160, "ALU", "micro"),
+        box(506, 134, 58, 44, "region", 5), label(535, 160, "REG", "small"),
+        signal("M408 156h20", "data"), signal("M480 156h26", "data"),
+        signal("M535 178v16H381v-16", "signal"),
+        # Completed waveform & FSM answer
+        signal("M356 236h26v-16h26v16h26v-16h26v16h26v-16h26v16h44", "data"),
+        dot(382, 220, 3, "gold"), dot(434, 220, 3, "gold"), dot(486, 220, 3, "gold"),
+        box(354, 254, 210, 24, "region", 4), label(459, 270, "CTRL: RegWr=1 · ALUSrc=0", "micro"),
+        box(354, 290, 210, 18, "match", 4), label(459, 303, "ANSWER KEY · VERIFIED ✓", "micro"),
+        # Bottom legend
+        trace("M58 334H582", "engrave"),
+        box(94, 344, 452, 26, "legend", 6),
+        dot(112, 357, 4, "legend-ok"),
+        label(328, 362, "6 页 A4 默写册 · 数据通路/波形/FSM · 默写/核对双模式", "caption"),
+    ]
     return "".join(art)
 
 
