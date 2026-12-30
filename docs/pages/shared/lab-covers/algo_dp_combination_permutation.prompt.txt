@@ -1,0 +1,8 @@
+Style family: Radiant, well-lit deep-jade (#163F31 to #245F4B) studio still-life with thick diamond-beveled optical glass, gleaming brushed champagne brass, vivid emerald/amber caustics, crisp soft contact shadows, faint antique-gold geometric floor traces, zero PCB capacitors, zero UI borders, 16:9 edge-to-edge.
+
+Lab: 动态规划：组合数与排列数 (algo_dp_combination_permutation).
+
+Bespoke 3D sculpture:
+- Dual-track brushed champagne-brass and beveled emerald glass `DP TABLE` instrument over illuminated `0`, `1`, `2`, `3` state pedestals.
+- Rear luminous jade-emerald `COMBINATION` (`1+2`) track with clean single-direction glass jump-arcs and `1` / `2` brass coin medallions.
+- Front warm coral-amber `PERMUTATION` (`2+1`, `ORDER MATTERS`) track with dual-branching order-sensitive glass jump-arcs.

@@ -1,0 +1,8 @@
+Style family: Bright luminous deep-emerald (#113328) studio still-life with thick diamond-beveled smoked/jade optical glass, gleaming brushed champagne brass, vivid mint-emerald and warm coral-amber internal glow, faint antique-gold geometric floor traces, zero PCB capacitors, zero UI borders, 16:9 edge-to-edge.
+
+Lab: LAB 03 · Agent 四组对照实验与能力分析 (agent_four_group_experiment).
+
+Bespoke 3D sculpture:
+- Tilted brushed champagne-brass and thick beveled translucent emerald-glass `BENCHMARK V2` precision test-bench console resting on machined brass feet.
+- 4 parallel machined brass LED tracks inlaid with luminous jewel beads: `CODEX` (23/23 emerald), `TRAE` (23/23 emerald), `PI` (22/23 emerald + 1 coral-amber fault ring), `DSH` (`WIN32 5` coral-amber hollow fault rings + glowing crystal `X`).
+- Suspended clear crystal ruler bar mounted on slim brass posts above the rear edge, laser-etched with `PLAN → EDIT → TEST → AUDIT`.

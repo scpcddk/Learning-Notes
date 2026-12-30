@@ -1,0 +1,8 @@
+Style family: Radiant, well-lit deep-jade (#163F31 to #245F4B) studio still-life with thick diamond-beveled optical glass, gleaming brushed champagne brass, vivid emerald/amber caustics, crisp soft contact shadows, faint antique-gold geometric floor traces, zero PCB capacitors, zero UI borders, 16:9 edge-to-edge.
+
+Lab: Java 线程池与任务调度 (java_thread_pool).
+
+Bespoke 3D sculpture:
+- Left `TASKS` optical glass funnel feeding gleaming jade crystal beads through a horizontal beveled glass `FIFO QUEUE` trough.
+- Right machined brushed champagne-brass rotary `EXECUTOR` turbine with glowing inner `CORE` chamber ring, outer `MAX` slots, and engraved `KEEP-ALIVE` scale.
+- Front-left tilted warm coral-amber crystal `REJECTED` deflector bouncing overflow amber beads onto an etched `X / ABORT` glass plate.

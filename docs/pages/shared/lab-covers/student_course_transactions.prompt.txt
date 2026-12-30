@@ -1,0 +1,8 @@
+Style family: Bright luminous deep-emerald (#113328) studio still-life with thick diamond-beveled smoked/jade optical glass, gleaming brushed champagne brass, vivid mint-emerald and warm coral-amber internal glow, faint antique-gold geometric floor traces, zero PCB capacitors, zero UI borders, 16:9 edge-to-edge.
+
+Lab: 学生选课系统事务与并发 (student_course_transactions).
+
+Bespoke 3D sculpture:
+- Large circular brushed champagne-brass `ATOMIC TX` boundary ring encircling a triangle of 3 beveled smoked-emerald glass database table pedestals (`USER`, `ROLE`, `TOKEN`) linked by luminous mint-emerald synchronization tubes (`REVOKE ×3 ✓`).
+- Central sculpted brushed-brass and emerald crystal padlock (`ROW LOCK`) enclosing a `COURSE` (`DRAFT → FROZEN`) glass record slab.
+- Right-front glowing coral-amber `X` crystal on an `AUDIT FAIL` plinth sending a curved `FK ROLLBACK` rewind arrow back to the brass boundary ring.

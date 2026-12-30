@@ -1,0 +1,7 @@
+Style family: Radiant, well-lit deep-jade (#163F31 to #245F4B) studio still-life with thick diamond-beveled optical glass, gleaming brushed champagne brass, vivid emerald/amber caustics, crisp soft contact shadows, faint antique-gold geometric floor traces, zero PCB capacitors, zero UI borders, 16:9 edge-to-edge.
+
+Lab: Spring Boot 心跳与事件接口回归 (spring_boot_heartbeat_events).
+
+Bespoke 3D sculpture:
+- Horizontal cylindrical crystal oscilloscope tube mounted in machined brushed-brass rings on a `HEARTBEAT` plinth, displaying a 3D glowing mint-emerald ECG waveform that flattens past a vertical brass `TIMEOUT` caliper gate.
+- Right end-cap branches into an upper coral-amber tube ringing a suspended glass alarm bell with double shockwave rings (`X DUP ALARM / A9/B10`) and a lower emerald glass tube passing through a crystal shield gate (`IDEMPOTENT / 1× ALARM ✓`).
