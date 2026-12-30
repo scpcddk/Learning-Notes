@@ -2753,6 +2753,88 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
 ---
 
+#### 12.2.12 自定义 Security 过滤器：执行位置与重复注册
+
+**执行顺序**：Security 过滤器链在 `DispatcherServlet` 之前运行，关键节点如下：
+
+```text
+SecurityContextHolderFilter   从 HttpSession 恢复上一次的登录态（请求一开始就已认证）
+        ↓
+自定义过滤器                  账号状态、租户、灰度等逐请求校验
+        ↓
+AuthorizationFilter           按路径与角色授权，不通过交给 EntryPoint 或 AccessDeniedHandler
+```
+
+`SecurityContextHolderFilter` 是框架内置的过滤器，配置 `.securityContext(...)` 后自动运行，不需要手写。它在一次请求的“一进一出”里各做一件事：
+
+- **进入时**：按 `HttpSessionSecurityContextRepository` 拿着 `JSESSIONID` 去服务端 Session 取出上次保存的 `SecurityContext`，放进当前线程的 `SecurityContextHolder`（`ThreadLocal`）。它默认**延迟加载**——真正有代码调用 `getAuthentication()` 时才去读 Session。
+- **离开时**：在 `finally` 中 `clearContext()` 清空当前线程，避免线程池复用时把上一个用户的身份串给下一个请求（生命周期细节见 12.2.11 第 1 节）。
+
+这决定了自定义卡口的位置：必须排在它**之后**，才读得到 `LoginIdentity`；排在 `AuthorizationFilter` **之前**，清空身份后授权关才会统一返回 401。
+
+**链是嵌套调用，不是顺序执行**：每个过滤器都在 `filterChain.doFilter(...)` 处“停住”，把请求交给下一层；等后面的过滤器与 Controller 全部执行完、原路返回，才继续跑自己 `doFilter` 后面的代码：
+
+```text
+门 A（SecurityContextHolderFilter）  挂上登录态 → doFilter(...) ─┐
+门 B（ActiveAccountFilter）        读登录态查库 → doFilter(...) ─┤
+门 C（AuthorizationFilter）        校验权限   → doFilter(...) ─┤
+Controller / Service               执行业务                      │
+  ← 逐层返回 ───────────────────────────────────────────────────┘
+门 A finally：clearContext()
+```
+
+因此 `clearContext()` 写在 `finally` 里，一定在整条请求处理完之后才执行；而门 B 提前清空上下文后，门 C 看到的就是匿名身份，直接按未认证返回 401。Servlet Filter、Spring MVC 拦截器（`preHandle` / `postHandle` / `afterCompletion`）、AOP 切面都是同一套“先进后出”的模型。
+
+**为什么“已登录但账号被停用”会返回 403**：`SecurityContextHolderFilter` 先把会话恢复成“已认证”，到了 `AuthorizationFilter`，按库中实时状态判断为不通过。框架只看到“已认证 + 不满足条件”，于是按“权限不足”走 `AccessDeniedHandler` 返回 403。语义上这属于“登录已失效”，应返回 401。
+
+**卡口写法**：在授权之前检查账号状态，失效就当场清空上下文并销毁会话，后续过滤器自然按匿名处理，统一落到 `AuthenticationEntryPoint`：
+
+```java
+public class ActiveAccountFilter extends OncePerRequestFilter {   // 不加 @Component
+
+    private final ObjectProvider<AppUserMapper> appUserMapperProvider;
+
+    public ActiveAccountFilter(ObjectProvider<AppUserMapper> appUserMapperProvider) {
+        this.appUserMapperProvider = appUserMapperProvider;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof LoginIdentity identity) {
+            AppUserMapper mapper = appUserMapperProvider.getIfAvailable();
+            if (mapper != null
+                    && !Integer.valueOf(1).equals(mapper.selectAccountStatusById(identity.userId()))) {
+                SecurityContextHolder.clearContext();          // 没收通行证
+                HttpSession session = request.getSession(false);
+                if (session != null) {
+                    session.invalidate();                      // 旧会话作废，避免下次又被恢复
+                }
+            }
+        }
+        filterChain.doFilter(request, response);               // 无论是否清理都要交棒
+    }
+}
+```
+
+注册时在安全配置里 `new` 出来放进链中：`http.addFilterBefore(new ActiveAccountFilter(appUserMapperProvider), AuthorizationFilter.class);`
+
+> [!warning] 自定义 Security 过滤器不要贴 `@Component`
+> 贴上 `@Component` 后，Spring Boot 会把容器中的 `Filter` Bean **再注册进外层的 Servlet 容器过滤器链**；随后 `addFilterBefore(...)` 又把它加进 Security 链，同一个请求就会跑两遍。
+>
+> 只在 Security 链中生效的过滤器**不加 `@Component`**，在安全配置里 `new` 出来交给 `addFilterBefore` / `addFilterAfter` 注册即可。普通全局过滤器（如 TraceId）贴 `@Component` 是正常做法，区别只在于“挂在哪条链上”。
+
+**三个易错点**：
+
+- 漏写 `filterChain.doFilter(request, response)` 时，请求停在该过滤器，前端只能收到空白响应。
+- 判断条件要同时满足 `authentication != null`、`isAuthenticated()`、`principal instanceof LoginIdentity`；匿名请求的 principal 是字符串 `"anonymousUser"`，直接强转会抛 `ClassCastException`。
+- 用 `ObjectProvider<AppUserMapper>` 而不是直接注入：无数据库的本地启动模式下 Bean 不存在，`getIfAvailable()` 返回 `null`，可以安全跳过。
+
+---
+
 ### 12.3 ProblemDetail：标准化错误响应（RFC 7807）
 
 ```java
@@ -2789,6 +2871,7 @@ Spring Security 的过滤器链在 `DispatcherServlet` **之前**执行。未认
 | --- | --- | --- | --- |
 | 未登录、凭证无效或已过期 | 匿名访问受保护资源 | `AuthenticationEntryPoint#commence` | 401 |
 | 已登录但权限不足；CSRF 校验失败 | 角色/权限不匹配 | `AccessDeniedHandler#handle` | 403 |
+| 已登录但账号已被停用 | 会话仍是“已认证”，授权阶段按库中状态判定不通过 | `AccessDeniedHandler#handle` | 403（语义错位，应在授权前清空上下文，见 12.2.12） |
 
 要让“门口保安”也返回同样的 JSON 结构，实现这两个接口并在 `exceptionHandling` 里注册（一个类可以同时 `implements` 多个接口，但只能 `extends` 一个类）：
 

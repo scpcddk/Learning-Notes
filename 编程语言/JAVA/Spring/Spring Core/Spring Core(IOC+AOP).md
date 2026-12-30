@@ -450,6 +450,32 @@ Spring Boot 自动配置的基础，自己写 Starter 时必用：
 
 > **示例**：只有存在`DataSource`类时才加载数据源配置
 
+**运行期可选依赖：`ObjectProvider<T>`**
+
+条件注解决定 Bean 是否注册；`ObjectProvider<T>` 决定“注册了就用、没注册就跳过”。典型场景：某个配置类在任何启动模式下都会加载，但它依赖的 Bean 只在特定模式（连数据库、开某个 `@Profile`）下才存在。
+
+| 写法 | 容器中没有该 Bean 时 |
+| --- | --- |
+| 直接注入 `T`（构造器参数、`@Bean` 方法参数） | 启动失败：`No qualifying bean of type '...' available`，整个应用起不来 |
+| `ObjectProvider<T>` + `getIfAvailable()` | 返回 `null`，可自行跳过 |
+| `ObjectProvider<T>` + `getObject()` | 抛 `NoSuchBeanDefinitionException` |
+
+```java
+private final ObjectProvider<AppUserMapper> appUserMapperProvider;
+
+public XxxFilter(ObjectProvider<AppUserMapper> appUserMapperProvider) {
+    this.appUserMapperProvider = appUserMapperProvider;
+}
+
+AppUserMapper mapper = appUserMapperProvider.getIfAvailable(); // 没有这个 Bean 时为 null
+if (mapper != null) {
+    // 正常使用
+}
+```
+
+- 注入 `ObjectProvider` 本身不会触发 Bean 解析，真正的查找推迟到调用 `getIfAvailable()` / `getObject()` 的那一刻。
+- `getIfUnique()` 在存在多个候选且无主 Bean 时返回 `null`，而不是抛 `NoUniqueBeanDefinitionException`。
+
 ---
 
 ### 3. 🔥 **Spring Boot 自动配置原理**

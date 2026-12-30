@@ -260,8 +260,8 @@ PyTorch
 * [x] 理解向量为什么可以表示信息
 * [x] 理解 Embedding 与 Token ID 的区别
 * [x] 理解向量之间可以计算相似度
-* [ ] 理解 Embedding 与语义关系
-* [ ] 理解 Embedding 的单个维度通常不是简单的人类可读属性
+* [x] 理解 Embedding 与语义关系
+* [x] 理解 Embedding 的单个维度通常不是简单的人类可读属性
 
 核心流程：
 
