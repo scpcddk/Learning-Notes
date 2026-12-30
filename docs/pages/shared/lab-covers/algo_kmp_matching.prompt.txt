@@ -1,0 +1,8 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: KMP 字符串匹配与 Nextval 构建 (algo_kmp_matching).
+
+Bespoke 3D sculpture:
+- Spoked polished champagne-gold tape reel feeding six beveled crystal blocks (`A`, `B`, `A`, `B`, `A`, `C`) along a brass optical track under standing gold `KMP` lettering.
+- Sliding optical lens head projecting bright mint light (`KMP · 6 CMP ✓`), arched above by a glowing amber-gold crystal `NEXTVAL` jump bridge.
+- Foreground coral-amber glass comparison bar (`BF · 22 CMP ×`).

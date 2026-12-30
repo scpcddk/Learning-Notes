@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: Docker 镜像与容器存储 (docker_storage).
+
+Bespoke 3D sculpture:
+- Left-center `OVERLAYFS` stack of 3 beveled emerald-to-mint crystal slabs (`BASE LAYER`, `RO LAYER`, `RW LAYER`) on gold pillars with a glowing coral-amber cube rising upward through a shaft (`COPY-UP ▲`).
+- Right independent crystal-and-gold persistent `VOLUME` (`mysql-data`) storage tank linked to `RW LAYER` by a horizontal mint-emerald `PERSIST ✓` optical pipe.

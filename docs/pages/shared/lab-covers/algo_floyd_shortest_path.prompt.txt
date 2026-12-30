@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: Floyd 最短路径与距离矩阵同步 (algo_floyd_shortest_path).
+
+Bespoke 3D sculpture:
+- Left circular polished gold and crystal `RADAR GRAPH` dial with 4 crystal nodes (`1`–`4`), bright mint-emerald shortest path beam `1 → 2 → 3` (`SHORTEST = 2`), and coral-amber bypassed edge (`RELAX K`).
+- Right tilted 4×4 crystal `DIST MATRIX` framed in polished gold linked via luminous glass/gold optical rods under bold 3D gold `FLOYD` header.

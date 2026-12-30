@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: Docker 容器网络与隔离机制 (docker_network).
+
+Bespoke 3D sculpture:
+- Two separated polished-gold and crystal bridge platforms: left `br-app` (`:8080` port gate, `WEB` and `API` crystal cubes joined by a mint-emerald `VETH OK ✓` glass arch) and right `br-data` (`DB` crystal cube inside a `NETNS` brass perimeter).
+- Central coral-amber `ISOLATED` glass barrier shield blocking a cross-bridge probe beam at a glowing `X`.
