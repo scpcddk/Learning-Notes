@@ -1,0 +1,10 @@
+Style master: Laser-Etched Crystal Glass Technical Plates (16:9, dark emerald #081B14 studio void, faint golden hairline perspective floor circuit lines, sleek brushed-brass double slotted display track, left-side suspended brushed-brass circular optical lens casting a warm golden diagonal light beam across three spaced, angled, diamond-beveled optical glass architectural plates).
+
+Lab: LAB 01 · MySQL 事务并发 (mysql_mvcc_concurrency — InnoDB MVCC, Read View, Undo Version Chain, Row Locks & Deadlock).
+
+Three crystal plates:
+1. Front plate (warm coral-amber beveled glass edge): Clean 3D laser-etched glowing amber technical diagram of a locked database row box (`CLUSTERED ROW` / `TRX 102`), geometric padlock icon, and `X BLOCKED` indicator.
+2. Middle hero plate (bright luminous jade-emerald beveled glass edge, illuminated vividly by the golden lens beam): Clean 3D laser-etched glowing mint-green `READ VIEW` (`100 101 102 103`) timeline slider bar, highlighted database row card (`TRX 101 · HIT`), and downward pointer arrow to `UNDO`.
+3. Rear plate (deep smoked emerald glass with crisp antique-gold etched lines): Clean 3D laser-etched `WAIT-FOR` / `DEADLOCK` cycle diagram showing square nodes `A` and `B` connected by opposing curved golden arrows.
+
+Constraints: Museum-grade optical crystal photography, real glass thickness and bevel refractions, razor-sharp crisp uppercase English labels only, zero Chinese characters, zero PCB capacitors, zero UI borders, generous clean dark emerald margins, pure edge-to-edge 16:9 composition.

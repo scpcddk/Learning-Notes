@@ -1,0 +1,8 @@
+Style family: Bright luminous deep-emerald (#113328) studio still-life with thick diamond-beveled smoked/jade optical glass, gleaming brushed champagne brass, vivid mint-emerald and warm coral-amber internal glow, faint antique-gold geometric floor traces, zero PCB capacitors, zero UI borders, 16:9 edge-to-edge.
+
+Lab: MySQL 索引与 B+ 树 (mysql_bplus_tree).
+
+Bespoke 3D sculpture:
+- 3-tier terraced crystal pyramid tree (`B+ TREE`): elevated `ROOT` smoked-emerald crystal prism belted in brushed brass connected downward by glowing golden optical rods to two `INTERNAL` branch prisms.
+- Foreground row of 4 thick crystal leaf-page blocks linked horizontally by golden bidirectional `LEAF CHAIN ⇄` optical rods; an illuminated jade-emerald search beam traces from Root through the left branch into the second leaf block (`INDEX HIT ✓`).
+- Rightmost leaf crystal block glows warm coral-amber and physically splits down the middle along a golden fracture beam (`PAGE SPLIT`).

@@ -164,7 +164,7 @@ def gallery(repo, labs, *, offline):
         tags = "".join(f"<li>{escape(tag)}</li>" for tag in lab.tags)
         number = lab.badge or (f"第 {lab.chapter} 章" if lab.chapter else lab.subject)
         art_key = lab.chapter if lab.subject == "计算机组成原理" else lab.source.stem
-        illustration = "" if offline else lab_art(art_key)
+        illustration = "" if offline else lab_art(art_key, base="../shared")
         visual = f'<div class="lab-card-visual">{illustration}</div>' if illustration else ""
         return (f'<a class="lab-card" href="{href}">{visual}<header><span>{escape(number)}</span>'
                 f'<span class="lab-badge">可交互演示</span></header><h3>{escape(lab.title)}</h3>'

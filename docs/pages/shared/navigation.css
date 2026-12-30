@@ -421,6 +421,19 @@
 .lab-card-visual .art-schematic { --art-scale: 1.09; transform: scale(var(--art-scale)); }
 .catalog-page #all-labs .home-lab-card:is(:hover, :focus-visible) .art-schematic,
 .lab-card:is(:hover, :focus-visible) .art-schematic { transform: translateY(-2px) scale(1.115); }
+.catalog-page #all-labs .home-lab-card .collection-art .lab-cover-img,
+.lab-card-visual .lab-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform .35s ease;
+}
+.catalog-page #all-labs .home-lab-card:is(:hover, :focus-visible) .lab-cover-img,
+.lab-card:is(:hover, :focus-visible) .lab-cover-img {
+  transform: scale(1.03);
+}
 .catalog-page #cases .case-card .art-schematic,
 .practice-card-visual .art-schematic { --art-scale: 1.06; transform: scale(var(--art-scale)); }
 .catalog-page #cases .case-card:is(:hover, :focus-visible) .art-schematic,

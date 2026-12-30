@@ -1,0 +1,8 @@
+Style family: Bright luminous deep-emerald (#113328) studio still-life with thick diamond-beveled smoked/jade optical glass, gleaming brushed champagne brass, vivid mint-emerald and warm coral-amber internal glow, faint antique-gold geometric floor traces, zero PCB capacitors, zero UI borders, 16:9 edge-to-edge.
+
+Lab: LAB 04 · TCP 连接与可靠传输 (tcp_reliable_transport).
+
+Bespoke 3D sculpture:
+- Left & right opposing tall smoked-emerald crystal prism towers capped in machined brushed brass (`CLIENT` and `SERVER`).
+- Mid-air diagonal optical signal exchange: clean antique-gold beams (`SYN`, `SYN+ACK`), a coral-amber beam shattering mid-flight at a glowing crystal `X` (`SEQ 201 LOST`), and a smooth luminous jade-emerald `FAST RETX` arc curving underneath.
+- Foreground horizontal brushed-brass micrometer track holding 6 thick beveled glass packet cubes (`#1`–`#6`), with a sliding brass-and-crystal `SLIDING WINDOW` caliper (`CWND = 4`) illuminating cubes `#2`, `#3`, `#4` in vivid jade-emerald.

@@ -1,6 +1,24 @@
 """Inline SVG illustrations for the computing labs and engineering case cards."""
 
+from functools import lru_cache
 from html import escape
+from pathlib import Path
+from urllib.parse import quote
+
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover - fallback when Pillow is absent
+    Image = None
+
+LAB_COVERS = Path(__file__).resolve().parent / "shared" / "lab-covers"
+
+
+@lru_cache(maxsize=None)
+def _lab_cover_dimensions(path):
+    if Image is None:
+        return 1344, 756
+    with Image.open(path) as image:
+        return image.size
 
 
 def box(x, y, width, height, style="plate", radius=12):
@@ -1543,7 +1561,13 @@ LAB_ART = {
 }
 
 
-def lab_art(key):
+def lab_art(key, *, base="shared"):
+    cover_file = LAB_COVERS / f"{key}.webp"
+    if cover_file.is_file():
+        width, height = _lab_cover_dimensions(cover_file)
+        src = f"{base.rstrip('/')}/lab-covers/{quote(str(key))}.webp"
+        return (f'<img class="lab-cover-img" src="{escape(src, quote=True)}"'
+                f' width="{width}" height="{height}" alt="" loading="lazy" decoding="async">')
     illustration = LAB_ART.get(key)
     return cover(f"lab-{key}", illustration()) if illustration else ""
 

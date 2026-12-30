@@ -1,0 +1,10 @@
+Style family: Bright luminous deep-emerald (#113328) studio still-life with thick diamond-beveled smoked/jade optical glass, gleaming brushed champagne brass, vivid mint-emerald and warm coral-amber internal glow, faint antique-gold geometric floor traces, zero PCB capacitors, zero UI borders, 16:9 edge-to-edge.
+
+Lab: LAB 02 · MyBatis 性能问题与优化对比 (mybatis_performance).
+
+Bespoke 3D sculpture:
+- Left (`MAPPER`): Brushed champagne-brass and smoked-emerald optical manifold block launching two contrasting parallel paths rightward:
+  - Upper path (`N+1 STORM`, `81 SQL`, `X · 280 ms`): Dense tangled bundle of glowing coral-amber optical glass capillary tubes choking through an amber warning ring into the upper slots.
+  - Lower hero path (`JOIN & BATCH`, `1 SQL · 12 ms ✓`): One thick crystal-clear luminous jade-emerald glass light-pipe gliding cleanly underneath.
+- Center (`HIKARICP`, `8 SLOTS`): Machined brass and crystal 8-slot rack where upper slots are crowded by amber tubes and the bottom slot carries the single emerald conduit cleanly.
+- Right (`INNODB`): Sculpted smoked-emerald glass database cylinder capped with brushed-brass rings receiving the glowing emerald conduit.

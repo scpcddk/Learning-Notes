@@ -141,6 +141,9 @@ def optimize_site_covers(output, *, pages=None):
         elif source.parent.name == "project-covers":
             widths = (480, 800, 1200)
             image_sizes = "(max-width:760px) calc(100vw - 40px), min(30vw, 450px)"
+        elif source.parent.name == "lab-covers" and not re.search(r'-[0-9a-f]{12}-\d+\.webp$', source.name):
+            widths = (480, 800, 1200)
+            image_sizes = "(max-width:600px) calc(100vw - 40px), (max-width:900px) 45vw, 460px"
         elif re.fullmatch(r'(?:.+-hero(?:-v\d+)?|(?:section|topic)-[\w-]+)\.(?:png|webp)', source.name):
             widths = (480, 960, 1440)
         else:
@@ -164,7 +167,7 @@ def optimize_site_covers(output, *, pages=None):
     for page in output.rglob('*.html') if pages is None else pages:
         text = page.read_text(encoding='utf-8')
         # Limit rewriting to the website's templates, preserving embedded original HTML.
-        if '<style data-design-system>' not in text and 'class="project-page"' not in text:
+        if '<style data-design-system>' not in text and 'class="project-page"' not in text and 'class="labs-index"' not in text:
             continue
         card_sizes = ('(max-width:600px) calc(100vw - 40px), (max-width:900px) 45vw, (max-width:1159px) 32vw, 320px'
                       if 'class="subjects root-catalog"' in text else
@@ -2447,7 +2450,8 @@ def build(output, repository, branch):
     (output / ".nojekyll").write_text("", encoding="utf-8")
     build_navigation(output, REPO, PAGE_ROOT, github, branch, DATA, READER_CONFIG, labs)
     project_pages = sorted((output / "projects").glob("*/index.html")) if (output / "projects").is_dir() else []
-    optimize_site_covers(output, pages=(output / "index.html", *project_pages))
+    labs_index = [output / "labs/index.html"] if (output / "labs/index.html").is_file() else []
+    optimize_site_covers(output, pages=(output / "index.html", *labs_index, *project_pages))
     optimize_large_webp_assets(output)
     prune_unreferenced_covers(output)
     build_manifest(output, repository)
@@ -2514,6 +2518,7 @@ def prune_unreferenced_covers(output):
         output / "shared" / "lab-index-art.webp",
         output / "shared" / "product-index-art.webp",
         *list((output / "shared" / "project-covers").glob("*.webp")),
+        *list((output / "shared" / "lab-covers").glob("*.webp")),
     ]
     removed = 0
     for path in candidates:

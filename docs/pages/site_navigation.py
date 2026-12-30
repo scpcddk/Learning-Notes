@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
-from shutil import copyfile, copytree, rmtree
+from shutil import copyfile, copytree, ignore_patterns, rmtree
 from urllib.parse import quote, unquote
 
 from PIL import Image
@@ -252,7 +252,7 @@ def home_collections(features, routes, featured_labs, labs, practices, labs_by_s
                                    quick_index_image("shared/lab-index-art.webp", (1774, 887)))]
     for index, (key, lab, name, summary, tags) in enumerate(featured_labs, 1):
         lab_cards.append(collection_card(
-            "home-lab", lab.url, f"LAB {index:02d} / {name}", lab.title, summary, tags, "启动交互实验", lab_art(key)
+            "home-lab", lab.url, f"LAB {index:02d} / {name}", lab.title, summary, tags, "启动交互实验", lab_art(key, base="shared")
         ))
     case_entries = [(short, f"practice/#{group}") for group, (_, short) in PRACTICE_GROUPS.items()
                     if practices[group]]
@@ -317,6 +317,11 @@ def build_navigation(output, repo, templates, github, branch, data_pattern, conf
     install_labs(repo, output, labs, github)
     shared = output / "shared"
     copytree(templates / "shared/project-covers", shared / "project-covers", dirs_exist_ok=True)
+    if (shared / "lab-covers").is_dir():
+        rmtree(shared / "lab-covers")
+    if (templates / "shared/lab-covers").is_dir():
+        copytree(templates / "shared/lab-covers", shared / "lab-covers", dirs_exist_ok=True,
+                 ignore=ignore_patterns("*.prompt.txt"))
     for name in ("home-book-chip.webp", "about-bird.webp", "lab-index-art.webp", "quick-index-art-dark.webp", "case-index-map-light.webp", "case-index-map-dark.webp", "product-index-art.webp",
                  "catalog-medieval-vine.webp", "grain.webp", "draft.svg", "traces.svg", "margin.svg"):
         (shared / name).write_bytes((templates / "shared" / name).read_bytes())
