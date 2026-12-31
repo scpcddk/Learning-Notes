@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="740" viewBox="0 0 1120 740" role="img" aria-labelledby="title desc">
+  <title id="title">AI Agent 执行边界与责任归属</title>
+  <desc id="desc">展示自主执行安全沙箱的隔离与威胁防护、三类责任归属与可归责性黑盒，以及企业级安全托管与法人责任兜底架构。</desc>
+  <defs>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#dc2626"/>
+    </marker>
+    <filter id="panel-shadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <g font-family="'Noto Sans CJK SC','Microsoft YaHei','PingFang SC','Heiti SC',sans-serif">
+    <!-- Outer Card Background -->
+    <rect width="1120" height="740" rx="18" fill="#f8fafc"/>
+
+    <!-- Dark Navy Header Banner -->
+    <path d="M18 0 H1102 A18 18 0 0 1 1120 18 V100 H0 V18 A18 18 0 0 1 18 0 Z" fill="#162133"/>
+    <text x="560" y="47" text-anchor="middle" font-size="26" font-weight="700" fill="#ffffff">AI Agent 执行边界：安全沙箱与责任归属</text>
+    <text x="560" y="76" text-anchor="middle" font-size="13.5" fill="#94a3b8">自主行动权与法律责任的清晰界定，决定了 Personal Agent 能否真正跑通商业闭环</text>
+
+    <!-- ==================== LEFT PANEL: 自主执行安全沙箱 ==================== -->
+    <rect x="28" y="122" width="516" height="422" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" filter="url(#panel-shadow)"/>
+    <text x="286" y="156" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">自主执行安全沙箱</text>
+
+    <!-- Isolated Runtime Sandbox Capsule -->
+    <rect x="172" y="190" width="218" height="222" rx="68" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <text x="281" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">隔离运行时沙箱</text>
+
+    <!-- Internal connection lines -->
+    <line x1="230" y1="264" x2="262" y2="294" stroke="#60a5fa" stroke-width="1.5"/>
+    <line x1="332" y1="264" x2="300" y2="294" stroke="#60a5fa" stroke-width="1.5"/>
+    <line x1="230" y1="354" x2="262" y2="324" stroke="#60a5fa" stroke-width="1.5"/>
+    <line x1="332" y1="354" x2="300" y2="324" stroke="#60a5fa" stroke-width="1.5"/>
+
+    <!-- 4 capability boxes inside sandbox -->
+    <rect x="184" y="236" width="90" height="34" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="229" y="258" text-anchor="middle" font-size="12" fill="#1e3a8a">浏览器自动化</text>
+
+    <rect x="288" y="236" width="90" height="34" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="333" y="258" text-anchor="middle" font-size="12" fill="#1e3a8a">API 连接</text>
+
+    <rect x="184" y="346" width="90" height="34" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="229" y="368" text-anchor="middle" font-size="12" fill="#1e3a8a">邮件与通信</text>
+
+    <rect x="288" y="346" width="90" height="34" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="333" y="368" text-anchor="middle" font-size="12" fill="#1e3a8a">支付与结账</text>
+
+    <!-- Core pill -->
+    <rect x="225" y="290" width="112" height="36" rx="8" fill="#2563eb"/>
+    <text x="281" y="313" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">AI Agent 核心</text>
+
+    <!-- Left Threats & User Barrier -->
+    <rect x="44" y="176" width="112" height="38" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
+    <text x="100" y="200" text-anchor="middle" font-size="12.5" font-weight="600" fill="#b91c1c">提示词注入攻击</text>
+    <path d="M158 202 Q170 212 162 234" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-red)"/>
+
+    <rect x="44" y="274" width="102" height="68" rx="9" fill="#f1f5f9" stroke="#475569" stroke-width="1.4"/>
+    <text x="95" y="303" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">用户意图与</text>
+    <text x="95" y="324" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">验证屏障</text>
+    <path d="M146 308 L170 308" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+    <!-- Right Threats -->
+    <rect x="408" y="176" width="118" height="38" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
+    <text x="467" y="200" text-anchor="middle" font-size="12.5" font-weight="600" fill="#b91c1c">恶意网页数据</text>
+    <path d="M405 202 Q394 214 402 236" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-red)"/>
+
+    <rect x="408" y="302" width="118" height="38" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
+    <text x="467" y="326" text-anchor="middle" font-size="12.5" font-weight="600" fill="#b91c1c">间接工具劫持</text>
+    <path d="M405 322 Q394 334 402 354" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-red)"/>
+
+    <!-- Left Panel Bottom 2 Cards -->
+    <rect x="44" y="434" width="234" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="60" y="460" font-size="13.5" font-weight="700" fill="#1e293b">沙箱化隔离执行</text>
+    <text x="60" y="484" font-size="12" fill="#475569">防止自主动作越权破坏用户</text>
+    <text x="60" y="505" font-size="12" fill="#475569">本地文件系统与真实资金账户。</text>
+
+    <rect x="292" y="434" width="234" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="308" y="460" font-size="13.5" font-weight="700" fill="#1e293b">护栏与实时监控</text>
+    <text x="308" y="484" font-size="12" fill="#475569">• SLA 边界与速率限制</text>
+    <text x="308" y="505" font-size="12" fill="#475569">• 最小权限原则与异常熔断</text>
+
+    <!-- ==================== RIGHT PANEL: 责任归属三角与黑盒 ==================== -->
+    <rect x="568" y="122" width="524" height="422" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" filter="url(#panel-shadow)"/>
+    <text x="830" y="156" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">责任归属三角与黑盒</text>
+
+    <!-- Top Responsibility Box: ① 平台与厂商缺陷 -->
+    <rect x="674" y="174" width="312" height="58" rx="9" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.4"/>
+    <text x="830" y="198" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e2d4d">① 平台与厂商缺陷</text>
+    <text x="830" y="219" text-anchor="middle" font-size="12" fill="#475569">模型幻觉 · 工具编排 Bug · 沙箱隔离失效</text>
+
+    <!-- 3-Color Triangle -->
+    <!-- Center of triangle around (830, 360), Apex (830, 248), BL (700, 444), BR (960, 444) -->
+    <!-- Top sector (Navy) -->
+    <polygon points="830,248 765,346 830,360 895,346" fill="#1e2d4d"/>
+    <!-- Bottom-Left sector (Blue) -->
+    <polygon points="765,346 700,444 830,444 830,360" fill="#3b72e6"/>
+    <!-- Bottom-Right sector (Crimson) -->
+    <polygon points="895,346 960,444 830,444 830,360" fill="#c8372d"/>
+    <!-- Subtle white dividing seams -->
+    <line x1="830" y1="360" x2="765" y2="346" stroke="#ffffff" stroke-width="2"/>
+    <line x1="830" y1="360" x2="895" y2="346" stroke="#ffffff" stroke-width="2"/>
+    <line x1="830" y1="360" x2="830" y2="444" stroke="#ffffff" stroke-width="2"/>
+
+    <!-- Center Black Box Circle -->
+    <circle cx="830" cy="366" r="64" fill="#0f172a" stroke="#ffffff" stroke-width="3.5"/>
+    <text x="830" y="340" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">可归责性黑盒</text>
+    <text x="830" y="363" text-anchor="middle" font-size="11.5" fill="#cbd5e1">当自主 Agent 造成</text>
+    <text x="830" y="381" text-anchor="middle" font-size="11.5" fill="#cbd5e1">资金或数据损失时</text>
+    <text x="830" y="403" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fbbf24">究竟由谁买单？</text>
+
+    <!-- Bottom-Left Responsibility Box: ② 用户意图与授权失误 -->
+    <rect x="590" y="462" width="232" height="64" rx="9" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.3"/>
+    <text x="706" y="488" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1d4ed8">② 用户意图与授权失误</text>
+    <text x="706" y="510" text-anchor="middle" font-size="12" fill="#475569">提示词含糊 · 疏忽授权 · 过度放权</text>
+
+    <!-- Bottom-Right Responsibility Box: ③ 第三方恶意攻击 -->
+    <rect x="838" y="462" width="232" height="64" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3"/>
+    <text x="954" y="488" text-anchor="middle" font-size="13.5" font-weight="700" fill="#b91c1c">③ 第三方恶意攻击</text>
+    <text x="954" y="510" text-anchor="middle" font-size="12" fill="#475569">恶意输入 · 提示词注入 · 污染接口</text>
+
+    <!-- ==================== BOTTOM PANEL: 企业级安全托管与责任兜底架构 ==================== -->
+    <rect x="28" y="576" width="1064" height="142" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" filter="url(#panel-shadow)"/>
+    <rect x="404" y="560" width="312" height="32" rx="16" fill="#1e293b"/>
+    <text x="560" y="581" text-anchor="middle" font-size="14.5" font-weight="600" fill="#ffffff">企业级安全托管与责任兜底架构</text>
+
+    <!-- Card 1 -->
+    <rect x="46" y="608" width="244" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="168" y="635" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">1. 虚拟隔离与沙箱</text>
+    <text x="168" y="661" text-anchor="middle" font-size="12" fill="#475569">封装容器运行，严格隔离权限</text>
+    <text x="168" y="681" text-anchor="middle" font-size="12" fill="#475569">阻断对本地环境与凭据的直连</text>
+
+    <!-- Card 2 -->
+    <rect x="308" y="608" width="244" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="430" y="635" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">2. 不可篡改操作审计</text>
+    <text x="430" y="661" text-anchor="middle" font-size="12" fill="#475569">全链路记录意图、输入与调用</text>
+    <text x="430" y="681" text-anchor="middle" font-size="12" fill="#475569">为事后定责与理赔提供客观证据</text>
+
+    <!-- Card 3 -->
+    <rect x="570" y="608" width="244" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="692" y="635" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">3. 法人主体与 AI 责任险</text>
+    <text x="692" y="661" text-anchor="middle" font-size="12" fill="#475569">拒绝追责研发个人，由法人兜底</text>
+    <text x="692" y="681" text-anchor="middle" font-size="12" fill="#475569">通过商业保险池明确赔付上限</text>
+
+    <!-- Card 4 -->
+    <rect x="832" y="608" width="242" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="953" y="635" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">4. 人工在环二次确认</text>
+    <text x="953" y="661" text-anchor="middle" font-size="12" fill="#475569">资金支付、外发与删改等高危动作</text>
+    <text x="953" y="681" text-anchor="middle" font-size="12" fill="#475569">强制触发人工审批与限额熔断</text>
+  </g>
+</svg>

@@ -1,0 +1,474 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="800" viewBox="0 0 1440 800" role="img" aria-labelledby="title desc">
+  <title id="title">Personal Agent 的商业化悖论与宏观约束</title>
+  <desc id="desc">全景概念封面图：展示自主 AI 助手面临的微观算力账本、受托代理冲突、安全与责任边界、宏观购买力约束四重商业化悖论及终局收敛思考。</desc>
+  <defs>
+    <!-- Blueprint subtle grid -->
+    <pattern id="bg-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0 L0 0 0 28" fill="none" stroke="#dbe5f0" stroke-width="0.7" opacity="0.65"/>
+    </pattern>
+
+    <!-- Background vertical gradient -->
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fbff"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f3f7fc"/>
+    </linearGradient>
+
+    <!-- Pill header gradient -->
+    <linearGradient id="navy-pill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1c2f4a"/>
+      <stop offset="100%" stop-color="#2c4464"/>
+    </linearGradient>
+
+    <!-- Cyborg left half (cool silver-blue) -->
+    <linearGradient id="cyborg-cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef5fc"/>
+      <stop offset="55%" stop-color="#cbdbe9"/>
+      <stop offset="100%" stop-color="#96afc7"/>
+    </linearGradient>
+
+    <!-- Cyborg right half (warm brass-gold) -->
+    <linearGradient id="cyborg-warm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6dec0"/>
+      <stop offset="55%" stop-color="#d4a36a"/>
+      <stop offset="100%" stop-color="#a8763e"/>
+    </linearGradient>
+
+    <!-- Dome radial glow -->
+    <radialGradient id="dome-glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#dbeafe" stop-opacity="0.9"/>
+      <stop offset="65%" stop-color="#93c5fd" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.12"/>
+    </radialGradient>
+
+    <!-- Gold coin gradient -->
+    <linearGradient id="gold-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#d99242"/>
+    </linearGradient>
+
+    <!-- Soft shadow -->
+    <filter id="soft-shadow" x="-5%" y="-5%" width="110%" height="114%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1e293b" flood-opacity="0.08"/>
+    </filter>
+
+    <!-- Arrowhead markers -->
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#3b82f6"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#c7833a"/>
+    </marker>
+  </defs>
+
+  <g font-family="'Noto Sans CJK SC','Microsoft YaHei','PingFang SC','Heiti SC',sans-serif">
+    <!-- ==================== OUTER CANVAS & BLUEPRINT GRID ==================== -->
+    <rect x="6" y="6" width="1428" height="788" rx="20" fill="url(#bg-grad)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="20" y="20" width="1400" height="760" rx="14" fill="url(#bg-grid)" stroke="#dbe5f0" stroke-width="1"/>
+
+    <!-- Subtle decorative corner ticks -->
+    <path d="M36 48 V36 H48 M1404 48 V36 H1392 M36 752 V764 H48 M1404 752 V764 H1392" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+
+    <!-- ==================== HEADER ==================== -->
+    <rect x="570" y="26" width="300" height="28" rx="14" fill="#e2e8f0"/>
+    <text x="720" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">【深度战略复盘 · 商业模式分析】</text>
+
+    <text x="720" y="102" text-anchor="middle" font-size="42" font-weight="800" fill="#0f172a" letter-spacing="0.5">Personal Agent 的商业化悖论与宏观约束</text>
+    <text x="720" y="136" text-anchor="middle" font-size="18.5" font-weight="500" fill="#334155">自主 AI 助手的微观算力账本、受托代理信任、责任边界与宏观购买力约束</text>
+
+    <!-- ==================== CONNECTOR LINES TO CENTER ==================== -->
+    <!-- Top-Left to Center -->
+    <polyline points="462,196 510,196 552,244" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="554" cy="246" r="4" fill="#1e293b"/>
+    <!-- Top-Right to Center -->
+    <polyline points="978,196 930,196 888,244" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="886" cy="246" r="4" fill="#1e293b"/>
+    <!-- Bottom-Left to Center -->
+    <polyline points="462,482 508,482 544,442" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="546" cy="440" r="4" fill="#1e293b"/>
+    <!-- Bottom-Right to Center -->
+    <polyline points="978,482 932,482 896,442" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="894" cy="440" r="4" fill="#1e293b"/>
+
+    <!-- ==================== CENTER ILLUSTRATION: DUAL-NATURE AI AGENT ==================== -->
+    <g id="center-figure">
+      <!-- Soft radial halo behind figure -->
+      <circle cx="720" cy="420" r="175" fill="#eff6ff" opacity="0.55"/>
+
+      <!-- Left floating tech accents (chat, sliders, database) -->
+      <g opacity="0.88">
+        <!-- Speech bubble -->
+        <rect x="524" y="266" width="54" height="32" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+        <line x1="534" y1="278" x2="568" y2="278" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+        <line x1="534" y1="288" x2="558" y2="288" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+        <!-- Mini UI panel -->
+        <rect x="598" y="246" width="50" height="44" rx="5" fill="#eff6ff" stroke="#94a3b8" stroke-width="1.1"/>
+        <line x1="606" y1="260" x2="640" y2="260" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="606" y1="272" x2="634" y2="272" stroke="#94a3b8" stroke-width="1.5"/>
+        <!-- Database cylinder -->
+        <ellipse cx="576" cy="494" rx="18" ry="6" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/>
+        <path d="M558 494 V524 C558 528 594 528 594 524 V494" fill="#e2e8f0" stroke="#475569" stroke-width="1.3"/>
+        <path d="M558 504 C558 508 594 508 594 504 M558 514 C558 518 594 518 594 514" fill="none" stroke="#64748b" stroke-width="1.1"/>
+        <!-- Mini shield -->
+        <path d="M604 512 L616 507 L628 512 V524 C628 532 616 538 616 538 C616 538 604 532 604 524 Z" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.3"/>
+        <path d="M611 522 L615 526 L622 518" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <!-- Right floating commercial accents ($ card, gears, growth chart) -->
+      <g opacity="0.92">
+        <!-- Dollar card -->
+        <rect x="854" y="256" width="58" height="34" rx="6" fill="#fef3c7" stroke="#c7833a" stroke-width="1.4"/>
+        <circle cx="883" cy="273" r="10" fill="#fde68a" stroke="#b45309" stroke-width="1.2"/>
+        <text x="883" y="278" text-anchor="middle" font-size="13" font-weight="800" fill="#9a3412">$</text>
+        <!-- Small gold bar chart -->
+        <rect x="802" y="256" width="8" height="22" rx="1.5" fill="#e5b880"/>
+        <rect x="814" y="248" width="8" height="30" rx="1.5" fill="#d49956"/>
+        <rect x="826" y="238" width="8" height="40" rx="1.5" fill="#c7833a"/>
+        <!-- Mechanical gears behind right torso -->
+        <g transform="translate(796, 444)" fill="#e7c391" stroke="#8a5a2b" stroke-width="1.4">
+          <circle cx="0" cy="0" r="24"/>
+          <circle cx="0" cy="0" r="10" fill="#ffffff"/>
+          <path d="M-4 -30 H4 V-23 H-4 Z M-4 23 H4 V30 H-4 Z M-30 -4 V4 H-23 V-4 Z M23 -4 V4 H30 V-4 Z"/>
+          <path d="M-21 -21 L-15 -15 M15 15 L21 21 M-21 21 L-15 15 M15 -15 L21 -21" stroke="#8a5a2b" stroke-width="5"/>
+        </g>
+        <g transform="translate(762, 480)" fill="#f3d6ad" stroke="#8a5a2b" stroke-width="1.3">
+          <circle cx="0" cy="0" r="14"/>
+          <circle cx="0" cy="0" r="5.5" fill="#ffffff"/>
+        </g>
+        <!-- Growth bars bottom-right -->
+        <g transform="translate(808, 496)">
+          <rect x="0" y="24" width="9" height="16" rx="1.5" fill="#e5b880"/>
+          <rect x="13" y="18" width="9" height="22" rx="1.5" fill="#d49956"/>
+          <rect x="26" y="10" width="9" height="30" rx="1.5" fill="#c7833a"/>
+          <rect x="39" y="2" width="9" height="38" rx="1.5" fill="#b46927"/>
+          <path d="M-2 22 L18 12 L42 -4" fill="none" stroke="#9a3412" stroke-width="1.8" marker-end="url(#arr-gold)"/>
+        </g>
+      </g>
+
+      <!-- Horizontal Structural Balance Beam behind waist -->
+      <path d="M558 430 H882" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- Left Pan (User / Compute Balance) -->
+      <g transform="translate(556, 336)">
+        <line x1="0" y1="0" x2="-30" y2="70" stroke="#475569" stroke-width="1.6"/>
+        <line x1="0" y1="0" x2="30" y2="70" stroke="#475569" stroke-width="1.6"/>
+        <line x1="0" y1="0" x2="0" y2="70" stroke="#94a3b8" stroke-width="1.2"/>
+        <!-- Mini bar chart on left pan -->
+        <rect x="-18" y="48" width="8" height="20" rx="1" fill="#64748b"/>
+        <rect x="-7" y="40" width="8" height="28" rx="1" fill="#3b82f6"/>
+        <rect x="4" y="52" width="8" height="16" rx="1" fill="#94a3b8"/>
+        <rect x="15" y="44" width="8" height="24" rx="1" fill="#1e3a8a"/>
+        <!-- Pan dish -->
+        <path d="M-38 70 Q0 88 38 70 Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/>
+      </g>
+
+      <!-- Right Pan (Commercial / Revenue Balance) -->
+      <g transform="translate(884, 336)">
+        <line x1="0" y1="0" x2="-30" y2="70" stroke="#8a5a2b" stroke-width="1.6"/>
+        <line x1="0" y1="0" x2="30" y2="70" stroke="#8a5a2b" stroke-width="1.6"/>
+        <line x1="0" y1="0" x2="0" y2="70" stroke="#d4a36a" stroke-width="1.2"/>
+        <!-- Mini gold bars + coin on right pan -->
+        <rect x="-20" y="50" width="8" height="18" rx="1" fill="#d99242"/>
+        <rect x="-9" y="42" width="8" height="26" rx="1" fill="#b45309"/>
+        <rect x="2" y="34" width="8" height="34" rx="1" fill="#ea580c"/>
+        <circle cx="20" cy="56" r="9" fill="#fde68a" stroke="#b45309" stroke-width="1.3"/>
+        <text x="20" y="60" text-anchor="middle" font-size="10" font-weight="800" fill="#9a3412">$</text>
+        <!-- Pan dish -->
+        <path d="M-38 70 Q0 88 38 70 Z" fill="#e6b87d" stroke="#8a5a2b" stroke-width="1.6"/>
+      </g>
+
+      <!-- ===== HUMANOID AI FIGURE (Centered at x=720) ===== -->
+      <!-- Ground Shadow -->
+      <ellipse cx="720" cy="708" rx="76" ry="12" fill="#cbd5e1" opacity="0.65"/>
+
+      <!-- Left Arm (Cool Silver-Blue, outstretched holding left pan) -->
+      <path d="M674 316 C648 334, 622 368, 594 358 C578 352, 566 340, 556 332 L548 340 C562 356, 582 376, 606 378 C632 380, 656 356, 678 344 Z" fill="url(#cyborg-cool)" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
+      <!-- Left Shoulder Pad -->
+      <circle cx="674" cy="322" r="18" fill="url(#cyborg-cool)" stroke="#334155" stroke-width="1.6"/>
+      <circle cx="674" cy="322" r="7" fill="#dbeafe" stroke="#475569" stroke-width="1.2"/>
+
+      <!-- Right Arm (Warm Brass-Gold, outstretched holding right pan) -->
+      <path d="M766 316 C792 334, 818 368, 846 358 C862 352, 874 340, 884 332 L892 340 C878 356, 858 376, 834 378 C808 380, 784 356, 762 344 Z" fill="url(#cyborg-warm)" stroke="#6b421c" stroke-width="1.6" stroke-linejoin="round"/>
+      <!-- Right Shoulder Pad -->
+      <circle cx="766" cy="322" r="18" fill="url(#cyborg-warm)" stroke="#6b421c" stroke-width="1.6"/>
+      <circle cx="766" cy="322" r="7" fill="#fef3c7" stroke="#8a5a2b" stroke-width="1.2"/>
+
+      <!-- Left Leg (Cool) -->
+      <path d="M684 448 L674 568 L678 686 L660 700 L702 700 L706 686 L712 566 L718 468 Z" fill="url(#cyborg-cool)" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
+      <ellipse cx="693" cy="566" rx="13" ry="10" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/>
+
+      <!-- Right Leg (Warm) -->
+      <path d="M756 448 L766 568 L762 686 L780 700 L738 700 L734 686 L728 566 L722 468 Z" fill="url(#cyborg-warm)" stroke="#6b421c" stroke-width="1.6" stroke-linejoin="round"/>
+      <ellipse cx="747" cy="566" rx="13" ry="10" fill="#f3d6ad" stroke="#6b421c" stroke-width="1.4"/>
+      <line x1="747" y1="480" x2="750" y2="548" stroke="#6b421c" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <line x1="747" y1="582" x2="749" y2="668" stroke="#6b421c" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+      <!-- Torso Left Half (Sleek Cool Armor) -->
+      <path d="M720 296 H684 C670 296 664 316 668 342 L680 416 L684 452 L720 468 Z" fill="url(#cyborg-cool)" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
+      <!-- Sleek chest plate lines -->
+      <path d="M676 346 Q698 358 720 356 M682 384 Q701 392 720 390 M686 420 Q703 426 720 426" fill="none" stroke="#475569" stroke-width="1.3"/>
+      <circle cx="702" cy="332" r="5" fill="#60a5fa" stroke="#1e3a8a" stroke-width="1.2"/>
+
+      <!-- Torso Right Half (Exposed Mechanical Brass Core) -->
+      <path d="M720 296 H756 C770 296 776 316 772 342 L760 416 L756 452 L720 468 Z" fill="url(#cyborg-warm)" stroke="#6b421c" stroke-width="1.6" stroke-linejoin="round"/>
+      <!-- Internal mechanical gears on right chest -->
+      <circle cx="742" cy="336" r="12" fill="#fef3c7" stroke="#6b421c" stroke-width="1.4"/>
+      <circle cx="742" cy="336" r="4.5" fill="#8a5a2b"/>
+      <circle cx="738" cy="368" r="9" fill="#fde68a" stroke="#6b421c" stroke-width="1.3"/>
+      <circle cx="754" cy="382" r="7" fill="#e5b880" stroke="#6b421c" stroke-width="1.2"/>
+      <path d="M726 404 H754 M728 418 H752 M728 432 H748" stroke="#6b421c" stroke-width="1.4"/>
+
+      <!-- Waist / Pelvis Center Emblem -->
+      <polygon points="720,420 734,436 720,456 706,436" fill="#1e293b" stroke="#94a3b8" stroke-width="1.3"/>
+      <circle cx="720" cy="437" r="4" fill="#60a5fa"/>
+
+      <!-- Neck -->
+      <rect x="706" y="274" width="14" height="24" fill="#cbd5e1" stroke="#334155" stroke-width="1.4"/>
+      <rect x="720" y="274" width="14" height="24" fill="#d4a36a" stroke="#6b421c" stroke-width="1.4"/>
+
+      <!-- Head (Split Left Cool / Right Warm) -->
+      <path d="M720 206 C694 206 686 226 688 248 C690 268 702 282 720 284 Z" fill="url(#cyborg-cool)" stroke="#334155" stroke-width="1.6"/>
+      <path d="M720 206 C746 206 754 226 752 248 C750 268 738 282 720 284 Z" fill="url(#cyborg-warm)" stroke="#6b421c" stroke-width="1.6"/>
+      <!-- Glowing eyes -->
+      <ellipse cx="707" cy="242" rx="6.5" ry="3.2" fill="#38bdf8" stroke="#1e3a8a" stroke-width="1"/>
+      <ellipse cx="733" cy="242" rx="6.5" ry="3.2" fill="#fbbf24" stroke="#78350f" stroke-width="1"/>
+      <!-- Center vertical seam -->
+      <line x1="720" y1="206" x2="720" y2="468" stroke="#1e293b" stroke-width="1.4"/>
+    </g>
+
+    <!-- ==================== QUADRANT ① (TOP-LEFT): 微观算力账本 ==================== -->
+    <g id="q1" transform="translate(52, 174)">
+      <!-- Pill Title -->
+      <rect x="0" y="0" width="410" height="40" rx="10" fill="url(#navy-pill)" filter="url(#soft-shadow)"/>
+      <text x="18" y="26" font-size="18.5" font-weight="700" fill="#ffffff">① 微观算力账本：高可变成本困局</text>
+
+      <!-- Mini Illustration -->
+      <g transform="translate(10, 56)">
+        <!-- Cloud + Server Stack -->
+        <path d="M36 42 C20 42 14 28 24 18 C28 6 48 4 58 14 C70 10 86 20 82 34 C90 42 82 54 70 54 H30 C20 54 16 44 26 42 Z" fill="#eff6ff" stroke="#64748b" stroke-width="1.5"/>
+        <rect x="31" y="24" width="38" height="11" rx="2.5" fill="#475569"/>
+        <circle cx="38" cy="29.5" r="1.8" fill="#38bdf8"/>
+        <rect x="31" y="38" width="38" height="11" rx="2.5" fill="#334155"/>
+        <circle cx="38" cy="43.5" r="1.8" fill="#38bdf8"/>
+        <rect x="31" y="52" width="38" height="11" rx="2.5" fill="#1e293b"/>
+        <circle cx="38" cy="57.5" r="1.8" fill="#fbbf24"/>
+
+        <!-- Arrow 1 -->
+        <path d="M84 44 L106 44" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+
+        <!-- Token Gauge -->
+        <circle cx="132" cy="44" r="24" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+        <path d="M114 44 A18 18 0 0 1 132 26" fill="none" stroke="#22c55e" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M132 26 A18 18 0 0 1 150 44" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="132" y1="44" x2="144" y2="33" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="132" cy="44" r="3" fill="#1e293b"/>
+        <text x="132" y="58" text-anchor="middle" font-size="9" font-weight="800" fill="#334155">TOKEN</text>
+
+        <!-- Arrow 2 -->
+        <path d="M158 44 L178 44" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)"/>
+
+        <!-- Multi-step Planning Flowchart -->
+        <rect x="182" y="34" width="38" height="20" rx="4" fill="#e0f2fe" stroke="#3b82f6" stroke-width="1.3"/>
+        <rect x="234" y="14" width="38" height="20" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+        <rect x="234" y="54" width="38" height="20" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+        <path d="M220 40 L232 24 M220 48 L232 64" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-slate)"/>
+        <path d="M272 24 L298 24 M272 64 L298 64" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-slate)"/>
+
+        <!-- Two VM Cloud Sandboxes -->
+        <g transform="translate(304, 4)">
+          <rect x="0" y="0" width="52" height="34" rx="5" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+          <rect x="4" y="4" width="44" height="24" rx="2.5" fill="#dbeafe"/>
+          <text x="26" y="21" text-anchor="middle" font-size="11" font-weight="800" fill="#1e3a8a">VM</text>
+          <path d="M18 34 L14 40 H38 L34 34" fill="#64748b"/>
+        </g>
+        <g transform="translate(304, 48)">
+          <rect x="0" y="0" width="52" height="34" rx="5" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+          <rect x="4" y="4" width="44" height="24" rx="2.5" fill="#dbeafe"/>
+          <text x="26" y="21" text-anchor="middle" font-size="11" font-weight="800" fill="#1e3a8a">VM</text>
+          <path d="M18 34 L14 40 H38 L34 34" fill="#64748b"/>
+        </g>
+      </g>
+
+      <!-- Bullet Points -->
+      <g transform="translate(10, 174)" font-size="14.5" font-weight="500" fill="#1e293b">
+        <text x="0" y="0">• 高可变成本 vs 传统零边际成本</text>
+        <text x="0" y="27">• 规划 · 思考 · 工具调用 · 云端沙箱多步运行（~$23–$71/月）</text>
+        <text x="0" y="54">• 高频调用悖论：使用越频繁，算力亏损越放大</text>
+        <text x="0" y="81">• 订阅与差价抽佣难以覆盖居高不下的运营成本</text>
+      </g>
+    </g>
+
+    <!-- ==================== QUADRANT ② (TOP-RIGHT): 受托代理冲突 ==================== -->
+    <g id="q2" transform="translate(978, 174)">
+      <!-- Pill Title -->
+      <rect x="0" y="0" width="410" height="40" rx="10" fill="url(#navy-pill)" filter="url(#soft-shadow)"/>
+      <text x="18" y="26" font-size="18.5" font-weight="700" fill="#ffffff">② 受托代理冲突：信任崩塌机制</text>
+
+      <!-- Mini Illustration: Tilted Fiduciary Scale -->
+      <g transform="translate(4, 52)">
+        <!-- Left label -->
+        <text x="58" y="46" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">用户利益 · 忠实代理</text>
+        <text x="58" y="65" text-anchor="middle" font-size="11.5" fill="#475569">Fiduciary Agent</text>
+
+        <!-- Right label -->
+        <text x="348" y="34" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9a3412">商业变现 · 利益偏向</text>
+        <text x="348" y="53" text-anchor="middle" font-size="11.5" fill="#64748b">Commission &amp;</text>
+        <text x="348" y="68" text-anchor="middle" font-size="11.5" fill="#64748b">Sponsored Ads</text>
+
+        <!-- Center Scale Stand -->
+        <line x1="202" y1="16" x2="202" y2="96" stroke="#334155" stroke-width="3"/>
+        <path d="M174 96 H230 L224 103 H180 Z" fill="#475569"/>
+        <circle cx="202" cy="14" r="5" fill="#334155"/>
+
+        <!-- Tilted Beam (left up, right down) -->
+        <line x1="146" y1="30" x2="258" y2="18" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>
+
+        <!-- Left Pan (User) -->
+        <line x1="148" y1="30" x2="132" y2="72" stroke="#64748b" stroke-width="1.4"/>
+        <line x1="148" y1="30" x2="164" y2="72" stroke="#64748b" stroke-width="1.4"/>
+        <!-- User silhouette -->
+        <circle cx="148" cy="54" r="6" fill="#475569"/>
+        <path d="M138 71 C139 63 157 63 158 71 Z" fill="#475569"/>
+        <path d="M126 72 Q148 84 170 72 Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.4"/>
+
+        <!-- Right Pan (Money - weighted) -->
+        <line x1="256" y1="18" x2="238" y2="68" stroke="#8a5a2b" stroke-width="1.4"/>
+        <line x1="256" y1="18" x2="274" y2="68" stroke="#8a5a2b" stroke-width="1.4"/>
+        <circle cx="256" cy="54" r="14" fill="url(#gold-grad)" stroke="#9a3412" stroke-width="1.5"/>
+        <text x="256" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="#7c2d12">$</text>
+        <path d="M232 68 Q256 82 280 68 Z" fill="#e6b87d" stroke="#8a5a2b" stroke-width="1.4"/>
+      </g>
+
+      <!-- Bullet Points -->
+      <g transform="translate(10, 178)" font-size="14.5" font-weight="500" fill="#1e293b">
+        <text x="0" y="0">• 角色质变：从客观“信息货架”转为“私人受托代理人”</text>
+        <text x="0" y="30">• 隐性利益冲突：推荐若偏向佣金，信任将全盘瓦解</text>
+        <text x="0" y="60">• 无法同时作为“忠实私人助手”与“流量广告中介”</text>
+      </g>
+    </g>
+
+    <!-- ==================== QUADRANT ③ (BOTTOM-LEFT): 安全与责任边界 ==================== -->
+    <g id="q3" transform="translate(52, 462)">
+      <!-- Pill Title -->
+      <rect x="0" y="0" width="410" height="40" rx="10" fill="url(#navy-pill)" filter="url(#soft-shadow)"/>
+      <text x="18" y="26" font-size="18.5" font-weight="700" fill="#ffffff">③ 安全与责任边界：可归责性黑盒</text>
+
+      <!-- Mini Illustration: Glass Sandbox Dome + Audit + Legal/Warning -->
+      <g transform="translate(26, 52)">
+        <!-- Left Audit Docs -->
+        <rect x="4" y="6" width="32" height="40" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+        <line x1="11" y1="18" x2="29" y2="18" stroke="#94a3b8" stroke-width="1.6"/>
+        <line x1="11" y1="26" x2="29" y2="26" stroke="#94a3b8" stroke-width="1.6"/>
+        <line x1="11" y1="34" x2="24" y2="34" stroke="#94a3b8" stroke-width="1.6"/>
+        <circle cx="36" cy="36" r="9" fill="#22c55e" stroke="#ffffff" stroke-width="1.5"/>
+        <path d="M32 36 L35 39 L41 33" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Magnifying glass doc below -->
+        <rect x="4" y="58" width="30" height="36" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+        <line x1="10" y1="68" x2="28" y2="68" stroke="#94a3b8" stroke-width="1.4"/>
+        <line x1="10" y1="76" x2="24" y2="76" stroke="#94a3b8" stroke-width="1.4"/>
+        <circle cx="36" cy="84" r="8" fill="#e0f2fe" stroke="#334155" stroke-width="1.6"/>
+        <line x1="42" y1="90" x2="48" y2="96" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+
+        <!-- Center Translucent Glass Dome with AI Chip -->
+        <ellipse cx="164" cy="96" rx="76" ry="15" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+        <ellipse cx="164" cy="92" rx="68" ry="11" fill="#cbd5e1"/>
+        <!-- AI Chip inside -->
+        <rect x="142" y="46" width="44" height="40" rx="7" fill="#1e3a5f" stroke="#60a5fa" stroke-width="1.8"/>
+        <text x="164" y="72" text-anchor="middle" font-size="18" font-weight="800" fill="#ffffff">AI</text>
+        <!-- Dome glass arc -->
+        <path d="M98 92 A66 72 0 0 1 230 92" fill="url(#dome-glow)" stroke="#60a5fa" stroke-width="2"/>
+        <path d="M116 42 A54 58 0 0 1 154 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+
+        <!-- Right Justice Scale -->
+        <g transform="translate(274, 4)">
+          <line x1="20" y1="6" x2="20" y2="42" stroke="#8a5a2b" stroke-width="2.2"/>
+          <line x1="4" y1="14" x2="36" y2="14" stroke="#8a5a2b" stroke-width="2.2"/>
+          <path d="M4 14 L0 28 H10 Z M36 14 L30 28 H40 Z" fill="#fde68a" stroke="#8a5a2b" stroke-width="1.2"/>
+          <line x1="10" y1="42" x2="30" y2="42" stroke="#8a5a2b" stroke-width="2.6"/>
+        </g>
+
+        <!-- Right Warning Triangle -->
+        <g transform="translate(268, 56)">
+          <polygon points="26,2 2,42 50,42" fill="#dc2626" stroke="#991b1b" stroke-width="1.6" stroke-linejoin="round"/>
+          <text x="26" y="36" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff">!</text>
+        </g>
+      </g>
+
+      <!-- Bullet Points -->
+      <g transform="translate(10, 182)" font-size="14.5" font-weight="500" fill="#1e293b">
+        <text x="0" y="0">• 隔离沙箱与自动化执行权的风控博弈</text>
+        <text x="0" y="27">• 责任归属黑盒：模型缺陷 vs 用户失误 vs 恶意注入</text>
+        <text x="0" y="54">• 必须通过法人实体与 AI 责任险进行兜底承保</text>
+        <text x="0" y="81">• 安全托管与全链路审计成为后开源时代新壁垒</text>
+      </g>
+    </g>
+
+    <!-- ==================== QUADRANT ④ (BOTTOM-RIGHT): 宏观购买力约束 ==================== -->
+    <g id="q4" transform="translate(978, 462)">
+      <!-- Pill Title -->
+      <rect x="0" y="0" width="410" height="40" rx="10" fill="url(#navy-pill)" filter="url(#soft-shadow)"/>
+      <text x="18" y="26" font-size="18.5" font-weight="700" fill="#ffffff">④ 宏观购买力约束：合成谬误反馈</text>
+
+      <!-- Mini Illustration: Automation Arm + Workers + Macro Feedback Cycle -->
+      <g transform="translate(10, 56)">
+        <!-- Robotic Arm -->
+        <rect x="8" y="76" width="52" height="14" rx="3" fill="#475569"/>
+        <rect x="20" y="42" width="16" height="34" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="1.3"/>
+        <path d="M28 42 L56 16 L84 32" fill="none" stroke="#334155" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="42" r="6" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
+        <circle cx="56" cy="16" r="6" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
+        <path d="M84 32 L78 44 M84 32 L90 44" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+
+        <!-- Conveyor Belt + 3 White-collar Silhouettes -->
+        <rect x="66" y="76" width="150" height="14" rx="7" fill="#cbd5e1" stroke="#475569" stroke-width="1.4"/>
+        <circle cx="80" cy="83" r="3.5" fill="#475569"/>
+        <circle cx="116" cy="83" r="3.5" fill="#475569"/>
+        <circle cx="152" cy="83" r="3.5" fill="#475569"/>
+        <circle cx="198" cy="83" r="3.5" fill="#475569"/>
+        <!-- Walking Worker 1 -->
+        <g transform="translate(106, 26)" fill="#1e293b">
+          <circle cx="6" cy="6" r="5"/>
+          <path d="M2 13 H10 L13 30 H9 L7 48 H3 L5 30 L0 48 H-4 L2 24 Z"/>
+        </g>
+        <!-- Walking Worker 2 -->
+        <g transform="translate(142, 26)" fill="#334155">
+          <circle cx="6" cy="6" r="5"/>
+          <path d="M2 13 H10 L13 30 H9 L7 48 H3 L5 30 L0 48 H-4 L2 24 Z"/>
+        </g>
+        <!-- Walking Worker 3 -->
+        <g transform="translate(178, 26)" fill="#475569">
+          <circle cx="6" cy="6" r="5"/>
+          <path d="M2 13 H10 L13 30 H9 L7 48 H3 L5 30 L0 48 H-4 L2 24 Z"/>
+        </g>
+
+        <!-- Transition Arrow -->
+        <path d="M226 56 L262 56" fill="none" stroke="#64748b" stroke-width="4" marker-end="url(#arr-slate)"/>
+
+        <!-- Circular Macro Contraction Loop -->
+        <g transform="translate(328, 54)">
+          <path d="M-28 -22 A36 36 0 0 1 28 -22" fill="none" stroke="#3b82f6" stroke-width="4.5" marker-end="url(#arr-blue)"/>
+          <path d="M30 20 A36 36 0 0 1 -30 20" fill="none" stroke="#c7833a" stroke-width="4.5" marker-end="url(#arr-gold)"/>
+          <!-- Center mini wallet/demand icon -->
+          <rect x="-14" y="-12" width="28" height="22" rx="4" fill="#fff7ed" stroke="#c7833a" stroke-width="1.5"/>
+          <text x="0" y="4" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">↓$</text>
+        </g>
+      </g>
+
+      <!-- Bullet Points -->
+      <g transform="translate(10, 182)" font-size="14.5" font-weight="500" fill="#1e293b">
+        <text x="0" y="0">• 替代白领的“合成谬误”：微观降本引发宏观购买力收缩</text>
+        <text x="0" y="27">• 极端两极分化：“两个世界”资金循环不畅，需求萎缩</text>
+        <text x="0" y="54">• 福利陷阱死循环与教育蓄水池缓冲上限</text>
+        <text x="0" y="81">• B 端出路在于“增量赋能”，而非纯存量裁员</text>
+      </g>
+    </g>
+
+    <!-- ==================== BOTTOM CONCLUSION STRIP ==================== -->
+    <rect x="336" y="730" width="768" height="40" rx="20" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="720" y="756" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">自主代理终局思考：算力降本分层 · 利益物理隔离 · 托管安全与法人兜底</text>
+  </g>
+</svg>

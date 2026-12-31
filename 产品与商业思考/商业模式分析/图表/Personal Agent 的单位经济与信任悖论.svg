@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="740" viewBox="0 0 1120 740" role="img" aria-labelledby="title desc">
+  <title id="title">Personal Agent 的单位经济与信任悖论</title>
+  <desc id="desc">展示自主 AI Agent 的高可变成本账本、受托代理信任陷阱，以及二者串联形成的商业化死结。</desc>
+  <defs>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-warm" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#c25e2a"/>
+    </marker>
+    <filter id="card-shadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+
+  <g font-family="'Noto Sans CJK SC','Microsoft YaHei','PingFang SC','Heiti SC',sans-serif">
+    <!-- Background -->
+    <rect width="1120" height="740" rx="18" fill="#ffffff"/>
+
+    <!-- Header -->
+    <text x="560" y="46" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">Personal Agent 的单位经济与信任悖论</text>
+    <text x="560" y="72" text-anchor="middle" font-size="13.5" fill="#64748b">为什么自主 AI Agent 打破了传统互联网软件的成本账本与用户信任契约</text>
+
+    <!-- ==================== LEFT PANEL: 单位经济账本 ==================== -->
+    <rect x="28" y="106" width="516" height="456" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" filter="url(#card-shadow)"/>
+    <rect x="150" y="90" width="272" height="32" rx="16" fill="#1e293b"/>
+    <text x="286" y="111" text-anchor="middle" font-size="14.5" font-weight="600" fill="#ffffff">单位经济账本：高可变成本</text>
+
+    <!-- Top-Left Subcard: 传统 App -->
+    <rect x="44" y="138" width="212" height="172" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="150" y="164" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1e293b">传统 App：近零边际成本</text>
+    <text x="150" y="184" text-anchor="middle" font-size="12" fill="#475569">（约 $0 / 次请求）</text>
+
+    <!-- Server icon -->
+    <g transform="translate(64, 206)">
+      <rect x="0" y="0" width="52" height="16" rx="3.5" fill="#94a3b8" stroke="#334155" stroke-width="1.3"/>
+      <circle cx="9" cy="8" r="2" fill="#e2e8f0"/>
+      <rect x="0" y="21" width="52" height="16" rx="3.5" fill="#94a3b8" stroke="#334155" stroke-width="1.3"/>
+      <circle cx="9" cy="29" r="2" fill="#e2e8f0"/>
+      <rect x="0" y="42" width="52" height="16" rx="3.5" fill="#94a3b8" stroke="#334155" stroke-width="1.3"/>
+      <circle cx="9" cy="50" r="2" fill="#e2e8f0"/>
+      <text x="26" y="79" text-anchor="middle" font-size="12" fill="#475569">轻量服务器</text>
+    </g>
+
+    <!-- Arrow server -> user -->
+    <path d="M124 235 L164 235" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+    <!-- User icon -->
+    <g transform="translate(174, 206)">
+      <circle cx="28" cy="28" r="26" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
+      <circle cx="28" cy="21" r="8.5" fill="#475569"/>
+      <path d="M13 46 C15 35, 41 35, 43 46" fill="#475569"/>
+      <text x="28" y="79" text-anchor="middle" font-size="12" fill="#475569">用户</text>
+    </g>
+
+    <!-- Bottom-Left Subcard: 运行成本柱状图 -->
+    <rect x="44" y="324" width="212" height="222" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="95" y="352" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">运行成本</text>
+    <text x="95" y="369" text-anchor="middle" font-size="11.5" fill="#475569">(~$37/月)</text>
+
+    <!-- Dashed guide line -->
+    <line x1="76" y1="382" x2="228" y2="382" stroke="#d97757" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <!-- Bar 1: 运行成本 -->
+    <rect x="74" y="382" width="42" height="120" rx="3" fill="#5b7699"/>
+    <!-- Bar 2: 典型订阅 -->
+    <text x="150" y="422" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">典型订阅</text>
+    <text x="150" y="438" text-anchor="middle" font-size="10.5" fill="#64748b">($10–20/月)</text>
+    <rect x="129" y="446" width="42" height="56" rx="3" fill="#cbd5e1"/>
+    <!-- Bar 3: 估算毛利缺口 -->
+    <text x="206" y="399" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">估算毛利</text>
+    <text x="206" y="415" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">缺口</text>
+    <rect x="185" y="424" width="42" height="78" rx="3" fill="#d97757"/>
+    <!-- Baseline -->
+    <line x1="58" y1="502" x2="242" y2="502" stroke="#64748b" stroke-width="1.4"/>
+    <text x="150" y="527" text-anchor="middle" font-size="11" fill="#64748b">单用户月度账本示意（非实测）</text>
+
+    <!-- Top-Right Subcard: Personal Agent 5-step loop -->
+    <rect x="270" y="138" width="258" height="270" rx="10" fill="#fffaf5" stroke="#e6b89c" stroke-width="1.2"/>
+    <text x="399" y="164" text-anchor="middle" font-size="14.5" font-weight="700" fill="#9a3412">Personal Agent：高可变成本</text>
+    <text x="399" y="184" text-anchor="middle" font-size="12" fill="#9a3412">（估算约 $23–$71 / 月）</text>
+
+    <!-- Step 1 -->
+    <rect x="282" y="206" width="68" height="56" rx="7" fill="#ffffff" stroke="#e6b89c" stroke-width="1.2"/>
+    <text x="316" y="229" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">1. 目标</text>
+    <text x="316" y="247" text-anchor="middle" font-size="12" fill="#9a3412">任务拆解</text>
+
+    <!-- Step 2 -->
+    <rect x="365" y="206" width="68" height="56" rx="7" fill="#ffffff" stroke="#e6b89c" stroke-width="1.2"/>
+    <text x="399" y="229" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">2. 多步</text>
+    <text x="399" y="247" text-anchor="middle" font-size="12" fill="#9a3412">规划反思</text>
+
+    <!-- Step 3 -->
+    <rect x="448" y="206" width="68" height="56" rx="7" fill="#ffffff" stroke="#e6b89c" stroke-width="1.2"/>
+    <text x="482" y="229" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">3. 工具</text>
+    <text x="482" y="247" text-anchor="middle" font-size="12" fill="#9a3412">API 调用</text>
+
+    <!-- Step 5 (bottom-left) -->
+    <rect x="292" y="318" width="96" height="62" rx="7" fill="#ffffff" stroke="#e6b89c" stroke-width="1.2"/>
+    <text x="340" y="344" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">5. 安全审核</text>
+    <text x="340" y="364" text-anchor="middle" font-size="12" fill="#9a3412">与失败重试</text>
+
+    <!-- Step 4 (bottom-right) -->
+    <rect x="412" y="318" width="102" height="62" rx="7" fill="#ffffff" stroke="#e6b89c" stroke-width="1.2"/>
+    <text x="463" y="344" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">4. 专属云端</text>
+    <text x="463" y="364" text-anchor="middle" font-size="12" fill="#9a3412">沙箱虚拟机</text>
+
+    <!-- Loop arrows -->
+    <path d="M350 234 L363 234" fill="none" stroke="#c25e2a" stroke-width="1.5" marker-end="url(#arr-warm)"/>
+    <path d="M433 234 L446 234" fill="none" stroke="#c25e2a" stroke-width="1.5" marker-end="url(#arr-warm)"/>
+    <path d="M482 262 L482 290 L463 290 L463 316" fill="none" stroke="#c25e2a" stroke-width="1.5" marker-end="url(#arr-warm)"/>
+    <path d="M412 349 L390 349" fill="none" stroke="#c25e2a" stroke-width="1.5" marker-end="url(#arr-warm)"/>
+    <path d="M340 318 L340 290 L316 290 L316 264" fill="none" stroke="#c25e2a" stroke-width="1.5" marker-end="url(#arr-warm)"/>
+
+    <!-- Bottom-Right Subcard: 高频亏损悖论 -->
+    <rect x="270" y="422" width="258" height="124" rx="10" fill="#fffaf5" stroke="#e6b89c" stroke-width="1.2"/>
+    <text x="288" y="450" font-size="13.5" font-weight="700" fill="#9a3412">高频亏损悖论：</text>
+    <text x="288" y="476" font-size="12.5" fill="#475569">不同于零边际成本的传统软件，</text>
+    <text x="288" y="499" font-size="12.5" fill="#475569">用户调用越频繁，后台 Token 与</text>
+    <text x="288" y="522" font-size="12.5" fill="#475569">云端沙箱成本反而成倍放大。</text>
+
+    <!-- ==================== RIGHT PANEL: 受托代理的信任陷阱 ==================== -->
+    <rect x="568" y="106" width="524" height="456" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" filter="url(#card-shadow)"/>
+    <rect x="708" y="90" width="244" height="32" rx="16" fill="#1e293b"/>
+    <text x="830" y="111" text-anchor="middle" font-size="14.5" font-weight="600" fill="#ffffff">受托代理的信任陷阱</text>
+
+    <!-- Left side of scale: 用户立场 -->
+    <text x="646" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">用户立场</text>
+    <text x="646" y="200" text-anchor="middle" font-size="12" fill="#475569">受托忠实义务</text>
+    <text x="646" y="219" text-anchor="middle" font-size="12" fill="#475569">隐私与预算保护</text>
+    <text x="646" y="238" text-anchor="middle" font-size="12" fill="#475569">中立客观建议</text>
+
+    <!-- Right side of scale: 商业变现 -->
+    <text x="1024" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#c2410c">商业变现</text>
+    <text x="1024" y="200" text-anchor="middle" font-size="12" fill="#475569">隐性交易佣金</text>
+    <text x="1024" y="219" text-anchor="middle" font-size="12" fill="#475569">商家广告赞助</text>
+    <text x="1024" y="238" text-anchor="middle" font-size="12" fill="#475569">B2A 竞价诱导</text>
+
+    <!-- Balance Scale Graphic -->
+    <!-- AI Agent top pill -->
+    <rect x="789" y="150" width="84" height="36" rx="8" fill="#eff6ff" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="831" y="173" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">AI Agent</text>
+    <line x1="831" y1="186" x2="831" y2="231" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3 3"/>
+
+    <!-- Fulcrum base -->
+    <polygon points="831,235 811,290 851,290" fill="#64748b" stroke="#334155" stroke-width="1.3"/>
+    <rect x="795" y="290" width="72" height="10" rx="4" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/>
+
+    <!-- Tilted beam (left high, right low) -->
+    <line x1="726" y1="212" x2="936" y2="254" stroke="#334155" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Highlight right tray -->
+    <rect x="888" y="246" width="66" height="9" rx="4" fill="#f97316" opacity="0.85"/>
+    <!-- Pivot circle -->
+    <circle cx="831" cy="233" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+
+    <!-- User badge on left beam -->
+    <circle cx="742" cy="192" r="17" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.6"/>
+    <text x="742" y="197" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">用户</text>
+
+    <!-- Money & Merchant badges on right beam -->
+    <circle cx="905" cy="227" r="15" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+    <text x="905" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#b45309">$</text>
+    <rect x="926" y="213" width="28" height="28" rx="6" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+    <text x="940" y="232" text-anchor="middle" font-size="13" font-weight="700" fill="#c2410c">商</text>
+
+    <!-- Middle 2 contrast cards -->
+    <rect x="588" y="324" width="234" height="94" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="606" y="352" font-size="13.5" font-weight="700" fill="#1e293b">用户预期</text>
+    <text x="606" y="378" font-size="12.5" fill="#475569">100% 站在用户立场的</text>
+    <text x="606" y="399" font-size="12.5" fill="#475569">专属私人代理助手</text>
+
+    <rect x="838" y="324" width="234" height="94" rx="10" fill="#fffaf5" stroke="#e6b89c" stroke-width="1.2"/>
+    <text x="856" y="352" font-size="13.5" font-weight="700" fill="#9a3412">商业现实</text>
+    <text x="856" y="378" font-size="12.5" fill="#475569">向高返点商家倾斜的</text>
+    <text x="856" y="399" font-size="12.5" fill="#475569">赞助与佣金导向推荐</text>
+
+    <!-- Bottom alert box: 信任侵蚀与全盘外溢 -->
+    <rect x="588" y="434" width="484" height="112" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
+    <!-- Warning triangle -->
+    <polygon points="624,468 606,502 642,502" fill="#dc2626"/>
+    <text x="624" y="497" text-anchor="middle" font-size="18" font-weight="800" fill="#ffffff">!</text>
+    <text x="660" y="468" font-size="14" font-weight="700" fill="#991b1b">信任侵蚀与全盘外溢：</text>
+    <text x="660" y="495" font-size="12.5" fill="#475569">一旦用户怀疑推荐夹带商业利益，Agent 在医疗、法律、</text>
+    <text x="660" y="518" font-size="12.5" fill="#475569">职业规划与消费决策等所有领域的可信度都将全盘崩塌。</text>
+
+    <!-- ==================== BOTTOM PANEL: 单位经济与信任的死结 ==================== -->
+    <rect x="28" y="592" width="1064" height="122" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" filter="url(#card-shadow)"/>
+    <rect x="424" y="576" width="272" height="32" rx="16" fill="#1e293b"/>
+    <text x="560" y="597" text-anchor="middle" font-size="14.5" font-weight="600" fill="#ffffff">单位经济与信任的死结</text>
+
+    <!-- Step Box 1 -->
+    <rect x="46" y="628" width="108" height="64" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+    <text x="100" y="665" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">高可变成本</text>
+
+    <text x="168" y="666" text-anchor="middle" font-size="20" font-weight="700" fill="#475569">+</text>
+
+    <!-- Step Box 2 -->
+    <rect x="182" y="628" width="132" height="64" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+    <text x="248" y="654" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">C 端低付费意愿</text>
+    <text x="248" y="675" text-anchor="middle" font-size="11.5" fill="#64748b">免费替代品充足</text>
+
+    <path d="M318 660 L340 660" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+    <!-- Step Box 3 -->
+    <rect x="344" y="628" width="132" height="64" rx="10" fill="#fff7ed" stroke="#fb923c" stroke-width="1.3"/>
+    <text x="410" y="654" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9a3412">被迫借广告与</text>
+    <text x="410" y="675" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9a3412">佣金实现变现</text>
+
+    <path d="M480 660 L502 660" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+    <!-- Step Box 4 -->
+    <rect x="506" y="628" width="114" height="64" rx="10" fill="#fef2f2" stroke="#f87171" stroke-width="1.3"/>
+    <text x="563" y="654" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991b1b">受托代理</text>
+    <text x="563" y="675" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991b1b">信任崩塌</text>
+
+    <path d="M624 660 L646 660" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+    <!-- Step Box 5 -->
+    <rect x="650" y="628" width="134" height="64" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+    <text x="717" y="654" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">降级为普通工具</text>
+    <text x="717" y="675" text-anchor="middle" font-size="11.5" fill="#64748b">活跃下降与流失</text>
+
+    <!-- Vertical Divider -->
+    <line x1="802" y1="622" x2="802" y2="698" stroke="#cbd5e1" stroke-width="1.3"/>
+
+    <!-- Summary Callout -->
+    <circle cx="828" cy="660" r="14" fill="#ea580c"/>
+    <text x="828" y="666" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">!</text>
+    <text x="854" y="642" font-size="13.5" font-weight="700" fill="#0f172a">Personal Agent 无法同时充当</text>
+    <text x="854" y="664" font-size="13.5" font-weight="700" fill="#0f172a">“忠实的私人受托助手”与</text>
+    <text x="854" y="686" font-size="13.5" font-weight="700" fill="#0f172a">“广告和佣金驱动的销售掮客”。</text>
+  </g>
+</svg>
