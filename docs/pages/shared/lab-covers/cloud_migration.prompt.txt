@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 校园网到阿里云完整迁移 (cloud_migration).
+
+Bespoke 3D sculpture:
+- Left `CAMPUS` brass-and-glass server rack platform and right larger `ALIYUN ECS` (`VPC IP`, `6/6 PASS ✓`) crystal blade rack connected by an elevated glass optical transfer bridge carrying glowing service cubes.
+- Central `SG GATE` brass frame with an open emerald `ALLOW ✓` shutter and an upper coral-amber `BLOCKED` shutter deflecting an incoming probe beam.

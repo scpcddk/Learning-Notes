@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 计算机组成原理 期末复习 · 单周期 MIPS 处理器新指令扩展专项特训 (key: 9).
+
+Bespoke 3D sculpture:
+- Rectangular polished champagne-gold and crystal `SINGLE-CYCLE MIPS` architectural datapath deck (`IMEM` → `REGS` → `ALU` → `DMEM`) with front `DECODER` crystal block.
+- Hovering coral-amber incremental hardware add-on module (`+NEW OP`, `EXT MUX`) plugging straight down into the datapath via golden control pins.

@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 计算机组成原理 第 7 章 · CPU 设计 (key: 7).
+
+Bespoke 3D sculpture:
+- Five gleaming gold-and-crystal gateway arches (`IF`, `ID`, `EX`, `MEM`, `WB`) arranged in sequence along a brass datapath rail under 3D gold `5-STAGE PIPELINE` lettering, pierced by a bright mint-emerald optical beam.
+- Overhead glowing glass `FORWARD ✓` bypass bridge linking `MEM` back to `EX`, plus a translucent coral-amber crystal `STALL` bubble resting beside the `ID / EX` gap.

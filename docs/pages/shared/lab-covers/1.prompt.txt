@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 计算机组成原理 第 1 章 · 数字逻辑基础 (key: 1).
+
+Bespoke 3D sculpture:
+- Left `CMOS NAND2` polished-gold and crystal optical switch bridge (`VDD`, `PMOS`, `NMOS`, `GND`, `Y = 1`).
+- Right linked `REGISTER` bar with glowing beveled crystal bit keys (`1`, `0`, `1`, `1`) and a warm coral-amber `OF = 1 / OVERFLOW` indicator cell.

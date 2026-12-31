@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 计算机组成原理 第 3 章 · 时序逻辑设计 (key: 3).
+
+Bespoke 3D sculpture:
+- Foreground `FSM` polished-gold compass plinth holding two faceted emerald crystal medallions (`S0` and `S1`) linked by mint-emerald `X = 1` and gold `X = 0` optical arches.
+- Rear curved optical glass timing screen showing crisp 3D `CLK`, `D`, `Q` square waves with a vertical coral-amber `SETUP / HOLD` window straddling a clock edge.

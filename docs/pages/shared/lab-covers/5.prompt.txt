@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 计算机组成原理 第 5 章 · 常见数字模块 (key: 5).
+
+Bespoke 3D sculpture:
+- Left terraced 3-level polished-gold and crystal `CLA PREFIX` carry-lookahead cascade (`G0..G7` branching via golden node beads to `C1..C8`, contrasted with a slow coral-amber `RIPPLE` leg).
+- Right V-notched emerald crystal and gold `ALU` prism core on a stepped pedestal, paired with a foreground `IEEE 754` (`SIGN | EXP | MANT`) crystal float bar.

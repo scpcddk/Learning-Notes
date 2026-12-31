@@ -1,0 +1,6 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 换热站边缘计算平台数据流 (heat_station_dataflow).
+
+Bespoke 3D sculpture:
+- Left `JETSON` (`EDGE`) beveled crystal and polished-gold prism emitter splitting into `4 PIPELINES` separated by brass floor divider rails: emerald `MQTT` → `EMQX`, cyan `RTMP` → `SRS` lens tower, gold `SQL` → `MYSQL` cylinder, and coral-amber `FAULT` toggle switch → `ALARM` → `MINIO` vault prism.

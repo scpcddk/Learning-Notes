@@ -1,0 +1,6 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 换热站 Nginx 502 与上游连通性排查 (nginx_502_troubleshooting).
+
+Bespoke 3D sculpture:
+- Four-stage curved polished-gold optical relay rail: `CLIENT` (`GET /api`) → `NGINX` (`proxy_pass`) with an upper sparking coral-amber `502 BAD GATEWAY ×` valve shutter and a lower luminous mint-emerald `RELOAD OK ✓` bypass tube → `BRIDGE` crystal coupler → `SPRING BOOT` emerald crystal prism (`200 OK ✓`).

@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: MQTT 消息收发与 EMQX 路由 (mqtt_pubsub).
+
+Bespoke 3D sculpture:
+- Central hexagonal polished champagne-gold and crystal `EMQX` (`QoS 1`) router hub housing a faceted `# / +` wildcard crystal core.
+- Left `PUB` optical emitter towers (`TCP 1883`) streaming into the hub; right fan-out emerald conduits into `SUB 1 ✓` and `SUB 2 ✓`, plus a front-right coral-amber fault branch hitting a crystal `X` (`WS 400`).

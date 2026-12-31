@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 计算机组成原理 第 2 章 · 组合逻辑设计 (key: 2).
+
+Bespoke 3D sculpture:
+- Left tilted 4×4 crystal `K-MAP` (`AB/CD`) board framed in polished gold with a raised luminous grouping loop encircling a 2×2 cluster of glowing `1` cells (`SIMPLIFIED ✓`).
+- Right linked trapezoid crystal `4:1 MUX` prism outputting a mint-emerald signal tube featuring a crisp coral-amber `GLITCH` spike.

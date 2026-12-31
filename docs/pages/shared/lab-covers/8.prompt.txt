@@ -1,0 +1,7 @@
+Style family: Bright sunlit emerald-jade studio (#1F6A52 bathed in radiant #4DC29B sunlit key-light sweep, zero near-black shadows), sparkling crystal-clear emerald optical glass with luminous floor caustics, gleaming polished champagne-gold brass, vibrant coral-amber accents, fine gold floor traces, 16:9 edge-to-edge.
+
+Lab: 计算机组成原理 第 8 章 · 存储与 I/O 系统 (key: 8).
+
+Bespoke 3D sculpture:
+- Left `ADDRESS` (`TAG`, `INDEX`, `OFFSET`) beveled crystal optical splitter beaming into a central polished-gold `CACHE SET` (`WAY 0`, `WAY 1`) crystal drawer cabinet with a pulled-open emerald `HIT ✓` drawer and a coral-amber `MISS` drawer.
+- Right faceted crystal `TLB` relay leading into a tall smoked-emerald `MAIN MEMORY` matrix monolith.
