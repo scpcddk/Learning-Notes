@@ -669,6 +669,9 @@ mybatis:
 SELECT class_name AS className FROM student
 ```
 
+> [!important] `resultType` 指向普通 POJO 的前提
+> 自动映射靠反射创建对象并调用 setter 赋值，所以目标类必须有**无参构造**和每个字段的 **setter**。用 Lombok 时 `@Getter @Setter` 不生成构造器，需要再补 `@NoArgsConstructor`；`@Data` 已包含无参构造。
+
 ---
 
 ## 11. resultMap

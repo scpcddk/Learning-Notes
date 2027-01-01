@@ -311,6 +311,8 @@ System.out.println(counts.getOrDefault("Docker", 0)); // 0
 | `merge` | 合并计数、金额或数量 | 原值缺失或为 `null` 时采用传入值，否则执行合并函数。合并结果为 `null` 时删除映射 |
 | `replaceAll` | 批量更新全部值 | 按 `(key, oldValue) -> newValue` 就地替换所有条目的值 |
 
+「分桶 + 回填」场景里这两个方法是配对使用的：写入时用 `computeIfAbsent` 保证桶一定存在，读出时用 `getOrDefault` 保证没有桶时不返回 `null`。多子表批量组装的完整模板见 [MyBatis 进阶篇 8.3 多子表批量组装](../../MyBatis/知识笔记/MyBatis进阶篇.md#83-多子表批量组装)。
+
 这些方法需要结合具体 Map 的并发保证来使用。普通 `HashMap` 不支持无保护的并发写入。即便使用 `ConcurrentHashMap` 原子地创建某个列表，列表自身的并发修改也要单独处理。此外，**不要在 `computeIfAbsent` 的计算函数里再次修改同一个 Map**——在 `ConcurrentHashMap` 中可能触发 `IllegalStateException: Recursive update` 甚至锁死同一桶位。
 
 #### 2.5 按条件安全删除：`Collection.removeIf` · JDK 8

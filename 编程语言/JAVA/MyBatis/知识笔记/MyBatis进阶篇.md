@@ -369,6 +369,69 @@ classes.forEach(c -> c.setStudents(studentMap.getOrDefault(c.getId(), List.of())
 
 推荐：**关联数据确定需要时用 JOIN 嵌套结果映射**；关联数据可能不需要时用延迟加载 + 批量查询兜底。
 
+## 8.3 多子表批量组装
+
+8.2 的模板是「一主表 + 一子表」，稳定 2 条 SQL。业务里主表常挂多个白名单子表（如课程允许的专业、允许的入学年份），按子表个数横向展开即可，SQL 条数与本页记录数 N 无关。
+
+| 序号 | SQL | 说明 |
+|---|---|---|
+| 1 | `COUNT(*)` | 统计总记录数，供分页使用 |
+| 2 | 主表分页 | 只查本页 N 条主记录 |
+| 3 | `WHERE course_id IN (...)` 查专业白名单 | 子表 1 |
+| 4 | `WHERE course_id IN (...)` 查年级白名单 | 子表 2 |
+
+一页 1 条还是 100 条，都是这 4 条；子表多一张，只多一条 `IN` 查询。子表查询只需要「外键 + 值」两列，用一个两字段的行映射类接住即可，不必建完整实体，映射前提见 [MyBatis 基础篇 10 resultType](MyBatis基础篇/MyBatis基础篇.md#10-resulttype)。
+
+**两个 Map 的 Key / Value 怎么定**：`Key` 永远是**子表里用来认主表的那一列**（外键），`Value` 是该子表最后要挂到主对象上的那组值。按这个规则对照本项目三张表，类型自然就出来了。
+
+| 组装目标 | Key（认亲列） | Value（挂到主对象上的值） |
+|---|---|---|
+| 专业白名单 `course_allowed_major(course_id, major_id)` | `course_id` | `major_id`，即 `Map<Long, List<Long>>` |
+| 年级白名单 `course_allowed_entry_year(course_id, entry_year)` | `course_id` | `entry_year`，即 `Map<Long, List<Integer>>` |
+
+回填时遍历的是主表对象，所以每拿到一门课，就用它的主键去 `get` 对应的桶，而不是反过来拿子表值去查主表。
+
+**SQL 不负责「按 ID 打包」**：子表查出来就是扁平的 N 行，同一个 `course_id` 重复出现多行是正常的——一门课有 3 个允许专业就是 3 行，数据库不会也不能把它合成一行。按 ID 分桶只发生在内存里，不要试图让 SQL 返回「一个 ID 对应一坨列表」的结构。
+
+```text
+SQL 返回（扁平，10 出现两次很正常）        Map 分桶后
+course_id | major_id                    10 → [1, 2]
+10        | 1                           11 → [1]
+10        | 2                           12 不在 Map 里（无白名单行）
+11        | 1
+```
+
+分桶既能用 Stream，也能写普通 `for`：
+
+```java
+// 写法一：Stream 分组
+Map<Long, List<Long>> majorMap = rows.stream()
+        .collect(Collectors.groupingBy(CourseMajorRow::getCourseId,
+                Collectors.mapping(CourseMajorRow::getMajorId, Collectors.toList())));
+
+// 写法二：for + computeIfAbsent，按主 ID 建桶再塞
+Map<Long, List<Long>> majorMap2 = new HashMap<>();
+for (CourseMajorRow row : rows) {
+    majorMap2.computeIfAbsent(row.getCourseId(), k -> new ArrayList<>()).add(row.getMajorId());
+}
+```
+
+> [!warning] Mapper 不会直接返回 `Map<Long, List<Long>>`
+> SQL 查出来永远是扁平行（每条记录一组 `course_id | major_id`），所以批量查询方法的返回类型是 `List<行对象>`，分组只能回 Service 里做。`@MapKey` 也解决不了一对多：它把多行装成 `Map<K, 行对象>`，值是单个对象而非集合，同一个 key 出现多行时后面的会覆盖前面的。
+
+> [!warning] 空页不能进 `IN ()`
+> 分页结果为空时（`total == 0` 或页码超出总页数），主键列表也是空集合，拼进 `IN ()` 会直接语法错误。空列表判断必须放在子表查询之前，命中就返回空页。
+
+> [!important] 组装阶段的三个坑
+> - **混杂页不串课**：同一页既有子表 0 行的「双不限」记录，也有绑定了多个专业/年级的记录时，靠 Map 的 key 天然隔离；没有键的记录用 `getOrDefault(id, List.of())` 回填空列表，不能留 `null`，否则接口返回 `null` 而不是 `[]`，前端还要多一层判空。
+> - **组内顺序**：`IN` 查出来的行顺序由数据库决定，不保证升序。需要升序就在子表 SQL 里显式 `ORDER BY major_id ASC` 再分桶；`ArrayList` 保留插入顺序，桶内顺序即查询顺序。
+> - **主表顺序**：本页记录顺序只由第 2 条分页 SQL 决定，回填阶段只做「取 Map 塞进对象」，不要重新排序，否则分页排序会和接口契约不一致。
+
+> [!note] 怎么确认真的没有 N+1
+> 把 Mapper 所在包的日志级别调成 `debug`（`logging.level.com.example.xxx.mapper=debug`），数一次请求里 `==>  Preparing:` 出现的次数：应是 1 条 count + 1 条分页 + 每条子表 1 条，且与本页记录数无关。日志之外的排查手段见 [MyBatis 常见性能问题与排查思路](MyBatis基础篇/补充理解/常见性能问题与排查思路.md)。
+>
+> 实测一页 100 门课、2 张子表的课程分页：改造前是 `1 + 1 + 2 × 100 = 202` 条，改造后 4 条（查数据仅 3 条），空页只发 1 条 `COUNT` 就早退。
+
 ---
 
 # 补充篇九：多数据源与动态数据源
