@@ -513,6 +513,7 @@ public Result save(@RequestBody @Valid User user) {
 - 普通 DTO 参数省略 `@RequestBody` 时，若无其他参数解析器处理，Spring MVC 会按隐式 `@ModelAttribute` 从查询参数、表单字段等来源绑定。此时字段值取决于绑定结果和对象默认值。 [模型属性](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/modelattrib-method-args.html)
 - **`@Valid` 触发字段校验**，在 DTO 反序列化后应用 `@NotBlank`、`@Pattern` 等约束。普通请求体参数仅声明字段约束时，**Spring MVC 不会自动触发这一步**。**`@Validated` 也可触发校验，并支持显式选择校验组**。 [Spring MVC 校验](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html)
 - `POST`、`PUT`、`PATCH` 常用请求体。GET 请求体没有普遍定义的语义，客户端、代理和服务器支持也不一致，应使用查询参数；不能据此断言 Tomcat 必然忽略或 Spring 绝对无法读取 GET 请求体。
+- **`PATCH` 局部更新的字段约定**：DTO 字段为 `null` 表示「本次不改这一项」，Service 要保留库中原值；传了非 `null` 但只有空白的字符串属于非法输入，应拦成 `400`，不能因为「不是 `null`」就直接写库。写库时传的是合并后的实体字段，而不是可能为 `null` 的 `request` 字段，否则没传的列会被覆盖成空。
 
 > [!NOTE]
 > **两类失败默认都在进入方法体前返回 `400 Bad Request`。**

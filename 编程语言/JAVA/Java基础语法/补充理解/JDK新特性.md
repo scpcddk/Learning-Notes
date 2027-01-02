@@ -1239,6 +1239,8 @@ Instant fromLegacy = legacy.toInstant();
 ```
 
 > `Duration.between` 需要带时间部分的对象（如 `Instant`、`LocalDateTime`），传 `LocalDate` 会抛 `UnsupportedTemporalTypeException`；`Period.between` 则专用于 `LocalDate`。落库时需与表字段类型对齐：存全球唯一时刻优先用 UTC 的 `Instant` / `OffsetDateTime`，存本地排期用 `LocalDateTime` 并明确业务约定。
+>
+> `ChronoUnit.DAYS.between`、`Duration.toMillis` 返回的都是 `long`，直接赋给 `Integer` 会因「可能损失精度」编译失败，必须显式强转，强转前先确认取值范围（例如已判断落在 0～139 天内再用 `(int)`）。
 
 #### 13.2 格式化与严格解析
 
@@ -1293,6 +1295,19 @@ System.out.println(now.isBefore(cutoff)); // false
 ```
 
 业务方法可以接收 `Clock`，运行时传入 `Clock.systemUTC()`，测试时传入 `Clock.fixed(...)`（在 Spring Boot 中注册为 `@Bean` 并构造器注入的写法见 [Spring Boot 3.4.1 用 Clock 管理时间](../../Spring/Spring%20Boot/Spring%20Boot.md#341-用-clock-管理时间可测试的时间源)）。这样无需修改系统时间，也无需真的等待几十个小时。测量某段代码的实际耗时则适合用两次 `System.nanoTime()` 的差值。
+
+**按业务时区取「今天」**：注入 `Clock` 后仍要显式指定时区，不要写 `LocalDate.now()`——它读的是 JVM 默认时区，服务器时区一变结果就飘（云主机默认 UTC 时，北京时间 `00:00～08:00` 这一段会取到前一天），测试也没法固定日期。
+
+```java
+ZoneId zone = ZoneId.of("Asia/Shanghai");
+LocalDate today = clock.instant().atZone(zone).toLocalDate();
+```
+
+这条链分三步：`instant()` 取 UTC 绝对时刻 → `atZone(...)` 套上东八区得到 `ZonedDateTime` → `toLocalDate()` 只留年月日。例如 `2027-02-28T16:30:00Z` 加 8 小时后是 `2027-03-01T00:30:00+08:00`，取到的日期是 **3 月 1 日**，而不是 UTC 那一侧的 2 月 28 日——跨日、跨年边界都由此自动处理。
+
+- `LocalDate.getDayOfWeek()` 返回 `DayOfWeek` 枚举，`getValue()` 是 `1 = 周一 ~ 7 = 周日`（ISO-8601）。MySQL 两个周函数的基准并不相同：`WEEKDAY()` 返回 `0 = 周一`，`DAYOFWEEK()` 返回 `1 = 周日`，混用就会出现整周错位。
+- 同一套业务里周基准只能有一个。数据库与 Java 统一成周一开周后，`weekStart + (weekNo - 1) * 7 + (dayOfWeek - 1)` 这类线性推导才成立，否则要到处补 `% 7`，且极易差 7 天。
+- `plusDays(n)` 返回新对象；「第 1 天起共 30 天」的到期日是 `startDate.plusDays(29)`，写成 30 会多算一天。
 
 ---
 

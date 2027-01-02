@@ -319,12 +319,19 @@ rm：是否删除 目录 "homework"? y
 | `2>` | 重定向错误输出 | `ls /nofile 2> error.log` |
 | `&>` | 同时重定向标准输出和错误 | `java -jar app.jar &> app.log` |
 
-> [!IMPORTANT] **覆盖重定向会先清空文件**
-> 执行 `sort names.txt > names.txt` 时，Shell 会先截断 `names.txt`，`sort` 随后读到的是空文件。先写到另一个文件，确认结果后再替换原文件。
+> [!IMPORTANT] **覆盖重定向会先清空文件（Shell 执行顺序）**
+> 执行 `sort names.txt > names.txt` 时，Shell 会**先处理重定向**，直接将 `names.txt` 截断清空，随后才启动 `sort` 读取它，结果读到空文件。
+>
+> 正确做法是先写入临时文件，命令成功后再替换原文件；对于 `sort`，也可直接用 `-o` 原地安全写回（见 [3.3 sort](#33-sort)）：
+>
+> ```bash
+> sort names.txt > names.sorted.txt && mv names.sorted.txt names.txt
+> ```
 
 ### 2.6.2 **管道 `|` 的作用**
 
-* 把**左边命令的标准输出**送给右边命令的标准输入，常用于组合过滤和分析；默认不包含标准错误。Bash 中可用 `2>&1 |` 或 `|&` 同时传递标准错误
+* 管道 `|` 将**左边命令的标准输出（文件描述符 `1`）**送给右边命令的标准输入，常用于组合过滤与统计。
+* **标准错误（`2`）默认不进入管道**，会直接输出到终端；若需一并送入右侧命令，先用 `2>&1` 将标准错误合并到标准输出再接 `|`。Bash 支持简写 `|&`，但在精简容器的 `/bin/sh` 环境中不可用，脚本和跨环境排障优先使用通用的 `2>&1 |`。
 
 ```bash
 # 查找 Java 进程
@@ -335,6 +342,10 @@ cat app.log | grep ERROR | wc -l
 
 # 实时查看 SpringBoot 日志中带 "Exception" 的部分
 tail -f app.log | grep Exception
+
+# 将标准输出与标准错误一并送给 grep 过滤
+java -jar app.jar 2>&1 | grep ERROR
+java -jar app.jar |& grep ERROR       # Bash 简写，等价于 2>&1 |
 ```
 
 > `wc -l` 统计换行符。末尾没有换行符的最后一段文本不会计入。[GNU wc 手册](https://www.gnu.org/software/coreutils/manual/html_node/wc-invocation.html)
@@ -646,6 +657,45 @@ ps aux | grep java | grep -v grep # 保留含 java 的行，再排除含 grep �
 
 ---
 
+## 3.3 sort
+
+### 3.3.1 **sort的作用**
+
+* 按行对文本进行排序，结果打印到标准输出，**默认不会修改原文件**。
+* 默认按字符字典序升序排列（具体排序规则受当前区域设置 `LC_COLLATE` 影响；需要严格按字节 / ASCII 码排序时可设 `LC_ALL=C`）。
+
+### 3.3.2 sort的语法
+
+`sort [选项] [文件...]`
+
+### 3.3.3 sort的常用选项
+
+| 选项 | 作用 | 说明 / 场景 |
+| :--- | :--- | :--- |
+| **`-n`** | 按**数值大小**排序 | 默认字典序会把 `"10"` 排在 `"2"` 前面，加 `-n` 才会按 `2`、`10` 排列 |
+| **`-r`** | **降序**（倒序）排列 | 常与 `-n` 组合写成 `-nr`，实现从大到小排序 |
+| **`-u`** | 排序并**去重** | 相同排序键的行只保留一条 |
+| **`-t` / `-k`** | 指定**分隔符**与**排序列** | `-k N,N` 仅按第 N 列排序（省略结束列时默认比较到行尾） |
+| **`-o 文件`** | 将结果写入指定文件 | **可安全覆盖原文件**，能直接避开 `>` 覆盖重定向的清空陷阱 |
+
+### 3.3.4 sort的典型示例
+
+```bash
+# 按数值从大到小排序（例如查目录 MB 大小后，将最大的排在最前）
+du -sm * | sort -nr
+
+# 按冒号分隔的第 3 列（UID）数值升序排列
+sort -t ':' -k 3,3 -n /etc/passwd
+
+# 安全地将排序结果写回原文件
+sort -o names.txt names.txt
+```
+
+> [!TIP] **为什么 `sort -o` 不会清空原文件？**
+> 普通重定向 `sort names.txt > names.txt` 会由 Shell 先截断原文件（见 [2.6.1 重定向的作用](#261-重定向的作用)）。而使用 `-o` 时，`sort` 会**先完整读完输入文件，再打开目标文件写入**，因此允许输入与输出指向同一文件。[GNU sort 手册](https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html)
+
+---
+
 # 四、文件传输
 
 ## 4.1 scp
@@ -668,26 +718,71 @@ scp user@remote_host:/path/to/remote_file.txt ./
 
 ## 4.2 rsync
 
-### 4.2.1 rsync的作用
+### 4.2.1 **rsync的作用与定位**
 
-* 快速增量**文件传输**工具，支持断点续传
+* 快速**增量文件同步**工具，支持断点续传与目录镜像对齐，既可用于本地与远程之间，也可用于本地两个目录互相同步。
+* **与 `scp` 的区别**：`scp` 每次都会整份全量复制覆盖（文件只改一行也要重传整个文件）；`rsync` 只传输变化的文件或差异数据块，更适合代码发布、大文件传输和定期备份。
 
-### 4.2.2 rsync的语法与示例
+### 4.2.2 增量同步的两层机制
+
+`rsync` 同步目录时不会直接全量拷贝，而是按两层筛选减少传输量：
+
+1. **快速过滤（Quick Check）**：默认先比对文件的**修改时间与文件大小**，两者均一致的文件直接跳过。
+2. **分块校验差量传输（Delta-Transfer）**：对有变动的远程文件，目标端的 `generator` 进程先为旧文件计算分块校验和发给源端 `sender`，`sender` 比对后只将**有差异的数据**发给 `receiver` 重组，大幅节省网络带宽。
+
+```mermaid
+%%{init: {"theme":"base","htmlLabels":true,"themeVariables":{"fontFamily":"Microsoft YaHei, PingFang SC, Arial, sans-serif","fontSize":"14px","lineColor":"#5c5550","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"linear","rankSpacing":56,"nodeSpacing":28,"diagramPadding":14,"padding":12}}}%%
+flowchart LR
+    G("<div style='width:180px;text-align:center;line-height:1.5'><b>目标端 generator</b><br/>计算旧文件分块校验和</div>")
+    S("<div style='width:180px;text-align:center;line-height:1.5'><b>源端 sender</b><br/>比对校验和，提取差异块</div>")
+    R("<div style='width:180px;text-align:center;line-height:1.5'><b>目标端 receiver</b><br/>基于旧文件 + 差异块重组</div>")
+
+    G -- "发送分块校验和" --> S
+    S -- "仅回传差异数据" --> R
+
+    classDef gen fill:#e0f2f1,stroke:#00897b,color:#004d40;
+    classDef snd fill:#ede7f6,stroke:#5e35b1,color:#311b92;
+    classDef rcv fill:#fbe9e7,stroke:#d84315,color:#7f230a;
+    class G gen;
+    class S snd;
+    class R rcv;
+```
+
+> [!NOTE] **本地同步的默认行为**
+> 差量算法默认用于远程传输；本地目录互相同步时，`rsync` 默认启用 `--whole-file` 直接复制变动文件，以避免无意义的本地校验计算开销。[rsync(1) 手册](https://download.samba.org/pub/rsync/rsync.1)
+
+### 4.2.3 rsync的语法与常用参数
+
+`rsync [选项] 源路径 目标路径`
+
+| 常用参数 | 作用 | 说明 / 边界 |
+| :--- | :--- | :--- |
+| **`-a`** | 归档模式（archive） | 递归同步并保留权限、时间戳、软链接等元信息（保留所有者通常需要目标端对应权限） |
+| **`-v`** | 详细输出（verbose） | 打印同步的文件列表，方便核对 |
+| **`-z`** | 传输压缩（compress） | 传文本、日志、代码时省带宽；传 `.zip`、`.jpg` 等已压缩文件收益不大 |
+| **`-P`** | 进度 + 断点续传 | 等价于 `--partial --progress`，大文件中断后可续传 |
+| **`--exclude`** | 排除指定文件或目录 | 如 `--exclude 'node_modules'`、`--exclude '*.log'` |
+| **`-n` / `--dry-run`** | 模拟空跑 | 仅打印将要同步和删除的文件，不实际修改目标端 |
+| **`--delete`** | 严格镜像对齐 | 删除目标端中源目录不存在的文件，常用于静态产物发布或全量备份 |
+
+### 4.2.4 rsync的典型示例与避坑
 
 ```bash
-# 同步本地目录到远程（保留属性，显示进度，压缩传输）
-rsync -avzP /local/dir/ user@remote:/remote/dir/
+# 有尾斜杠：仅同步 src 目录内的内容到 /dest/
+rsync -avzP src/ user@remote:/dest/
 
-# 常用参数
-# -a: 归档模式（保留权限、时间戳等）
-# -v: 详细输出
-# -z: 传输时压缩
-# -P: 显示进度，支持断点续传
-# --delete: 删除目标中源没有的文件
+# 无尾斜杠：连同 src 目录本身一起同步，生成 /dest/src/
+rsync -avzP src user@remote:/dest/
+
+# 排除依赖和日志目录后同步
+rsync -avzP --exclude 'node_modules' --exclude '*.log' src/ user@remote:/dest/
+
+# 配合 --delete 前先加 -n（--dry-run）空跑预览，确认后再去掉 -n 执行
+rsync -avzP -n --delete src/ user@remote:/dest/
 ```
 
 > [!CAUTION] **同步前确认尾斜杠和删除范围**
-> 源路径写作 `src/` 会同步目录内容，写作 `src` 会把目录本身带到目标位置。使用 `--delete` 前，加上 `-n` 或 `--dry-run` 预览同一条命令，核对目标端会删除哪些文件。
+> 源路径末尾**有 `/` 传内容，无 `/` 连目录本身一起传**。一旦源路径少写 `/` 或路径写错，`--delete` 可能误删目标端已有文件；务必先跑 `-n` 核对清单，确认无误后再去掉 `-n` 正式执行。
 
 ---
 
@@ -1777,28 +1872,58 @@ sudo timedatectl set-timezone Asia/Shanghai  # 设置时区
 
 ## 10.1 tar
 
-### 10.1.1 **tar的作用**
+### 10.1.1 **tar的作用与两步分工**
 
-* **打包和解包文件**
+* `tar` 本身只负责**归档（打包/解包）**，将多个零散文件合并为单个未压缩的 `.tar` 文件；加上 `-z`（gzip）或 `-j`（bzip2）时，才会联动压缩工具生成 `.tar.gz` / `.tar.bz2`。
+* 日常使用 `-czvf` 可一步完成“打包 + gzip 压缩”，`-xzvf` 则一步反向完成“解压 + 解包”。
+
+```mermaid
+%%{init: {"theme":"base","htmlLabels":true,"themeVariables":{"fontFamily":"Microsoft YaHei, PingFang SC, Arial, sans-serif","fontSize":"14px","lineColor":"#5c5550","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"linear","rankSpacing":56,"nodeSpacing":28,"diagramPadding":14,"padding":12}}}%%
+flowchart LR
+    F("<div style='width:170px;text-align:center;line-height:1.5'><b>零散文件</b><br/>README.md · app.conf</div>")
+    T("<div style='width:185px;text-align:center;line-height:1.5'><b>app.tar</b><br/>单个归档（未压缩）</div>")
+    G("<div style='width:195px;text-align:center;line-height:1.5'><b>app.tar.gz</b><br/>单个压缩归档（体积更小）</div>")
+
+    F -- "tar -cf（仅打包）" --> T
+    T -- "gzip（压缩）" --> G
+    G -. "gunzip（解压）" .-> T
+    T -. "tar -xf（解包）" .-> F
+
+    classDef files fill:#e0f2f1,stroke:#00897b,color:#004d40;
+    classDef tar fill:#ede7f6,stroke:#5e35b1,color:#311b92;
+    classDef gz fill:#fbe9e7,stroke:#d84315,color:#7f230a;
+    class F files;
+    class T tar;
+    class G gz;
+```
 
 ### 10.1.2 tar的语法与示例
 
+`tar [选项] -f <归档文件名> [源路径...]`
+
 ```bash
-tar -czvf archive.tar.gz folder/   # 打包并 gzip 压缩
-tar -xzvf archive.tar.gz           # 解压
+tar -czvf archive.tar.gz folder/   # 打包并 gzip 压缩（先归档名，后源目录）
+tar -tf archive.tar.gz             # 不解压，仅列出归档内的成员列表
+tar -xzvf archive.tar.gz           # 解压并解包 .tar.gz
 tar -cjvf archive.tar.bz2 folder/  # 打包并 bzip2 压缩
-tar -xjvf archive.tar.bz2          # 解压 bz2
+tar -xjvf archive.tar.bz2          # 解压并解包 .tar.bz2
 ```
+
+> [!WARNING] **`-f` 后必须紧跟归档文件名**
+> 组合选项中 `f` 通常放在最后（如 `-czvf`），其后必须紧跟目标归档名，再写要打包的源目录/文件。若写反顺序（如 `tar -czvf folder/ archive.tar.gz`），`tar` 会把 `folder/` 当作目标归档名而报错。
 
 ### 10.1.3 tar的参数
 
-* `-c`: 创建新归档
-* `-x`: 解压归档
-* `-z`: 使用 gzip 压缩/解压
-* `-j`: 使用 bzip2 压缩/解压
-* `-v`: 显示详细过程
-* `-f`: 指定归档文件名
-* `-C`: 指定解压目录
+| 参数 | 作用 |
+| :--- | :--- |
+| `-c` | 创建新归档（create） |
+| `-x` | 解包/解压归档（extract） |
+| `-t` | 列出归档内的成员列表，不解压（list） |
+| `-z` | 通过 gzip 压缩或解压（`.tar.gz` / `.tgz`） |
+| `-j` | 通过 bzip2 压缩或解压（`.tar.bz2`） |
+| `-v` | 显示详细处理过程（verbose） |
+| `-f` | 指定归档文件名（其后紧跟文件名） |
+| `-C` | 指定解压到的目标目录 |
 
 > [!CAUTION] **先列出归档内容再解包**
 > 用 `tar -tf archive.tar.gz` 查看归档成员是否都在预期目录下。共享归档解压到单独的空目录，避免同名文件覆盖当前项目。
